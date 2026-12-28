@@ -12,7 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// streamRouteUnderTest holds streams on one route until released, and probes the shared cap on another that returns at once.
+// streamRouteUnderTest holds streams on one route until released, and probes the shared cap on another that returns at
+// once.
 type streamRouteUnderTest struct {
 	engine       *gin.Engine
 	streamsOpen  *sync.WaitGroup

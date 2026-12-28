@@ -366,7 +366,8 @@ func TestStrategyScriptAssistantQueriesActAsWhoeverAskedThem(t *testing.T) {
 	})
 }
 
-// A rewrite is refused over a key its reader does not know, so a parameter key the schema offers must be one that is kept.
+// A rewrite is refused over a key its reader does not know, so a parameter key the schema offers must be one that is
+// kept.
 func TestStrategyScriptWritingAssistantQueriesKeepEveryParameterKeyTheyOffer(t *testing.T) {
 	const scriptArguments = `"name":"三十根均線","script":"func Calculate() {}","resultType":"floatList","parameters":[`
 	testCases := []struct {

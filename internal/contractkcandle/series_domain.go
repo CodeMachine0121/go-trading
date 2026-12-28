@@ -9,7 +9,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
-// ContractKCandleSeriesDomain merges contract K candles one per interval bucket; an index or premium-index line missing from any candle is absent for the whole bucket rather than silently merged over a gap.
+// ContractKCandleSeriesDomain merges contract K candles one per interval bucket; an index or premium-index line missing
+// from any candle is absent for the whole bucket rather than silently merged over a gap.
 type ContractKCandleSeriesDomain struct {
 	symbol   string
 	interval market.AggregationIntervalDomain

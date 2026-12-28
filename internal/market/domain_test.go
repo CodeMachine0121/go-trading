@@ -296,7 +296,8 @@ func TestSymbolsPerLiveChannelIsNeverFewerThanOne(t *testing.T) {
 }
 
 func TestTradingDateOfIsTheMarketsOwnDay(t *testing.T) {
-	// Both are one Taiwan trading day despite differing UTC dates, so a presumed-closed market lasts until its own tomorrow.
+	// Both are one Taiwan trading day despite differing UTC dates, so a presumed-closed market lasts until its own
+	// tomorrow.
 	morning := taiwanStockMarket().TradingDateOf(mustParseTime(t, "2026-09-08T10:00:00+08:00"))
 	lateEvening := taiwanStockMarket().TradingDateOf(mustParseTime(t, "2026-09-08T23:00:00+08:00"))
 	nextMorning := taiwanStockMarket().TradingDateOf(mustParseTime(t, "2026-09-09T10:00:00+08:00"))
@@ -327,7 +328,8 @@ func TestACatalogAlwaysRecognisesTheMarketItFallsBackTo(t *testing.T) {
 }
 
 func TestASessionKeepsItsClockReadingOnADayThatLosesAnHour(t *testing.T) {
-	// A DST zone still opens at 09:00 local on the spring-forward day (London, 2026-03-29, 23 hours long), not midnight plus nine hours.
+	// A DST zone still opens at 09:00 local on the spring-forward day (London, 2026-03-29, 23 hours long), not midnight
+	// plus nine hours.
 	london, err := time.LoadLocation("Europe/London")
 	require.NoError(t, err)
 	marketDomain := NewMarketCatalogDomain(map[MarketVo]MarketRulesVo{

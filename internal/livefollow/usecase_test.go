@@ -61,7 +61,8 @@ type followTestBed struct {
 	feedsRequested          chan string
 }
 
-// followMarketCatalog holds the viewer-driven round-the-clock market and a closing Taiwan session with a limited number of live places.
+// followMarketCatalog holds the viewer-driven round-the-clock market and a closing Taiwan session with a limited number
+// of live places.
 func followMarketCatalog() market.MarketCatalogDomain {
 	return market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
 		market.MarketCrypto: {},
@@ -109,7 +110,8 @@ func newFollowTestBedWith(
 	liveMarketDataProxy := NewMockLiveMarketDataProxy(t)
 	kCandleRepository := kcandle.NewMockKCandleRepository(t)
 
-	// The clock advances on every read; a frozen one would make the ceiling throttle every forming candle, which is all these tests would then measure.
+	// The clock advances on every read; a frozen one would make the ceiling throttle every forming candle, which is all
+	// these tests would then measure.
 	var readings atomic.Int64
 	now := func() time.Time {
 		return followStartedAt.Add(time.Duration(readings.Add(1)) * time.Second)
@@ -144,7 +146,8 @@ func newFollowTestBedWith(
 			return feedFor(channel.Symbols[0])
 		}).Maybe()
 
-	// A near-zero ceiling avoids throttling in lifecycle tests, and an hour-long quiet threshold means silence is never taken for death except where a test sets its own.
+	// A near-zero ceiling avoids throttling in lifecycle tests, and an hour-long quiet threshold means silence is never
+	// taken for death except where a test sets its own.
 	testBed.useCase = NewKCandleFollowUseCase(
 		liveMarketDataProxy, kCandleRepository, tradingSymbolRepository, now,
 		followMarketCatalog(), updateIntervalCeiling, quietTimeout, 10*time.Millisecond, allowingSnapshots(t), time.Second,
@@ -731,7 +734,8 @@ func newTaiwanFollowTestBed(t *testing.T, currentTime time.Time) *taiwanFollowTe
 	return newTaiwanFollowTestBedWithCatalog(t, currentTime, followMarketCatalog())
 }
 
-// uncappedFollowMarketCatalog is the Taiwan session followed from a roster without a cap, the only catalogue where "rostered" and "capped" differ, so a follow asking the wrong question fails.
+// uncappedFollowMarketCatalog is the Taiwan session followed from a roster without a cap, the only catalogue where
+// "rostered" and "capped" differ, so a follow asking the wrong question fails.
 func uncappedFollowMarketCatalog() market.MarketCatalogDomain {
 	return market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
 		market.MarketCrypto: {},
@@ -917,7 +921,8 @@ func TestASymbolPushedOutOfItsPlaceIsToldItsUpdatesAreGone(t *testing.T) {
 }
 
 func TestAViewerArrivingOutOfHoursIsToldTheMarketIsShutRatherThanThatThereIsNoPlace(t *testing.T) {
-	// Out of hours both cases look identical here, but "shut" tells the viewer tomorrow will fix it while "no place" suggests a fault.
+	// Out of hours both cases look identical here, but "shut" tells the viewer tomorrow will fix it while "no place"
+	// suggests a fault.
 	testBed := newTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T21:00:00+08:00"))
 	testBed.watching("2330")
 	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
@@ -946,7 +951,8 @@ func TestAFollowEndedByTheCloseSaysTheMarketShutRatherThanThatItsPlaceIsGone(t *
 }
 
 func TestALeavingViewerNeverClosesAReplacementFollowsStream(t *testing.T) {
-	// Viewer ids restart at zero per follow and a rostered follow can be replaced mid-watch, so leaving by symbol alone would close the new id-zero viewer.
+	// Viewer ids restart at zero per follow and a rostered follow can be replaced mid-watch, so leaving by symbol alone
+	// would close the new id-zero viewer.
 	testBed := newTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T10:00:00+08:00"))
 	testBed.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error) {
@@ -1093,7 +1099,8 @@ func TestAFollowHeldUpByARosterOutlivesItsLastViewer(t *testing.T) {
 }
 
 func TestChannelsAreGivenUpBeforeNewOnesAreTaken(t *testing.T) {
-	// Exceeding the source's line limit even briefly costs every place, so during a wholesale swap the one-line plan must never see two open lines.
+	// Exceeding the source's line limit even briefly costs every place, so during a wholesale swap the one-line plan
+	// must never see two open lines.
 	now := func() time.Time { return taipeiFollowAt(t, "2026-09-08T10:00:00+08:00") }
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
 	mock.InOrder(
@@ -1145,7 +1152,8 @@ func taiwanWatchlist(symbols ...string) []tradingsymbol.TradingSymbol {
 }
 
 // feedCounter records the peak number of simultaneously open feeds, the only trace an ordering bug leaves.
-// A feed is open until its context ends; reading the context itself, rather than a goroutine that waits on it, keeps a released feed from being counted while that goroutine is yet to run.
+// A feed is open until its context ends; reading the context itself, rather than a goroutine that waits on it, keeps a
+// released feed from being counted while that goroutine is yet to run.
 type feedCounter struct {
 	mutex        sync.Mutex
 	feedContexts []context.Context

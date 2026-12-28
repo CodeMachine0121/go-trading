@@ -10,7 +10,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
-// ParameterSweepAxisDomain is one validated axis: which number varies and the values it takes. Its field table is the only place that knows how a field lands on each kind of request.
+// ParameterSweepAxisDomain is one validated axis: which number varies and the values it takes. Its field table is the
+// only place that knows how a field lands on each kind of request.
 type ParameterSweepAxisDomain struct {
 	field                       ParameterSweepFieldVo
 	strategyScriptParameterName string
@@ -112,7 +113,8 @@ func (p ParameterSweepAxisDomain) IsSameParameterAs(other ParameterSweepAxisDoma
 		p.signalSourceLabel == other.signalSourceLabel
 }
 
-// AppliedTo is a copy of the request with this axis' number set to the value, sharing nothing the caller could see change.
+// AppliedTo is a copy of the request with this axis' number set to the value, sharing nothing the caller could see
+// change.
 func (p ParameterSweepAxisDomain) AppliedTo(
 	kind BacktestRunKindVo, request BacktestRunRequestDto, value decimal.Decimal,
 ) BacktestRunRequestDto {

@@ -9,7 +9,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 )
 
-// IndicatorScriptCompartmentSlots caps compartments running at once service-wide while reserving slots for interactive calculations so bots and background batches cannot starve them.
+// IndicatorScriptCompartmentSlots caps compartments running at once service-wide while reserving slots for interactive
+// calculations so bots and background batches cannot starve them.
 type IndicatorScriptCompartmentSlots struct {
 	mutex                sync.Mutex
 	capacity             int

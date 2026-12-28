@@ -24,7 +24,8 @@ func NewContractPositionStatisticRepository(database *gorm.DB) *ContractPosition
 // positionStatisticSaveBatchSize keeps each insert under PostgreSQL's 65,535-parameter limit.
 const positionStatisticSaveBatchSize = 1000
 
-// SaveAllIfAbsent inserts new statistics in batches and returns the count stored; an empty input skips the store because the driver rejects empty inserts.
+// SaveAllIfAbsent inserts new statistics in batches and returns the count stored; an empty input skips the store
+// because the driver rejects empty inserts.
 func (r *ContractPositionStatisticRepository) SaveAllIfAbsent(
 	ctx context.Context, statistics []contractmarketdata.ContractPositionStatistic,
 ) (int, error) {

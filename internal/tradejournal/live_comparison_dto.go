@@ -9,7 +9,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
-// ContractTradeLiveComparisonDto sets a strategy's closed live trades beside a replay of the same stretch, one row per symbol.
+// ContractTradeLiveComparisonDto sets a strategy's closed live trades beside a replay of the same stretch, one row per
+// symbol.
 type ContractTradeLiveComparisonDto struct {
 	TradingStrategyID      uint   `json:"tradingStrategyId"`
 	TradingStrategyName    string `json:"tradingStrategyName"`
@@ -82,7 +83,8 @@ type ContractTradeBacktestAttemptDto struct {
 	FailureReason string
 }
 
-// SpotTradeLiveComparisonDto sets a spot strategy's closed live trades beside a replay of the same stretch, one row per symbol.
+// SpotTradeLiveComparisonDto sets a spot strategy's closed live trades beside a replay of the same stretch, one row per
+// symbol.
 type SpotTradeLiveComparisonDto struct {
 	TradingStrategyID      uint   `json:"tradingStrategyId"`
 	TradingStrategyName    string `json:"tradingStrategyName"`

@@ -486,7 +486,8 @@ func newContractBacktestUseCaseUnderTest(
 	return newContractBacktestUseCaseWarmingUp(t, failure, 0)
 }
 
-// newContractBacktestUseCaseWarmingUp adds that many bars of warm-up to every replay that names none, as the server does.
+// newContractBacktestUseCaseWarmingUp adds that many bars of warm-up to every replay that names none, as the server
+// does.
 func newContractBacktestUseCaseWarmingUp(
 	t *testing.T, failure func(contractBacktestUseCaseMocks), defaultWarmupBarCount int,
 ) *ContractBacktestUseCase {
@@ -579,7 +580,8 @@ func contractTradingStrategyBacktestUseCaseRequest() ContractTradingStrategyBack
 	}
 }
 
-// contractBacktestUseCaseFailures fails each boundary alone; its error must reach the caller, since a replay built on a failed read is wrong, not shorter.
+// contractBacktestUseCaseFailures fails each boundary alone; its error must reach the caller, since a replay built on a
+// failed read is wrong, not shorter.
 func contractBacktestUseCaseFailures() []contractBacktestUseCaseFailure {
 	return []contractBacktestUseCaseFailure{
 		{name: "the symbol cannot be read", failWith: func(boundaries contractBacktestUseCaseMocks) {

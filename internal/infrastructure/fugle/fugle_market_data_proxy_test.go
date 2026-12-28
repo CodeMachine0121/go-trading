@@ -240,7 +240,8 @@ func TestFugleKeepsOnlyTheCandlesInsideTheWindow(t *testing.T) {
 }
 
 func TestFugleLeavesOutTheClosingAuctionThatEndsATaiwanSession(t *testing.T) {
-	// The 13:30 closing auction is published as a candle but falls outside the session window, so it is dropped with other out-of-window candles.
+	// The 13:30 closing auction is published as a candle but falls outside the session window, so it is dropped with
+	// other out-of-window candles.
 	source := newFugleSourceUnderTest(t)
 	source.answersWith("", fugleAnswerJson("2330",
 		fugleCandleJson("2026-09-08T13:28:00.000+08:00"),

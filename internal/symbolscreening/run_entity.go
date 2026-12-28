@@ -6,7 +6,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
-// SymbolScreeningRun is the queued work the duty replica claims; the snapshot keeps it independent of later profile or script edits.
+// SymbolScreeningRun is the queued work the duty replica claims; the snapshot keeps it independent of later profile or
+// script edits.
 type SymbolScreeningRun struct {
 	ID          uint                       `gorm:"column:id;primaryKey;index:idx_symbol_screening_runs_owner_id_id,priority:2,sort:desc;index:idx_symbol_screening_runs_status_id,priority:2"`
 	OwnerID     uint                       `gorm:"column:owner_id;not null;index:idx_symbol_screening_runs_owner_id_id,priority:1"`

@@ -5,9 +5,11 @@ import (
 	"time"
 )
 
-// IContractTradeHistoryProxy reads a perpetual contract's individual trades, handing each to visit oldest first rather than collecting a day of them in memory.
+// IContractTradeHistoryProxy reads a perpetual contract's individual trades, handing each to visit oldest first rather
+// than collecting a day of them in memory.
 type IContractTradeHistoryProxy interface {
-	// VisitDailyTrades streams one UTC day's published archive; a day with no file yet returns found = false with no error.
+	// VisitDailyTrades streams one UTC day's published archive; a day with no file yet returns found = false with no
+	// error.
 	VisitDailyTrades(
 		executionContext context.Context, symbol string, day time.Time, visit func(ContractAggregatedTradeVo),
 	) (found bool, visitError error)

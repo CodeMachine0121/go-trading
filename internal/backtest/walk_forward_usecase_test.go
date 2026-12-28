@@ -178,7 +178,8 @@ func TestSubmitContractBacktestWithAWalkForwardValidation(t *testing.T) {
 
 	t.Run("accepted", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
-		// The symbol is read for the base request and once more for the whole sweep; the walk-forward validation reads nothing.
+		// The symbol is read for the base request and once more for the whole sweep; the walk-forward validation reads
+		// nothing.
 		for range 2 {
 			fixture.expectTheSymbolIsSpecified()
 		}
@@ -296,7 +297,8 @@ func TestSubmitTradingStrategyBacktestWithAWalkForwardValidation(t *testing.T) {
 	})
 }
 
-// walkForwardFirstDay starts a four-day stretch that, cut into two-day tuning and one-day validation stretches, makes two windows before the fixture's now.
+// walkForwardFirstDay starts a four-day stretch that, cut into two-day tuning and one-day validation stretches, makes
+// two windows before the fixture's now.
 var walkForwardFirstDay = time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC)
 
 // walkForwardWarmupBarCount bars are read before every stretch, so each replay's script sees history before its start.
@@ -375,7 +377,8 @@ func (w *walkForwardUseCaseUnderTest) replaysSoFar() []walkForwardReplay {
 	return append([]walkForwardReplay{}, w.replays...)
 }
 
-// holdingForThreshold buys on the first traded bar and sells after as many bars as the threshold's tens (10 → 1, 20 → 2); 30 never trades.
+// holdingForThreshold buys on the first traded bar and sells after as many bars as the threshold's tens (10 → 1, 20 →
+// 2); 30 never trades.
 func holdingForThreshold(_ context.Context, threshold float64, kCandles []kcandle.KCandleVo) ([]map[string]indicator.IndicatorValueVo, error) {
 	perBar := make([]map[string]indicator.IndicatorValueVo, 0, len(kCandles))
 	heldBarCount := int(threshold / 10)
@@ -527,7 +530,8 @@ func TestWalkForwardValidationReplaysEveryBarOfEachStretch(t *testing.T) {
 	}
 }
 
-// A one-day stretch of daily bars is a single bar, which any replay refuses: a decision on it has no later price to be judged at.
+// A one-day stretch of daily bars is a single bar, which any replay refuses: a decision on it has no later price to be
+// judged at.
 func TestWalkForwardValidationRecordsAValidationStretchOfASingleBarAsTooShort(t *testing.T) {
 	fixture := newWalkForwardServiceUnderTest(t, holdingForThreshold)
 	request := walkForwardSpotScript(10)
@@ -723,7 +727,8 @@ func everyHourOfTheRead(query kcandle.KCandleQueryDomain) []kcandle.KCandle {
 	return kCandles
 }
 
-// walkForwardRun rolls a one-value stop-loss sweep through windows of one tuning day and one validation day over so many days.
+// walkForwardRun rolls a one-value stop-loss sweep through windows of one tuning day and one validation day over so
+// many days.
 func walkForwardRun(dayCount int) BacktestRunRequestDto {
 	run := spotScriptRun()
 	run.SpotScript.StartTime = walkForwardRunFirstDay
@@ -829,7 +834,8 @@ func waitingOutTheWindow(
 }
 
 func TestBacktestRunnerFailsAWalkForwardValidationPastTheSweepAllowance(t *testing.T) {
-	// The single-run allowance is long, so only the sweep's allowance, which a walk-forward validation shares, can end it.
+	// The single-run allowance is long, so only the sweep's allowance, which a walk-forward validation shares, can end
+	// it.
 	fixture := newBacktestRunUseCaseReading(t, time.Minute, time.Hour, 30*time.Millisecond, 100,
 		waitingOutTheWindow, everyHourOfTheRead)
 	fixture.queueHolds(BacktestRunSpotScript, walkForwardRun(3))

@@ -7,7 +7,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 )
 
-// binanceLiveStreamSubscriber is one follow on a shared connection: it owns the follow's channel and closes it exactly once.
+// binanceLiveStreamSubscriber is one follow on a shared connection: it owns the follow's channel and closes it exactly
+// once.
 type binanceLiveStreamSubscriber struct {
 	followContext context.Context
 	liveKCandles  chan livefollow.LiveKCandleVo
@@ -17,7 +18,8 @@ type binanceLiveStreamSubscriber struct {
 	isEnded bool
 }
 
-// deliver drops a forming candle when the follow is behind, since the next tick supersedes it, but waits to hand over a closed one until the follow or the connection ends.
+// deliver drops a forming candle when the follow is behind, since the next tick supersedes it, but waits to hand over a
+// closed one until the follow or the connection ends.
 func (b *binanceLiveStreamSubscriber) deliver(
 	liveKCandle livefollow.LiveKCandleVo, connectionEnded <-chan struct{},
 ) {

@@ -13,25 +13,34 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 )
 
-// AssistantTurnOneRunningPerConversationIndex enforces one running turn per conversation in the database, since a check-then-append lets concurrent requests both pass; the write path recognises its violation as a double submit, not a fault.
+// AssistantTurnOneRunningPerConversationIndex enforces one running turn per conversation in the database, since a
+// check-then-append lets concurrent requests both pass; the write path recognises its violation as a double submit, not
+// a fault.
 const AssistantTurnOneRunningPerConversationIndex = "idx_assistant_turns_one_running_per_conversation"
 
-// KCandleHistorySyncOneRunningPerSymbolIndex enforces one running history sync per symbol in the database, since a check-then-start lets concurrent requests both pass; its violation means a double submit, not a fault.
+// KCandleHistorySyncOneRunningPerSymbolIndex enforces one running history sync per symbol in the database, since a
+// check-then-start lets concurrent requests both pass; its violation means a double submit, not a fault.
 const KCandleHistorySyncOneRunningPerSymbolIndex = "idx_k_candle_history_sync_runs_one_running_per_symbol"
 
-// ContractKCandleHistorySyncOneRunningPerSymbolIndex is the contract-venue counterpart, separate so a spot sync does not block a contract sync of the same name.
+// ContractKCandleHistorySyncOneRunningPerSymbolIndex is the contract-venue counterpart, separate so a spot sync does
+// not block a contract sync of the same name.
 const ContractKCandleHistorySyncOneRunningPerSymbolIndex = "idx_k_candle_contract_history_sync_runs_one_running_per_symbol"
 
-// ContractTradeOneOpenPerSymbolDirectionIndex keeps one open trade not deleted per owner, symbol and direction in the database, as the venue keeps one position; its violation means a second trade was started instead of adding a fill.
+// ContractTradeOneOpenPerSymbolDirectionIndex keeps one open trade not deleted per owner, symbol and direction in the
+// database, as the venue keeps one position; its violation means a second trade was started instead of adding a fill.
 const ContractTradeOneOpenPerSymbolDirectionIndex = "idx_contract_trade_records_one_live_open_per_symbol_direction"
 
-// SpotTradeOneOpenPerSymbolIndex keeps one open spot trade not deleted per owner and symbol; its violation means a second trade was started instead of buying more.
+// SpotTradeOneOpenPerSymbolIndex keeps one open spot trade not deleted per owner and symbol; its violation means a
+// second trade was started instead of buying more.
 const SpotTradeOneOpenPerSymbolIndex = "idx_spot_trade_records_one_live_open_per_symbol"
 
-// SymbolScreeningOneActiveRunPerOwnerIndex keeps each administrator to one queued or running screening, so two submissions at once cannot both be admitted.
+// SymbolScreeningOneActiveRunPerOwnerIndex keeps each administrator to one queued or running screening, so two
+// submissions at once cannot both be admitted.
 const SymbolScreeningOneActiveRunPerOwnerIndex = "idx_symbol_screening_runs_one_active_per_owner"
 
-// partialUniqueIndex is a unique index over some of the rows only. Its statement takes the names of the index and of the table; the status is inlined from the shared constant because PostgreSQL does not accept parameters in an index predicate.
+// partialUniqueIndex is a unique index over some of the rows only. Its statement takes the names of the index and of
+// the table; the status is inlined from the shared constant because PostgreSQL does not accept parameters in an index
+// predicate.
 type partialUniqueIndex struct {
 	name      string
 	table     string

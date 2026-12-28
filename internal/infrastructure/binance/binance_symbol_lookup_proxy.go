@@ -20,7 +20,8 @@ type binanceExchangeInfo struct {
 	} `json:"symbols"`
 }
 
-// BinanceSymbolLookupProxy checks the exchange catalogue rather than fetching candles, since a quiet real pair would return no candles just like a typo.
+// BinanceSymbolLookupProxy checks the exchange catalogue rather than fetching candles, since a quiet real pair would
+// return no candles just like a typo.
 type BinanceSymbolLookupProxy struct {
 	baseUrl    string
 	httpClient *http.Client

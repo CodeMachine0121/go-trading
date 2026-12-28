@@ -6,7 +6,8 @@ import (
 	"time"
 )
 
-// cancellationWatch re-reads a claimed run now and then, so a cancel from any replica stops a replay that is waiting for a compartment or reading candles, not only one that is writing progress.
+// cancellationWatch re-reads a claimed run now and then, so a cancel from any replica stops a replay that is waiting
+// for a compartment or reading candles, not only one that is writing progress.
 type cancellationWatch struct {
 	backtestRunRepository IBacktestRunRepository
 	claimed               BacktestRun

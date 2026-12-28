@@ -31,7 +31,8 @@ func (s SymbolScreeningFundingRateSettlement) ToContractFundingRateSettlement() 
 	}
 }
 
-// SymbolScreeningKCandle is a venue-aggregated candle kept apart from the followed minute candles, stamped with when it was fetched so it can expire.
+// SymbolScreeningKCandle is a venue-aggregated candle kept apart from the followed minute candles, stamped with when it
+// was fetched so it can expire.
 type SymbolScreeningKCandle struct {
 	ID       uint      `gorm:"column:id;primaryKey"`
 	Symbol   string    `gorm:"column:symbol;size:64;not null;uniqueIndex:idx_symbol_screening_k_candles_symbol_interval_open_time,priority:1"`

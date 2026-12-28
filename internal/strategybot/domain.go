@@ -10,7 +10,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
-// StrategyBotDomain is a validated bot being saved; it only checks that one trading strategy is named (ownership is the use case's job) and knows nothing about run state (see StrategyBotRunStateDomain).
+// StrategyBotDomain is a validated bot being saved; it only checks that one trading strategy is named (ownership is the
+// use case's job) and knows nothing about run state (see StrategyBotRunStateDomain).
 type StrategyBotDomain struct {
 	id                     uint
 	ownerID                uint
@@ -206,7 +207,8 @@ var ErrStrategyBotDeliveryNotConfigured = errors.New("strategy bot delivery not 
 // ErrStrategyBotRunningLimitReached never stops another bot to make room.
 var ErrStrategyBotRunningLimitReached = errors.New("strategy bot running limit reached")
 
-// ErrStrategyBotAlreadyRunningARound refuses rather than queues a manual round, since a queued one would re-read the same candles.
+// ErrStrategyBotAlreadyRunningARound refuses rather than queues a manual round, since a queued one would re-read the
+// same candles.
 var ErrStrategyBotAlreadyRunningARound = errors.New("strategy bot is already running a round")
 
 // StrategyBotAlreadyRunningARound names no identifier because the caller is already looking at the bot.
@@ -215,19 +217,23 @@ func StrategyBotAlreadyRunningARound() error {
 		"%w: 這台機器人正在跑一輪，等它跑完再試一次", ErrStrategyBotAlreadyRunningARound)
 }
 
-// ErrStrategyBotMarketDataStale means a contract's candles stopped arriving (e.g. it left the watchlist); the round is skipped rather than halting the bot.
+// ErrStrategyBotMarketDataStale means a contract's candles stopped arriving (e.g. it left the watchlist); the round is
+// skipped rather than halting the bot.
 var ErrStrategyBotMarketDataStale = errors.New("strategy bot market data stale")
 
-// ErrStrategyBotAutoOrderKeyNotConfigured refuses switching auto order on before a Binance trading key is stored; switching off is never refused.
+// ErrStrategyBotAutoOrderKeyNotConfigured refuses switching auto order on before a Binance trading key is stored;
+// switching off is never refused.
 var ErrStrategyBotAutoOrderKeyNotConfigured = errors.New("strategy bot auto order needs a binance trading key")
 
 // ErrStrategyBotAutoOrderMarketNotCovered means the stored key may not trade the bot's kind of market.
 var ErrStrategyBotAutoOrderMarketNotCovered = errors.New("strategy bot auto order market not covered")
 
-// ErrStrategyBotAutoOrderKeyChanged means the key was replaced or removed while the switch was being turned on; retrying re-checks against the current key.
+// ErrStrategyBotAutoOrderKeyChanged means the key was replaced or removed while the switch was being turned on;
+// retrying re-checks against the current key.
 var ErrStrategyBotAutoOrderKeyChanged = errors.New("strategy bot auto order key changed meanwhile")
 
-// ErrStrategyBotAutoOrderEntryOutstanding refuses deleting a bot whose entry order still rests at the venue: with the bot gone nothing would cancel or guard it.
+// ErrStrategyBotAutoOrderEntryOutstanding refuses deleting a bot whose entry order still rests at the venue: with the
+// bot gone nothing would cancel or guard it.
 var ErrStrategyBotAutoOrderEntryOutstanding = errors.New("strategy bot has an entry order outstanding")
 
 func StrategyBotAutoOrderEntryOutstanding() error {
@@ -241,8 +247,10 @@ var ErrStrategyBotWatchedSymbolHoldsPosition = errors.New("strategy bot watched 
 // ErrStrategyBotWatchedSymbolAutoOrderOutstanding refuses removing a watched symbol whose auto order is not yet done.
 var ErrStrategyBotWatchedSymbolAutoOrderOutstanding = errors.New("strategy bot watched symbol has an auto order outstanding")
 
-// ErrStrategyBotTradingDirectionAutoOrderOn refuses a new trading direction while auto orders are on; switching them off is web-only, so a plugin can never turn a bot trading real money around.
+// ErrStrategyBotTradingDirectionAutoOrderOn refuses a new trading direction while auto orders are on; switching them
+// off is web-only, so a plugin can never turn a bot trading real money around.
 var ErrStrategyBotTradingDirectionAutoOrderOn = errors.New("strategy bot trading direction changed while auto orders are on")
 
-// ErrStrategyBotHaltReasonUnknown means a message was given up for a reason that halts no bot; it is logged, never answered.
+// ErrStrategyBotHaltReasonUnknown means a message was given up for a reason that halts no bot; it is logged, never
+// answered.
 var ErrStrategyBotHaltReasonUnknown = errors.New("no strategy bot halts for this reason")

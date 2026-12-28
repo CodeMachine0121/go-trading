@@ -103,7 +103,8 @@ func TestBackfillWindowStartsAfterTheStoredCandleOrAtTheEdgeTheLookbackReaches(t
 			expectedStartTime:    ingestionAt(7, 1, 0),
 		},
 		{
-			// The lookback lands at 08-29 09:07, mid-bucket for every coarseness above a minute, so it starts at that day's edge.
+			// The lookback lands at 08-29 09:07, mid-bucket for every coarseness above a minute, so it starts at that
+			// day's edge.
 			name:                 "gap wider than the lookback starts at the edge of the day it reaches",
 			latestStoredOpenTime: time.Date(2026, 8, 27, 9, 0, 0, 0, time.UTC),
 			expectedStartTime:    time.Date(2026, 8, 29, 0, 0, 0, 0, time.UTC),
@@ -140,7 +141,8 @@ func TestBackfillWindowStartsAfterTheStoredCandleOrAtTheEdgeTheLookbackReaches(t
 }
 
 func TestBackfillReachesBackToABucketEdgeWhateverTimeItIsAsked(t *testing.T) {
-	// Starting mid-bucket would merge a partial oldest bucket as if whole, so every case reaches back 24h and aligns down to that day's edge.
+	// Starting mid-bucket would merge a partial oldest bucket as if whole, so every case reaches back 24h and aligns
+	// down to that day's edge.
 	testCases := []struct {
 		name        string
 		currentTime time.Time
@@ -258,7 +260,8 @@ func TestABackfillStartedAtAnEdgeProducesAWholeOldestBucket(t *testing.T) {
 }
 
 func TestABucketIsWholeEvenWhenTheMarketOnlyTradedPartOfTheDay(t *testing.T) {
-	// A partly traded day (fresh listing, short session) still forms a whole-day bucket; alignment only controls where fetching starts.
+	// A partly traded day (fresh listing, short session) still forms a whole-day bucket; alignment only controls where
+	// fetching starts.
 	window := ingestionDomain(t, time.Date(2026, 8, 30, 14, 3, 0, 0, time.UTC), 5).
 		BackfillWindow("BTCUSDT", market.MarketCrypto, time.Time{})
 	dayStart := window.StartTime
@@ -290,7 +293,8 @@ func TestABucketIsWholeEvenWhenTheMarketOnlyTradedPartOfTheDay(t *testing.T) {
 }
 
 func TestALookbackShorterThanOneBucketIsRaisedToIt(t *testing.T) {
-	// A lookback shorter than one bucket is raised to one, since aligning an hour's lookback could otherwise reach back a day and a half.
+	// A lookback shorter than one bucket is raised to one, since aligning an hour's lookback could otherwise reach back
+	// a day and a half.
 	oneHourLookback := time.Hour
 	ingestionDomain, err := NewKCandleIngestionDomain(
 		time.Date(2026, 8, 30, 0, 30, 0, 0, time.UTC), 5, oneHourLookback)
@@ -496,7 +500,8 @@ func historyIngestionDomainAt(t *testing.T, currentTime time.Time) KCandleIngest
 }
 
 func TestHistoryChunksAreOneDayEachOldestFirst(t *testing.T) {
-	// Chunks are one day each, oldest first, so a run that dies midway leaves the gap at the recent end where the ordinary backfill closes it.
+	// Chunks are one day each, oldest first, so a run that dies midway leaves the gap at the recent end where the
+	// ordinary backfill closes it.
 	ingestionDomain := historyIngestionDomainAt(t, time.Date(2026, 9, 17, 10, 30, 30, 0, time.UTC))
 
 	chunks := ingestionDomain.HistoryChunks(

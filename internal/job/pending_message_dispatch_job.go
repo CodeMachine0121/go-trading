@@ -6,7 +6,8 @@ import (
 	"time"
 )
 
-// PendingMessageDispatchJob sends queued bot messages every few seconds on every replica; a batch cut off mid-send leaves its messages claimed, and they are sent again once the claim runs out.
+// PendingMessageDispatchJob sends queued bot messages every few seconds on every replica; a batch cut off mid-send
+// leaves its messages claimed, and they are sent again once the claim runs out.
 type PendingMessageDispatchJob struct {
 	*repeatingRound
 }

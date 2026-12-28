@@ -2,7 +2,8 @@ package user
 
 import "time"
 
-// Session is one sign-in on one device; it exists because access tokens are stateless and cannot be revoked on their own.
+// Session is one sign-in on one device; it exists because access tokens are stateless and cannot be revoked on their
+// own.
 type Session struct {
 	ID     uint `gorm:"column:id;primaryKey"`
 	UserID uint `gorm:"column:user_id;not null;index:idx_Sessions_user_id"`

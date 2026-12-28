@@ -9,14 +9,16 @@ import (
 
 const defaultAccessTokenCacheCapacity = 10000
 
-// CachingAccessTokenProxy decorates an IAccessTokenProxy with a short-lived, bounded, SHA-256-keyed cache of verified claims so middleware and services do not re-parse the same JWT multiple times per request.
+// CachingAccessTokenProxy decorates an IAccessTokenProxy with a short-lived, bounded, SHA-256-keyed cache of verified
+// claims so middleware and services do not re-parse the same JWT multiple times per request.
 type CachingAccessTokenProxy struct {
 	inner  user.IAccessTokenProxy
 	now    func() time.Time
 	memory *accessTokenClaimsMemory
 }
 
-// NewCachingAccessTokenProxy wraps inner with a claims cache; ttl <= 0 disables caching and maxEntries <= 0 defaults to 10000.
+// NewCachingAccessTokenProxy wraps inner with a claims cache; ttl <= 0 disables caching and maxEntries <= 0 defaults to
+// 10000.
 func NewCachingAccessTokenProxy(
 	inner user.IAccessTokenProxy,
 	now func() time.Time,
@@ -42,7 +44,8 @@ func (p *CachingAccessTokenProxy) Issue(claims user.AccessTokenClaimsVo) (user.A
 	return p.inner.Issue(claims)
 }
 
-// ClaimsOf checks the bounded claims cache before falling back to inner verification; invalid or expired tokens are never cached.
+// ClaimsOf checks the bounded claims cache before falling back to inner verification; invalid or expired tokens are
+// never cached.
 func (p *CachingAccessTokenProxy) ClaimsOf(accessToken string) (user.AccessTokenClaimsVo, error) {
 	if accessToken == "" || p.memory.ttl <= 0 {
 		return p.inner.ClaimsOf(accessToken)
@@ -64,7 +67,8 @@ func (p *CachingAccessTokenProxy) ClaimsOf(accessToken string) (user.AccessToken
 	return claims, nil
 }
 
-// UserIdentifiedBy delegates to ClaimsOf so verification in rate-limit middleware warms the cache for downstream authentication and introspection.
+// UserIdentifiedBy delegates to ClaimsOf so verification in rate-limit middleware warms the cache for downstream
+// authentication and introspection.
 func (p *CachingAccessTokenProxy) UserIdentifiedBy(accessToken string) (uint, error) {
 	claims, err := p.ClaimsOf(accessToken)
 	if err != nil {

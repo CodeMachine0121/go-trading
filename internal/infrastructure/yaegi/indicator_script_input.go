@@ -7,7 +7,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
-// indicatorScriptInput describes one market kind's script input; shared by the service and the compartment so both agree.
+// indicatorScriptInput describes one market kind's script input; shared by the service and the compartment so both
+// agree.
 type indicatorScriptInput struct {
 	marketKind string
 	// typeName is only used to show the author the expected entry-point signature.
@@ -23,7 +24,8 @@ var spotIndicatorScriptInput = indicatorScriptInput{
 	},
 }
 
-// contractIndicatorScriptInput also exposes the embedded spot KCandle so KCandle helpers can be reused on contract bars.
+// contractIndicatorScriptInput also exposes the embedded spot KCandle so KCandle helpers can be reused on contract
+// bars.
 var contractIndicatorScriptInput = indicatorScriptInput{
 	marketKind: "contractKCandle",
 	typeName:   "ContractKCandle",

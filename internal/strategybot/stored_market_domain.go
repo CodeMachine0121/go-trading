@@ -5,7 +5,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
-// StrategyBotStoredMarketDomain reads the market a stored bot trades in, giving what older rows leave blank the meaning it always had.
+// StrategyBotStoredMarketDomain reads the market a stored bot trades in, giving what older rows leave blank the meaning
+// it always had.
 type StrategyBotStoredMarketDomain struct {
 	marketDataKind      string
 	contractTradingMode position.ContractTradingModeVo

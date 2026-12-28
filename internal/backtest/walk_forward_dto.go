@@ -6,7 +6,8 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-// WalkForwardValidationDescriptionDto tells a listed run is a walk-forward validation, how it was cut and, once finished, its two figures.
+// WalkForwardValidationDescriptionDto tells a listed run is a walk-forward validation, how it was cut and, once
+// finished, its two figures.
 type WalkForwardValidationDescriptionDto struct {
 	TuningStretchDays            int      `json:"tuningStretchDays"`
 	ValidationStretchDays        int      `json:"validationStretchDays"`
@@ -16,7 +17,8 @@ type WalkForwardValidationDescriptionDto struct {
 	CombinedValidationReturnRate *float64 `json:"combinedValidationReturnRate"`
 }
 
-// WalkForwardValidationDto turns a sweep into a walk-forward validation; it travels inside the run's request so a stored one replays as submitted.
+// WalkForwardValidationDto turns a sweep into a walk-forward validation; it travels inside the run's request so a
+// stored one replays as submitted.
 type WalkForwardValidationDto struct {
 	TuningStretchDays     int `json:"tuningStretchDays"`
 	ValidationStretchDays int `json:"validationStretchDays"`
@@ -24,7 +26,8 @@ type WalkForwardValidationDto struct {
 	SelectionMetric string `json:"selectionMetric"`
 }
 
-// WalkForwardValidationRequestDto is all a walk-forward validation needs; Request carries both the sweep and the walk-forward validation.
+// WalkForwardValidationRequestDto is all a walk-forward validation needs; Request carries both the sweep and the
+// walk-forward validation.
 type WalkForwardValidationRequestDto struct {
 	Kind    string
 	Request BacktestRunRequestDto
@@ -34,7 +37,8 @@ type WalkForwardValidationRequestDto struct {
 	TimeAllowance time.Duration
 }
 
-// WalkForwardValidationResultDto is a finished walk-forward validation: one row per window and the two figures over them; a nil figure cannot be worked out.
+// WalkForwardValidationResultDto is a finished walk-forward validation: one row per window and the two figures over
+// them; a nil figure cannot be worked out.
 type WalkForwardValidationResultDto struct {
 	SelectionMetric              string                        `json:"selectionMetric"`
 	Axes                         []ParameterSweepAxisResultDto `json:"axes"`
@@ -43,7 +47,8 @@ type WalkForwardValidationResultDto struct {
 	WalkForwardEfficiency        *float64                      `json:"walkForwardEfficiency"`
 }
 
-// WalkForwardWindowDto is one window's row: what its tuning stretch chose and how that choice did on the validation stretch.
+// WalkForwardWindowDto is one window's row: what its tuning stretch chose and how that choice did on the validation
+// stretch.
 type WalkForwardWindowDto struct {
 	TuningStartTime     time.Time `json:"tuningStartTime"`
 	TuningEndTime       time.Time `json:"tuningEndTime"`

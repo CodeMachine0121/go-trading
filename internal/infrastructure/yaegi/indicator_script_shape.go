@@ -9,7 +9,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
-// indicatorScriptShape maps a declared value kind to the entry-point signature and result reading, keeping reflection out of the domain.
+// indicatorScriptShape maps a declared value kind to the entry-point signature and result reading, keeping reflection
+// out of the domain.
 type indicatorScriptShape struct {
 	resultType strategyscript.IndicatorResultTypeDomain
 	// inputSliceType is K candles for spot scripts and contract bars for contract ones.
@@ -39,7 +40,8 @@ func (i indicatorScriptShape) entryPointType() reflect.Type {
 		false)
 }
 
-// readValues relies on the signature check for shape; an empty result is valid, and a single value is stored like a series.
+// readValues relies on the signature check for shape; an empty result is valid, and a single value is stored like a
+// series.
 func (i indicatorScriptShape) readValues(
 	calculated reflect.Value,
 ) (map[string]indicator.IndicatorValueVo, error) {

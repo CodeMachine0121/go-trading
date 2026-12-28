@@ -2,7 +2,8 @@ package connectorauthorization
 
 import "github.com/CodeMachine0121/go-trading/internal/user"
 
-// ConnectorTokenGrantDto is what a connector offers in return for tokens; which fields matter depends on the grant type.
+// ConnectorTokenGrantDto is what a connector offers in return for tokens; which fields matter depends on the grant
+// type.
 type ConnectorTokenGrantDto struct {
 	GrantType        string
 	Code             string

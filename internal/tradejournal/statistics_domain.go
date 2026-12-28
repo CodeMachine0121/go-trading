@@ -168,13 +168,15 @@ func (s SpotTradeMarketStatisticsDomain) MistakeCosts() []SpotTradeMistakeCostDt
 	return mistakeCosts
 }
 
-// ContractTradeStatisticsDomain sums up closed trades that already carry their outcomes; it never reads anything itself.
+// ContractTradeStatisticsDomain sums up closed trades that already carry their outcomes; it never reads anything
+// itself.
 type ContractTradeStatisticsDomain struct {
 	period  string
 	results TradeResultsDomain[ContractTradeRecordDto]
 }
 
-// NewContractTradeStatisticsDomain orders trades by when they closed, which is the order the cumulative R curve is drawn in.
+// NewContractTradeStatisticsDomain orders trades by when they closed, which is the order the cumulative R curve is
+// drawn in.
 func NewContractTradeStatisticsDomain(period string, closedTrades []ContractTradeRecordDto) ContractTradeStatisticsDomain {
 	return ContractTradeStatisticsDomain{period: period, results: NewTradeResultsDomain(closedTrades).InClosingOrder()}
 }
@@ -250,8 +252,8 @@ func (c ContractTradeStatisticsDomain) MistakeCosts() []ContractTradeMistakeCost
 	return mistakeCosts
 }
 
-// FeeToGrossProfitRatio sets the fees and the funding paid on every trade against what the winning ones made before costs;
-// it is nil when none did.
+// FeeToGrossProfitRatio sets the fees and the funding paid on every trade against what the winning ones made before
+// costs; it is nil when none did.
 func (c ContractTradeStatisticsDomain) FeeToGrossProfitRatio() *float64 {
 	costs := decimal.Zero
 	winningGrossProfit := decimal.Zero

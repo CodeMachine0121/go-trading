@@ -6,7 +6,8 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-// ContractMarketKCandleVo is one normalized, merged contract K candle; only mark/index/premium are optional because they come from separate answers, and their absence is preserved for the domain to judge.
+// ContractMarketKCandleVo is one normalized, merged contract K candle; only mark/index/premium are optional because
+// they come from separate answers, and their absence is preserved for the domain to judge.
 type ContractMarketKCandleVo struct {
 	Symbol              string
 	OpenTime            time.Time

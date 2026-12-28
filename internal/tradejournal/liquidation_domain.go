@@ -39,7 +39,8 @@ func (c ContractTradeLiquidationDomain) WithTradingRules(
 	return c
 }
 
-// Estimate uses the replay's isolated-margin formula on what is still held, so the journal and the replay never disagree.
+// Estimate uses the replay's isolated-margin formula on what is still held, so the journal and the replay never
+// disagree.
 func (c ContractTradeLiquidationDomain) Estimate(isHeld bool) ContractTradeLiquidationDto {
 	switch {
 	case !isHeld:

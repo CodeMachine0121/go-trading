@@ -6,7 +6,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
-// SymbolScreeningSnapshotDto is the profile and its script as they were at submission, so later edits never change a run.
+// SymbolScreeningSnapshotDto is the profile and its script as they were at submission, so later edits never change a
+// run.
 type SymbolScreeningSnapshotDto struct {
 	ProfileName                    string                                           `json:"profileName"`
 	StrategyScriptID               uint                                             `json:"strategyScriptId"`

@@ -10,8 +10,9 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-// ContractStrategyBotMarketDomain checks at save time that a contract bot watches a followed contract within its leverage ceiling, since an unwatched contract has no bars and would silently hold forever.
-// Later watchlist or ladder changes do not void an already saved bot.
+// ContractStrategyBotMarketDomain checks at save time that a contract bot watches a followed contract within its
+// leverage ceiling, since an unwatched contract has no bars and would silently hold forever. Later watchlist or ladder
+// changes do not void an already saved bot.
 type ContractStrategyBotMarketDomain struct {
 	symbol    string
 	isWatched bool
@@ -39,7 +40,8 @@ func NewContractStrategyBotMarketDomain(
 	}
 }
 
-// CheckLeverage refuses an unwatched contract or leverage above the ladder's ceiling, using the same wording as a contract replay; no ladder means no ceiling.
+// CheckLeverage refuses an unwatched contract or leverage above the ladder's ceiling, using the same wording as a
+// contract replay; no ladder means no ceiling.
 func (c ContractStrategyBotMarketDomain) CheckLeverage(leverage decimal.Decimal) error {
 	if !c.isWatched {
 		return fmt.Errorf(
@@ -56,7 +58,8 @@ func (c ContractStrategyBotMarketDomain) CheckLeverage(leverage decimal.Decimal)
 	return nil
 }
 
-// ContractStrategyBotVenueDomain holds the venue's trading rules and latest funding rate for a bot suggestion; either may be missing, which degrades the suggestion rather than failing it.
+// ContractStrategyBotVenueDomain holds the venue's trading rules and latest funding rate for a bot suggestion; either
+// may be missing, which degrades the suggestion rather than failing it.
 type ContractStrategyBotVenueDomain struct {
 	tradingRules    position.ContractTradingRulesDomain
 	hasTradingRules bool
@@ -95,7 +98,8 @@ func (c ContractStrategyBotVenueDomain) TradingRules() (position.ContractTrading
 	return c.tradingRules, c.hasTradingRules
 }
 
-// WithFundingEstimate adds one settlement's payment at the last rate on the notional (positive rate: long pays, short receives), or only the interval when no settlement exists.
+// WithFundingEstimate adds one settlement's payment at the last rate on the notional (positive rate: long pays, short
+// receives), or only the interval when no settlement exists.
 func (c ContractStrategyBotVenueDomain) WithFundingEstimate(
 	positionPlanDto PositionPlanDto,
 ) PositionPlanDto {
@@ -117,7 +121,8 @@ func (c ContractStrategyBotVenueDomain) WithFundingEstimate(
 	return positionPlanDto
 }
 
-// ContractPlannedOpeningDomain is the position a contract bot would open under the venue's rules, as a replay would have opened it.
+// ContractPlannedOpeningDomain is the position a contract bot would open under the venue's rules, as a replay would
+// have opened it.
 type ContractPlannedOpeningDomain struct {
 	contractPosition position.ContractPositionDomain
 	direction        position.PositionDirectionVo
@@ -143,7 +148,8 @@ func (c ContractPlannedOpeningDomain) CannotBeLiquidated() bool {
 	return !liquidationPrice.IsPositive() || !c.tradingRules.RoundedToTick(liquidationPrice).IsPositive()
 }
 
-// LiquidatesBefore follows the replay's rule: the stop is held against the unrounded liquidation price, and one exactly at it fires first.
+// LiquidatesBefore follows the replay's rule: the stop is held against the unrounded liquidation price, and one exactly
+// at it fires first.
 func (c ContractPlannedOpeningDomain) LiquidatesBefore(stopLossPrice decimal.Decimal) bool {
 	if c.CannotBeLiquidated() {
 		return false

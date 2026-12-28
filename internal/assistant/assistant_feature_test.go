@@ -51,8 +51,8 @@ var (
 	writtenFloat = regexp.MustCompile(`([:\[,])(-?\d+\.\d+(?:e[-+]?\d+)?)`)
 )
 
-// assistantDesk is the whole feature behind its routes, with an assistant that asks for whatever a test wants and storage
-// that writes down, in order, what it is given to keep.
+// assistantDesk is the whole feature behind its routes, with an assistant that asks for whatever a test wants and
+// storage that writes down, in order, what it is given to keep.
 type assistantDesk struct {
 	router *gin.Engine
 	lines  []string
@@ -537,8 +537,8 @@ var argumentsForEveryTool = []string{
 	``, ` `, `{}`, `null`, `[]`, `1`, `"text"`, `{`, `{"symbol":}`, `{} {}`, `{}x`, "{\"symbol\":\"\x01\"}", `{"symbol":["BTCUSDT"],"name":{}}`,
 }
 
-// TestTheAssistantFeatureAsWrittenDown records every tool as it is described to the assistant, what each answers to what
-// it may be sent, and what a person reads and decides through the routes.
+// TestTheAssistantFeatureAsWrittenDown records every tool as it is described to the assistant, what each answers to
+// what it may be sent, and what a person reads and decides through the routes.
 func TestTheAssistantFeatureAsWrittenDown(t *testing.T) {
 	desk := newAssistantDesk(t)
 	written := bytes.Buffer{}

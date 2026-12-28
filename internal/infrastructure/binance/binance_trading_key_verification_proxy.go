@@ -14,7 +14,8 @@ import (
 
 const apiRestrictionsPath = "/sapi/v1/account/apiRestrictions"
 
-// BinanceTradingKeyVerificationProxy asks Binance which permissions a key has with a signed request; neither key string ever appears in an error.
+// BinanceTradingKeyVerificationProxy asks Binance which permissions a key has with a signed request; neither key string
+// ever appears in an error.
 type BinanceTradingKeyVerificationProxy struct {
 	apiBaseUrl string
 	httpClient *http.Client
@@ -31,7 +32,8 @@ func NewBinanceTradingKeyVerificationProxy(
 	}
 }
 
-// VerifyTradingKey maps every Binance outcome, including unrecognised ones, to a verification; it never returns an error because nothing it can fail on is the caller's to fix.
+// VerifyTradingKey maps every Binance outcome, including unrecognised ones, to a verification; it never returns an
+// error because nothing it can fail on is the caller's to fix.
 func (p *BinanceTradingKeyVerificationProxy) VerifyTradingKey(
 	ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo,
 ) (binancetradingkey.TradingKeyVerificationVo, error) {

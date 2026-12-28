@@ -13,14 +13,16 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
-// binancePublicSource is one of the venue's sources that need no account. Its name is how errors speak of it, and its pacer keeps every question within the venue's allowance.
+// binancePublicSource is one of the venue's sources that need no account. Its name is how errors speak of it, and its
+// pacer keeps every question within the venue's allowance.
 type binancePublicSource struct {
 	name       string
 	httpClient *http.Client
 	pacer      venuehttp.RequestPacer
 }
 
-// open waits for its turn, asks, and returns only an answer the source gave willingly, whose body the caller closes; subject only labels the errors.
+// open waits for its turn, asks, and returns only an answer the source gave willingly, whose body the caller closes;
+// subject only labels the errors.
 func (b binancePublicSource) open(
 	ctx context.Context, requestUrl string, subject string,
 ) (*http.Response, error) {
@@ -47,7 +49,8 @@ func (b binancePublicSource) open(
 	return response, nil
 }
 
-// binanceKLinePageVo asks for one page of a series. The parameter naming the symbol differs from one address to the next.
+// binanceKLinePageVo asks for one page of a series. The parameter naming the symbol differs from one address to the
+// next.
 type binanceKLinePageVo struct {
 	address         string
 	symbolParameter string

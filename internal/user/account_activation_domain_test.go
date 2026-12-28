@@ -85,7 +85,8 @@ func TestAccountActivationRefusalCarriesTheSameInstruction(t *testing.T) {
 }
 
 func TestNotBeingLetInIsNotTheSameRefusalAsNotBeingRecognised(t *testing.T) {
-	// Distinct refusals because they call for opposite actions: a pending user who signs in again lands in the same place.
+	// Distinct refusals because they call for opposite actions: a pending user who signs in again lands in the same
+	// place.
 	refusal := NewAccountActivationDomain(
 		User{ID: 7, Email: "alice@example.com"}, gatekeeping).NotActivatedError()
 

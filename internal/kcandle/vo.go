@@ -8,7 +8,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
-// KCandleVo is a K candle as an indicator script sees it; the open time is Unix seconds so a script can never reach the clock through it.
+// KCandleVo is a K candle as an indicator script sees it; the open time is Unix seconds so a script can never reach the
+// clock through it.
 type KCandleVo struct {
 	Symbol              string
 	OpenTimeUnixSeconds int64

@@ -8,7 +8,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
-// SuggestedPositionDomain is the position a round suggests, as its message words it and its auto order opens it, so the two never disagree.
+// SuggestedPositionDomain is the position a round suggests, as its message words it and its auto order opens it, so the
+// two never disagree.
 type SuggestedPositionDomain struct {
 	positionPlan PositionPlanDto
 	isSuggested  bool
@@ -31,7 +32,8 @@ func (s SuggestedPositionDomain) IsOpenable() bool {
 		!s.positionPlan.HasVenueRefusal
 }
 
-// SizeLines say how much to put down, or why nothing can be. They are empty when the round suggests no position, which keeps the message as it was before position plans.
+// SizeLines say how much to put down, or why nothing can be. They are empty when the round suggests no position, which
+// keeps the message as it was before position plans.
 func (s SuggestedPositionDomain) SizeLines() []string {
 	if !s.isSuggested {
 		return nil
@@ -162,7 +164,8 @@ func (s SuggestedPositionDomain) WarningLines() []string {
 	return lines
 }
 
-// OpenQuantity is what an auto order opens: the suggested quantity, only when the venue would accept it. Every other case names why nothing is opened, in the words the message uses.
+// OpenQuantity is what an auto order opens: the suggested quantity, only when the venue would accept it. Every other
+// case names why nothing is opened, in the words the message uses.
 func (s SuggestedPositionDomain) OpenQuantity() (decimal.Decimal, bool, string) {
 	positionPlan := s.positionPlan
 

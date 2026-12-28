@@ -6,7 +6,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
-// KCandleSummaryDayDomain merges one UTC day of spot minutes into its hourly and daily summaries through the series merge itself, so a summary can never disagree with merging the minutes live.
+// KCandleSummaryDayDomain merges one UTC day of spot minutes into its hourly and daily summaries through the series
+// merge itself, so a summary can never disagree with merging the minutes live.
 type KCandleSummaryDayDomain struct {
 	symbol   string
 	day      time.Time
@@ -101,11 +102,13 @@ func (s SummarizedDayDomain[Candle]) CandlesWithin(planDomain KCandleSummaryPlan
 	return candles
 }
 
-// KCandleSummaryDayLength is the unit summaries are filled, invalidated and versioned in: one UTC day, the coarsest bucket, so every hour belongs to exactly one day.
+// KCandleSummaryDayLength is the unit summaries are filled, invalidated and versioned in: one UTC day, the coarsest
+// bucket, so every hour belongs to exactly one day.
 const KCandleSummaryDayLength = 24 * time.Hour
 
-// KCandleSummaryPlanDomain splits a coarse series request into finished days' summaries and live-merged minutes at both ends, so a request holds about a day of minutes at most.
-// Stretch ends stop one microsecond short, the storage's precision, so a boundary minute is never read twice.
+// KCandleSummaryPlanDomain splits a coarse series request into finished days' summaries and live-merged minutes at both
+// ends, so a request holds about a day of minutes at most. Stretch ends stop one microsecond short, the storage's
+// precision, so a boundary minute is never read twice.
 type KCandleSummaryPlanDomain struct {
 	rangeQuery      KCandleQueryDomain
 	summaryInterval market.AggregationIntervalDomain
@@ -143,7 +146,8 @@ func NewKCandleSummaryPlanDomain(
 	}
 }
 
-// UsesSummaries is false for fine intervals and for requests too short to contain one whole finished bucket; those keep merging minutes as before.
+// UsesSummaries is false for fine intervals and for requests too short to contain one whole finished bucket; those keep
+// merging minutes as before.
 func (k KCandleSummaryPlanDomain) UsesSummaries() bool {
 	return k.usesSummaries
 }
@@ -164,7 +168,8 @@ func (k KCandleSummaryPlanDomain) SummarizedEnd() time.Time {
 	return k.summarizedEnd
 }
 
-// MinuteStretches are the partial bucket before the summarized stretch, if any, and everything from its end on, which is at most one bucket or today and nothing when the range ends with a summarized bucket.
+// MinuteStretches are the partial bucket before the summarized stretch, if any, and everything from its end on, which
+// is at most one bucket or today and nothing when the range ends with a summarized bucket.
 func (k KCandleSummaryPlanDomain) MinuteStretches() []KCandleQueryDomain {
 	stretches := make([]KCandleQueryDomain, 0, 2)
 	if k.rangeQuery.startTime.Before(k.summarizedStart) {
@@ -186,7 +191,8 @@ func (k KCandleSummaryPlanDomain) MinuteStretches() []KCandleQueryDomain {
 	})
 }
 
-// DaysToSummarize lists, earliest first, the days the summarized stretch touches that are not among the summarized ones.
+// DaysToSummarize lists, earliest first, the days the summarized stretch touches that are not among the summarized
+// ones.
 func (k KCandleSummaryPlanDomain) DaysToSummarize(summarizedDays []time.Time) []time.Time {
 	isSummarized := make(map[time.Time]bool, len(summarizedDays))
 	for _, summarizedDay := range summarizedDays {
@@ -227,7 +233,8 @@ func (k KCandleSummaryPlanDomain) DayStretch(day time.Time) KCandleQueryDomain {
 	}
 }
 
-// StretchFromDay is everything from the day up to the summarized end, probed once so a stretch with no minutes at all is not merged day by day.
+// StretchFromDay is everything from the day up to the summarized end, probed once so a stretch with no minutes at all
+// is not merged day by day.
 func (k KCandleSummaryPlanDomain) StretchFromDay(day time.Time) KCandleQueryDomain {
 	return KCandleQueryDomain{
 		symbol:    k.rangeQuery.symbol,

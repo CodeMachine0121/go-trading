@@ -6,7 +6,8 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-// DcaBaselineComparisonDto sets a strategy beside spending every deposit in full the day it lands; averages include costs and are null when nothing was bought.
+// DcaBaselineComparisonDto sets a strategy beside spending every deposit in full the day it lands; averages include
+// costs and are null when nothing was bought.
 type DcaBaselineComparisonDto struct {
 	BaselineAverageEntryPrice decimal.NullDecimal `json:"baselineAvgEntryPrice"`
 	StrategyAverageEntryPrice decimal.NullDecimal `json:"strategyAvgEntryPrice"`
@@ -44,7 +45,8 @@ type DcaOrderDto struct {
 	AverageEntryPrice decimal.Decimal `json:"avgEntryPrice"`
 }
 
-// DcaReportDto is what only an accumulating replay reports; it is embedded as a pointer so any other report gains no key.
+// DcaReportDto is what only an accumulating replay reports; it is embedded as a pointer so any other report gains no
+// key.
 type DcaReportDto struct {
 	TotalDepositedCapital decimal.Decimal `json:"totalDepositedCapital"`
 	TimeWeightedReturn    float64         `json:"twr"`

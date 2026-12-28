@@ -26,21 +26,24 @@ type IAssistantPendingRevisionRepository interface {
 	TransitionStatus(ctx context.Context, id uint, from string, to string) (bool, error)
 }
 
-// IAssistantProxy makes one stateless round trip to the assistant; the tool loop and budgets stay in the domain so they are testable without a real assistant.
+// IAssistantProxy makes one stateless round trip to the assistant; the tool loop and budgets stay in the domain so they
+// are testable without a real assistant.
 type IAssistantProxy interface {
 	// Reply answers or asks for capabilities to run first; unreachable, timed-out or empty replies are errors.
 	Reply(ctx context.Context, request AssistantTurnRequestVo) (AssistantReplyVo, error)
 }
 
-// IAssistantQuery is one capability the assistant is given; it can do nothing without an implementation, and a refusal from the underlying use case is returned to the assistant as a reason rather than a failure.
+// IAssistantQuery is one capability the assistant is given; it can do nothing without an implementation, and a refusal
+// from the underlying use case is returned to the assistant as a reason rather than a failure.
 type IAssistantQuery interface {
 	// Name must be unique among the capabilities offered.
 	Name() string
 	Description() string
 	// ArgumentSchema is schema text handed to the assistant untouched, so the domain keeps it as an opaque string.
 	ArgumentSchema() string
-	// Run returns what the assistant should read; an error is a refusal reason the assistant may act on, not the end of the answer.
-	// The origin is an explicit parameter so forgetting the asker is a compile error; market-only capabilities ignore it.
+	// Run returns what the assistant should read; an error is a refusal reason the assistant may act on, not the end of
+	// the answer. The origin is an explicit parameter so forgetting the asker is a compile error; market-only
+	// capabilities ignore it.
 	Run(ctx context.Context, origin AssistantQueryOriginVo, arguments string) (string, error)
 }
 
@@ -55,10 +58,12 @@ type IAssistantRevisionApplier interface {
 	Apply(ctx context.Context, viewerID uint, content string) (string, error)
 }
 
-// IConversationRepository writes an exchange twice (on acceptance and on completion) so in-progress answers are visible and restart-sweepable.
+// IConversationRepository writes an exchange twice (on acceptance and on completion) so in-progress answers are visible
+// and restart-sweepable.
 type IConversationRepository interface {
 	Save(ctx context.Context, conversation Conversation) (Conversation, error)
-	// AppendTurn returns the stored exchange itself (not the conversation) so concurrent questions each get their own row; ErrConversationNotFound if absent.
+	// AppendTurn returns the stored exchange itself (not the conversation) so concurrent questions each get their own
+	// row; ErrConversationNotFound if absent.
 	AppendTurn(
 		ctx context.Context, conversationId uint, turn AssistantTurn,
 	) (AssistantTurn, error)
@@ -66,9 +71,11 @@ type IConversationRepository interface {
 	FindByID(ctx context.Context, id uint) (Conversation, error)
 	// ListByOwner filters by owner in the query itself, most recently active first.
 	ListByOwner(ctx context.Context, ownerID uint) ([]Conversation, error)
-	// CompleteTurn writes only the ending fields (answer, cost, lookups, failure), never the question; ErrConversationNotFound means the conversation was deleted mid-answer.
+	// CompleteTurn writes only the ending fields (answer, cost, lookups, failure), never the question;
+	// ErrConversationNotFound means the conversation was deleted mid-answer.
 	CompleteTurn(ctx context.Context, turn AssistantTurn) error
-	// FailRunningTurnsOutside fails running turns whose replica is not among liveReplicaNames: in-flight answers live only in that replica's memory and die with it.
+	// FailRunningTurnsOutside fails running turns whose replica is not among liveReplicaNames: in-flight answers live
+	// only in that replica's memory and die with it.
 	FailRunningTurnsOutside(
 		ctx context.Context, liveReplicaNames []string, reason string,
 	) (int, error)

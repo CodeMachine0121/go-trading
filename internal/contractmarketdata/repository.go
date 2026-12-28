@@ -8,8 +8,9 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-// IContractFundingRateProxy returns every settlement strictly after the given moment (zero means from the first ever), oldest first, hiding venue paging.
-// A settlement with no recorded mark price comes back with it absent; judging that is the domain's job.
+// IContractFundingRateProxy returns every settlement strictly after the given moment (zero means from the first ever),
+// oldest first, hiding venue paging. A settlement with no recorded mark price comes back with it absent; judging that
+// is the domain's job.
 type IContractFundingRateProxy interface {
 	FetchFundingRateSettlements(
 		ctx context.Context, symbol string, after time.Time,
@@ -17,14 +18,16 @@ type IContractFundingRateProxy interface {
 }
 
 type IContractFundingRateSettlementRepository interface {
-	// SaveAllIfAbsent returns how many were stored; an already-held settlement is left unchanged because the venue never revises one.
+	// SaveAllIfAbsent returns how many were stored; an already-held settlement is left unchanged because the venue
+	// never revises one.
 	SaveAllIfAbsent(
 		ctx context.Context, settlements []ContractFundingRateSettlement,
 	) (int, error)
 	FindLatest(
 		ctx context.Context, symbol string,
 	) (ContractFundingRateSettlement, bool, error)
-	// FindLatestBefore returns the latest settlement strictly before cutoffTime, i.e. the rate already in force when a stretch of bars opens.
+	// FindLatestBefore returns the latest settlement strictly before cutoffTime, i.e. the rate already in force when a
+	// stretch of bars opens.
 	FindLatestBefore(
 		ctx context.Context, symbol string, cutoffTime time.Time,
 	) (ContractFundingRateSettlement, bool, error)
@@ -32,13 +35,16 @@ type IContractFundingRateSettlementRepository interface {
 	ListInRange(
 		ctx context.Context, query kcandle.KCandleQueryDomain, limit int,
 	) ([]ContractFundingRateSettlement, error)
-	// ListInSymbolWindows returns every settlement inside each symbol's own window, both ends included, ordered by symbol then time, with no cap.
+	// ListInSymbolWindows returns every settlement inside each symbol's own window, both ends included, ordered by
+	// symbol then time, with no cap.
 	ListInSymbolWindows(
 		ctx context.Context, windows []kcandle.SymbolTimeWindowVo,
 	) ([]ContractFundingRateSettlement, error)
 }
 
-// IContractMaintenanceMarginTierProxy fetches every contract's ladder using account credentials: ErrContractAccountCredentialsMissing if none are configured, ErrContractAccountCredentialsRefused if the venue rejects them.
+// IContractMaintenanceMarginTierProxy fetches every contract's ladder using account credentials:
+// ErrContractAccountCredentialsMissing if none are configured, ErrContractAccountCredentialsRefused if the venue
+// rejects them.
 type IContractMaintenanceMarginTierProxy interface {
 	FetchMaintenanceMarginLadders(ctx context.Context) ([]ContractMaintenanceMarginLadderVo, error)
 }
@@ -52,16 +58,18 @@ type IContractMaintenanceMarginTierRepository interface {
 	ListBySymbol(ctx context.Context, symbol string) ([]ContractMaintenanceMarginTier, error)
 }
 
-// IContractPositionStatisticArchiveProxy reads one UTC day's archive file per call, returned raw (ratios, blanks absent) for the domain to interpret.
-// A missing file returns found = false with no error; an error means the archive failed or was unreadable.
+// IContractPositionStatisticArchiveProxy reads one UTC day's archive file per call, returned raw (ratios, blanks
+// absent) for the domain to interpret. A missing file returns found = false with no error; an error means the archive
+// failed or was unreadable.
 type IContractPositionStatisticArchiveProxy interface {
 	FetchDailyPositionStatistics(
 		ctx context.Context, symbol string, day time.Time,
 	) (statistics []ContractPositionStatisticArchiveVo, found bool, err error)
 }
 
-// IContractPositionStatisticProxy returns five-minute statistics from startTime to endTime inclusive, oldest first, merged from three venue endpoints.
-// A moment missing one of the long-short splits comes back with it absent; whether to store it is the domain's rule.
+// IContractPositionStatisticProxy returns five-minute statistics from startTime to endTime inclusive, oldest first,
+// merged from three venue endpoints. A moment missing one of the long-short splits comes back with it absent; whether
+// to store it is the domain's rule.
 type IContractPositionStatisticProxy interface {
 	FetchPositionStatistics(
 		ctx context.Context, symbol string, startTime time.Time, endTime time.Time,
@@ -85,11 +93,13 @@ type IContractPositionStatisticRepository interface {
 	ListInRange(
 		ctx context.Context, query kcandle.KCandleQueryDomain, limit int,
 	) ([]ContractPositionStatistic, error)
-	// ListStatisticTimesInRange includes both ends, earliest first, at most limit, reading only the times so a caller can pick the few it needs.
+	// ListStatisticTimesInRange includes both ends, earliest first, at most limit, reading only the times so a caller
+	// can pick the few it needs.
 	ListStatisticTimesInRange(
 		ctx context.Context, query kcandle.KCandleQueryDomain, limit int,
 	) ([]time.Time, error)
-	// ListAtTimes returns the symbol's statistics stamped at exactly these times, earliest first; times with none are skipped.
+	// ListAtTimes returns the symbol's statistics stamped at exactly these times, earliest first; times with none are
+	// skipped.
 	ListAtTimes(
 		ctx context.Context, symbol string, statisticTimes []time.Time,
 	) ([]ContractPositionStatistic, error)

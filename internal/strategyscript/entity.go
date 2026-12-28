@@ -6,7 +6,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
-// StrategyScript is one saved algorithm and its owner; names are unique per owner via an index, not a read-then-write check.
+// StrategyScript is one saved algorithm and its owner; names are unique per owner via an index, not a read-then-write
+// check.
 type StrategyScript struct {
 	ID uint `gorm:"column:id;primaryKey"`
 	// OwnerID is never on the rewrite column list, so a script cannot change hands.
@@ -18,9 +19,11 @@ type StrategyScript struct {
 	ResultType  string `gorm:"column:result_type;size:32;not null"`
 	// MarketDataKind is fixed at creation; the default matches scripts saved before the choice existed.
 	MarketDataKind string `gorm:"column:market_data_kind;size:32;not null;default:'kCandle'"`
-	// Usage is chart or calculation; the default makes every script stored before the choice existed a calculation script, as the owner decided.
+	// Usage is chart or calculation; the default makes every script stored before the choice existed a calculation
+	// script, as the owner decided.
 	Usage string `gorm:"column:usage;size:16;not null;default:'calculation'"`
-	// IsAdoptedFromMarketplace marks a copy made on adoption; it keeps no link to the original, which may change or vanish.
+	// IsAdoptedFromMarketplace marks a copy made on adoption; it keeps no link to the original, which may change or
+	// vanish.
 	IsAdoptedFromMarketplace bool      `gorm:"column:is_adopted_from_marketplace;not null;default:false"`
 	CreatedAt                time.Time `gorm:"column:created_at;type:timestamptz;not null"`
 	UpdatedAt                time.Time `gorm:"column:updated_at;type:timestamptz;not null"`
@@ -30,7 +33,8 @@ type StrategyScript struct {
 	Parameters  []StrategyScriptParameter `gorm:"foreignKey:StrategyScriptID;constraint:fk_Strategies_parameters,OnDelete:CASCADE"`
 }
 
-// TableName keeps the pre-rename "Strategies" table because AutoMigrate would create a new table rather than move the data.
+// TableName keeps the pre-rename "Strategies" table because AutoMigrate would create a new table rather than move the
+// data.
 func (s StrategyScript) TableName() string {
 	return "Strategies"
 }

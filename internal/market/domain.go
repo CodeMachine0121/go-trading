@@ -6,7 +6,8 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-// MarketDomain answers every market-behaviour question (trading hours, fetchable stretches, follow ceiling, local calendar) through one set of rules, so no caller branches on a specific market.
+// MarketDomain answers every market-behaviour question (trading hours, fetchable stretches, follow ceiling, local
+// calendar) through one set of rules, so no caller branches on a specific market.
 type MarketDomain struct {
 	value MarketVo
 	rules MarketRulesVo
@@ -16,7 +17,8 @@ func (m MarketDomain) Value() MarketVo {
 	return m.value
 }
 
-// IsOpen reports whether the market is trading at this moment; whether a window still has candles to fetch after the close is ClampToTradingSession's question.
+// IsOpen reports whether the market is trading at this moment; whether a window still has candles to fetch after the
+// close is ClampToTradingSession's question.
 func (m MarketDomain) IsOpen(moment time.Time) bool {
 	if m.NeverCloses() {
 		return true
@@ -33,7 +35,8 @@ func (m MarketDomain) IsOpen(moment time.Time) bool {
 		sinceMidnight < m.rules.TradingSession.DailyEnd
 }
 
-// ClampToTradingSession narrows a fetch window to what a session could hold, returning an empty window for nights, weekends and holidays so closed markets need no special branch.
+// ClampToTradingSession narrows a fetch window to what a session could hold, returning an empty window for nights,
+// weekends and holidays so closed markets need no special branch.
 func (m MarketDomain) ClampToTradingSession(
 	window KCandleFetchWindowVo,
 ) KCandleFetchWindowVo {
@@ -72,8 +75,10 @@ func (m MarketDomain) ClampToTradingSession(
 		window.Symbol, window.Market, earliestOpenTime, latestOpenTime)
 }
 
-// TradingBucketCountBetween counts buckets that touch any trading rather than dividing trading time, since a bucket catching one minute is still a whole candle; it counts arithmetically so huge ranges cost nothing before the ceiling check.
-// It assumes one session per day, and for never-closing markets it knowingly divides, answering one short of an inclusive range for compatibility.
+// TradingBucketCountBetween counts buckets that touch any trading rather than dividing trading time, since a bucket
+// catching one minute is still a whole candle; it counts arithmetically so huge ranges cost nothing before the ceiling
+// check. It assumes one session per day, and for never-closing markets it knowingly divides, answering one short of an
+// inclusive range for compatibility.
 func (m MarketDomain) TradingBucketCountBetween(
 	startTime time.Time, endTime time.Time, bucketDuration time.Duration,
 ) int {
@@ -106,7 +111,8 @@ func (m MarketDomain) TradingBucketCountBetween(
 	return tradingBucketCount
 }
 
-// TradingKCandleCountBetween is the expected candle count with both ends included, used to skip fetching already-complete stretches; unlike TradingBucketCountBetween it is inclusive for never-closing markets too.
+// TradingKCandleCountBetween is the expected candle count with both ends included, used to skip fetching
+// already-complete stretches; unlike TradingBucketCountBetween it is inclusive for never-closing markets too.
 func (m MarketDomain) TradingKCandleCountBetween(
 	startTime time.Time, endTime time.Time,
 ) int {
@@ -149,12 +155,14 @@ func (m MarketDomain) SymbolsPerLiveChannel() int {
 	return m.rules.SymbolsPerLiveChannel
 }
 
-// HasFollowCeiling reports only whether live follows are capped; whether the market follows a roster is FollowsFixedRoster's question.
+// HasFollowCeiling reports only whether live follows are capped; whether the market follows a roster is
+// FollowsFixedRoster's question.
 func (m MarketDomain) HasFollowCeiling() bool {
 	return m.rules.SimultaneousChannelCeiling > 0
 }
 
-// FollowsFixedRoster reports a market followed for every watched symbol regardless of viewers, rather than on demand when a chart opens.
+// FollowsFixedRoster reports a market followed for every watched symbol regardless of viewers, rather than on demand
+// when a chart opens.
 func (m MarketDomain) FollowsFixedRoster() bool {
 	return m.rules.FollowsFixedRoster
 }
@@ -162,8 +170,9 @@ func (m MarketDomain) FollowsFixedRoster() bool {
 // oneCalendarDay is a never-closing market's day length, deliberately not a bucket length.
 const oneCalendarDay = 24 * time.Hour
 
-// TradingDateOf is local midnight of the market's own day, expressed in UTC, so a "closed today" decision lasts until the market's own tomorrow.
-// It is not a daily bucket edge (those are UTC midnight); use NewCoarsestAggregationIntervalDomain for that.
+// TradingDateOf is local midnight of the market's own day, expressed in UTC, so a "closed today" decision lasts until
+// the market's own tomorrow. It is not a daily bucket edge (those are UTC midnight); use
+// NewCoarsestAggregationIntervalDomain for that.
 func (m MarketDomain) TradingDateOf(moment time.Time) time.Time {
 	if m.NeverCloses() {
 		return moment.UTC().Truncate(oneCalendarDay)
@@ -177,7 +186,8 @@ func (m MarketDomain) TradingDateOf(moment time.Time) time.Time {
 	).UTC()
 }
 
-// CalendarDateOf is the market's own date at this moment, written as UTC midnight of that date so dates can be compared and counted.
+// CalendarDateOf is the market's own date at this moment, written as UTC midnight of that date so dates can be compared
+// and counted.
 func (m MarketDomain) CalendarDateOf(moment time.Time) time.Time {
 	localMoment := moment.UTC()
 	if !m.NeverCloses() {
@@ -187,7 +197,8 @@ func (m MarketDomain) CalendarDateOf(moment time.Time) time.Time {
 	return time.Date(localMoment.Year(), localMoment.Month(), localMoment.Day(), 0, 0, 0, 0, time.UTC)
 }
 
-// HoldsSessionBetween asks about calendar dates, the last one excluded; holidays are unknown, so every trading weekday counts.
+// HoldsSessionBetween asks about calendar dates, the last one excluded; holidays are unknown, so every trading weekday
+// counts.
 func (m MarketDomain) HoldsSessionBetween(firstDate time.Time, endDate time.Time) bool {
 	for date := firstDate; date.Before(endDate); date = date.AddDate(0, 0, 1) {
 		if m.NeverCloses() || m.tradesOn(date.Weekday()) {
@@ -198,12 +209,14 @@ func (m MarketDomain) HoldsSessionBetween(firstDate time.Time, endDate time.Time
 	return false
 }
 
-// Zone is nil for a never-closing market and exists only for sources whose addresses need a local date spelled out; other market questions belong on this model.
+// Zone is nil for a never-closing market and exists only for sources whose addresses need a local date spelled out;
+// other market questions belong on this model.
 func (m MarketDomain) Zone() *time.Location {
 	return m.rules.TradingSession.Location
 }
 
-// NeverCloses matters because a 24/7 market must never be concluded "shut for the day" from a quiet stretch; a session without a zone has no hours.
+// NeverCloses matters because a 24/7 market must never be concluded "shut for the day" from a quiet stretch; a session
+// without a zone has no hours.
 func (m MarketDomain) NeverCloses() bool {
 	return m.rules.TradingSession.Location == nil
 }
@@ -218,7 +231,8 @@ func (m MarketDomain) tradesOn(weekday time.Weekday) bool {
 	return false
 }
 
-// SessionElapsedAt is how much of today's session has passed, clamped to [0, full session]; it reads clock fields because days are not always 24 hours.
+// SessionElapsedAt is how much of today's session has passed, clamped to [0, full session]; it reads clock fields
+// because days are not always 24 hours.
 func (m MarketDomain) SessionElapsedAt(moment time.Time) time.Duration {
 	if m.NeverCloses() {
 		return m.sinceLocalMidnight(moment.UTC())
@@ -261,8 +275,9 @@ func (m MarketDomain) sinceLocalMidnight(localMoment time.Time) time.Duration {
 }
 
 // eachTradingDaySession is the single place that knows trading days and session hours.
-// It hands over when a session starts and the last open time it can hold, since a candle stamped at the closing bell covers closed time.
-// Adding a second daily session would break TradingBucketCountBetween, which assumes sessions never share a bucket.
+// It hands over when a session starts and the last open time it can hold, since a candle stamped at the closing bell
+// covers closed time. Adding a second daily session would break TradingBucketCountBetween, which assumes sessions never
+// share a bucket.
 func (m MarketDomain) eachTradingDaySession(
 	startTime time.Time,
 	endTime time.Time,
@@ -284,7 +299,8 @@ func (m MarketDomain) eachTradingDaySession(
 	}
 }
 
-// localMidnightOf builds the date from parts rather than truncating, which stays correct for zones with non-whole-hour offsets.
+// localMidnightOf builds the date from parts rather than truncating, which stays correct for zones with non-whole-hour
+// offsets.
 func (m MarketDomain) localMidnightOf(localMoment time.Time) time.Time {
 	return time.Date(
 		localMoment.Year(), localMoment.Month(), localMoment.Day(),
@@ -309,8 +325,9 @@ func (m MarketDomain) TradingDaysPerYear() int {
 	return m.rules.TradingDaysPerYear
 }
 
-// MarketCatalogDomain is the single place a stored market name becomes rules, so adding a market is one entry rather than a new branch.
-// Unrecognised or absent names read as the fallback market rather than being refused, so rows stored before markets existed stay readable.
+// MarketCatalogDomain is the single place a stored market name becomes rules, so adding a market is one entry rather
+// than a new branch. Unrecognised or absent names read as the fallback market rather than being refused, so rows stored
+// before markets existed stay readable.
 type MarketCatalogDomain struct {
 	rulesByMarket map[MarketVo]MarketRulesVo
 }
@@ -329,7 +346,8 @@ func NewMarketCatalogDomain(rulesByMarket map[MarketVo]MarketRulesVo) MarketCata
 	return MarketCatalogDomain{rulesByMarket: recognisedRules}
 }
 
-// fallbackMarket's zero-value rules (never closes, no follow ceiling) match how the system behaved before markets existed.
+// fallbackMarket's zero-value rules (never closes, no follow ceiling) match how the system behaved before markets
+// existed.
 const fallbackMarket = MarketCrypto
 
 func (m MarketCatalogDomain) MarketOf(storedMarket string) MarketDomain {

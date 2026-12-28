@@ -6,7 +6,8 @@ import (
 	"time"
 )
 
-// kCandleFollowFeed keeps one live line followed against a source, reconnecting with growing back-off; it is market-agnostic, so spot and contract follows share it and decide via report what a candle amounts to.
+// kCandleFollowFeed keeps one live line followed against a source, reconnecting with growing back-off; it is
+// market-agnostic, so spot and contract follows share it and decide via report what a candle amounts to.
 type kCandleFollowFeed struct {
 	// feedName tells spot, relayed and contract lines apart in logs, since their channel keys can be identical.
 	feedName            string
@@ -48,7 +49,8 @@ func (k *kCandleFollowFeed) keep(
 	)
 
 	for {
-		// A per-attempt context ensures an abandoned (e.g. silent) connection is really closed before the next dial, so there is never more than one line.
+		// A per-attempt context ensures an abandoned (e.g. silent) connection is really closed before the next dial, so
+		// there is never more than one line.
 		attemptContext, abandonAttempt := context.WithCancel(ctx)
 
 		liveKCandles, err := k.liveMarketDataProxy.
@@ -63,14 +65,16 @@ func (k *kCandleFollowFeed) keep(
 
 		abandonAttempt()
 
-		// A done context means the channel was ended on purpose; saying "stalled" would promise a recovery and overwrite the real reason.
+		// A done context means the channel was ended on purpose; saying "stalled" would promise a recovery and
+		// overwrite the real reason.
 		if ctx.Err() != nil {
 			return
 		}
 
 		openChannel.publishStalled(nil)
 
-		// Logged because the gap is the only evidence the back-off is working against a source that accepts then drops connections.
+		// Logged because the gap is the only evidence the back-off is working against a source that accepts then drops
+		// connections.
 		retryDelay := healthDomain.NextRetryDelay()
 		log.Printf("live k candle follow: %s %s is not delivering; trying again in %s",
 			k.feedName, openChannel.channel.Key, retryDelay)

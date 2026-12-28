@@ -6,7 +6,8 @@ import (
 	"time"
 )
 
-// ContractAutoOrderExecutionJob carries out queued auto orders every few seconds on every replica; an order cut off mid-way stays claimed and is resumed once the claim runs out.
+// ContractAutoOrderExecutionJob carries out queued auto orders every few seconds on every replica; an order cut off
+// mid-way stays claimed and is resumed once the claim runs out.
 type ContractAutoOrderExecutionJob struct {
 	*repeatingRound
 }

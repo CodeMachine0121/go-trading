@@ -9,7 +9,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-// ContractFundingRateUseCase keeps every watched contract's funding settlements complete via one catch-up path (after the last held settlement, or from the first) used by every trigger.
+// ContractFundingRateUseCase keeps every watched contract's funding settlements complete via one catch-up path (after
+// the last held settlement, or from the first) used by every trigger.
 type ContractFundingRateUseCase struct {
 	settlementRepository IContractFundingRateSettlementRepository
 	seriesRounds         contractSeriesRounds
@@ -49,7 +50,8 @@ func (u *ContractFundingRateUseCase) RunRoundFor(
 		ctx, symbol, u.catchUpSymbol)
 }
 
-// ListSettlementsInRange returns one contract's settlements in range, earliest first; a range over the maximum is refused rather than truncated.
+// ListSettlementsInRange returns one contract's settlements in range, earliest first; a range over the maximum is
+// refused rather than truncated.
 func (u *ContractFundingRateUseCase) ListSettlementsInRange(
 	ctx context.Context, queryDto kcandle.KCandleQueryDto,
 ) ([]ContractFundingRateSettlementDto, error) {
@@ -80,7 +82,8 @@ func (u *ContractFundingRateUseCase) ListSettlementsInRange(
 	return settlementDtos, nil
 }
 
-// catchUpSymbol brings one contract up to date; venue or storage errors end its turn, while a rule-breaking settlement only skips itself.
+// catchUpSymbol brings one contract up to date; venue or storage errors end its turn, while a rule-breaking settlement
+// only skips itself.
 func (u *ContractFundingRateUseCase) catchUpSymbol(
 	ctx context.Context,
 	contractSymbol tradingsymbol.ContractTradingSymbol,

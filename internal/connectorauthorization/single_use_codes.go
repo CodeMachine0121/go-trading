@@ -7,7 +7,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
-// singleUseCodes keeps an authorization code to one exchange: a code presented again has leaked, so the sign-in it opened is ended.
+// singleUseCodes keeps an authorization code to one exchange: a code presented again has leaked, so the sign-in it
+// opened is ended.
 type singleUseCodes struct {
 	connectorAuthorizationCodeRepository IConnectorAuthorizationCodeRepository
 	sessionChainRevoker                  ISessionChainRevoker

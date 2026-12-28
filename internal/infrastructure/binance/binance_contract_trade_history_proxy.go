@@ -35,7 +35,8 @@ const (
 	liveTradePageLength = 1000
 	// liveTradeWindow is the longest span the venue accepts when both ends are given.
 	liveTradeWindow = time.Hour
-	// microsecondTimestampFloor tells microsecond timestamps from millisecond ones; milliseconds stay below it until the year 5138.
+	// microsecondTimestampFloor tells microsecond timestamps from millisecond ones; milliseconds stay below it until
+	// the year 5138.
 	microsecondTimestampFloor = 100_000_000_000_000
 )
 
@@ -50,7 +51,9 @@ const (
 	archiveTradeColumnCount
 )
 
-// BinanceContractTradeHistoryProxy reads aggregated trades from the public daily archive (streamed out of the zip as it downloads, never held whole nor written to disk) and from the live endpoint (an hour window at a time, then paging by trade identifier).
+// BinanceContractTradeHistoryProxy reads aggregated trades from the public daily archive (streamed out of the zip as it
+// downloads, never held whole nor written to disk) and from the live endpoint (an hour window at a time, then paging by
+// trade identifier).
 type BinanceContractTradeHistoryProxy struct {
 	archiveBaseUrl    string
 	liveTradesUrl     string
@@ -206,7 +209,8 @@ func (p *BinanceContractTradeHistoryProxy) VisitTradesBetween(
 			return err
 		}
 
-		// A full page may leave trades behind in this window; the rest are read on by identifier, which also carries past the window.
+		// A full page may leave trades behind in this window; the rest are read on by identifier, which also carries
+		// past the window.
 		pagedOnByIdentifier := false
 		for {
 			for _, liveTrade := range page {
@@ -221,7 +225,8 @@ func (p *BinanceContractTradeHistoryProxy) VisitTradesBetween(
 				}
 				visit(trade)
 			}
-			// A short page read by identifier has reached the newest trade there is; one read by time has only finished its window.
+			// A short page read by identifier has reached the newest trade there is; one read by time has only finished
+			// its window.
 			if len(page) < liveTradePageLength {
 				if pagedOnByIdentifier {
 					return nil
@@ -244,7 +249,8 @@ func (p *BinanceContractTradeHistoryProxy) VisitTradesBetween(
 	return nil
 }
 
-// fetchLivePage asks for one page of trades; extracted because the first read of a window and the reads paging on from it would otherwise repeat the whole request.
+// fetchLivePage asks for one page of trades; extracted because the first read of a window and the reads paging on from
+// it would otherwise repeat the whole request.
 func (p *BinanceContractTradeHistoryProxy) fetchLivePage(
 	ctx context.Context, symbol string, query url.Values,
 ) ([]liveAggregatedTrade, error) {
@@ -266,7 +272,8 @@ func (p *BinanceContractTradeHistoryProxy) fetchLivePage(
 	return page, nil
 }
 
-// parseAggregatedTrade normalizes either source's spelling of one trade; the buyer being the maker means a seller initiated it.
+// parseAggregatedTrade normalizes either source's spelling of one trade; the buyer being the maker means a seller
+// initiated it.
 func parseAggregatedTrade(
 	price string, quantity string, firstTradeID string, lastTradeID string, tradeTime string, buyerIsMaker bool,
 ) (contractorderflow.ContractAggregatedTradeVo, error) {

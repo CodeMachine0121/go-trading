@@ -253,7 +253,8 @@ func (u *SymbolScreeningRunUseCase) FailInterruptedWork(
 	return len(failedIDs), nil
 }
 
-// DeleteExpired counts the ended runs and the market data rows it dropped. The market data waits when the runs cannot be deleted.
+// DeleteExpired counts the ended runs and the market data rows it dropped. The market data waits when the runs cannot
+// be deleted.
 func (u *SymbolScreeningRunUseCase) DeleteExpired(ctx context.Context) (int, int, error) {
 	deletedRuns, err := u.runRepository.DeleteFinishedBefore(
 		ctx, u.now().Add(-u.settings.RunRetention))

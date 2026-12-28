@@ -105,7 +105,8 @@ func (h *TelegramDeliveryHandler) RemoveSetting(
 }
 
 // SendTestMessage handles POST /users/me/telegram-delivery/test-message.
-// A message Telegram rejects still answers 200 with the named reason in the body, since the send was attempted; only a send that never happened fails.
+// A message Telegram rejects still answers 200 with the named reason in the body, since the send was attempted; only a
+// send that never happened fails.
 func (h *TelegramDeliveryHandler) SendTestMessage(
 	ginContext *gin.Context,
 ) {

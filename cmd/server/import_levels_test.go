@@ -185,7 +185,8 @@ type importLevelCheck struct {
 	externalTestImports map[string][]string
 }
 
-// forbiddenImport is an import a file may not have, unless the file is a test outside its package that is listed with it.
+// forbiddenImport is an import a file may not have, unless the file is a test outside its package that is listed with
+// it.
 type forbiddenImport struct {
 	file           string
 	folder         string

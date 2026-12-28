@@ -1,4 +1,5 @@
-// Package bearerheader reads the token out of an Authorization header, the same way for everybody who asks who is calling.
+// Package bearerheader reads the token out of an Authorization header, the same way for everybody who asks who is
+// calling.
 package bearerheader
 
 import "strings"

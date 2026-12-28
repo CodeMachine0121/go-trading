@@ -30,7 +30,8 @@ type ParameterSweepAxisResultDto struct {
 	Values                      []decimal.Decimal `json:"values"`
 }
 
-// ParameterSweepCellDto holds one combination's summaries, never its trades or equity curve; a failed cell has a reason and no summary.
+// ParameterSweepCellDto holds one combination's summaries, never its trades or equity curve; a failed cell has a reason
+// and no summary.
 type ParameterSweepCellDto struct {
 	// Values follow the axes' order.
 	Values  []decimal.Decimal         `json:"values"`
@@ -47,12 +48,14 @@ type ParameterSweepDescriptionDto struct {
 	CellCount int                           `json:"cellCount"`
 }
 
-// ParameterSweepDto is the one or two axes a sweep varies; it travels inside the run's request so a stored sweep replays as submitted.
+// ParameterSweepDto is the one or two axes a sweep varies; it travels inside the run's request so a stored sweep
+// replays as submitted.
 type ParameterSweepDto struct {
 	Axes []ParameterSweepAxisDto `json:"axes"`
 }
 
-// ParameterSweepRequestDto is all a sweep needs, the stretch included in Request, so it can be run over any stretch without a backtest run around it.
+// ParameterSweepRequestDto is all a sweep needs, the stretch included in Request, so it can be run over any stretch
+// without a backtest run around it.
 type ParameterSweepRequestDto struct {
 	Kind    string
 	Request BacktestRunRequestDto
@@ -67,7 +70,8 @@ type ParameterSweepResultDto struct {
 	Cells []ParameterSweepCellDto       `json:"cells"`
 }
 
-// ParameterSweepSummaryDto carries a replay's summary whole, so any figure later added to a summary shows up in every cell.
+// ParameterSweepSummaryDto carries a replay's summary whole, so any figure later added to a summary shows up in every
+// cell.
 type ParameterSweepSummaryDto struct {
 	Spot     *BacktestSummaryDto
 	Contract *ContractBacktestSummaryDto
@@ -85,7 +89,8 @@ func (p ParameterSweepSummaryDto) MarshalJSON() ([]byte, error) {
 	return []byte("null"), nil
 }
 
-// UnmarshalJSON reads a stored summary back; only a contract summary carries liquidationExitCount, so its presence tells the two apart, and null, as an empty summary is written, reads back as no summary at all.
+// UnmarshalJSON reads a stored summary back; only a contract summary carries liquidationExitCount, so its presence
+// tells the two apart, and null, as an empty summary is written, reads back as no summary at all.
 func (p *ParameterSweepSummaryDto) UnmarshalJSON(data []byte) error {
 	keys := map[string]json.RawMessage{}
 	if err := json.Unmarshal(data, &keys); err != nil {

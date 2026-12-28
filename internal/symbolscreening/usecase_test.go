@@ -261,7 +261,8 @@ func dailyBars(symbol string, firstOpen time.Time, dailyChange float64) []contra
 	return bars
 }
 
-// scriptTradesEveryTenBars buys on every tenth bar and sells five bars later, so each sixty-bar segment closes several trades.
+// scriptTradesEveryTenBars buys on every tenth bar and sells five bars later, so each sixty-bar segment closes several
+// trades.
 func (s symbolScreeningUnderTest) scriptTradesEveryTenBars() {
 	s.contractScriptProxy.EXPECT().
 		ExecuteForEachCandle(mock.Anything, "the script", mock.Anything, mock.Anything, mock.Anything, mock.Anything).

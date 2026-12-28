@@ -12,7 +12,8 @@ type binancePositionModeResponse struct {
 	DualSidePosition bool `json:"dualSidePosition"`
 }
 
-// binancePositionRiskResponse is one row of the account's position on a contract; PositionAmt is signed in one-way mode.
+// binancePositionRiskResponse is one row of the account's position on a contract; PositionAmt is signed in one-way
+// mode.
 type binancePositionRiskResponse struct {
 	PositionAmt  string `json:"positionAmt"`
 	PositionSide string `json:"positionSide"`
@@ -26,7 +27,8 @@ type binanceContractOrderResponse struct {
 	AvgPrice    string      `json:"avgPrice"`
 }
 
-// contractOrderFailureCodes sorts the venue's refusals by what the owner has to do about them; codes not listed pass the venue's own words on unchanged.
+// contractOrderFailureCodes sorts the venue's refusals by what the owner has to do about them; codes not listed pass
+// the venue's own words on unchanged.
 var (
 	insufficientBalanceCodes = map[int]bool{-2018: true, -2019: true}
 	venueRefusedCodes        = map[int]bool{
@@ -41,7 +43,8 @@ var (
 // marginTypeAlreadySetCode answers a request to set the margin type the contract already has.
 const marginTypeAlreadySetCode = -4046
 
-// toContractOrderCallVo sorts a refusal by what the owner has to do about it; a margin type that is already set is no refusal.
+// toContractOrderCallVo sorts a refusal by what the owner has to do about it; a margin type that is already set is no
+// refusal.
 func (b binanceErrorResponse) toContractOrderCallVo(statusCode int, path string) autoorder.ContractOrderCallVo {
 	message := b.Message
 	switch {

@@ -11,10 +11,12 @@ import (
 
 var ErrKCandleHistorySyncRunNotFound = errors.New("k candle history sync run not found")
 
-// kCandleHistorySyncInterrupted is the failure reason for a run cut off by a restart; re-requesting is cheap because stored candles are never fetched twice.
+// kCandleHistorySyncInterrupted is the failure reason for a run cut off by a restart; re-requesting is cheap because
+// stored candles are never fetched twice.
 const kCandleHistorySyncInterrupted = "interrupted by restart"
 
-// A progress write gets one attempt since the next chunk rewrites it; the closing write is the run's last word, so it is retried.
+// A progress write gets one attempt since the next chunk rewrites it; the closing write is the run's last word, so it
+// is retried.
 const (
 	progressWriteAttempts = 1
 	endingWriteAttempts   = 3
@@ -71,7 +73,8 @@ func (k *KCandleHistorySyncs[Run]) Start(ctx context.Context, syncRun Run) (Run,
 func (k *KCandleHistorySyncs[Run]) Carry(
 	syncRun IHistorySyncRunDomain[Run], work func(ctx context.Context) error,
 ) {
-	// An unrecovered panic here would crash the whole process; recover and close the run as failed so it does not stay running until restart.
+	// An unrecovered panic here would crash the whole process; recover and close the run as failed so it does not stay
+	// running until restart.
 	defer func() {
 		panicValue := recover()
 		if panicValue == nil {
@@ -109,7 +112,8 @@ func (k *KCandleHistorySyncs[Run]) Get(ctx context.Context, id uint) (Run, error
 	return syncRun, nil
 }
 
-// FailInterrupted fails runs left running by replicas no longer alive, since a run lives only in the replica that started it.
+// FailInterrupted fails runs left running by replicas no longer alive, since a run lives only in the replica that
+// started it.
 func (k *KCandleHistorySyncs[Run]) FailInterrupted(
 	ctx context.Context, liveReplicaNames []string,
 ) (int, error) {
@@ -117,14 +121,15 @@ func (k *KCandleHistorySyncs[Run]) FailInterrupted(
 		ctx, liveReplicaNames, kCandleHistorySyncInterrupted, k.now())
 }
 
-// end closes the run at what it actually reached, not at the planned total, so an early failure never reads as finished.
-// The clock is read now, so the recorded duration is real.
+// end closes the run at what it actually reached, not at the planned total, so an early failure never reads as
+// finished. The clock is read now, so the recorded duration is real.
 func (k *KCandleHistorySyncs[Run]) end(syncRun IHistorySyncRunDomain[Run], failureReason string) {
 	k.save(syncRun.ID(), syncRun.Ended(
 		KCandleHistorySyncEndingVo{FinishedAt: k.now(), FailureReason: failureReason}), endingWriteAttempts)
 }
 
-// save writes the run up to attempts times, logging each failure; a lost closing write would leave the row running until the next restart sweep.
+// save writes the run up to attempts times, logging each failure; a lost closing write would leave the row running
+// until the next restart sweep.
 func (k *KCandleHistorySyncs[Run]) save(id uint, syncRun Run, attempts int) {
 	for attempt := range attempts {
 		_, err := k.runRepository.Save(context.Background(), syncRun)

@@ -10,8 +10,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
-// The markets below are the ones the tests of the features above market share. The tests of market itself keep their own:
-// inside its package they cannot import a folder that imports market.
+// The markets below are the ones the tests of the features above market share. The tests of market itself keep their
+// own: inside its package they cannot import a folder that imports market.
 
 // TaipeiLocation is a fixed offset so tests don't depend on the machine's timezone database.
 var TaipeiLocation = time.FixedZone("Asia/Taipei", 8*60*60)
@@ -41,7 +41,8 @@ func MarketCatalog() market.MarketCatalogDomain {
 	})
 }
 
-// CryptoOnlyMarketCatalog holds the round-the-clock market alone, which is also what a symbol nobody registered reads as.
+// CryptoOnlyMarketCatalog holds the round-the-clock market alone, which is also what a symbol nobody registered reads
+// as.
 func CryptoOnlyMarketCatalog() market.MarketCatalogDomain {
 	return market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 }

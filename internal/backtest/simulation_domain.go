@@ -9,7 +9,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
-// BacktestSimulationDomain replays a strategy script candle by candle as pure arithmetic (no storage, clock or interpreter), so trading rules are table-testable.
+// BacktestSimulationDomain replays a strategy script candle by candle as pure arithmetic (no storage, clock or
+// interpreter), so trading rules are table-testable.
 type BacktestSimulationDomain struct {
 	backtest      BacktestDomain
 	inputKCandles []kcandle.KCandleVo
@@ -50,7 +51,8 @@ func (b BacktestSimulationDomain) ToDto() BacktestResultDto {
 		candleTime := time.Unix(inputKCandle.OpenTimeUnixSeconds, 0).UTC()
 		closePrice := decimal.NewFromFloat(inputKCandle.Close)
 
-		// Next-open fills apply the previous bar's signal at this bar's open before checking exits, since this bar's high and low come after that fill; the last bar's signal is never filled.
+		// Next-open fills apply the previous bar's signal at this bar's open before checking exits, since this bar's
+		// high and low come after that fill; the last bar's signal is never filled.
 		if backtest.fillTiming.FillsAtNextOpen() {
 			if candleIndex > 0 {
 				previousSignal := b.signals[candleIndex-1]
@@ -65,7 +67,8 @@ func (b BacktestSimulationDomain) ToDto() BacktestResultDto {
 			continue
 		}
 
-		// Close fills check exits before the signal, so a position opened at this close is first examined on the next candle.
+		// Close fills check exits before the signal, so a position opened at this close is first examined on the next
+		// candle.
 		account.ApplyExitLevels(inputKCandle, candleTime)
 		account.Apply(b.signals[candleIndex], candleTime, closePrice)
 		buyAndHold.FillAt(closePrice)
@@ -101,7 +104,8 @@ func (b BacktestSimulationDomain) ToDto() BacktestResultDto {
 	}
 }
 
-// BacktestAccountDomain holds a replay's free cash, at most one open position (by shape, not by check) and the finished round trips.
+// BacktestAccountDomain holds a replay's free cash, at most one open position (by shape, not by check) and the finished
+// round trips.
 type BacktestAccountDomain struct {
 	positionTerms     position.PositionTermsDomain
 	availableCash     decimal.Decimal
@@ -123,7 +127,8 @@ func NewBacktestAccountDomain(
 }
 
 // ApplyExitLevels closes the open position if this candle reached its stop or target, and is a no-op without distances.
-// It runs before the candle's signal, so an entry candle cannot stop itself out and a stopped-out candle still hears its signal.
+// It runs before the candle's signal, so an entry candle cannot stop itself out and a stopped-out candle still hears
+// its signal.
 func (b *BacktestAccountDomain) ApplyExitLevels(
 	kCandle kcandle.KCandleVo, candleTime time.Time,
 ) {
@@ -139,7 +144,8 @@ func (b *BacktestAccountDomain) ApplyExitLevels(
 	b.settleOpenPosition(closedTrade)
 }
 
-// Apply carries out one candle's target position (see SignalDomain.TargetPosition) at the fill price; asking for what is already held does nothing.
+// Apply carries out one candle's target position (see SignalDomain.TargetPosition) at the fill price; asking for what
+// is already held does nothing.
 func (b *BacktestAccountDomain) Apply(
 	signal position.SignalDomain, candleTime time.Time, fillPrice decimal.Decimal,
 ) {
@@ -226,7 +232,8 @@ func (b *BacktestAccountDomain) ExitCountFor(
 	return exitCount
 }
 
-// TotalTransactionCost sums both charges on finished trades plus the already-paid entry charge of an open position, derived from the trade list.
+// TotalTransactionCost sums both charges on finished trades plus the already-paid entry charge of an open position,
+// derived from the trade list.
 func (b *BacktestAccountDomain) TotalTransactionCost() decimal.Decimal {
 	totalTransactionCost := decimal.Zero
 	for _, closedTrade := range b.closedTrades {

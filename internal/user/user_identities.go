@@ -10,7 +10,8 @@ import (
 
 var errUserLookupPanicked = errors.New("user lookup panicked")
 
-// rememberedUserIdentity holds only non-sensitive account identity fields; password proofs and sign-in lockout counters are never kept in memory.
+// rememberedUserIdentity holds only non-sensitive account identity fields; password proofs and sign-in lockout counters
+// are never kept in memory.
 type rememberedUserIdentity struct {
 	id          uint
 	email       string
@@ -27,7 +28,8 @@ type userLookupFlight struct {
 	user   User
 	err    error
 	stale  bool
-	// panicMessage is non-empty when the lookup panicked; every waiter re-panics so the caller's own recovery handles it exactly as a direct lookup would.
+	// panicMessage is non-empty when the lookup panicked; every waiter re-panics so the caller's own recovery handles
+	// it exactly as a direct lookup would.
 	panicMessage string
 }
 
@@ -55,7 +57,8 @@ func (u *userLookupFlight) lookUp(ctx context.Context, fetch func(context.Contex
 	}
 }
 
-// userIdentities is what is remembered and what is being looked up right now, under one lock so that a miss joins or starts exactly one lookup.
+// userIdentities is what is remembered and what is being looked up right now, under one lock so that a miss joins or
+// starts exactly one lookup.
 type userIdentities struct {
 	now        func() time.Time
 	ttl        time.Duration
@@ -65,7 +68,8 @@ type userIdentities struct {
 	flights    map[uint]*userLookupFlight
 }
 
-// recallOrJoin returns no flight when the identity is still remembered at now; otherwise the flight to wait for, and whether the caller is the one to fly it.
+// recallOrJoin returns no flight when the identity is still remembered at now; otherwise the flight to wait for, and
+// whether the caller is the one to fly it.
 func (u *userIdentities) recallOrJoin(userID uint, now time.Time) (User, *userLookupFlight, bool) {
 	u.mutex.Lock()
 	defer u.mutex.Unlock()
@@ -92,7 +96,8 @@ func (u *userIdentities) recallOrJoin(userID uint, now time.Time) (User, *userLo
 	return User{}, flight, true
 }
 
-// land remembers an activated identity unless it went stale on the way, makes room for it when full, and wakes everyone waiting.
+// land remembers an activated identity unless it went stale on the way, makes room for it when full, and wakes everyone
+// waiting.
 func (u *userIdentities) land(flight *userLookupFlight) {
 	u.mutex.Lock()
 	defer u.mutex.Unlock()

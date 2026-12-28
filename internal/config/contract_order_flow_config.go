@@ -2,7 +2,8 @@ package config
 
 import "time"
 
-// ContractOrderFlowConfig is where contract trades are read from for footprints, and how much of them is kept in memory; nothing is stored.
+// ContractOrderFlowConfig is where contract trades are read from for footprints, and how much of them is kept in
+// memory; nothing is stored.
 type ContractOrderFlowConfig struct {
 	ArchiveBaseUrl string
 	LiveTradesUrl  string

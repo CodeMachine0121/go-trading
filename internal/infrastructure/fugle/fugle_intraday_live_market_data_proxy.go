@@ -12,7 +12,9 @@ import (
 // fugleLiveKCandleBufferSize lets the polling run ahead of a busy consumer without an unbounded backlog.
 const fugleLiveKCandleBufferSize = 16
 
-// FugleIntradayLiveMarketDataProxy follows Taiwan stocks by polling the history venue's intraday candles, which are complete and consistent with stored history (the public quote feed proved laggy and inconsistent); one request per symbol means followable symbols are bounded by the rate allowance, and it never retries.
+// FugleIntradayLiveMarketDataProxy follows Taiwan stocks by polling the history venue's intraday candles, which are
+// complete and consistent with stored history (the public quote feed proved laggy and inconsistent); one request per
+// symbol means followable symbols are bounded by the rate allowance, and it never retries.
 type FugleIntradayLiveMarketDataProxy struct {
 	candlesUrl string
 	source     fugleCandleSource
@@ -37,7 +39,8 @@ func NewFugleIntradayLiveMarketDataProxy(
 	}
 }
 
-// FollowKCandles polls until the feed ends, the context is done, or the venue stops answering, then closes the channel; the first round is fetched before returning.
+// FollowKCandles polls until the feed ends, the context is done, or the venue stops answering, then closes the channel;
+// the first round is fetched before returning.
 func (p *FugleIntradayLiveMarketDataProxy) FollowKCandles(
 	ctx context.Context, channel tradingsymbol.LiveFollowChannelVo,
 ) (<-chan livefollow.LiveKCandleVo, error) {

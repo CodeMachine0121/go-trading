@@ -1,6 +1,6 @@
-// Package wiretypename keeps the package names of our types as error texts have always shown them. Go writes the package
-// and name of a type into what it says about unreadable JSON, and the interpreter does the same for a broken script. Those
-// texts are read outside this program, so the folder a type lives in must not show in them.
+// Package wiretypename keeps the package names of our types as error texts have always shown them. Go writes the
+// package and name of a type into what it says about unreadable JSON, and the interpreter does the same for a broken
+// script. Those texts are read outside this program, so the folder a type lives in must not show in them.
 package wiretypename
 
 import (

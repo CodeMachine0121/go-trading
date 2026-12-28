@@ -6,7 +6,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
-// SpotTradeOutcomeDomain puts a spot trade's buys, sells, plan and market facts together into what it came to; spot is only ever long.
+// SpotTradeOutcomeDomain puts a spot trade's buys, sells, plan and market facts together into what it came to; spot is
+// only ever long.
 type SpotTradeOutcomeDomain struct {
 	ledger         TradeLedgerDomain
 	figures        TradeOutcomeDomain

@@ -14,7 +14,8 @@ type positionSuggester struct {
 	journalLinkOfferer                      IJournalLinkOfferer
 }
 
-// suggest leaves a round whose settings no one can read without a position. The venue is read only when there is something to suggest, and a failed read counts as not known.
+// suggest leaves a round whose settings no one can read without a position. The venue is read only when there is
+// something to suggest, and a failed read counts as not known.
 func (p positionSuggester) suggest(ctx context.Context, round StrategyBotRoundDto) StrategyBotRoundDto {
 	suggestion, err := NewStrategyBotPositionSuggestionDomain(round)
 	if err != nil {

@@ -17,7 +17,8 @@ import (
 
 var oneWhole = decimal.NewFromInt(1)
 
-// ContractPositionDomain is a replay's single isolated-margin contract position; funding moves its margin, so its liquidation price shifts over time unlike its stop.
+// ContractPositionDomain is a replay's single isolated-margin contract position; funding moves its margin, so its
+// liquidation price shifts over time unlike its stop.
 type ContractPositionDomain struct {
 	direction  PositionDirectionVo
 	entryTime  time.Time
@@ -35,7 +36,8 @@ type ContractPositionDomain struct {
 	entryCost        decimal.Decimal
 }
 
-// NewHeldContractPositionDomain is a position known only by what is held, its margin being the notional over the leverage; it answers where that would be liquidated.
+// NewHeldContractPositionDomain is a position known only by what is held, its margin being the notional over the
+// leverage; it answers where that would be liquidated.
 func NewHeldContractPositionDomain(
 	direction PositionDirectionVo, entryPrice decimal.Decimal, quantity decimal.Decimal, leverage decimal.Decimal,
 	maintenanceTier contractmarketdata.ContractMaintenanceMarginTierVo,
@@ -84,8 +86,8 @@ func (c ContractPositionDomain) FundingFeePaid() decimal.Decimal {
 	return c.fundingFeePaid
 }
 
-// LiquidationPrice solves equity = maintenance margin (q × mark × r − c): long (qE − M − c) ÷ q(1 − r), short (qE + M + c) ÷ q(1 + r).
-// A long whose result is not positive cannot be liquidated.
+// LiquidationPrice solves equity = maintenance margin (q × mark × r − c): long (qE − M − c) ÷ q(1 − r), short (qE + M +
+// c) ÷ q(1 + r). A long whose result is not positive cannot be liquidated.
 func (c ContractPositionDomain) LiquidationPrice() decimal.Decimal {
 	quantityAtEntry := c.quantity.Mul(c.entryPrice)
 	cushion := c.margin.Add(c.maintenanceTier.MaintenanceAmount)
@@ -98,7 +100,8 @@ func (c ContractPositionDomain) LiquidationPrice() decimal.Decimal {
 	return quantityAtEntry.Sub(cushion).Div(c.quantity.Mul(oneWhole.Sub(rate)))
 }
 
-// SettleFunding charges quantity × mark × rate, paid by longs and received by shorts when the rate is positive, adjusting the margin.
+// SettleFunding charges quantity × mark × rate, paid by longs and received by shorts when the rate is positive,
+// adjusting the margin.
 func (c *ContractPositionDomain) SettleFunding(
 	fundingRate decimal.Decimal, markPrice decimal.Decimal,
 ) {
@@ -125,7 +128,8 @@ func (c ContractPositionDomain) ValueAt(price decimal.Decimal) decimal.Decimal {
 	return decimal.Max(decimal.Zero, c.margin.Add(c.ProfitAt(price)))
 }
 
-// ExitOn settles the open first (a mark open past liquidation liquidates, a traded open past the stop fills there), then the nearer of stop and liquidation within the bar, then the take profit.
+// ExitOn settles the open first (a mark open past liquidation liquidates, a traded open past the stop fills there),
+// then the nearer of stop and liquidation within the bar, then the take profit.
 func (c ContractPositionDomain) ExitOn(
 	bucket contractkcandle.ContractKCandleDto, exitTime time.Time,
 ) (ContractClosedTradeVo, bool) {
@@ -161,7 +165,8 @@ func (c ContractPositionDomain) ExitOn(
 	}
 }
 
-// isNoBetterThan reports a price that is no better for this position than the level: at or below it for a long, at or above it for a short.
+// isNoBetterThan reports a price that is no better for this position than the level: at or below it for a long, at or
+// above it for a short.
 func (c ContractPositionDomain) isNoBetterThan(price decimal.Decimal, level decimal.Decimal) bool {
 	if c.direction == PositionDirectionShort {
 		return price.GreaterThanOrEqual(level)
@@ -187,7 +192,8 @@ func (c ContractPositionDomain) exitFillFor(price decimal.Decimal) decimal.Decim
 	return c.slippage.SellingAt(price)
 }
 
-// ClosedAt makes a liquidation lose exactly the opening margin plus entry charge, since the liquidation fee and funding already came out of the margin.
+// ClosedAt makes a liquidation lose exactly the opening margin plus entry charge, since the liquidation fee and funding
+// already came out of the margin.
 func (c ContractPositionDomain) ClosedAt(
 	exitTime time.Time, exitPrice decimal.Decimal, exitReason TradeExitReasonVo,
 ) ContractClosedTradeVo {
@@ -214,7 +220,8 @@ func (c ContractPositionDomain) ClosedAt(
 
 	closedTrade.ExitCost = c.transactionCosts.ExitCostFor(
 		c.quantity.Mul(exitPrice))
-	// Profit is cash returned minus what was put down, capped at losing the margin when the traded price overshoots the mark.
+	// Profit is cash returned minus what was put down, capped at losing the margin when the traded price overshoots the
+	// mark.
 	closedTrade.Profit = c.CashReturnedFor(closedTrade).
 		Sub(c.openingMargin).Sub(c.entryCost)
 
@@ -233,7 +240,8 @@ func (c ContractPositionDomain) CashReturnedFor(
 		Add(c.ProfitAt(closedTrade.ExitPrice)).Sub(closedTrade.ExitCost))
 }
 
-// ContractPositionTermsDomain is the spot position terms (slippage included) plus leverage and the venue's trading rules, answering in one call how a contract position opens.
+// ContractPositionTermsDomain is the spot position terms (slippage included) plus leverage and the venue's trading
+// rules, answering in one call how a contract position opens.
 type ContractPositionTermsDomain struct {
 	sizing           PositionSizingDomain
 	exitLevels       ExitLevelsDomain
@@ -259,7 +267,8 @@ func NewContractPositionTermsDomain(
 	}
 }
 
-// NeverOpensAnything reports whether the percentage plus its entry charge on the notional would ask for more than all of the cash.
+// NeverOpensAnything reports whether the percentage plus its entry charge on the notional would ask for more than all
+// of the cash.
 func (c ContractPositionTermsDomain) NeverOpensAnything() bool {
 	return c.sizing.NeverStakesUnder(c.transactionCosts.ForMarginAt(c.leverage))
 }
@@ -331,7 +340,8 @@ var declarableContractTradingModes = []ContractTradingModeVo{
 	ContractTradingModeShortOnly,
 }
 
-// ContractTradingModeDomain decides what a signal asks a contract account to hold; spot is refused rather than read as long only.
+// ContractTradingModeDomain decides what a signal asks a contract account to hold; spot is refused rather than read as
+// long only.
 type ContractTradingModeDomain struct {
 	value ContractTradingModeVo
 }
@@ -359,7 +369,8 @@ func NewContractTradingModeDomain(declared string) (ContractTradingModeDomain, e
 		strings.Join(declarableSpellings, "、"))
 }
 
-// NewContractTradingModeDomainFacing is the one translation from the directions something faces to a trading mode: long alone is long only, short alone is short only, both, or neither said, is long-short.
+// NewContractTradingModeDomainFacing is the one translation from the directions something faces to a trading mode: long
+// alone is long only, short alone is short only, both, or neither said, is long-short.
 func NewContractTradingModeDomainFacing(facesLong bool, facesShort bool) ContractTradingModeDomain {
 	switch {
 	case facesLong && !facesShort:
@@ -404,12 +415,14 @@ const (
 	unsteppedQuantityScale = 16
 )
 
-// ErrContractTradingRulesMissing marks a contract whose specification has not been read yet, so nothing can say when its position would be liquidated.
+// ErrContractTradingRulesMissing marks a contract whose specification has not been read yet, so nothing can say when
+// its position would be liquidated.
 var ErrContractTradingRulesMissing = errors.New(
 	"這個合約標的還沒有交易規格，說不出它的倉位什麼時候撐不住——" +
 		"請先把它加入合約追蹤名單，等規格刷新之後再重演")
 
-// ContractTradingRulesDomain is the venue's trading specification and maintenance margin ladder for one symbol, so a replay refuses and liquidates exactly where the venue would.
+// ContractTradingRulesDomain is the venue's trading specification and maintenance margin ladder for one symbol, so a
+// replay refuses and liquidates exactly where the venue would.
 type ContractTradingRulesDomain struct {
 	tickSize        decimal.Decimal
 	quantityStep    decimal.Decimal
@@ -421,7 +434,8 @@ type ContractTradingRulesDomain struct {
 	ladderConfirmedAt time.Time
 }
 
-// NewContractTradingRulesDomain refuses an unknown symbol or one without a specification, since without its maintenance margin rate liquidation cannot be judged.
+// NewContractTradingRulesDomain refuses an unknown symbol or one without a specification, since without its maintenance
+// margin rate liquidation cannot be judged.
 func NewContractTradingRulesDomain(
 	contractTradingSymbol tradingsymbol.ContractTradingSymbol,
 	isRegistered bool,
@@ -484,7 +498,8 @@ func (c ContractTradingRulesDomain) MaximumLeverage() (int, bool) {
 	return maximumLeverage, true
 }
 
-// QuantityFor steps the quantity down to what the venue accepts, since rounding down never spends margin that was not asked for; price must be positive.
+// QuantityFor steps the quantity down to what the venue accepts, since rounding down never spends margin that was not
+// asked for; price must be positive.
 func (c ContractTradingRulesDomain) QuantityFor(
 	notional decimal.Decimal, price decimal.Decimal,
 ) decimal.Decimal {
@@ -506,7 +521,8 @@ func (c ContractTradingRulesDomain) Admits(
 	return !isRefused
 }
 
-// RefusalFor checks minimum quantity, then minimum notional, then the tier's leverage limit, naming the first rule broken.
+// RefusalFor checks minimum quantity, then minimum notional, then the tier's leverage limit, naming the first rule
+// broken.
 func (c ContractTradingRulesDomain) RefusalFor(
 	quantity decimal.Decimal, price decimal.Decimal, leverage decimal.Decimal,
 ) (ContractOrderRefusalVo, bool) {

@@ -13,8 +13,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
-// Deps is what the watchlist feature needs of the rest of the program: the use cases that follow a symbol and those that
-// catch it up.
+// Deps is what the watchlist feature needs of the rest of the program: the use cases that follow a symbol and those
+// that catch it up.
 type Deps struct {
 	TradingSymbols     *tradingsymbol.TradingSymbolUseCase
 	KCandleIngestion   *kcandle.KCandleIngestionUseCase
@@ -49,7 +49,8 @@ func NewWatchlistHandler(
 	return &WatchlistHandler{watchlistUseCase: watchlistUseCase}
 }
 
-// AddToWatchlist handles POST /watchlist; invalid names and unknown codes are the caller's to fix, while an unreachable market means retry later.
+// AddToWatchlist handles POST /watchlist; invalid names and unknown codes are the caller's to fix, while an unreachable
+// market means retry later.
 func (h *WatchlistHandler) AddToWatchlist(ginContext *gin.Context) {
 	var watchlistEntryRequest WatchlistEntryRequest
 	if err := ginContext.ShouldBindJSON(&watchlistEntryRequest); err != nil {

@@ -46,7 +46,8 @@ func (b BacktestSleeveDomain) CorrelationsWith(sleeves []BacktestSleeveDomain, o
 }
 
 // CorrelationWith is Pearson's, over the returns between the dates both symbols traded.
-// It is nil with fewer than two such returns, when either symbol's never vary, or when they are beyond what a float can work out.
+// It is nil with fewer than two such returns, when either symbol's never vary, or when they are beyond what a float can
+// work out.
 func (b BacktestSleeveDomain) CorrelationWith(other BacktestSleeveDomain) *float64 {
 	otherCloses := make(map[time.Time]decimal.Decimal, len(other.dailyCloses))
 	for _, otherClose := range other.dailyCloses {

@@ -8,7 +8,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-// ILiveKCandleSnapshotRepository holds the latest the replica on duty saw of each rostered symbol's minute, read by the rest.
+// ILiveKCandleSnapshotRepository holds the latest the replica on duty saw of each rostered symbol's minute, read by the
+// rest.
 type ILiveKCandleSnapshotRepository interface {
 	// Save replaces that symbol's snapshot of that minute.
 	Save(ctx context.Context, snapshot LiveKCandleSnapshot) error
@@ -22,8 +23,9 @@ type ILiveKCandleSnapshotRepository interface {
 	DeleteObservedBefore(ctx context.Context, cutoff time.Time) error
 }
 
-// ILiveMarketDataProxy follows a channel of symbols (the unit data plans are sold in) and streams each symbol's restated candle; closing the channel is the only end-of-feed signal.
-// It makes one attempt and never reconnects, so retry and give-up rules stay testable in the domain.
+// ILiveMarketDataProxy follows a channel of symbols (the unit data plans are sold in) and streams each symbol's
+// restated candle; closing the channel is the only end-of-feed signal. It makes one attempt and never reconnects, so
+// retry and give-up rules stay testable in the domain.
 type ILiveMarketDataProxy interface {
 	FollowKCandles(
 		ctx context.Context, channel tradingsymbol.LiveFollowChannelVo,

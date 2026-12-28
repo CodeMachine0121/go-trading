@@ -41,7 +41,8 @@ func Register(router gin.IRouter, deps Deps) Feature {
 
 	chartDrawingHandler := NewChartDrawingHandler(feature.UseCase)
 	router.GET("/users/me/chart-drawings/:market/:symbol", deps.RequiresSignIn, chartDrawingHandler.GetBoard)
-	// Saving the whole board can erase hand drawings, so only the person in the browser may; connectors reach only the assistant's own drawings.
+	// Saving the whole board can erase hand drawings, so only the person in the browser may; connectors reach only the
+	// assistant's own drawings.
 	router.PUT("/users/me/chart-drawings/:market/:symbol", deps.RequiresWebSignIn, chartDrawingHandler.ReplaceBoard)
 	router.POST("/users/me/chart-drawings/:market/:symbol/assistant-drawings", deps.RequiresSignIn,
 		chartDrawingHandler.AddAssistantDrawings)
@@ -56,7 +57,8 @@ type ChartDrawingAnchorRequest struct {
 	Price    submitteddecimal.SubmittedDecimalVo `json:"price"`
 }
 
-// ChartDrawingRequest ignores any source sent along: who drew a drawing is recorded by the system, never by the saved board.
+// ChartDrawingRequest ignores any source sent along: who drew a drawing is recorded by the system, never by the saved
+// board.
 type ChartDrawingRequest struct {
 	ID        uint                        `json:"id"`
 	Kind      string                      `json:"kind"`
@@ -68,7 +70,8 @@ type ChartDrawingRequest struct {
 	Visible   *bool                       `json:"visible"`
 }
 
-// ChartDrawingBoardRequest requires the revision it was based on; a pointer tells a missing one from zero, the revision of a board never saved.
+// ChartDrawingBoardRequest requires the revision it was based on; a pointer tells a missing one from zero, the revision
+// of a board never saved.
 type ChartDrawingBoardRequest struct {
 	Revision *int64                `json:"revision" binding:"required"`
 	Drawings []ChartDrawingRequest `json:"drawings"`

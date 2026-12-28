@@ -7,7 +7,8 @@ import (
 	"golang.org/x/time/rate"
 )
 
-// RequestPacer spaces requests to a venue's per-minute allowance with no burst, since exceeding it can get the address banned; build one per venue in the composition root and share it across that venue's proxies.
+// RequestPacer spaces requests to a venue's per-minute allowance with no burst, since exceeding it can get the address
+// banned; build one per venue in the composition root and share it across that venue's proxies.
 type RequestPacer struct {
 	limiter *rate.Limiter
 }

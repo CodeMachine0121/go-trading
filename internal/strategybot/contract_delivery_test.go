@@ -152,7 +152,8 @@ func TestStrategyBotRouterAnswersASpotBotsPlanWithoutLeverage(t *testing.T) {
 	assert.NotContains(t, response.Body.String(), "everage")
 }
 
-// expectTheContractBotCanBeSaved answers the contract trading strategy and the followed BTCUSDT a contract bot save reads.
+// expectTheContractBotCanBeSaved answers the contract trading strategy and the followed BTCUSDT a contract bot save
+// reads.
 func (s strategyBotRouterUnderTest) expectTheContractBotCanBeSaved() {
 	s.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, uint(9)).
 		Return(tradingstrategy.TradingStrategy{

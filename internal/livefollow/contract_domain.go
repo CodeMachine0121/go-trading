@@ -5,7 +5,8 @@ import (
 	"fmt"
 )
 
-// ErrContractTradingSymbolNotWatched marks a known contract that is off the contract watchlist, distinct from not registered because adding it to the watchlist is the cure.
+// ErrContractTradingSymbolNotWatched marks a known contract that is off the contract watchlist, distinct from not
+// registered because adding it to the watchlist is the cure.
 var ErrContractTradingSymbolNotWatched = errors.New("contract trading symbol not watched")
 
 func ContractTradingSymbolNotWatched(symbol string) error {

@@ -1,6 +1,7 @@
 package position
 
-// SignalDomain is one candle's buy/sell/hold opinion from a signal-kind script; the runner has already rejected any other value.
+// SignalDomain is one candle's buy/sell/hold opinion from a signal-kind script; the runner has already rejected any
+// other value.
 type SignalDomain struct {
 	value SignalVo
 }
@@ -14,7 +15,8 @@ func (s SignalDomain) Value() SignalVo {
 	return s.value
 }
 
-// InWords keeps the script's own vocabulary so readers can trace a conclusion back to its sources; unknown values are shown verbatim rather than guessed.
+// InWords keeps the script's own vocabulary so readers can trace a conclusion back to its sources; unknown values are
+// shown verbatim rather than guessed.
 func (s SignalDomain) InWords() string {
 	switch s.value {
 	case SignalBuy:
@@ -28,7 +30,8 @@ func (s SignalDomain) InWords() string {
 	return string(s.value)
 }
 
-// TargetPosition maps buy to long and sell to flat; hold and unrecognised values leave the position unchanged so an unknown signal never closes positions.
+// TargetPosition maps buy to long and sell to flat; hold and unrecognised values leave the position unchanged so an
+// unknown signal never closes positions.
 func (s SignalDomain) TargetPosition() TargetPositionVo {
 	switch s.value {
 	case SignalBuy:

@@ -11,7 +11,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
-// UserEmailIndex repeats the entity's index tag (tags cannot hold constants); it is exported so a database-free test asserts the two spellings agree.
+// UserEmailIndex repeats the entity's index tag (tags cannot hold constants); it is exported so a database-free test
+// asserts the two spellings agree.
 const UserEmailIndex = "idx_users_email"
 
 type UserRepository struct {
@@ -43,7 +44,8 @@ func (r *UserRepository) FindByEmail(
 ) (user.User, error) {
 	storedUser := user.User{}
 
-	// A string condition is used because GORM drops zero-valued struct fields, so an empty address would match any user.
+	// A string condition is used because GORM drops zero-valued struct fields, so an empty address would match any
+	// user.
 	result := r.database.WithContext(ctx).
 		Where(clause.Eq{Column: "email", Value: email}).
 		First(&storedUser)
@@ -73,7 +75,8 @@ func (r *UserRepository) FindByID(
 	return storedUser, nil
 }
 
-// ChangePasswordProof replaces the proof and revokes all open sessions in one transaction; already-ended sessions keep their original end time.
+// ChangePasswordProof replaces the proof and revokes all open sessions in one transaction; already-ended sessions keep
+// their original end time.
 func (r *UserRepository) ChangePasswordProof(
 	ctx context.Context, userID uint, newPasswordProof string,
 ) error {
@@ -111,7 +114,8 @@ func (r *UserRepository) SaveSignInLockoutState(
 	observedFailedSignInCount int,
 	state user.SignInLockoutStateVo,
 ) error {
-	// Select forces the zero values to be written, and the guard on the previously read streak rejects concurrent attempts instead of overwriting them.
+	// Select forces the zero values to be written, and the guard on the previously read streak rejects concurrent
+	// attempts instead of overwriting them.
 	saved := r.database.WithContext(ctx).
 		Model(&user.User{}).
 		Where(clause.Eq{Column: "id", Value: userID}).

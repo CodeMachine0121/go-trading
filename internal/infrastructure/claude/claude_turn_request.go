@@ -9,7 +9,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/assistant"
 )
 
-// queryLimitReachedNote is appended to the last message rather than the system prompt so the cached prefix stays intact.
+// queryLimitReachedNote is appended to the last message rather than the system prompt so the cached prefix stays
+// intact.
 const queryLimitReachedNote = "【系統】本次回答的工具查詢次數已用盡，不會再執行任何查詢。" +
 	"請就目前已取得的資料作答，並明白說出你還缺什麼、因此結論到什麼程度為止。"
 
@@ -46,7 +47,8 @@ func (c claudeTurnRequest) toTools() ([]anthropic.ToolUnionParam, error) {
 	return tools, nil
 }
 
-// toMessages replays each lookup round whole, text and all tool calls in one assistant turn and all results in one reply, so the assistant keeps its reasoning and keeps batching lookups.
+// toMessages replays each lookup round whole, text and all tool calls in one assistant turn and all results in one
+// reply, so the assistant keeps its reasoning and keeps batching lookups.
 func (c claudeTurnRequest) toMessages() []anthropic.MessageParam {
 	messages := make([]anthropic.MessageParam, 0, len(c.Messages)+len(c.Rounds)*2)
 

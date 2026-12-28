@@ -26,7 +26,8 @@ const (
 	TradeStatusReviewed TradeStatusVo = "reviewed"
 )
 
-// TradeLedgerFillVo is one fill as any journal's ledger reads it; Kind is always entry or exit, whatever the journal calls it.
+// TradeLedgerFillVo is one fill as any journal's ledger reads it; Kind is always entry or exit, whatever the journal
+// calls it.
 type TradeLedgerFillVo struct {
 	ID       uint
 	Kind     ContractTradeFillKindVo
@@ -36,7 +37,8 @@ type TradeLedgerFillVo struct {
 	Fee      decimal.Decimal
 }
 
-// TradeLedgerWordingVo is how a journal names its own entries and exits, so a ledger refusal reads in that journal's words.
+// TradeLedgerWordingVo is how a journal names its own entries and exits, so a ledger refusal reads in that journal's
+// words.
 type TradeLedgerWordingVo struct {
 	Entry   string
 	Exit    string
@@ -60,7 +62,8 @@ type TradeRulesWordingVo struct {
 	Ledger          TradeLedgerWordingVo
 }
 
-// TradePriceFactsVo is what the market's prices said while a trade of either journal was held; each part may be missing and is then reported as such, never as zero.
+// TradePriceFactsVo is what the market's prices said while a trade of either journal was held; each part may be missing
+// and is then reported as such, never as zero.
 type TradePriceFactsVo struct {
 	LatestPrice    decimal.Decimal
 	HasLatestPrice bool
@@ -91,12 +94,14 @@ type TradeResultVo struct {
 	FollowsTradingStrategy  bool
 }
 
-// IsWin is the one place a closed trade of either journal counts as a win: net profit above zero, as a replay's summary counts it.
+// IsWin is the one place a closed trade of either journal counts as a win: net profit above zero, as a replay's summary
+// counts it.
 func (t TradeResultVo) IsWin() bool {
 	return t.NetProfit.IsPositive()
 }
 
-// TradeDistributionBarVo takes the figures above its lower bound, up to and including its upper one; the first and last bars of a distribution are open-ended.
+// TradeDistributionBarVo takes the figures above its lower bound, up to and including its upper one; the first and last
+// bars of a distribution are open-ended.
 type TradeDistributionBarVo struct {
 	Label string
 	Above float64

@@ -18,12 +18,13 @@ type signalReader struct {
 	spotIndicatorCalculationUseCase     *indicator.SpotIndicatorCalculationUseCase
 	contractIndicatorCalculationUseCase *indicator.ContractIndicatorCalculationUseCase
 	now                                 func() time.Time
-	// orderFlowPreparationAllowance bounds gathering footprints within a round, so a slow first gather skips the round instead of overrunning it.
+	// orderFlowPreparationAllowance bounds gathering footprints within a round, so a slow first gather skips the round
+	// instead of overrunning it.
 	orderFlowPreparationAllowance time.Duration
 }
 
-// read asks every source at the same time and answers in the sources' order. It fails with the first source's failure, since a
-// condition read against partial signals would quietly come out false.
+// read asks every source at the same time and answers in the sources' order. It fails with the first source's failure,
+// since a condition read against partial signals would quietly come out false.
 func (s signalReader) read(
 	ctx context.Context, round StrategyBotWatchedSymbolRoundDomain, rules StrategyBotRulesDto,
 ) ([]StrategyBotSourceSignalDto, error) {

@@ -78,7 +78,8 @@ func (t TradeJournalSettingDomain) ToEntity(userID uint) TradeJournalSetting {
 	return entity
 }
 
-// PricedFill turns what the person wrote into a fill: a blank time is now, a blank liquidity is taker (the costlier guess), and a blank fee comes from the rate.
+// PricedFill turns what the person wrote into a fill: a blank time is now, a blank liquidity is taker (the costlier
+// guess), and a blank fee comes from the rate.
 func (t TradeJournalSettingDomain) PricedFill(
 	writeDto ContractTradeFillWriteDto, now time.Time,
 ) ContractTradeFill {

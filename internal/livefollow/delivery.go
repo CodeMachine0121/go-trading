@@ -71,7 +71,8 @@ func (f Feature) Stop() {
 // defaultSseHeartbeatInterval keeps a quiet stream under Cloudflare's ~100 s idle cut-off with room for three misses.
 const defaultSseHeartbeatInterval = 25 * time.Second
 
-// KCandleFollowHandler streams live spot and contract K candle updates as server-sent events, only translating what the use cases hands it.
+// KCandleFollowHandler streams live spot and contract K candle updates as server-sent events, only translating what the
+// use cases hands it.
 type KCandleFollowHandler struct {
 	kCandleFollowUseCase         *KCandleFollowUseCase
 	contractKCandleFollowUseCase *ContractKCandleFollowUseCase
@@ -122,7 +123,8 @@ func (h *KCandleFollowHandler) WatchKCandles(ginContext *gin.Context) {
 	h.stream(ginContext, updates, err)
 }
 
-// WatchContractKCandles handles GET /contract-k-candles/live?symbol=BTCUSDT, never following the spot market of the same code.
+// WatchContractKCandles handles GET /contract-k-candles/live?symbol=BTCUSDT, never following the spot market of the
+// same code.
 func (h *KCandleFollowHandler) WatchContractKCandles(ginContext *gin.Context) {
 	symbol := ginContext.Query("symbol")
 	if symbol == "" {
@@ -137,7 +139,8 @@ func (h *KCandleFollowHandler) WatchContractKCandles(ginContext *gin.Context) {
 	h.stream(ginContext, updates, err)
 }
 
-// stream answers a refused follow with the matching status, otherwise writes each update as an SSE event, and a ping comment whenever the stream has been silent for a heartbeat interval, until the updates or the request end.
+// stream answers a refused follow with the matching status, otherwise writes each update as an SSE event, and a ping
+// comment whenever the stream has been silent for a heartbeat interval, until the updates or the request end.
 func (h *KCandleFollowHandler) stream(
 	ginContext *gin.Context, updates <-chan KCandleFollowUpdateDto, err error,
 ) {

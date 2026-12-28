@@ -89,7 +89,8 @@ func TestNewPositionSizingDomain(t *testing.T) {
 				testCase.declaredMode, testCase.declaredValue)
 
 			if testCase.expectsError {
-				// The sentence carries no sentinel; replay and bot callers wrap it in their own (see backtest_domain_test.go).
+				// The sentence carries no sentinel; replay and bot callers wrap it in their own (see
+				// backtest_domain_test.go).
 				require.Error(t, err)
 				assert.NotEmpty(t, err.Error())
 

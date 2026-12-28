@@ -85,7 +85,8 @@ func NewTradingStrategyDomain(writeDto TradingStrategyWriteDto) (TradingStrategy
 		return TradingStrategyDomain{}, fmt.Errorf("%w: %w", ErrTradingStrategyValidation, err)
 	}
 
-	// A trading strategy only answers buy, sell or hold; what those mean is the bot's or the replay's to say, so a declared trading mode is refused rather than quietly dropped.
+	// A trading strategy only answers buy, sell or hold; what those mean is the bot's or the replay's to say, so a
+	// declared trading mode is refused rather than quietly dropped.
 	if strings.TrimSpace(writeDto.DeclaredTradingMode) != "" {
 		return TradingStrategyDomain{}, fmt.Errorf(
 			"%w: 交易策略不再記交易模式——交易方向改由機器人在自己身上選，回測時由那一次說",
@@ -138,7 +139,8 @@ func (t TradingStrategyDomain) ToEntity() TradingStrategy {
 	}
 }
 
-// TradingStrategyNamesDomain names the strategy a trade followed, or says it was deleted; unreadable names mark nothing as deleted.
+// TradingStrategyNamesDomain names the strategy a trade followed, or says it was deleted; unreadable names mark nothing
+// as deleted.
 type TradingStrategyNamesDomain struct {
 	namesByID map[uint]string
 	readable  bool
@@ -164,7 +166,8 @@ func (t TradingStrategyNamesDomain) Describe(tradingStrategyID *uint) (string, b
 	return name, t.readable && !isKnown
 }
 
-// TradingStrategyMarketDataKindDomain is the kind of market data a stored trading strategy's signal sources all read, refusing in the trading strategy's own words.
+// TradingStrategyMarketDataKindDomain is the kind of market data a stored trading strategy's signal sources all read,
+// refusing in the trading strategy's own words.
 type TradingStrategyMarketDataKindDomain struct {
 	marketDataKind market.MarketDataKindDomain
 }

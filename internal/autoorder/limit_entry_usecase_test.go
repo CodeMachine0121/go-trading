@@ -33,7 +33,8 @@ func endedEntry(executedQuantity string, averagePrice string) autoorder.Contract
 	}
 }
 
-// aPlacedEntryOrder is an order whose long entry of 0.002 at 85085 has rested at the venue since ten seconds after its round.
+// aPlacedEntryOrder is an order whose long entry of 0.002 at 85085 has rested at the venue since ten seconds after its
+// round.
 func aPlacedEntryOrder(stopLoss string) autoorder.ContractAutoOrder {
 	order := anAutoOrder("long", "0.002", stopLoss, "0")
 	placedAt := autoOrderRoundRanAt.Add(10 * time.Second)

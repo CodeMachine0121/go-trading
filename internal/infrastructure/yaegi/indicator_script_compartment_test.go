@@ -25,7 +25,8 @@ func Calculate(data []indicator.KCandle) map[string]float64 {
 }
 `
 
-// requireMemoryCap skips unless on Linux (the only OS the cap is promised on) and without the race detector, whose shadow memory distorts the cap.
+// requireMemoryCap skips unless on Linux (the only OS the cap is promised on) and without the race detector, whose
+// shadow memory distorts the cap.
 func requireMemoryCap(t *testing.T) {
 	t.Helper()
 	if runtime.GOOS != "linux" {

@@ -37,9 +37,11 @@ type StrategyBotRoundDto struct {
 	// JournalLinkUrl is blank unless the round suggests opening a contract position.
 	JournalLinkIdentifier string
 	JournalLinkUrl        string
-	// ReturnsToHold makes this the one-off message saying the symbol is back to holding: no position plan, no journal link.
+	// ReturnsToHold makes this the one-off message saying the symbol is back to holding: no position plan, no journal
+	// link.
 	ReturnsToHold bool
-	// RunNumber is the round's place in its bot's history, known only once the round is booked in; zero prints no number.
+	// RunNumber is the round's place in its bot's history, known only once the round is booked in; zero prints no
+	// number.
 	RunNumber int
 }
 
@@ -49,7 +51,8 @@ type StrategyBotSourceSignalDto struct {
 	Signal              string
 }
 
-// StrategyBotRoundOutcomeDto is one round of a bot: what it came to on each watched symbol that took part, in the bot's order.
+// StrategyBotRoundOutcomeDto is one round of a bot: what it came to on each watched symbol that took part, in the bot's
+// order.
 type StrategyBotRoundOutcomeDto struct {
 	WatchedSymbolOutcomes []StrategyBotWatchedSymbolRoundOutcomeDto
 }
@@ -89,14 +92,16 @@ type StrategyBotRunRecordWriteDto struct {
 	JournalLinkIdentifier string
 }
 
-// StrategyBotReferencePriceDto is the newest finished one-minute close a round goes by; not Known means it could not be read.
+// StrategyBotReferencePriceDto is the newest finished one-minute close a round goes by; not Known means it could not be
+// read.
 type StrategyBotReferencePriceDto struct {
 	Price   decimal.Decimal
 	Time    time.Time
 	IsKnown bool
 }
 
-// StrategyBotRulesDto is what a whole round goes by: the trading strategy, and the script each of its signal sources runs, in the sources' order.
+// StrategyBotRulesDto is what a whole round goes by: the trading strategy, and the script each of its signal sources
+// runs, in the sources' order.
 type StrategyBotRulesDto struct {
 	TradingStrategy tradingstrategy.TradingStrategyDto
 	Scripts         []strategyscript.RunnableStrategyScriptDto

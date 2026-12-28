@@ -24,8 +24,8 @@ func newContractAlignmentRecordReader(
 	}
 }
 
-// read hands back the settlements the bars span, followed by the one in force at their start when there is one, and only the
-// statistics a bar takes its figures from. The first read that fails stops the others.
+// read hands back the settlements the bars span, followed by the one in force at their start when there is one, and
+// only the statistics a bar takes its figures from. The first read that fails stops the others.
 func (c contractAlignmentRecordReader) read(
 	ctx context.Context, alignmentDomain ContractKCandleAlignmentDomain,
 ) ([]contractmarketdata.ContractFundingRateSettlement, []contractmarketdata.ContractPositionStatistic, error) {

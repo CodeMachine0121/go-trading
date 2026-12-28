@@ -2,12 +2,14 @@ package autoorder
 
 import "github.com/shopspring/decimal"
 
-// ContractOrderFailureVo is how the venue answered one contract trading call; the empty value means it did what was asked.
+// ContractOrderFailureVo is how the venue answered one contract trading call; the empty value means it did what was
+// asked.
 type ContractOrderFailureVo string
 
 const (
 	ContractOrderFailureNone ContractOrderFailureVo = ""
-	// ContractOrderFailureKeyRejected may also mean the key lacks contract trading; the caller asks again to tell the two apart.
+	// ContractOrderFailureKeyRejected may also mean the key lacks contract trading; the caller asks again to tell the
+	// two apart.
 	ContractOrderFailureKeyRejected           ContractOrderFailureVo = "keyRejected"
 	ContractOrderFailureNoContractPermission  ContractOrderFailureVo = "noContractPermission"
 	ContractOrderFailureInsufficientBalance   ContractOrderFailureVo = "insufficientBalance"
@@ -17,11 +19,13 @@ const (
 	ContractOrderFailureOtherRefusal ContractOrderFailureVo = "otherRefusal"
 	// ContractOrderFailureNotFound answers a lookup for an order the venue has no record of.
 	ContractOrderFailureNotFound ContractOrderFailureVo = "notFound"
-	// ContractOrderFailureUncertain means the request may have reached the venue; whatever it asked for may have happened.
+	// ContractOrderFailureUncertain means the request may have reached the venue; whatever it asked for may have
+	// happened.
 	ContractOrderFailureUncertain ContractOrderFailureVo = "uncertain"
 )
 
-// ContractOrderCallVo is the venue's answer to one call; ExchangeMessage is the venue's own words, kept so an unrecognised refusal can be passed on unchanged.
+// ContractOrderCallVo is the venue's answer to one call; ExchangeMessage is the venue's own words, kept so an
+// unrecognised refusal can be passed on unchanged.
 type ContractOrderCallVo struct {
 	Failure         ContractOrderFailureVo
 	ExchangeMessage string
@@ -35,7 +39,8 @@ const (
 	ContractOrderSideSell ContractOrderSideVo = "SELL"
 )
 
-// ContractOrderProgressVo is where an order stands at the venue: still working, fully filled, or ended without filling everything.
+// ContractOrderProgressVo is where an order stands at the venue: still working, fully filled, or ended without filling
+// everything.
 type ContractOrderProgressVo string
 
 const (
@@ -45,7 +50,8 @@ const (
 	ContractOrderEnded ContractOrderProgressVo = "ended"
 )
 
-// ContractOrderStateVo is an order as the venue last reported it; AveragePrice means nothing while ExecutedQuantity is zero.
+// ContractOrderStateVo is an order as the venue last reported it; AveragePrice means nothing while ExecutedQuantity is
+// zero.
 type ContractOrderStateVo struct {
 	ExchangeOrderID  string
 	Progress         ContractOrderProgressVo
@@ -69,7 +75,8 @@ const (
 	ContractEntryUnfilled        ContractEntryStatusVo = "unfilled"
 )
 
-// ContractLimitOrderVo is one limit order resting until cancelled; ClientOrderID is fixed per step so a resend can be recognised as the same order.
+// ContractLimitOrderVo is one limit order resting until cancelled; ClientOrderID is fixed per step so a resend can be
+// recognised as the same order.
 type ContractLimitOrderVo struct {
 	Symbol        string
 	Side          ContractOrderSideVo
@@ -78,7 +85,8 @@ type ContractLimitOrderVo struct {
 	ClientOrderID string
 }
 
-// ContractMarketOrderVo is one market order; ClientOrderID is fixed per step so a resend can be recognised as the same order.
+// ContractMarketOrderVo is one market order; ClientOrderID is fixed per step so a resend can be recognised as the same
+// order.
 type ContractMarketOrderVo struct {
 	Symbol        string
 	Side          ContractOrderSideVo
@@ -95,7 +103,8 @@ const (
 	ContractProtectiveOrderTakeProfit ContractProtectiveOrderKindVo = "takeProfit"
 )
 
-// ContractProtectiveOrderVo closes Quantity at market once the mark price reaches TriggerPrice, and never opens the other way.
+// ContractProtectiveOrderVo closes Quantity at market once the mark price reaches TriggerPrice, and never opens the
+// other way.
 type ContractProtectiveOrderVo struct {
 	Symbol        string
 	Side          ContractOrderSideVo

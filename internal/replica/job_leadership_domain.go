@@ -3,13 +3,15 @@ package replica
 import "time"
 
 // JobLeadershipTermDomain is how long being on duty lasts and how early a replica stops trusting it.
-// A replica lets go safetyMargin before the stored lease ends so that, at handover, the old one has already stopped when the new one starts.
+// A replica lets go safetyMargin before the stored lease ends so that, at handover, the old one has already stopped
+// when the new one starts.
 type JobLeadershipTermDomain struct {
 	leaseDuration time.Duration
 	safetyMargin  time.Duration
 }
 
-// NewJobLeadershipTermDomain clamps a margin that would leave no time on duty to half the lease, and a negative one to zero.
+// NewJobLeadershipTermDomain clamps a margin that would leave no time on duty to half the lease, and a negative one to
+// zero.
 func NewJobLeadershipTermDomain(leaseDuration time.Duration, safetyMargin time.Duration) JobLeadershipTermDomain {
 	if safetyMargin >= leaseDuration {
 		safetyMargin = leaseDuration / 2

@@ -40,7 +40,8 @@ func buyAndHoldCosting(
 	return NewBacktestBuyAndHoldDomain(initialCapital, positionTerms.TransactionCosts(), positionTerms.Slippage())
 }
 
-// benchmarkOver buys at the first close and records every close an hour apart, then measures against the strategy's final equity.
+// benchmarkOver buys at the first close and records every close an hour apart, then measures against the strategy's
+// final equity.
 func benchmarkOver(
 	buyAndHold *BacktestBuyAndHoldDomain, strategyFinalEquity string, closePrices ...float64,
 ) BacktestBuyAndHoldBenchmarkDto {
@@ -711,7 +712,8 @@ func TestSpotReplayPartsMeasureTheirOwnRiskAdjustedReturns(t *testing.T) {
 	})
 }
 
-// riskAdjustedContractBars is three days of hourly bars whose day-end closes are 110, 99 and 108.9, buying at the first bar's 100.
+// riskAdjustedContractBars is three days of hourly bars whose day-end closes are 110, 99 and 108.9, buying at the first
+// bar's 100.
 func riskAdjustedContractBars() []contractReplayBar {
 	dailyCloses := []float64{110, 99, 108.9}
 	bars := make([]contractReplayBar, 0, 24*len(dailyCloses))

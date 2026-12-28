@@ -32,7 +32,8 @@ const (
 var unreadableAnswer = autoorder.ContractOrderCallVo{
 	Failure: autoorder.ContractOrderFailureUncertain, ExchangeMessage: "看不懂幣安的回覆"}
 
-// BinanceContractOrderProxy trades USDT-margined perpetual contracts with signed requests; neither key string ever appears in what it returns.
+// BinanceContractOrderProxy trades USDT-margined perpetual contracts with signed requests; neither key string ever
+// appears in what it returns.
 type BinanceContractOrderProxy struct {
 	apiBaseUrl string
 	httpClient *http.Client
@@ -240,7 +241,8 @@ func (p *BinanceContractOrderProxy) CancelProtectiveOrder(
 	return call
 }
 
-// fillOf reads an order that executed nothing as still working when it is open, and as refused when the venue let it lapse.
+// fillOf reads an order that executed nothing as still working when it is open, and as refused when the venue let it
+// lapse.
 func (p *BinanceContractOrderProxy) fillOf(body []byte) (autoorder.ContractOrderFillVo, autoorder.ContractOrderCallVo) {
 	var orderResponse binanceContractOrderResponse
 	if err := json.Unmarshal(body, &orderResponse); err != nil {
@@ -268,7 +270,8 @@ func (p *BinanceContractOrderProxy) fillOf(body []byte) (autoorder.ContractOrder
 	return autoorder.ContractOrderFillVo{ExecutedQuantity: executedQuantity, AveragePrice: averagePrice}, autoorder.ContractOrderCallVo{}
 }
 
-// stateOf reads any status the venue does not describe as open or filled as ended, since nothing more will execute on it.
+// stateOf reads any status the venue does not describe as open or filled as ended, since nothing more will execute on
+// it.
 func (p *BinanceContractOrderProxy) stateOf(body []byte) (autoorder.ContractOrderStateVo, autoorder.ContractOrderCallVo) {
 	var orderResponse binanceContractOrderResponse
 	if err := json.Unmarshal(body, &orderResponse); err != nil {
@@ -299,7 +302,8 @@ func (p *BinanceContractOrderProxy) stateOf(body []byte) (autoorder.ContractOrde
 }
 
 // send asks the venue as the account and sorts whatever comes back by what can be done about it.
-// A request that may have reached the venue without a clear answer is uncertain, never failed, since what it asked for may have happened.
+// A request that may have reached the venue without a clear answer is uncertain, never failed, since what it asked for
+// may have happened.
 func (p *BinanceContractOrderProxy) send(
 	ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo, method string, path string,
 	parameters url.Values,

@@ -10,7 +10,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
-// BacktestPositionDomain is a replay's single long spot position; unit count and exit prices are fixed at entry so valuations never drift from re-division.
+// BacktestPositionDomain is a replay's single long spot position; unit count and exit prices are fixed at entry so
+// valuations never drift from re-division.
 type BacktestPositionDomain struct {
 	entryTime  time.Time
 	entryPrice decimal.Decimal
@@ -41,17 +42,18 @@ func (b BacktestPositionDomain) ProfitAt(
 		price.Sub(b.entryPrice))
 }
 
-// ValueAt is the stake plus profit at price, deliberately gross of exit cost, which is only deducted when the position is actually closed.
-// A replay ending with an open position therefore reports final equity one exit charge too high.
+// ValueAt is the stake plus profit at price, deliberately gross of exit cost, which is only deducted when the position
+// is actually closed. A replay ending with an open position therefore reports final equity one exit charge too high.
 func (b BacktestPositionDomain) ValueAt(
 	price decimal.Decimal,
 ) decimal.Decimal {
 	return b.stake.Add(b.ProfitAt(price))
 }
 
-// ExitOn checks the candle's low and high (not its close) against the exit prices, testing the stop first so bars touching both never flatter the strategy.
-// A stop gapped through at the open fills at the open; a gapped take profit still fills at its own price, which can only understate it.
-// Touches are judged on the unslipped levels; only the fill itself is moved down by slippage.
+// ExitOn checks the candle's low and high (not its close) against the exit prices, testing the stop first so bars
+// touching both never flatter the strategy. A stop gapped through at the open fills at the open; a gapped take profit
+// still fills at its own price, which can only understate it. Touches are judged on the unslipped levels; only the fill
+// itself is moved down by slippage.
 func (b BacktestPositionDomain) ExitOn(
 	kCandle kcandle.KCandleVo, exitTime time.Time,
 ) (ClosedTradeVo, bool) {
@@ -86,7 +88,8 @@ func (b BacktestPositionDomain) ClosedBySignalAt(
 		exitTime, b.slippage.SellingAt(fillPrice), TradeExitReasonSignal)
 }
 
-// ClosedAt records the exit reason explicitly and reports profit net of both charges, so the win rate cannot flatter a strategy whose edge is eaten by costs.
+// ClosedAt records the exit reason explicitly and reports profit net of both charges, so the win rate cannot flatter a
+// strategy whose edge is eaten by costs.
 func (b BacktestPositionDomain) ClosedAt(
 	exitTime time.Time, exitPrice decimal.Decimal, exitReason TradeExitReasonVo,
 ) ClosedTradeVo {
@@ -108,7 +111,8 @@ func (b BacktestPositionDomain) ClosedAt(
 	}
 }
 
-// CashReturnedFor is the position's value at the exit price less the exit charge; no floor is needed since a spot position cannot go below zero.
+// CashReturnedFor is the position's value at the exit price less the exit charge; no floor is needed since a spot
+// position cannot go below zero.
 func (b BacktestPositionDomain) CashReturnedFor(
 	closedTrade ClosedTradeVo,
 ) decimal.Decimal {
@@ -128,17 +132,20 @@ var (
 			"借錢、做空與強制平倉是合約帳戶的事，那是另外一件事")
 	ErrSpotOnlyBorrowing = errors.New(
 		"這個系統只重演現貨，開不了槓桿——現貨是拿現金換東西，沒有人借錢給你")
-	// ErrSpotOnlyMaintenanceMarginRate is refused rather than ignored because the rate only means something to a borrowing account.
+	// ErrSpotOnlyMaintenanceMarginRate is refused rather than ignored because the rate only means something to a
+	// borrowing account.
 	ErrSpotOnlyMaintenanceMarginRate = errors.New(
 		"這個系統只重演現貨，沒有維持保證金率——強制平倉是合約帳戶的事，那是另外一件事")
 	// ErrLeverageMultiplierBelowOne keeps its own wording so 0.5 reads as half a position, not a loan.
 	ErrLeverageMultiplierBelowOne = errors.New("槓桿倍數不得小於 1 倍")
 )
 
-// SpotOnlyReplayDomain is a temporary gate that refuses contract-only declarations and carries no state, so no downstream code can branch on a trading mode.
+// SpotOnlyReplayDomain is a temporary gate that refuses contract-only declarations and carries no state, so no
+// downstream code can branch on a trading mode.
 type SpotOnlyReplayDomain struct{}
 
-// NewSpotOnlyReplayDomain accepts empty/"spot"/unleveraged declarations and refuses anything that would silently replay a different kind of run; zero values mean "not declared".
+// NewSpotOnlyReplayDomain accepts empty/"spot"/unleveraged declarations and refuses anything that would silently replay
+// a different kind of run; zero values mean "not declared".
 func NewSpotOnlyReplayDomain(
 	declaredTradingMode string,
 	declaredLeverageMultiplier decimal.Decimal,

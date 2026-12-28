@@ -6,7 +6,8 @@ import (
 	"time"
 )
 
-// KCandleSummaryJob summarizes the watched symbols' recently finished days on start and every interval, only while this replica is on duty.
+// KCandleSummaryJob summarizes the watched symbols' recently finished days on start and every interval, only while this
+// replica is on duty.
 type KCandleSummaryJob struct {
 	*repeatingRound
 }

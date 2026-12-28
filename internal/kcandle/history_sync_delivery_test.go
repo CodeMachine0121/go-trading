@@ -289,7 +289,8 @@ func TestSyncingHistoryMapsEachRefusalOntoWhatTheCallerMustDoAboutIt(t *testing.
 			},
 		},
 		{
-			// Internal failures say "come back later"; a source not answering is not one, since that lands in the report.
+			// Internal failures say "come back later"; a source not answering is not one, since that lands in the
+			// report.
 			name:               "this system could not read its own store",
 			body:               `{"symbol":"BTCUSDT","lookbackDays":30}`,
 			expectedStatusCode: http.StatusBadGateway,

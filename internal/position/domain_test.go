@@ -12,7 +12,8 @@ import (
 var positionEntryTime = time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)
 var positionExitTime = time.Date(2026, 9, 2, 0, 0, 0, 0, time.UTC)
 
-// positionTakenOn sizes so each case's named stake is exactly the stake it gets (a fixed amount, or all-in when the stake is zero).
+// positionTakenOn sizes so each case's named stake is exactly the stake it gets (a fixed amount, or all-in when the
+// stake is zero).
 func positionTakenOn(
 	t *testing.T,
 	entryPrice decimal.Decimal,

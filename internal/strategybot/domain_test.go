@@ -540,7 +540,8 @@ func TestStrategyBotWatchedSymbolConcluded(t *testing.T) {
 			}).Concluded(roundDueAt, testCase.sentSignal, "", testCase.conflicting)
 
 			assert.Equal(t, testCase.expectedLastSentSignal, concludedSymbol.LastSentSignal)
-			// The round that said the signal is remembered with it, so only that round's message can make the symbol forget it.
+			// The round that said the signal is remembered with it, so only that round's message can make the symbol
+			// forget it.
 			if testCase.sentSignal != "" {
 				require.NotNil(t, concludedSymbol.LastSentRoundDueAt)
 				assert.Equal(t, roundDueAt, *concludedSymbol.LastSentRoundDueAt)

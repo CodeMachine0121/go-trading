@@ -20,7 +20,8 @@ func NewBacktestRunHandler(backtestRunUseCase *BacktestRunUseCase) *BacktestRunH
 	return &BacktestRunHandler{backtestRunUseCase: backtestRunUseCase}
 }
 
-// List handles GET /backtest-runs; limit and the two source filters are read leniently, falling back rather than failing.
+// List handles GET /backtest-runs; limit and the two source filters are read leniently, falling back rather than
+// failing.
 func (h *BacktestRunHandler) List(ginContext *gin.Context) {
 	limit, _ := strconv.Atoi(ginContext.Query("limit"))
 	strategyScriptID, _ := strconv.ParseUint(ginContext.Query("strategyScriptId"), 10, strconv.IntSize)

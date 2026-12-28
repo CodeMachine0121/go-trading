@@ -118,7 +118,8 @@ func aLinkedClosedTrade(id uint, symbol string, direction string, entry string, 
 	}
 }
 
-// slippedLinkedTrade marks a trade as started from a bot round quoting referencePrice; a short entered at 100 under 100.5 slipped 0.5 ÷ 100.5.
+// slippedLinkedTrade marks a trade as started from a bot round quoting referencePrice; a short entered at 100 under
+// 100.5 slipped 0.5 ÷ 100.5.
 func slippedLinkedTrade(trade ContractTradeRecord, referencePrice string) ContractTradeRecord {
 	strategyBotID, runNumber := uint(3), 412
 	trade.SourceStrategyBotID = &strategyBotID

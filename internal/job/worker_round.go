@@ -4,7 +4,8 @@ import (
 	"context"
 )
 
-// workerRound is a repeating round that starts work outliving the round; it has finished only once that work is let go of.
+// workerRound is a repeating round that starts work outliving the round; it has finished only once that work is let go
+// of.
 type workerRound struct {
 	*repeatingRound
 	// letGo cuts the work in flight off and returns once it has ended.

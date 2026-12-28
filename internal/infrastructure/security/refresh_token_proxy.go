@@ -8,7 +8,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
-// RefreshTokenProxy uses unsalted SHA-256 because tokens are 256 random bits (nothing to brute-force) and the digest must be deterministic to look the session up.
+// RefreshTokenProxy uses unsalted SHA-256 because tokens are 256 random bits (nothing to brute-force) and the digest
+// must be deterministic to look the session up.
 type RefreshTokenProxy struct{}
 
 func NewRefreshTokenProxy() *RefreshTokenProxy {

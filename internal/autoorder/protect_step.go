@@ -5,8 +5,9 @@ import (
 	"log"
 )
 
-// protectStep places whichever protective orders the venue has no record of; one that cannot get through is retried for a while, then left to the owner.
-// The brakes are not consulted here: the position is already open, and leaving it unguarded is never what pulling a brake means.
+// protectStep places whichever protective orders the venue has no record of; one that cannot get through is retried for
+// a while, then left to the owner. The brakes are not consulted here: the position is already open, and leaving it
+// unguarded is never what pulling a brake means.
 type protectStep struct {
 	run *orderRun
 }

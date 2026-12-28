@@ -11,7 +11,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
-// AssistantChartDrawingAnchorDomain is one anchor the assistant asked for: an open time on the interval's grid and exactly one of a price and a snap to that candle.
+// AssistantChartDrawingAnchorDomain is one anchor the assistant asked for: an open time on the interval's grid and
+// exactly one of a price and a snap to that candle.
 type AssistantChartDrawingAnchorDomain struct {
 	openTime time.Time
 	interval market.AggregationIntervalDomain
@@ -57,7 +58,8 @@ func (a AssistantChartDrawingAnchorDomain) CandleQuery(symbol string) kcandle.KC
 	}
 }
 
-// PinnedTo finds the anchor's candle among those read and takes its snapped price, or the given one; no such candle refuses the anchor.
+// PinnedTo finds the anchor's candle among those read and takes its snapped price, or the given one; no such candle
+// refuses the anchor.
 func (a AssistantChartDrawingAnchorDomain) PinnedTo(
 	candlesByOpenTime map[time.Time]ChartDrawingAnchorCandleDto,
 ) (ChartDrawingAnchorDto, error) {
@@ -84,14 +86,16 @@ type assistantChartDrawingRequest struct {
 	style   ChartDrawingStyleWriteDto
 }
 
-// AssistantChartDrawingBatchDomain is one batch the assistant draws: every anchor must sit on a real candle of the named interval, and the whole batch lands or none of it.
+// AssistantChartDrawingBatchDomain is one batch the assistant draws: every anchor must sit on a real candle of the
+// named interval, and the whole batch lands or none of it.
 type AssistantChartDrawingBatchDomain struct {
 	place      ChartDrawingPlaceDomain
 	provenance ChartDrawingProvenanceVo
 	requests   []assistantChartDrawingRequest
 }
 
-// NewAssistantChartDrawingBatchDomain refuses everything that can be judged without reading the market, so a bad batch never costs a lookup.
+// NewAssistantChartDrawingBatchDomain refuses everything that can be judged without reading the market, so a bad batch
+// never costs a lookup.
 func NewAssistantChartDrawingBatchDomain(
 	batchDto AssistantChartDrawingBatchDto, limits ChartDrawingLimitsVo,
 ) (AssistantChartDrawingBatchDomain, error) {
@@ -169,7 +173,8 @@ func (a AssistantChartDrawingBatchDomain) Place() ChartDrawingPlaceDomain {
 	return a.place
 }
 
-// AnchorCandleQueries asks for exactly one bucket per distinct anchor time, so the candle read is the one the anchor names.
+// AnchorCandleQueries asks for exactly one bucket per distinct anchor time, so the candle read is the one the anchor
+// names.
 func (a AssistantChartDrawingBatchDomain) AnchorCandleQueries() []kcandle.KCandleSeriesQueryDto {
 	queriedOpenTimes := make(map[time.Time]bool)
 	queries := make([]kcandle.KCandleSeriesQueryDto, 0)
@@ -187,7 +192,8 @@ func (a AssistantChartDrawingBatchDomain) AnchorCandleQueries() []kcandle.KCandl
 	return queries
 }
 
-// ToDrawings pins every anchor to the candle read for it, taking the snapped price where asked; an anchor with no candle refuses the whole batch.
+// ToDrawings pins every anchor to the candle read for it, taking the snapped price where asked; an anchor with no
+// candle refuses the whole batch.
 func (a AssistantChartDrawingBatchDomain) ToDrawings(
 	anchorCandles []ChartDrawingAnchorCandleDto,
 ) ([]ChartDrawingDomain, error) {

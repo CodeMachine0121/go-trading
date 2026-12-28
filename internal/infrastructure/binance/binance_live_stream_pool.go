@@ -7,7 +7,8 @@ import (
 	"time"
 )
 
-// binanceLiveStreamPool holds the connections every follow shares, and how much each may carry and how long it may last.
+// binanceLiveStreamPool holds the connections every follow shares, and how much each may carry and how long it may
+// last.
 type binanceLiveStreamPool struct {
 	baseUrl               string
 	streamsPerConnection  int
@@ -18,7 +19,8 @@ type binanceLiveStreamPool struct {
 	connections []*binanceLiveStreamConnection
 }
 
-// connectionWithRoom returns a living connection under its stream cap, dialling one when there is none. The mutex is released on return, so nobody holds it while subscribing, which waits for the venue.
+// connectionWithRoom returns a living connection under its stream cap, dialling one when there is none. The mutex is
+// released on return, so nobody holds it while subscribing, which waits for the venue.
 func (b *binanceLiveStreamPool) connectionWithRoom(
 	ctx context.Context,
 ) (*binanceLiveStreamConnection, error) {

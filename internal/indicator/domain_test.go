@@ -43,7 +43,8 @@ func storedCandlesNewestFirst(openTimes ...string) []kcandle.KCandle {
 	return kCandles
 }
 
-// fullBucketsNewestFirst fills whole hours with twelve five-minute candles so a read's limit lands exactly on a bucket boundary.
+// fullBucketsNewestFirst fills whole hours with twelve five-minute candles so a read's limit lands exactly on a bucket
+// boundary.
 func fullBucketsNewestFirst(hours ...string) []kcandle.KCandle {
 	kCandles := make([]kcandle.KCandle, 0, len(hours)*12)
 	for _, hour := range hours {
@@ -101,7 +102,8 @@ func calculationFor(
 	return calculationDomain
 }
 
-// hourlyOpenTimesEndingBefore lists finished hours newest first, skipping the named ones so a span can have holes (distinguishing "no market that hour" from a shorter stretch).
+// hourlyOpenTimesEndingBefore lists finished hours newest first, skipping the named ones so a span can have holes
+// (distinguishing "no market that hour" from a shorter stretch).
 func hourlyOpenTimesEndingBefore(hoursBackLimit int, untradedHoursBack ...int) []string {
 	skipped := make(map[int]bool, len(untradedHoursBack))
 	for _, hoursBack := range untradedHoursBack {
@@ -405,7 +407,8 @@ func TestSelectInputCandlesCountsABucketHoldingOneCandle(t *testing.T) {
 }
 
 func TestSelectInputCandlesNeverHandsOverABucketTheReadCutInHalf(t *testing.T) {
-	// A read limit stopping mid-bucket (here half of 06:00) would understate that bucket; reading one spare bucket and keeping the latest ones leaves it out.
+	// A read limit stopping mid-bucket (here half of 06:00) would understate that bucket; reading one spare bucket and
+	// keeping the latest ones leaves it out.
 	calculationDomain := calculationFor(t, "1h", 2)
 	require.Equal(t, 180, calculationDomain.SourceCandleLimit())
 
@@ -445,7 +448,8 @@ func TestSelectInputCandlesKeepsEveryBucketAReadThatCameUpShortFound(t *testing.
 }
 
 func TestSelectInputCandlesAnswersOverWhateverIsThere(t *testing.T) {
-	// Coming up short of storage returns a shorter answer rather than a refusal, since the count derives from the viewed stretch.
+	// Coming up short of storage returns a shorter answer rather than a refusal, since the count derives from the
+	// viewed stretch.
 	testCases := []struct {
 		name                    string
 		candleCount             int
@@ -611,7 +615,8 @@ func TestTheFloorIsTheHungriestDeclaredLookback(t *testing.T) {
 }
 
 func TestTheFloorCountsOnlyBucketsThatHoldSomething(t *testing.T) {
-	// One untraded hour mid-span isn't a bucket, so 60 hours give 59; only a hole inside the span would break if empty buckets were filled in.
+	// One untraded hour mid-span isn't a bucket, so 60 hours give 59; only a hole inside the span would break if empty
+	// buckets were filled in.
 	requestDto := calculationRequest("1h", 100, time.Time{})
 	requestDto.Parameters = []strategyscript.StrategyScriptParameterWriteDto{
 		{Name: "期數", Kind: "lookbackCount", DefaultValue: 60}}

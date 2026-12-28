@@ -8,7 +8,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 )
 
-// BacktestParameterSweepUseCase replays one request once per combination of one or two varied numbers; it knows nothing of backtest runs, so any caller can sweep any stretch.
+// BacktestParameterSweepUseCase replays one request once per combination of one or two varied numbers; it knows nothing
+// of backtest runs, so any caller can sweep any stretch.
 type BacktestParameterSweepUseCase struct {
 	replay           anyKindReplay
 	maximumCellCount int
@@ -25,7 +26,12 @@ func NewBacktestParameterSweepUseCase(
 	}
 }
 
-// Validate judges the axes, then every value of every axis by the rules a single replay of its kind is judged by, naming the first value refused, then the cell count, and last every whole cell, naming the first combination refused. Every request it judges is a cell that will run: a value is judged beside the other axis' first value, never beside the number the swept field was submitted with, so nothing that never runs can refuse a sweep. Contract venue rules are read once for the whole sweep; a failure to read them, or any other failure that is not a refusal, comes back unchanged.
+// Validate judges the axes, then every value of every axis by the rules a single replay of its kind is judged by,
+// naming the first value refused, then the cell count, and last every whole cell, naming the first combination refused.
+// Every request it judges is a cell that will run: a value is judged beside the other axis' first value, never beside
+// the number the swept field was submitted with, so nothing that never runs can refuse a sweep. Contract venue rules
+// are read once for the whole sweep; a failure to read them, or any other failure that is not a refusal, comes back
+// unchanged.
 func (u *BacktestParameterSweepUseCase) Validate(
 	ctx context.Context, kind string, request BacktestRunRequestDto, sweepDto ParameterSweepDto,
 ) error {
@@ -58,7 +64,9 @@ func (u *BacktestParameterSweepUseCase) Validate(
 	return cellCountError
 }
 
-// Run replays the cells one after another, each exactly as a single replay of that request would run; a failing cell is recorded and the rest still run, while a cancel or the sweep's own allowance running out ends it with no matrix. It checks no cell cap and judges no value: callers run only a sweep Validate accepted when it was submitted.
+// Run replays the cells one after another, each exactly as a single replay of that request would run; a failing cell is
+// recorded and the rest still run, while a cancel or the sweep's own allowance running out ends it with no matrix. It
+// checks no cell cap and judges no value: callers run only a sweep Validate accepted when it was submitted.
 func (u *BacktestParameterSweepUseCase) Run(
 	ctx context.Context, requestDto ParameterSweepRequestDto, progress indicator.IReplayProgressSink,
 ) (ParameterSweepResultDto, error) {
@@ -67,7 +75,8 @@ func (u *BacktestParameterSweepUseCase) Run(
 	defer stopSweeping()
 
 	runKind := NewBacktestRunKindVo(requestDto.Kind)
-	// A sweep is judged against the cell cap when submitted; one already queued runs even if the cap is lowered meanwhile.
+	// A sweep is judged against the cell cap when submitted; one already queued runs even if the cap is lowered
+	// meanwhile.
 	sweepDomain, err := NewParameterSweepDomain(runKind, requestDto.Request, requestDto.Sweep, 0)
 	if err != nil {
 		return ParameterSweepResultDto{}, err

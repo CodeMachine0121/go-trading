@@ -8,10 +8,12 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
-// viewerBufferSize is how far a viewer may fall behind before updates are dropped, so a slow viewer cannot stall the others; only forming candles are lost, as closed ones are already stored.
+// viewerBufferSize is how far a viewer may fall behind before updates are dropped, so a slow viewer cannot stall the
+// others; only forming candles are lost, as closed ones are already stored.
 const viewerBufferSize = 8
 
-// kCandleFollowSymbol is one followed market and its viewers, with its own lock so publishing to one market never blocks opening another; latestUpdate lets late arrivals see the current candle at once.
+// kCandleFollowSymbol is one followed market and its viewers, with its own lock so publishing to one market never
+// blocks opening another; latestUpdate lets late arrivals see the current candle at once.
 type kCandleFollowSymbol struct {
 	symbol string
 	market market.MarketVo
@@ -80,8 +82,9 @@ func (k *kCandleFollowSymbol) leave(viewerId int) bool {
 	return len(k.viewers) == 0 && !k.isOnARoster
 }
 
-// publish sends the update to every viewer, dropping it for ones whose buffer is full, and remembers candle-carrying updates for the next arrival.
-// It encodes the update once, outside the lock, so viewers share the bytes instead of each encoding the same update.
+// publish sends the update to every viewer, dropping it for ones whose buffer is full, and remembers candle-carrying
+// updates for the next arrival. It encodes the update once, outside the lock, so viewers share the bytes instead of
+// each encoding the same update.
 func (k *kCandleFollowSymbol) publish(update KCandleFollowUpdateDto) {
 	// A failed encoding leaves EncodedJson empty and the viewer's writer encodes it instead.
 	if len(update.EncodedJson) == 0 {
@@ -143,7 +146,8 @@ func (k *kCandleFollowSymbol) stalledUpdate() KCandleFollowUpdateDto {
 	}
 }
 
-// publishWithoutPlace tells viewers why the symbol lost its live place, before the follow ends and closes their channels without a reason.
+// publishWithoutPlace tells viewers why the symbol lost its live place, before the follow ends and closes their
+// channels without a reason.
 func (k *kCandleFollowSymbol) publishWithoutPlace(status string) {
 	k.publish(KCandleFollowUpdateDto{Symbol: k.symbol, Status: status})
 }

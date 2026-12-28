@@ -14,13 +14,16 @@ import (
 // strategyBotContractSymbolSuffix keeps a contract message from being mistaken for the same-named spot market.
 const strategyBotContractSymbolSuffix = " 永續合約"
 
-// contractMarketStalenessAllowance is the slack for late one-minute candle writes before a contract counts as no longer ingesting.
+// contractMarketStalenessAllowance is the slack for late one-minute candle writes before a contract counts as no longer
+// ingesting.
 const contractMarketStalenessAllowance = 5 * time.Minute
 
-// StrategyBotMarketDomain is the single place a bot's wording (target, headline verb, colour mark, symbol label) depends on spot vs contract and the contract trading mode.
+// StrategyBotMarketDomain is the single place a bot's wording (target, headline verb, colour mark, symbol label)
+// depends on spot vs contract and the contract trading mode.
 type StrategyBotMarketDomain struct {
 	isContract bool
-	// hasTradingMode is false when the stored mode is unreadable (the save gate prevents this); such a bot then names no act.
+	// hasTradingMode is false when the stored mode is unreadable (the save gate prevents this); such a bot then names
+	// no act.
 	tradingMode    position.ContractTradingModeDomain
 	hasTradingMode bool
 }
@@ -116,7 +119,8 @@ func (s StrategyBotMarketDomain) SymbolLabel(symbol string) string {
 	return symbol + strategyBotContractSymbolSuffix
 }
 
-// CheckCurrentMarket refuses a contract round whose newest one-minute candle is stale (sources' own bars can be legitimately old); spot is exempt because spot markets close.
+// CheckCurrentMarket refuses a contract round whose newest one-minute candle is stale (sources' own bars can be
+// legitimately old); spot is exempt because spot markets close.
 func (s StrategyBotMarketDomain) CheckCurrentMarket(
 	newestCandleOpenTime time.Time, hasNewestCandle bool, now time.Time,
 ) error {
@@ -136,8 +140,9 @@ func (s StrategyBotMarketDomain) CheckCurrentMarket(
 	return nil
 }
 
-// ConditionLines say what the round was judged under: a contract's trading mode, because the same sell is a reversal under one mode and a close under another, and the reference price.
-// A missing price is stated explicitly: it means the judged candles are older than the newest stored one.
+// ConditionLines say what the round was judged under: a contract's trading mode, because the same sell is a reversal
+// under one mode and a close under another, and the reference price. A missing price is stated explicitly: it means the
+// judged candles are older than the newest stored one.
 func (s StrategyBotMarketDomain) ConditionLines(round StrategyBotRoundDto) []string {
 	lines := []string{}
 	if tradingModeInWords := s.TradingModeInWords(); tradingModeInWords != "" {
@@ -156,7 +161,8 @@ func (s StrategyBotMarketDomain) ConditionLines(round StrategyBotRoundDto) []str
 			round.ReferenceTime.UTC().Format(strategyBotMessageTimeLayout), s.ReferenceCandleWords()))
 }
 
-// ReferenceCandleWords names the candle kind a reference price comes from; the spot variant's leading blank is intentional spacing.
+// ReferenceCandleWords names the candle kind a reference price comes from; the spot variant's leading blank is
+// intentional spacing.
 func (s StrategyBotMarketDomain) ReferenceCandleWords() string {
 	if !s.isContract {
 		return " K 線"
@@ -181,7 +187,8 @@ func (s StrategyBotMarketDomain) TradingModeInWords() string {
 	return "多空反手"
 }
 
-// StrategyBotMarketDataKindDomain is the kind of market data a strategy bot reads every round, refusing in the bot's own words.
+// StrategyBotMarketDataKindDomain is the kind of market data a strategy bot reads every round, refusing in the bot's
+// own words.
 type StrategyBotMarketDataKindDomain struct {
 	marketDataKind market.MarketDataKindDomain
 }
@@ -200,7 +207,8 @@ func (s StrategyBotMarketDataKindDomain) Retaining(requested string) (market.Mar
 	return retained, nil
 }
 
-// CheckFollowing refuses a trading strategy whose kind differs from the bot's, which would otherwise silently feed the wrong market shape every round.
+// CheckFollowing refuses a trading strategy whose kind differs from the bot's, which would otherwise silently feed the
+// wrong market shape every round.
 func (s StrategyBotMarketDataKindDomain) CheckFollowing(tradingStrategyKind market.MarketDataKindDomain) error {
 	if tradingStrategyKind.Value() == s.marketDataKind.Value() {
 		return nil
@@ -210,8 +218,9 @@ func (s StrategyBotMarketDataKindDomain) CheckFollowing(tradingStrategyKind mark
 		ErrStrategyBotValidation, s.marketDataKind.Label(), tradingStrategyKind.Label())
 }
 
-// Leverage applies spot-replay rules to a spot bot and contract-replay rules (blank is 1x, below 1x refused) to a contract bot; the symbol ceiling is checked by ContractStrategyBotMarketDomain.
-// It runs at save time rather than in the per-round position plan so bots saved before this rule are not silently stopped.
+// Leverage applies spot-replay rules to a spot bot and contract-replay rules (blank is 1x, below 1x refused) to a
+// contract bot; the symbol ceiling is checked by ContractStrategyBotMarketDomain. It runs at save time rather than in
+// the per-round position plan so bots saved before this rule are not silently stopped.
 func (s StrategyBotMarketDataKindDomain) Leverage(
 	declaredLeverage decimal.Decimal,
 ) (decimal.Decimal, error) {
@@ -236,13 +245,15 @@ func (s StrategyBotMarketDataKindDomain) Leverage(
 	return declaredLeverage, nil
 }
 
-// StrategyBotTradingDirectionDomain is a bot's settled trading direction: the directions a contract bot faces, translated once into the contract trading mode its rounds and auto orders read; spot bots have none.
+// StrategyBotTradingDirectionDomain is a bot's settled trading direction: the directions a contract bot faces,
+// translated once into the contract trading mode its rounds and auto orders read; spot bots have none.
 type StrategyBotTradingDirectionDomain struct {
 	isContract  bool
 	tradingMode position.ContractTradingModeDomain
 }
 
-// NewStrategyBotTradingDirectionDomain settles what was declared; nil means nothing was said, which keeps the retained mode on a rewrite and is long and short otherwise.
+// NewStrategyBotTradingDirectionDomain settles what was declared; nil means nothing was said, which keeps the retained
+// mode on a rewrite and is long and short otherwise.
 func NewStrategyBotTradingDirectionDomain(
 	marketDataKind market.MarketDataKindDomain, declared *[]string, retainedContractTradingMode string,
 ) (StrategyBotTradingDirectionDomain, error) {
@@ -299,7 +310,8 @@ func (s StrategyBotTradingDirectionDomain) ContractTradingMode() string {
 	return string(s.tradingMode.Value())
 }
 
-// DiffersFrom tells whether this direction is not the one the bot stores; a contract bot storing none reads as long-short.
+// DiffersFrom tells whether this direction is not the one the bot stores; a contract bot storing none reads as
+// long-short.
 func (s StrategyBotTradingDirectionDomain) DiffersFrom(storedContractTradingMode string) bool {
 	if !s.isContract {
 		return false

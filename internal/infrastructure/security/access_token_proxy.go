@@ -9,7 +9,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
-// accessTokenSigningMethod uses a shared HMAC key because only this service reads its tokens; switch to a key pair via a new implementation if that changes.
+// accessTokenSigningMethod uses a shared HMAC key because only this service reads its tokens; switch to a key pair via
+// a new implementation if that changes.
 var accessTokenSigningMethod = jwt.SigningMethodHS256
 
 // acceptedSigningMethods pins the algorithm so a token's header cannot claim a weaker one, such as none.
@@ -60,7 +61,8 @@ func (p *AccessTokenProxy) Issue(
 	return user.AccessTokenVo{AccessToken: signedToken, ExpiresAt: claims.ExpiresAt.UTC()}, nil
 }
 
-// ClaimsOf returns one refusal for every invalid token so nothing about the token is revealed; the audience is not checked here because the service accepts tokens with or without one.
+// ClaimsOf returns one refusal for every invalid token so nothing about the token is revealed; the audience is not
+// checked here because the service accepts tokens with or without one.
 func (p *AccessTokenProxy) ClaimsOf(accessToken string) (user.AccessTokenClaimsVo, error) {
 	if len(p.signingKey) == 0 {
 		return user.AccessTokenClaimsVo{}, user.ErrAuthenticationRequired

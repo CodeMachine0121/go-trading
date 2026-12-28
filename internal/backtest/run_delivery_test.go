@@ -491,7 +491,8 @@ const (
 	queuedBacktestRunID               = uint(31)
 )
 
-// routerBacktestRuns is the real run service over mocked storage; a submit that should leave nothing behind simply never expects a save.
+// routerBacktestRuns is the real run service over mocked storage; a submit that should leave nothing behind simply
+// never expects a save.
 type routerBacktestRuns struct {
 	backtestRunUseCase *BacktestRunUseCase
 	runRepository      *MockBacktestRunRepository

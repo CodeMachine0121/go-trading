@@ -19,7 +19,8 @@ func NewTradingStrategyRepository(database *gorm.DB) *TradingStrategyRepository 
 	return &TradingStrategyRepository{database: database}
 }
 
-// Save replaces the strategy and all its children in one transaction, clearing and rewriting children rather than diffing.
+// Save replaces the strategy and all its children in one transaction, clearing and rewriting children rather than
+// diffing.
 func (r *TradingStrategyRepository) Save(
 	ctx context.Context, tradingStrategy tradingstrategy.TradingStrategy,
 ) (tradingstrategy.TradingStrategy, error) {
@@ -98,7 +99,8 @@ func (r *TradingStrategyRepository) Save(
 	return r.FindByID(ctx, savedTradingStrategy.ID)
 }
 
-// writeConditionSubtree writes nodes recursively, giving each child its parent's new identifier, rather than trusting ORM nested association writes.
+// writeConditionSubtree writes nodes recursively, giving each child its parent's new identifier, rather than trusting
+// ORM nested association writes.
 func (r *TradingStrategyRepository) writeConditionSubtree(
 	transaction *gorm.DB, tradingStrategyID uint, parentID *uint,
 	node tradingstrategy.TradingStrategyConditionNode,

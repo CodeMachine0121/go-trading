@@ -13,7 +13,8 @@ import (
 // secretSealKeyLength is the required decoded key length in bytes (AES-256), enforced so a short key fails at startup.
 const secretSealKeyLength = 32
 
-// SecretSealProxy uses AES-GCM so tampered ciphertext fails instead of decrypting to different bytes, with a fresh nonce per seal so equal secrets look unrelated.
+// SecretSealProxy uses AES-GCM so tampered ciphertext fails instead of decrypting to different bytes, with a fresh
+// nonce per seal so equal secrets look unrelated.
 type SecretSealProxy struct {
 	// aeadCipher is nil when no usable key was configured.
 	aeadCipher cipher.AEAD

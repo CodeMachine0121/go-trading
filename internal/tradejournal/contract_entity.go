@@ -50,7 +50,8 @@ type ContractTradeRecord struct {
 	Owner user.User           `gorm:"foreignKey:OwnerID;constraint:fk_ContractTradeRecords_owner,OnDelete:CASCADE"`
 	Fills []ContractTradeFill `gorm:"foreignKey:ContractTradeRecordID;constraint:fk_ContractTradeRecords_fills,OnDelete:CASCADE"`
 	Notes []ContractTradeNote `gorm:"foreignKey:ContractTradeRecordID;constraint:fk_ContractTradeRecords_notes,OnDelete:CASCADE"`
-	// Tags' two join-table foreign keys are named after the Go types and no tag can pin them: before ContractTradeRecord or TradeTag is renamed, the join table needs an entity of its own.
+	// Tags' two join-table foreign keys are named after the Go types and no tag can pin them: before
+	// ContractTradeRecord or TradeTag is renamed, the join table needs an entity of its own.
 	Tags []TradeTag `gorm:"many2many:contract_trade_record_tags;joinForeignKey:contract_trade_record_id;joinReferences:trade_tag_id;constraint:OnDelete:CASCADE"`
 }
 

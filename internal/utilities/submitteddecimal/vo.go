@@ -26,8 +26,8 @@ var ErrSubmittedDecimalOutOfRange = fmt.Errorf(
 var submittedDecimalMantissa = regexp.MustCompile(`^[+-]?[0-9.]*$`)
 
 // SubmittedDecimalVo is a number somebody outside the system wrote. A few characters such as 1e100000000 name a number
-// whose first comparison takes many seconds, so every such text becomes a decimal here, where its size is checked before
-// anything calculates with it.
+// whose first comparison takes many seconds, so every such text becomes a decimal here, where its size is checked
+// before anything calculates with it.
 type SubmittedDecimalVo struct {
 	value decimal.Decimal
 }

@@ -15,7 +15,8 @@ const (
 // SignalIndicatorKey is the internal key the script runner files a signal-kind result under.
 const SignalIndicatorKey = "signal"
 
-// TargetPositionVo is what a candle's opinion asks the account to hold afterwards; see SignalDomain.TargetPosition and BacktestAccountDomain.
+// TargetPositionVo is what a candle's opinion asks the account to hold afterwards; see SignalDomain.TargetPosition and
+// BacktestAccountDomain.
 type TargetPositionVo string
 
 const (
@@ -28,7 +29,8 @@ const (
 	TargetPositionUnchanged TargetPositionVo = "unchanged"
 )
 
-// WantsPosition answers for the spot account only; contract accounts check direction instead (see ContractBacktestAccountDomain.Apply).
+// WantsPosition answers for the spot account only; contract accounts check direction instead (see
+// ContractBacktestAccountDomain.Apply).
 func (t TargetPositionVo) WantsPosition() bool {
 	return t == TargetPositionLong
 }

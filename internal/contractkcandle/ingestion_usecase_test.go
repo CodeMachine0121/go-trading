@@ -61,7 +61,8 @@ func reportedContractCandle(openTime time.Time) ContractMarketKCandleVo {
 	}
 }
 
-// reportedContractCandleWithoutMarkPrice is the same minute when the venue answered the traded read but not the mark price read.
+// reportedContractCandleWithoutMarkPrice is the same minute when the venue answered the traded read but not the mark
+// price read.
 func reportedContractCandleWithoutMarkPrice(openTime time.Time) ContractMarketKCandleVo {
 	contractCandle := reportedContractCandle(openTime)
 	contractCandle.MarkOpen = decimal.NullDecimal{}
@@ -84,7 +85,8 @@ type contractIngestionUnderTest struct {
 	waits *[]time.Duration
 }
 
-// newContractIngestionUnderTest is for candle cases: the archive and statistics store hold nothing, so the statistics half stores nothing.
+// newContractIngestionUnderTest is for candle cases: the archive and statistics store hold nothing, so the statistics
+// half stores nothing.
 func newContractIngestionUnderTest(t *testing.T, currentTime time.Time) contractIngestionUnderTest {
 	t.Helper()
 
@@ -116,7 +118,8 @@ func newContractIngestionUnderTestCounting(
 	return underTest
 }
 
-// newContractHistorySyncUnderTest is for the position statistics half: nothing is pre-expected, so each case states what the archive and store answer.
+// newContractHistorySyncUnderTest is for the position statistics half: nothing is pre-expected, so each case states
+// what the archive and store answer.
 func newContractHistorySyncUnderTest(t *testing.T, currentTime time.Time) contractIngestionUnderTest {
 	t.Helper()
 
@@ -383,7 +386,8 @@ func TestContractBackfillForOneContractRefusesABlankName(t *testing.T) {
 	assert.ErrorIs(t, err, tradingsymbol.ErrTradingSymbolNamed)
 }
 
-// contractHistorySyncRuns collects every run write so a case can wait for the run to close rather than guess how long it takes.
+// contractHistorySyncRuns collects every run write so a case can wait for the run to close rather than guess how long
+// it takes.
 type contractHistorySyncRuns struct {
 	ended chan ContractKCandleHistorySyncRun
 	// started is the first write, made before any fetching.
@@ -760,7 +764,8 @@ func TestContractHistorySyncReportsAContractItCannotLookUp(t *testing.T) {
 }
 
 func TestContractHistorySyncKeepsTryingToCloseOffARunStorageKeepsRefusing(t *testing.T) {
-	// A lost closing write leaves the row running for the process's lifetime, so it is retried where progress writes are not.
+	// A lost closing write leaves the row running for the process's lifetime, so it is retried where progress writes
+	// are not.
 	underTest := newContractIngestionUnderTest(t, ingestionAt(9, 7, 30))
 	underTest.registered("BTCUSDT")
 	underTest.contractKCandleRepository.EXPECT().
@@ -802,7 +807,8 @@ func TestContractHistorySyncKeepsTryingToCloseOffARunStorageKeepsRefusing(t *tes
 }
 
 func TestContractHistorySyncClosesTheRunOffWhenTheWalkBreaksDown(t *testing.T) {
-	// An unrecovered panic here would crash the process, so the run is closed as failed rather than left running until restart.
+	// An unrecovered panic here would crash the process, so the run is closed as failed rather than left running until
+	// restart.
 	underTest := newContractIngestionUnderTest(t, ingestionAt(9, 7, 30))
 	underTest.registered("BTCUSDT")
 	runs := underTest.recordsEveryContractSyncRun()
@@ -823,7 +829,8 @@ func TestContractHistorySyncClosesTheRunOffWhenTheWalkBreaksDown(t *testing.T) {
 }
 
 func TestContractHistorySyncAsksForTheWholeStretchTheCallerNamedOneDayAtATime(t *testing.T) {
-	// The day-sized pieces must exactly span the requested stretch with no gap, starting from the lookback rather than the stored data like a backfill.
+	// The day-sized pieces must exactly span the requested stretch with no gap, starting from the lookback rather than
+	// the stored data like a backfill.
 	underTest := newContractIngestionUnderTest(t, ingestionAt(9, 7, 30))
 	underTest.registered("BTCUSDT")
 	runs := underTest.recordsEveryContractSyncRun()
@@ -862,7 +869,8 @@ func TestContractHistorySyncAsksForTheWholeStretchTheCallerNamedOneDayAtATime(t 
 }
 
 func TestContractHistorySyncStoresNothingForAStretchWithNoMarkPriceAtAll(t *testing.T) {
-	// Mark price history starts later than candle history, so the oldest months are unstorable and reported as skipped, not as a failure.
+	// Mark price history starts later than candle history, so the oldest months are unstorable and reported as skipped,
+	// not as a failure.
 	underTest := newContractIngestionUnderTest(t, ingestionAt(9, 7, 30))
 	underTest.registered("BTCUSDT")
 	runs := underTest.recordsEveryContractSyncRun()
@@ -892,7 +900,8 @@ func TestContractHistorySyncStoresNothingForAStretchWithNoMarkPriceAtAll(t *test
 }
 
 func TestContractHistorySyncLeavesOldCandlesAsTheyWereWhenTheVenueNoLongerHasTheirIndexPrice(t *testing.T) {
-	// A day held only as pre-index-price candles is re-asked, but the venue lacks that index price, so nothing that could change them is stored and the run reports the skips.
+	// A day held only as pre-index-price candles is re-asked, but the venue lacks that index price, so nothing that
+	// could change them is stored and the run reports the skips.
 	underTest := newContractIngestionUnderTest(t, ingestionAt(9, 7, 30))
 	underTest.registered("BTCUSDT")
 	runs := underTest.recordsEveryContractSyncRun()
@@ -922,7 +931,8 @@ func TestContractHistorySyncLeavesOldCandlesAsTheyWereWhenTheVenueNoLongerHasThe
 }
 
 func TestContractRoundDoesNotReachBackToAnOldCandleBeforeItsRecentMinutes(t *testing.T) {
-	// A pre-index-price candle older than the round's re-fetched minutes is outside every round query, so it keeps lacking the new lines.
+	// A pre-index-price candle older than the round's re-fetched minutes is outside every round query, so it keeps
+	// lacking the new lines.
 	underTest := newContractIngestionUnderTest(t, ingestionAt(9, 7, 30))
 	underTest.watching("BTCUSDT")
 	oldCandleOpenTime := ingestionAt(8, 0, 0)

@@ -222,7 +222,8 @@ const aStrategyBotBody = `{
 	"triggerIntervalMinutes": 5
 }`
 
-// expectResolvableTradingStrategy lets the viewer use the named trading strategy, the only outside check saving a bot makes.
+// expectResolvableTradingStrategy lets the viewer use the named trading strategy, the only outside check saving a bot
+// makes.
 func (s strategyBotRouterUnderTest) expectResolvableTradingStrategy() {
 	s.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, uint(9)).
 		Return(tradingstrategy.TradingStrategy{
@@ -718,7 +719,8 @@ func TestStrategyBotRouterCarriesThePositionPlanInAndBackOut(t *testing.T) {
 	assert.NotContains(t, response.Body.String(), "everage")
 }
 
-// A bot asking to borrow is refused on save only, since refusing during a round would silently stop bots saved before the rule.
+// A bot asking to borrow is refused on save only, since refusing during a round would silently stop bots saved before
+// the rule.
 func TestStrategyBotRouterRefusesABotThatAsksToBorrow(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
 	fixture.expectResolvableTradingStrategy()

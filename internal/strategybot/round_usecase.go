@@ -157,7 +157,8 @@ func (u *StrategyBotRoundUseCase) runOneRound(
 	}
 	log.Printf("strategy bot %d: could not record its round: %v", botDto.ID, err)
 
-	// The release rolled back with the booking; freed on its own so the bot is not kept from every replica until the claim runs out.
+	// The release rolled back with the booking; freed on its own so the bot is not kept from every replica until the
+	// claim runs out.
 	if releaseError := u.bookingUseCase.ReleaseClaim(
 		recordContext, botDto.ID, u.replicaName); releaseError != nil {
 		log.Printf("strategy bot %d: could not free its claim: %v", botDto.ID, releaseError)

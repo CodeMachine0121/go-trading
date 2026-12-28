@@ -117,7 +117,8 @@ func (s *symbolScreeningRunner) run() {
 	s.end(nil, NewSymbolScreeningRecommendationDomain(candidates).Ranked(), baseline.UnavailableReason())
 }
 
-// record lands a candidate together with the progress only while the run is still running, so a run cancelled or swept meanwhile keeps the candidates it was left with.
+// record lands a candidate together with the progress only while the run is still running, so a run cancelled or swept
+// meanwhile keeps the candidates it was left with.
 func (s *symbolScreeningRunner) record(candidate SymbolScreeningCandidate, processedCandidateCount int) error {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
@@ -179,8 +180,9 @@ func (s *symbolScreeningRunner) end(
 	}
 }
 
-// writeWhileRunning lands the run together with these candidates, or nothing at all when it was ended elsewhere. A failed run
-// takes its unfinished candidates with it. The write has a time limit of its own, since the run's own time may be up.
+// writeWhileRunning lands the run together with these candidates, or nothing at all when it was ended elsewhere. A
+// failed run takes its unfinished candidates with it. The write has a time limit of its own, since the run's own time
+// may be up.
 func (s *symbolScreeningRunner) writeWhileRunning(
 	run SymbolScreeningRunDomain, candidates []SymbolScreeningCandidate,
 ) error {

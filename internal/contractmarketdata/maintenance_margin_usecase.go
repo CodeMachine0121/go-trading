@@ -11,7 +11,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-// ContractMaintenanceMarginTierUseCase keeps every contract's maintenance margin ladder current; without an account the refresh returns ErrContractAccountCredentialsMissing, which is not a failure.
+// ContractMaintenanceMarginTierUseCase keeps every contract's maintenance margin ladder current; without an account the
+// refresh returns ErrContractAccountCredentialsMissing, which is not a failure.
 type ContractMaintenanceMarginTierUseCase struct {
 	tierRepository                  IContractMaintenanceMarginTierRepository
 	contractTradingSymbolRepository IContractTradingSymbolReader
@@ -33,7 +34,8 @@ func NewContractMaintenanceMarginTierUseCase(
 	}
 }
 
-// RefreshLadders replaces each contract's ladder when the venue reports a valid one; unreported or invalid ladders are kept (invalid ones are named in the report), and a venue failure changes nothing.
+// RefreshLadders replaces each contract's ladder when the venue reports a valid one; unreported or invalid ladders are
+// kept (invalid ones are named in the report), and a venue failure changes nothing.
 func (u *ContractMaintenanceMarginTierUseCase) RefreshLadders(
 	ctx context.Context,
 ) (ContractMaintenanceMarginRefreshReportDto, error) {

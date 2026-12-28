@@ -7,7 +7,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-// IBacktestRunRepository keeps the runs replicas claim and callers poll; the conditional writes guard against a run cancelled or swept while its replica still writes to it.
+// IBacktestRunRepository keeps the runs replicas claim and callers poll; the conditional writes guard against a run
+// cancelled or swept while its replica still writes to it.
 type IBacktestRunRepository interface {
 	Save(ctx context.Context, backtestRun BacktestRun) (BacktestRun, error)
 	FindByOwnerAndID(ctx context.Context, ownerID uint, id uint) (BacktestRun, bool, error)
@@ -15,10 +16,12 @@ type IBacktestRunRepository interface {
 		ctx context.Context, ownerID uint, query BacktestRunListQueryDto,
 	) ([]BacktestRun, int64, error)
 	CountActiveByOwner(ctx context.Context, ownerID uint) (int, error)
-	// LockOldestQueued reads the oldest queued run and locks it until the surrounding transaction ends, skipping runs another replica holds, so two replicas never claim the same run.
+	// LockOldestQueued reads the oldest queued run and locks it until the surrounding transaction ends, skipping runs
+	// another replica holds, so two replicas never claim the same run.
 	LockOldestQueued(ctx context.Context) (BacktestRun, bool, error)
 	SaveClaim(ctx context.Context, backtestRun BacktestRun) error
-	// UpdateIfRunning writes the run's progress or ending only while it is still running under the same replica, and says whether it was.
+	// UpdateIfRunning writes the run's progress or ending only while it is still running under the same replica, and
+	// says whether it was.
 	UpdateIfRunning(ctx context.Context, backtestRun BacktestRun) (bool, error)
 	CancelIfActive(ctx context.Context, backtestRun BacktestRun) (bool, error)
 	FailRunningOutside(
@@ -44,8 +47,10 @@ type IContractTradingSymbolReader interface {
 	FindBySymbol(ctx context.Context, symbol string) (tradingsymbol.ContractTradingSymbol, bool, error)
 }
 
-// ITransactionRepository makes writes to several repositories land together or not at all; the work receives a context that carries the transaction, and only repositories reading it take part.
+// ITransactionRepository makes writes to several repositories land together or not at all; the work receives a context
+// that carries the transaction, and only repositories reading it take part.
 type ITransactionRepository interface {
-	// Atomically runs work in one transaction, rolled back when work returns an error; inside another, it joins that one.
+	// Atomically runs work in one transaction, rolled back when work returns an error; inside another, it joins that
+	// one.
 	Atomically(executionContext context.Context, work func(ctx context.Context) error) error
 }

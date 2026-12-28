@@ -4,7 +4,8 @@ import (
 	"time"
 )
 
-// PublishedStrategyScript marks a strategy script as on the marketplace; the unique StrategyScriptID makes a repeat publish collide and keeps the first PublishedAt.
+// PublishedStrategyScript marks a strategy script as on the marketplace; the unique StrategyScriptID makes a repeat
+// publish collide and keeps the first PublishedAt.
 type PublishedStrategyScript struct {
 	ID               uint `gorm:"column:id;primaryKey"`
 	StrategyScriptID uint `gorm:"column:strategy_id;not null;uniqueIndex:idx_published_strategies_strategy"`

@@ -8,7 +8,8 @@ import (
 
 const fundingUnavailableNoSettlementData = "noSettlementData"
 
-// ContractTradeFundingDomain charges each settlement on the position held at that moment: a positive rate makes longs pay and shorts receive.
+// ContractTradeFundingDomain charges each settlement on the position held at that moment: a positive rate makes longs
+// pay and shorts receive.
 type ContractTradeFundingDomain struct {
 	ledger    TradeLedgerDomain
 	direction position.PositionDirectionVo
@@ -20,7 +21,8 @@ func NewContractTradeFundingDomain(
 	return ContractTradeFundingDomain{ledger: ledger, direction: direction}
 }
 
-// FundingFor reports no data when a settlement was due inside the holding window yet none is stored, rather than a misleading zero.
+// FundingFor reports no data when a settlement was due inside the holding window yet none is stored, rather than a
+// misleading zero.
 func (c ContractTradeFundingDomain) FundingFor(
 	facts ContractTradeMarketFactsVo,
 ) ContractTradeFundingDto {
@@ -40,7 +42,8 @@ func (c ContractTradeFundingDomain) FundingFor(
 			continue
 		}
 
-		// A missing mark only affects the venue's earliest settlements, long before any journal trade; the entry average stands in.
+		// A missing mark only affects the venue's earliest settlements, long before any journal trade; the entry
+		// average stands in.
 		markPrice := c.ledger.AverageEntryPrice()
 		if settlement.MarkPrice.Valid {
 			markPrice = settlement.MarkPrice.Decimal

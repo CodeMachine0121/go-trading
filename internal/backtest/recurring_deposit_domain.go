@@ -7,7 +7,8 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-// DcaPlanDomain is the validated way a replay accumulates out of recurring deposits; its zero value does not accumulate and leaves the single-position rules alone.
+// DcaPlanDomain is the validated way a replay accumulates out of recurring deposits; its zero value does not accumulate
+// and leaves the single-position rules alone.
 type DcaPlanDomain struct {
 	accumulates            bool
 	allowsScaleIn          bool
@@ -18,7 +19,8 @@ type DcaPlanDomain struct {
 	trancheAmount          decimal.Decimal
 }
 
-// NewDcaPlanDomain refuses accumulation settings on a single position rather than ignoring them, since the report would silently answer a different question.
+// NewDcaPlanDomain refuses accumulation settings on a single position rather than ignoring them, since the report would
+// silently answer a different question.
 func NewDcaPlanDomain(execution BacktestExecutionDto) (DcaPlanDomain, error) {
 	executionMode := strings.TrimSpace(execution.ExecutionMode)
 	if executionMode == "" || strings.EqualFold(executionMode, string(BacktestExecutionModeSinglePosition)) {
@@ -107,7 +109,8 @@ func (d DcaPlanDomain) ExecutionMode() BacktestExecutionModeVo {
 	return BacktestExecutionModeSinglePosition
 }
 
-// Settle refuses what an accumulating replay cannot use and fills in its own default fill timing; a single position's request comes back untouched.
+// Settle refuses what an accumulating replay cannot use and fills in its own default fill timing; a single position's
+// request comes back untouched.
 func (d DcaPlanDomain) Settle(requestDto BacktestRequestDto) (BacktestRequestDto, error) {
 	if !d.accumulates {
 		return requestDto, nil

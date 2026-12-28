@@ -19,7 +19,8 @@ type IPublishedStrategyScriptRepository interface {
 type IStrategyScriptRepository interface {
 	// Save returns ErrStrategyScriptNameConflict when another script holds the name.
 	Save(ctx context.Context, strategyScript StrategyScript) (StrategyScript, error)
-	// Update keeps identifier and creation time; returns ErrStrategyScriptNotFound or ErrStrategyScriptNameConflict (renaming to its own name is fine).
+	// Update keeps identifier and creation time; returns ErrStrategyScriptNotFound or ErrStrategyScriptNameConflict
+	// (renaming to its own name is fine).
 	Update(ctx context.Context, strategyScript StrategyScript) (StrategyScript, error)
 	// FindByID returns ErrStrategyScriptNotFound when absent.
 	FindByID(ctx context.Context, id uint) (StrategyScript, error)
@@ -29,13 +30,16 @@ type IStrategyScriptRepository interface {
 	ListPublished(ctx context.Context) ([]PublishedStrategyScript, error)
 	// UpdateUsage writes only the usage; returns ErrStrategyScriptNotFound when absent.
 	UpdateUsage(ctx context.Context, id uint, usage string) (StrategyScript, error)
-	// Delete also removes its publication; marketplace copies of it are separate scripts and stay. Returns ErrStrategyScriptNotFound when absent.
+	// Delete also removes its publication; marketplace copies of it are separate scripts and stay. Returns
+	// ErrStrategyScriptNotFound when absent.
 	Delete(ctx context.Context, id uint) error
 }
 
-// IStrategyBotReferenceReader tells which strategy bots run a strategy script, so a rewrite of it can be refused or announced.
+// IStrategyBotReferenceReader tells which strategy bots run a strategy script, so a rewrite of it can be refused or
+// announced.
 type IStrategyBotReferenceReader interface {
-	// GetReferencesToStrategyScript counts every bot that runs the script and names the owner's running ones, which the owner can stop.
+	// GetReferencesToStrategyScript counts every bot that runs the script and names the owner's running ones, which the
+	// owner can stop.
 	GetReferencesToStrategyScript(
 		ctx context.Context, ownerID uint, strategyScriptID uint,
 	) (StrategyScriptReferencesDto, error)

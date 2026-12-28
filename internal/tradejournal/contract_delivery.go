@@ -280,7 +280,8 @@ func (h *ContractTradeRecordHandler) respondWithTrade(
 	ginContext.JSON(http.StatusOK, recordDto)
 }
 
-// readID answers a bad request itself for zero, unreadable or wider-than-column identifiers; false means the response was already sent.
+// readID answers a bad request itself for zero, unreadable or wider-than-column identifiers; false means the response
+// was already sent.
 func (h *ContractTradeRecordHandler) readID(ginContext *gin.Context, name string) (uint, bool) {
 	id, err := strconv.ParseUint(ginContext.Param(name), 10, strconv.IntSize)
 	if err != nil || id == 0 || id > math.MaxInt64 {

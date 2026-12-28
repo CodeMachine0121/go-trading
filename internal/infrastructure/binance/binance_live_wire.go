@@ -11,19 +11,22 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 )
 
-// binanceLiveStreamMessage is every frame the live stream sends, decoded once: a kline event carries "e" and "k", a reply to a control request carries "id" and either "result" or a refusal.
+// binanceLiveStreamMessage is every frame the live stream sends, decoded once: a kline event carries "e" and "k", a
+// reply to a control request carries "id" and either "result" or a refusal.
 type binanceLiveStreamMessage struct {
 	EventType string           `json:"e"`
 	KLine     binanceLiveKLine `json:"k"`
 	Id        *int64           `json:"id"`
 	Result    json.RawMessage  `json:"result"`
 
-	// The spot and futures documents show a refusal both nested under "error" and flat as "code"/"msg", so both are read.
+	// The spot and futures documents show a refusal both nested under "error" and flat as "code"/"msg", so both are
+	// read.
 	Error   *binanceStreamControlError `json:"error"`
 	Code    *int                       `json:"code"`
 	Message string                     `json:"msg"`
 
-	// Declared but unread so the number in "E" is not matched case-insensitively into the string "e", which would fail every kline decode.
+	// Declared but unread so the number in "E" is not matched case-insensitively into the string "e", which would fail
+	// every kline decode.
 	EventTimeMilliseconds int64 `json:"E"`
 }
 
@@ -53,7 +56,8 @@ type binanceStreamControlError struct {
 	Message string `json:"msg"`
 }
 
-// binanceStreamControlRequest asks the venue to add or drop streams on an open connection; the id comes back on the reply.
+// binanceStreamControlRequest asks the venue to add or drop streams on an open connection; the id comes back on the
+// reply.
 type binanceStreamControlRequest struct {
 	Method string   `json:"method"`
 	Params []string `json:"params"`
@@ -73,12 +77,14 @@ type binanceLiveKLine struct {
 	TakerBuyQuoteVolume  string `json:"Q"`
 	Closed               bool   `json:"x"`
 
-	// Declared but unread so "L" and "T" are not matched case-insensitively into "l" (low) and "t" (open time); the "T" case would silently stamp every candle one interval late.
+	// Declared but unread so "L" and "T" are not matched case-insensitively into "l" (low) and "t" (open time); the "T"
+	// case would silently stamp every candle one interval late.
 	CloseTimeMilliseconds int64 `json:"T"`
 	LastTradeNumber       int64 `json:"L"`
 }
 
-// toLiveKCandleVo converts without validation, since K candle rules are applied later to closed candles only; one figure that is not a number fails the whole message rather than leaving a hole.
+// toLiveKCandleVo converts without validation, since K candle rules are applied later to closed candles only; one
+// figure that is not a number fails the whole message rather than leaving a hole.
 func (b binanceLiveKLine) toLiveKCandleVo() (livefollow.LiveKCandleVo, error) {
 	quoted := [8]string{
 		b.Open, b.High, b.Low, b.Close,

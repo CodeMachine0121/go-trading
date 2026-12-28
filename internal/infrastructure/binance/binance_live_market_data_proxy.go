@@ -15,7 +15,9 @@ import (
 // liveKCandleBufferSize lets the reader run ahead of a busy consumer without an unbounded backlog.
 const liveKCandleBufferSize = 16
 
-// BinanceLiveMarketDataProxy carries many follows over a few shared websocket connections, adding and dropping symbols on the open connection so one viewer never interrupts another; each follow is still a channel that closes when its feed ends, and the proxy never retries, since backoff is a domain rule.
+// BinanceLiveMarketDataProxy carries many follows over a few shared websocket connections, adding and dropping symbols
+// on the open connection so one viewer never interrupts another; each follow is still a channel that closes when its
+// feed ends, and the proxy never retries, since backoff is a domain rule.
 type BinanceLiveMarketDataProxy struct {
 	pool *binanceLiveStreamPool
 }
@@ -23,7 +25,8 @@ type BinanceLiveMarketDataProxy struct {
 // BinanceLiveMarketDataProxyOption adjusts a connection limit; only tests need one.
 type BinanceLiveMarketDataProxyOption func(*BinanceLiveMarketDataProxy)
 
-// WithConnectionRotationAge sets how long a connection serves before it moves to a new socket; zero or less keeps the default.
+// WithConnectionRotationAge sets how long a connection serves before it moves to a new socket; zero or less keeps the
+// default.
 func WithConnectionRotationAge(connectionRotationAge time.Duration) BinanceLiveMarketDataProxyOption {
 	return func(proxy *BinanceLiveMarketDataProxy) {
 		if connectionRotationAge > 0 {
@@ -41,7 +44,8 @@ func WithIdleConnectionGrace(idleConnectionGrace time.Duration) BinanceLiveMarke
 	}
 }
 
-// WithStreamsPerConnection sets how many streams one connection carries before another is opened; zero or less keeps the default.
+// WithStreamsPerConnection sets how many streams one connection carries before another is opened; zero or less keeps
+// the default.
 func WithStreamsPerConnection(streamsPerConnection int) BinanceLiveMarketDataProxyOption {
 	return func(proxy *BinanceLiveMarketDataProxy) {
 		if streamsPerConnection > 0 {
@@ -66,7 +70,9 @@ func NewBinanceLiveMarketDataProxy(
 	return proxy
 }
 
-// FollowKCandles returns once the venue has acknowledged the symbol's stream, and the channel closes when the follow's context is done or its connection ends; channels with more than one symbol are refused, since one symbol per channel is the plan rule.
+// FollowKCandles returns once the venue has acknowledged the symbol's stream, and the channel closes when the follow's
+// context is done or its connection ends; channels with more than one symbol are refused, since one symbol per channel
+// is the plan rule.
 func (p *BinanceLiveMarketDataProxy) FollowKCandles(
 	ctx context.Context, channel tradingsymbol.LiveFollowChannelVo,
 ) (<-chan livefollow.LiveKCandleVo, error) {

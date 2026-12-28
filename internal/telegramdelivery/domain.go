@@ -6,10 +6,12 @@ import (
 	"strings"
 )
 
-// botTokenTailLength is how many trailing token characters may be shown again; a constant, not a setting, so the mask can't be disabled by configuration.
+// botTokenTailLength is how many trailing token characters may be shown again; a constant, not a setting, so the mask
+// can't be disabled by configuration.
 const botTokenTailLength = 4
 
-// TelegramDeliveryDomain is a validated delivery setting; unlike passwords, both values are trimmed because pasted blanks are never intended.
+// TelegramDeliveryDomain is a validated delivery setting; unlike passwords, both values are trimmed because pasted
+// blanks are never intended.
 type TelegramDeliveryDomain struct {
 	botToken string
 	chatID   string
@@ -39,7 +41,8 @@ func (t TelegramDeliveryDomain) BotToken() string {
 	return t.botToken
 }
 
-// ToEntity takes the already-sealed token because sealing is crypto the domain must not know; the row has no field for the plain token.
+// ToEntity takes the already-sealed token because sealing is crypto the domain must not know; the row has no field for
+// the plain token.
 func (t TelegramDeliveryDomain) ToEntity(
 	userID uint, sealedBotToken string,
 ) TelegramDelivery {
@@ -60,5 +63,6 @@ func (t TelegramDeliveryDomain) ToEntity(
 // ErrTelegramDeliveryValidation wraps a message naming the broken rule of a delivery setting or message.
 var ErrTelegramDeliveryValidation = errors.New("telegram delivery validation failed")
 
-// ErrTelegramDeliveryNotConfigured is deliberately not a validation failure: the fix is setting delivery up, not correcting input.
+// ErrTelegramDeliveryNotConfigured is deliberately not a validation failure: the fix is setting delivery up, not
+// correcting input.
 var ErrTelegramDeliveryNotConfigured = errors.New("尚未完成 Telegram 設定")

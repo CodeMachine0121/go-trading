@@ -17,11 +17,13 @@ const (
 	growthBisectionCount = 200
 )
 
-// backtestUnitCapital is the capital a return is measured on when only its growth matters, and what the shares of a portfolio add up to.
+// backtestUnitCapital is the capital a return is measured on when only its growth matters, and what the shares of a
+// portfolio add up to.
 var backtestUnitCapital = decimal.NewFromInt(1)
 
-// CashFlowLedgerDomain measures an account that keeps receiving deposits, so growth is never confused with money paid in; it knows nothing of orders.
-// Its unit-value curve starts at one and grows by each candle's deposit-free return, so the existing curve arithmetic measures it like any other.
+// CashFlowLedgerDomain measures an account that keeps receiving deposits, so growth is never confused with money paid
+// in; it knows nothing of orders. Its unit-value curve starts at one and grows by each candle's deposit-free return, so
+// the existing curve arithmetic measures it like any other.
 type CashFlowLedgerDomain struct {
 	deposits       []decimal.Decimal
 	moneyCurve     *BacktestEquityCurveDomain
@@ -36,7 +38,8 @@ func NewCashFlowLedgerDomain() *CashFlowLedgerDomain {
 	}
 }
 
-// Record is called exactly once per candle; deposited is what landed on it, before anything was bought, and equity is the account at its close.
+// Record is called exactly once per candle; deposited is what landed on it, before anything was bought, and equity is
+// the account at its close.
 func (c *CashFlowLedgerDomain) Record(
 	candleTime time.Time, deposited decimal.Decimal, equity decimal.Decimal,
 ) {
@@ -59,7 +62,8 @@ func (c *CashFlowLedgerDomain) TimeWeightedReturn() float64 {
 }
 
 // MoneyWeightedReturn is the annual rate at which every deposit, grown from its own date, adds up to the final equity.
-// It is nil when no such rate above −100% exists or it is too large to write down, which includes every deposit landing on the last day.
+// It is nil when no such rate above −100% exists or it is too large to write down, which includes every deposit landing
+// on the last day.
 func (c *CashFlowLedgerDomain) MoneyWeightedReturn() *float64 {
 	points := c.moneyCurve.points
 	if len(points) == 0 {
@@ -89,7 +93,8 @@ func (c *CashFlowLedgerDomain) MoneyWeightedReturn() *float64 {
 		return nil
 	}
 
-	// Searching the logarithm of the yearly growth keeps every candidate above −100%, and the sum only ever rises with it.
+	// Searching the logarithm of the yearly growth keeps every candidate above −100%, and the sum only ever rises with
+	// it.
 	shortfallAt := func(growthLogarithm float64) float64 {
 		grown := lastDayDeposits
 		for depositIndex, amount := range amounts {
@@ -144,7 +149,8 @@ func (c *CashFlowLedgerDomain) MonthlyStatDto(month ReplayMonthVo) MonthlyStatDt
 	return monthlyStatDto
 }
 
-// DcaPerformanceDomain turns one account's cash flows and purchases, or a whole portfolio's added together, into the accumulation report.
+// DcaPerformanceDomain turns one account's cash flows and purchases, or a whole portfolio's added together, into the
+// accumulation report.
 type DcaPerformanceDomain struct {
 	ledger         *CashFlowLedgerDomain
 	completeMonths []ReplayMonthVo

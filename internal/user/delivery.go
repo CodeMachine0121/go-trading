@@ -94,7 +94,8 @@ func (h *UserHandler) Register(ginContext *gin.Context) {
 }
 
 // SignIn handles POST /sessions.
-// SignIn stays 200 rather than 201 because a session has no address to look it up at; it is reachable only via its renewal proof.
+// SignIn stays 200 rather than 201 because a session has no address to look it up at; it is reachable only via its
+// renewal proof.
 func (h *UserHandler) SignIn(ginContext *gin.Context) {
 	var signInRequest SignInRequest
 
@@ -134,7 +135,8 @@ func (h *UserHandler) RenewSession(ginContext *gin.Context) {
 }
 
 // RevokeSession handles POST /sessions/revocation.
-// Answers 204 whether or not anything was ended, since the requested state holds either way; only a lookup failure errors.
+// Answers 204 whether or not anything was ended, since the requested state holds either way; only a lookup failure
+// errors.
 func (h *UserHandler) RevokeSession(ginContext *gin.Context) {
 	var sessionRenewalRequest SessionRenewalRequest
 
@@ -202,7 +204,8 @@ func (h *UserHandler) respondWithError(ginContext *gin.Context, err error) {
 		ginContext.JSON(http.StatusUnauthorized, gin.H{"message": err.Error()})
 		return
 	}
-	// 429, not 401 (which sends callers to sign in again) nor 423; the unlock time is also returned as its own field so callers need not parse the message.
+	// 429, not 401 (which sends callers to sign in again) nor 423; the unlock time is also returned as its own field so
+	// callers need not parse the message.
 	var signInLocked SignInLockedError
 	if errors.As(err, &signInLocked) {
 		ginContext.JSON(http.StatusTooManyRequests, gin.H{

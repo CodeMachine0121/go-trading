@@ -19,7 +19,8 @@ func NewStrategyBotRoundDomain(bot StrategyBotDto) StrategyBotRoundDomain {
 	return StrategyBotRoundDomain{bot: bot}
 }
 
-// Deadline is the shorter of the bot's trigger interval and the ceiling, so a round never spans more than one of its own intervals.
+// Deadline is the shorter of the bot's trigger interval and the ceiling, so a round never spans more than one of its
+// own intervals.
 func (s StrategyBotRoundDomain) Deadline(ceiling time.Duration) time.Duration {
 	triggerInterval := time.Duration(s.bot.TriggerIntervalMinutes) * time.Minute
 	if triggerInterval > 0 && triggerInterval < ceiling {
@@ -29,7 +30,9 @@ func (s StrategyBotRoundDomain) Deadline(ceiling time.Duration) time.Duration {
 	return ceiling
 }
 
-// WatchedSymbolRounds are the rounds of the symbols that take part, in the bot's order: while running, all but those halted on their own; a round pressed by hand on a stopped bot tries every symbol, so the owner can see whether a fix worked.
+// WatchedSymbolRounds are the rounds of the symbols that take part, in the bot's order: while running, all but those
+// halted on their own; a round pressed by hand on a stopped bot tries every symbol, so the owner can see whether a fix
+// worked.
 func (s StrategyBotRoundDomain) WatchedSymbolRounds() []StrategyBotWatchedSymbolRoundDomain {
 	isRunning := StrategyBotRunStateVo(s.bot.RunState) == StrategyBotRunning
 	watchedSymbolRounds := make([]StrategyBotWatchedSymbolRoundDomain, 0, len(s.bot.WatchedSymbols))
@@ -77,7 +80,8 @@ func (s StrategyBotWatchedSymbolRoundDomain) Subject() string {
 	return fmt.Sprintf("strategy bot %d on %s", s.bot.ID, s.watchedSymbol.Symbol)
 }
 
-// CheckCurrentMarket refuses a contract round whose market data has stopped arriving; Failed reads the refusal as a skipped round.
+// CheckCurrentMarket refuses a contract round whose market data has stopped arriving; Failed reads the refusal as a
+// skipped round.
 func (s StrategyBotWatchedSymbolRoundDomain) CheckCurrentMarket(
 	reference StrategyBotReferencePriceDto, now time.Time,
 ) error {
@@ -94,7 +98,8 @@ func (s StrategyBotWatchedSymbolRoundDomain) Skipped() StrategyBotWatchedSymbolR
 	return StrategyBotWatchedSymbolRoundOutcomeDto{Symbol: s.watchedSymbol.Symbol, Kind: strategyBotRoundSkipped}
 }
 
-// Decide holds the buy and sell conditions against what every source said, with no I/O, so it can be replayed over history; it fails on a stored condition no one can read.
+// Decide holds the buy and sell conditions against what every source said, with no I/O, so it can be replayed over
+// history; it fails on a stored condition no one can read.
 func (s StrategyBotWatchedSymbolRoundDomain) Decide(
 	tradingStrategyDto tradingstrategy.TradingStrategyDto, sourceSignals []StrategyBotSourceSignalDto,
 ) (StrategyBotRoundDecisionDomain, error) {
@@ -175,8 +180,9 @@ func (s StrategyBotRoundDecisionDomain) ToRoundDto(reference StrategyBotReferenc
 	return roundDto
 }
 
-// ToSuggestingOutcomeDto is a round with a new signal: it carries the message to queue, the position it suggests, what a contract round would do with real money and, with a journal link, the reference price the link prefills.
-// The signal is decided, and acted on, whether or not its message is wanted.
+// ToSuggestingOutcomeDto is a round with a new signal: it carries the message to queue, the position it suggests, what
+// a contract round would do with real money and, with a journal link, the reference price the link prefills. The signal
+// is decided, and acted on, whether or not its message is wanted.
 func (s StrategyBotRoundDecisionDomain) ToSuggestingOutcomeDto(
 	suggestedRound StrategyBotRoundDto,
 ) StrategyBotWatchedSymbolRoundOutcomeDto {

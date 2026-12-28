@@ -34,7 +34,8 @@ func newTelegramDeliveryRouterUnderTest(t *testing.T) telegramDeliveryRouterUnde
 		NewTelegramDeliveryUseCase(
 			telegramDeliveryRepository, secretSealProxy, messageDeliveryProxy))
 
-	// The real auth middleware is mounted as in production, since whose setting it is comes from the proof, not the body.
+	// The real auth middleware is mounted as in production, since whose setting it is comes from the proof, not the
+	// body.
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 
 	engine := gin.New()
@@ -116,7 +117,8 @@ func TestTelegramDeliveryRouterGetDeliverySetting(t *testing.T) {
 		assert.Contains(t, response.Body.String(), `"configured":false`)
 	})
 
-	// Storage being unreachable must not read as "not set up", or someone would re-paste a token that is already stored.
+	// Storage being unreachable must not read as "not set up", or someone would re-paste a token that is already
+	// stored.
 	t.Run("storage failing is reported as the system's problem", func(t *testing.T) {
 		fixture := newTelegramDeliveryRouterUnderTest(t)
 		fixture.telegramDeliveryRepository.EXPECT().
@@ -254,7 +256,8 @@ func TestTelegramDeliveryRouterSendTestMessage(t *testing.T) {
 		assert.NotContains(t, response.Body.String(), "failureReason")
 	})
 
-	// A refusal still answers 200 since the attempt was made; the reason is a named value because four reasons have no four status codes.
+	// A refusal still answers 200 since the attempt was made; the reason is a named value because four reasons have no
+	// four status codes.
 	t.Run("a refusal answers with which of the four it was", func(t *testing.T) {
 		testCases := []struct {
 			name           string

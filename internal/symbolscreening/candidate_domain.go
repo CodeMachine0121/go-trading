@@ -10,7 +10,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
-// SymbolScreeningCandidateDomain moves one candidate through its verdicts, so a stage is only ever set together with its reason.
+// SymbolScreeningCandidateDomain moves one candidate through its verdicts, so a stage is only ever set together with
+// its reason.
 type SymbolScreeningCandidateDomain struct {
 	candidate SymbolScreeningCandidate
 }
@@ -91,7 +92,8 @@ func (s SymbolScreeningCandidateDomain) ToEntity() SymbolScreeningCandidate {
 	return s.candidate
 }
 
-// SymbolScreeningBaselineDomain is the administrator's current portfolio that passed candidates are compared with; one symbol that cannot be replayed leaves the whole comparison out.
+// SymbolScreeningBaselineDomain is the administrator's current portfolio that passed candidates are compared with; one
+// symbol that cannot be replayed leaves the whole comparison out.
 type SymbolScreeningBaselineDomain struct {
 	period            SymbolScreeningPeriodDomain
 	closedTrades      []position.ContractClosedTradeDto
@@ -122,7 +124,8 @@ func (s SymbolScreeningBaselineDomain) UnavailableReason() string {
 	return s.unavailableReason
 }
 
-// Compared adds each passed candidate's contribution to the baseline, leaving the candidates as they were when the baseline is unavailable.
+// Compared adds each passed candidate's contribution to the baseline, leaving the candidates as they were when the
+// baseline is unavailable.
 func (s SymbolScreeningBaselineDomain) Compared(
 	candidates []SymbolScreeningCandidate, closedTradesBySymbol map[string][]position.ContractClosedTradeDto,
 ) []SymbolScreeningCandidate {
@@ -145,7 +148,8 @@ func (s SymbolScreeningBaselineDomain) Compared(
 	return compared
 }
 
-// SymbolScreeningHoldingTimelineDomain is when a set of symbols held a position during the screened period, merged so overlaps count once.
+// SymbolScreeningHoldingTimelineDomain is when a set of symbols held a position during the screened period, merged so
+// overlaps count once.
 type SymbolScreeningHoldingTimelineDomain struct {
 	holdings  []SymbolScreeningHoldingVo
 	startTime time.Time
@@ -173,7 +177,8 @@ func NewSymbolScreeningHoldingTimelineDomain(
 	return newSymbolScreeningHoldingTimelineDomain(holdings, startTime, endTime)
 }
 
-// newSymbolScreeningHoldingTimelineDomain takes holdings already inside the period, in any order and overlapping or not.
+// newSymbolScreeningHoldingTimelineDomain takes holdings already inside the period, in any order and overlapping or
+// not.
 func newSymbolScreeningHoldingTimelineDomain(
 	holdings []SymbolScreeningHoldingVo, startTime time.Time, endTime time.Time,
 ) SymbolScreeningHoldingTimelineDomain {
@@ -246,7 +251,8 @@ func (s SymbolScreeningHoldingTimelineDomain) longestGapDays() int {
 	return int(max(longestGap, s.endTime.Sub(cursor)) / symbolScreeningDay)
 }
 
-// SymbolScreeningRecommendationDomain puts passed candidates first, those that shorten the baseline's longest gap most ahead, then by return without the best segment; the rest keep the pasted order.
+// SymbolScreeningRecommendationDomain puts passed candidates first, those that shorten the baseline's longest gap most
+// ahead, then by return without the best segment; the rest keep the pasted order.
 type SymbolScreeningRecommendationDomain struct {
 	candidates []SymbolScreeningCandidate
 }

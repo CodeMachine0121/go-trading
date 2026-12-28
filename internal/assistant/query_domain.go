@@ -1,6 +1,7 @@
 package assistant
 
-// AssistantQueryRoundsDomain counts queries (not round trips, since one trip may request several) against an answer's limit; Record returns a new value.
+// AssistantQueryRoundsDomain counts queries (not round trips, since one trip may request several) against an answer's
+// limit; Record returns a new value.
 type AssistantQueryRoundsDomain struct {
 	limit int
 	used  int

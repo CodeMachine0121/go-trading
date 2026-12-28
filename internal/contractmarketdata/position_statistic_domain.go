@@ -10,16 +10,19 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
-// ErrContractPositionStatisticValidation marks any failed position statistic or query rule; the wrapped message names the rule.
+// ErrContractPositionStatisticValidation marks any failed position statistic or query rule; the wrapped message names
+// the rule.
 var ErrContractPositionStatisticValidation = errors.New("contract position statistic validation failed")
 
-// ContractPositionStatisticArchiveDomain turns one daily-archive reading into a position statistic judged by the same rules as a live one.
-// The archive stores a long-short ratio r, so shares are derived as r÷(1+r) and 1÷(1+r), keeping their extra decimals unrounded.
+// ContractPositionStatisticArchiveDomain turns one daily-archive reading into a position statistic judged by the same
+// rules as a live one. The archive stores a long-short ratio r, so shares are derived as r÷(1+r) and 1÷(1+r), keeping
+// their extra decimals unrounded.
 type ContractPositionStatisticArchiveDomain struct {
 	statistic ContractPositionStatisticDomain
 }
 
-// NewContractPositionStatisticArchiveDomain refuses a negative ratio or missing open interest itself and leaves every other rule to NewContractPositionStatisticDomain.
+// NewContractPositionStatisticArchiveDomain refuses a negative ratio or missing open interest itself and leaves every
+// other rule to NewContractPositionStatisticDomain.
 func NewContractPositionStatisticArchiveDomain(
 	archiveVo ContractPositionStatisticArchiveVo, currentTime time.Time,
 ) (ContractPositionStatisticArchiveDomain, error) {
@@ -169,8 +172,9 @@ func (c ContractPositionStatisticDomain) ToEntity() ContractPositionStatistic {
 // contractPositionStatisticDay is also the span of one venue archive file.
 const contractPositionStatisticDay = 24 * time.Hour
 
-// ContractPositionStatisticHistoryDomain cuts a history sync's lookback into UTC calendar days, matching how the venue files its archive.
-// Today and yesterday are walked even though they usually have no file yet, rather than guessing the venue's publishing schedule.
+// ContractPositionStatisticHistoryDomain cuts a history sync's lookback into UTC calendar days, matching how the venue
+// files its archive. Today and yesterday are walked even though they usually have no file yet, rather than guessing the
+// venue's publishing schedule.
 type ContractPositionStatisticHistoryDomain struct {
 	days []ContractPositionStatisticSyncDayVo
 }
@@ -203,19 +207,23 @@ func (c ContractPositionStatisticHistoryDomain) IsDayComplete(heldCount int) boo
 	return heldCount >= int(contractPositionStatisticDay/ContractPositionStatisticInterval)
 }
 
-// contractPositionStatisticRetention is how far back the venue answers; older requests are refused outright rather than answered empty.
+// contractPositionStatisticRetention is how far back the venue answers; older requests are refused outright rather than
+// answered empty.
 const contractPositionStatisticRetention = 30 * 24 * time.Hour
 
-// contractPositionStatisticRecheckSpan re-asks behind the last held statistic to catch moments skipped while an answer was pending; it still fits one page.
+// contractPositionStatisticRecheckSpan re-asks behind the last held statistic to catch moments skipped while an answer
+// was pending; it still fits one page.
 const contractPositionStatisticRecheckSpan = time.Hour
 
-// ContractPositionStatisticWindowDomain is one round's request range for one contract, never starting before what the venue still retains.
+// ContractPositionStatisticWindowDomain is one round's request range for one contract, never starting before what the
+// venue still retains.
 type ContractPositionStatisticWindowDomain struct {
 	startTime time.Time
 	endTime   time.Time
 }
 
-// NewContractPositionStatisticWindowDomain settles the window against one clock reading; hasLatest says whether latestHeld is meaningful.
+// NewContractPositionStatisticWindowDomain settles the window against one clock reading; hasLatest says whether
+// latestHeld is meaningful.
 func NewContractPositionStatisticWindowDomain(
 	currentTime time.Time, latestHeld time.Time, hasLatest bool,
 ) ContractPositionStatisticWindowDomain {

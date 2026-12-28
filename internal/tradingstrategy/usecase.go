@@ -7,7 +7,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
-// TradingStrategyUseCase keeps the viewer's trading strategies, checked against the scripts they name and the bots that follow them.
+// TradingStrategyUseCase keeps the viewer's trading strategies, checked against the scripts they name and the bots that
+// follow them.
 type TradingStrategyUseCase struct {
 	tradingStrategyRepository   ITradingStrategyRepository
 	strategyScriptAccessUseCase *strategyscript.StrategyScriptAccessUseCase
@@ -72,7 +73,8 @@ func (u *TradingStrategyUseCase) List(
 	return tradingStrategyDtos, nil
 }
 
-// Get returns the viewer's own trading strategy; bot rounds read it as the bot's owner, so a round runs exactly what the owner sees.
+// Get returns the viewer's own trading strategy; bot rounds read it as the bot's owner, so a round runs exactly what
+// the owner sees.
 func (u *TradingStrategyUseCase) Get(
 	ctx context.Context, viewerID uint, id uint,
 ) (TradingStrategyDto, error) {
@@ -260,7 +262,8 @@ func (u *TradingStrategyUseCase) withResolvedStrategyScripts(
 	return writeDto, nil
 }
 
-// findOwnedTradingStrategy answers a stranger exactly as for a missing strategy, so identifiers cannot be probed for existence.
+// findOwnedTradingStrategy answers a stranger exactly as for a missing strategy, so identifiers cannot be probed for
+// existence.
 func (u *TradingStrategyUseCase) findOwnedTradingStrategy(
 	ctx context.Context, viewerID uint, id uint,
 ) (TradingStrategy, error) {

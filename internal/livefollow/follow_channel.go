@@ -8,7 +8,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-// kCandleFollowChannel is one live line and the symbols on it, which break, stall and recover together; its identity is the exact symbol set, so a changed set means a new channel.
+// kCandleFollowChannel is one live line and the symbols on it, which break, stall and recover together; its identity is
+// the exact symbol set, so a changed set means a new channel.
 type kCandleFollowChannel struct {
 	channel  tradingsymbol.LiveFollowChannelVo
 	follows  map[string]*kCandleFollowSymbol
@@ -33,7 +34,8 @@ func newKCandleFollowChannel(
 	}
 }
 
-// isRostered reports whether the channel exists because of a market roster rather than a viewer; only those are the roster's to retire.
+// isRostered reports whether the channel exists because of a market roster rather than a viewer; only those are the
+// roster's to retire.
 func (k *kCandleFollowChannel) isRostered() bool {
 	for _, follow := range k.follows {
 		if follow.isOnARoster {
@@ -44,7 +46,8 @@ func (k *kCandleFollowChannel) isRostered() bool {
 	return false
 }
 
-// deliver hands the line's candles to their symbols until the connection ends or goes quiet, since an open-looking but silent connection is a feed's usual failure mode.
+// deliver hands the line's candles to their symbols until the connection ends or goes quiet, since an open-looking but
+// silent connection is a feed's usual failure mode.
 func (k *kCandleFollowChannel) deliver(
 	ctx context.Context, healthDomain *LiveChannelHealthDomain, liveKCandles <-chan LiveKCandleVo,
 ) {
@@ -83,7 +86,8 @@ func (k *kCandleFollowChannel) deliver(
 	}
 }
 
-// publishStalled tells every symbol on the channel that live updates stopped, skipping retired ones, which are owed their real reason instead.
+// publishStalled tells every symbol on the channel that live updates stopped, skipping retired ones, which are owed
+// their real reason instead.
 func (k *kCandleFollowChannel) publishStalled(
 	retiredSymbols map[string]bool,
 ) {

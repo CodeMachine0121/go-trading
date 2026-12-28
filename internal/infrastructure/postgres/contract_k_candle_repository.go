@@ -26,13 +26,15 @@ var contractFigureColumns = []string{
 	"premium_index_open", "premium_index_high", "premium_index_low", "premium_index_close",
 }
 
-// laterLineColumns were added after candles were already stored, so they are the only columns a write may fill on an existing candle.
+// laterLineColumns were added after candles were already stored, so they are the only columns a write may fill on an
+// existing candle.
 var laterLineColumns = []string{
 	"index_open", "index_high", "index_low", "index_close",
 	"premium_index_open", "premium_index_high", "premium_index_low", "premium_index_close",
 }
 
-// ContractKCandleRepository uses its own table so contract and spot candles with the same symbol and minute do not overwrite each other.
+// ContractKCandleRepository uses its own table so contract and spot candles with the same symbol and minute do not
+// overwrite each other.
 type ContractKCandleRepository struct {
 	database            *gorm.DB
 	summaryInvalidation kCandleSummaryInvalidation[contractkcandle.ContractKCandleSummaryDay, contractkcandle.ContractKCandleSummary]
@@ -67,7 +69,9 @@ func (r *ContractKCandleRepository) Save(
 	return contractKCandle, nil
 }
 
-// SaveAllIfAbsent inserts new candles in one statement and fills in index and premium lines on old candles that lack them without touching other figures, counting both; an empty input skips the store because the driver rejects empty inserts.
+// SaveAllIfAbsent inserts new candles in one statement and fills in index and premium lines on old candles that lack
+// them without touching other figures, counting both; an empty input skips the store because the driver rejects empty
+// inserts.
 func (r *ContractKCandleRepository) SaveAllIfAbsent(
 	ctx context.Context, contractKCandles []contractkcandle.ContractKCandle,
 ) (int, error) {
@@ -118,7 +122,8 @@ func (r *ContractKCandleRepository) SaveAllIfAbsent(
 	return storedCount, nil
 }
 
-// CountInRange counts complete candles in the inclusive range, excluding old ones missing the index and premium lines, since it decides whether a day is complete.
+// CountInRange counts complete candles in the inclusive range, excluding old ones missing the index and premium lines,
+// since it decides whether a day is complete.
 func (r *ContractKCandleRepository) CountInRange(
 	ctx context.Context, symbol string, startTime time.Time, endTime time.Time,
 ) (int, error) {
@@ -325,14 +330,16 @@ func (r *ContractKCandleRepository) ListLatestBySymbols(
 		return latestContractKCandles, nil
 	}
 
-	// GORM expands a Go slice into a parenthesised list, which cannot become one array parameter, so the symbols travel as one JSON array.
+	// GORM expands a Go slice into a parenthesised list, which cannot become one array parameter, so the symbols travel
+	// as one JSON array.
 	encodedSymbols, err := json.Marshal(requestedSymbols)
 	if err != nil {
 		return nil, fmt.Errorf("encode symbols: %w", err)
 	}
 
-	// Raw SQL because GORM cannot express a lateral join: DISTINCT ON or GROUP BY would read every candle of each symbol,
-	// as PostgreSQL has no index skip-scan, while one backward probe of the symbol/open-time index per symbol reads one row each.
+	// Raw SQL because GORM cannot express a lateral join: DISTINCT ON or GROUP BY would read every candle of each
+	// symbol, as PostgreSQL has no index skip-scan, while one backward probe of the symbol/open-time index per symbol
+	// reads one row each.
 	result := r.database.WithContext(ctx).
 		Raw("SELECT latest.* FROM jsonb_array_elements_text(?::jsonb) AS requested(symbol) "+
 			"CROSS JOIN LATERAL (SELECT * FROM ? WHERE symbol = requested.symbol ORDER BY open_time DESC LIMIT 1) AS latest "+

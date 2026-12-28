@@ -1,6 +1,7 @@
 //go:build livecheck
 
-// This file reaches the real venue to check what hand-written fixtures cannot, so it runs only on demand during a trading session:
+// This file reaches the real venue to check what hand-written fixtures cannot, so it runs only on demand during a
+// trading session:
 //
 //	TAIWAN_STOCK_API_KEY=... go test ./internal/infrastructure/fugle/ \
 //	  -tags livecheck -run TestAgainstTheRealVenue -v -timeout 10m
@@ -30,7 +31,8 @@ var liveCheckSymbols = []string{"0050", "2303", "2454", "00631L"}
 
 var liveCheckTaipei = time.FixedZone("Asia/Taipei", 8*60*60)
 
-// TestAgainstTheRealVenue checks that every minute the follow called finished matches the venue's own history exactly, since both come from the same source.
+// TestAgainstTheRealVenue checks that every minute the follow called finished matches the venue's own history exactly,
+// since both come from the same source.
 func TestAgainstTheRealVenue(t *testing.T) {
 	apiKey := os.Getenv("TAIWAN_STOCK_API_KEY")
 	require.NotEmpty(t, apiKey, "the venue needs its key")

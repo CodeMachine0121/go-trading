@@ -28,9 +28,9 @@ func NewContractTradeMarketFactsUseCase(
 	}
 }
 
-// FactsOf reads every symbol's settlements and latest prices in one call each and answers the facts by trade identifier;
-// a failed read leaves only its own facts unavailable, which the outcome reports as missing data rather than zero.
-// A contract absent from contractSymbols has an unknown settlement schedule.
+// FactsOf reads every symbol's settlements and latest prices in one call each and answers the facts by trade
+// identifier; a failed read leaves only its own facts unavailable, which the outcome reports as missing data rather
+// than zero. A contract absent from contractSymbols has an unknown settlement schedule.
 func (u *ContractTradeMarketFactsUseCase) FactsOf(
 	ctx context.Context, holdings ContractTradeHoldingsDomain,
 	contractSymbols map[string]tradingsymbol.ContractTradingSymbol,

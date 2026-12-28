@@ -13,7 +13,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-// FugleSymbolLookupProxy checks the symbol's ticker details rather than its candles, since a real stock that has not traded today returns no candles.
+// FugleSymbolLookupProxy checks the symbol's ticker details rather than its candles, since a real stock that has not
+// traded today returns no candles.
 type FugleSymbolLookupProxy struct {
 	tickerBaseUrl string
 	apiKey        string
@@ -38,7 +39,8 @@ type fugleTicker struct {
 	Name string `json:"name"`
 }
 
-// LookUpSymbol takes the display name from the same answer that proves the symbol exists; an unreadable body still counts as found, just without a name, and the market argument is ignored.
+// LookUpSymbol takes the display name from the same answer that proves the symbol exists; an unreadable body still
+// counts as found, just without a name, and the market argument is ignored.
 func (p *FugleSymbolLookupProxy) LookUpSymbol(
 	ctx context.Context, market market.MarketVo, symbol string,
 ) (tradingsymbol.SymbolListingVo, error) {

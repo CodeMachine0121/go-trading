@@ -19,7 +19,8 @@ type BacktestRunDto struct {
 	// Leverage and TradingMode are nil for spot replays.
 	Leverage    *decimal.Decimal `json:"leverage"`
 	TradingMode *string          `json:"tradingMode"`
-	// ExecutionMode is singlePosition or dcaAccumulation; everything but an accumulating spot replay is a single position.
+	// ExecutionMode is singlePosition or dcaAccumulation; everything but an accumulating spot replay is a single
+	// position.
 	ExecutionMode     string     `json:"executionMode"`
 	StrategyScriptID  *uint      `json:"strategyScriptId"`
 	TradingStrategyID *uint      `json:"tradingStrategyId"`
@@ -30,7 +31,8 @@ type BacktestRunDto struct {
 	// ParameterSweep is nil for a single replay.
 	// It is left out of a single replay's answer, which stays exactly as it was before sweeps.
 	ParameterSweep *ParameterSweepDescriptionDto `json:"parameterSweep,omitempty"`
-	// WalkForwardValidation is nil, and left out, for anything but a walk-forward validation, whose parameterSweep then counts the cells of each window's sweep; read it first.
+	// WalkForwardValidation is nil, and left out, for anything but a walk-forward validation, whose parameterSweep then
+	// counts the cells of each window's sweep; read it first.
 	WalkForwardValidation *WalkForwardValidationDescriptionDto `json:"walkForwardValidation,omitempty"`
 	// TotalReturnRate, MaximumDrawdown and TradeCount are nil until the run succeeds, and always for a sweep.
 	TotalReturnRate *float64 `json:"totalReturnRate"`
@@ -122,12 +124,14 @@ type BacktestRunSummaryDto struct {
 	TotalReturnRate float64
 	MaximumDrawdown float64
 	TradeCount      int
-	// CombinedValidationReturnRate and WalkForwardEfficiency are a walk-forward validation's two figures; nil cannot be worked out, and always for anything else.
+	// CombinedValidationReturnRate and WalkForwardEfficiency are a walk-forward validation's two figures; nil cannot be
+	// worked out, and always for anything else.
 	CombinedValidationReturnRate *float64
 	WalkForwardEfficiency        *float64
 }
 
-// BacktestRunRequestDto is the request a run replays, kept whole so the run can be replayed later exactly as submitted; exactly one of the four is set.
+// BacktestRunRequestDto is the request a run replays, kept whole so the run can be replayed later exactly as submitted;
+// exactly one of the four is set.
 type BacktestRunRequestDto struct {
 	SpotScript              *BacktestRequestDto                        `json:"spotScript,omitempty"`
 	ContractScript          *ContractBacktestRequestDto                `json:"contractScript,omitempty"`
@@ -135,13 +139,16 @@ type BacktestRunRequestDto struct {
 	ContractTradingStrategy *ContractTradingStrategyBacktestRequestDto `json:"contractTradingStrategy,omitempty"`
 	// ParameterSweep makes the run a sweep over the request above; runs stored before sweeps existed read it as nil.
 	ParameterSweep *ParameterSweepDto `json:"parameterSweep,omitempty"`
-	// Portfolio spreads the spot request above over several symbols; runs stored before portfolios existed read it as nil.
+	// Portfolio spreads the spot request above over several symbols; runs stored before portfolios existed read it as
+	// nil.
 	Portfolio *BacktestPortfolioDto `json:"portfolio,omitempty"`
-	// WalkForwardValidation makes the sweep a walk-forward validation over rolling windows; runs stored before it existed read it as nil.
+	// WalkForwardValidation makes the sweep a walk-forward validation over rolling windows; runs stored before it
+	// existed read it as nil.
 	WalkForwardValidation *WalkForwardValidationDto `json:"walkForwardValidation,omitempty"`
 }
 
-// SpotExecution is how the spot request spends its money; a contract request, which cannot say, reads as the undeclared default.
+// SpotExecution is how the spot request spends its money; a contract request, which cannot say, reads as the undeclared
+// default.
 func (b BacktestRunRequestDto) SpotExecution() BacktestExecutionDto {
 	switch {
 	case b.SpotScript != nil:
@@ -168,7 +175,8 @@ type BacktestRunSettingsDto struct {
 	// TimeAllowance bounds one replay; ParameterSweepTimeAllowance bounds a whole sweep or walk-forward validation.
 	TimeAllowance               time.Duration
 	ParameterSweepTimeAllowance time.Duration
-	// ProgressWriteEveryBars and StatusCheckInterval say how often a run writes how far it is, and how often it looks whether it was cancelled.
+	// ProgressWriteEveryBars and StatusCheckInterval say how often a run writes how far it is, and how often it looks
+	// whether it was cancelled.
 	ProgressWriteEveryBars int
 	StatusCheckInterval    time.Duration
 	WorkerCount            int

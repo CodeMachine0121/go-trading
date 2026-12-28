@@ -14,7 +14,9 @@ type contractOrderFlowDayGatherer struct {
 	memory                    *ContractOrderFlowMemory
 }
 
-// gather holds the day's gathering lock from the recall that finds it missing to the keep that fills it, so two runs never fetch the same day at once. The day's clock is read after the lock is won, so a long wait never leaves it stale.
+// gather holds the day's gathering lock from the recall that finds it missing to the keep that fills it, so two runs
+// never fetch the same day at once. The day's clock is read after the lock is won, so a long wait never leaves it
+// stale.
 func (c *contractOrderFlowDayGatherer) gather(
 	ctx context.Context, reach OrderFlowReachDomain, dayStart time.Time,
 ) (ContractOrderFlowDayDomain, error) {

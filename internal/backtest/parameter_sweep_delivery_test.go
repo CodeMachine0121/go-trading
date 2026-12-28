@@ -144,7 +144,8 @@ func TestContractEndpointsJudgeASweepByTheCellsThatWillRun(t *testing.T) {
 		expectedCellSize float64
 	}{
 		{
-			// Leverage 20 at a 1% entry cost would never open a 90% stake, but no cell pairs them: the submitted 20 is swept away.
+			// Leverage 20 at a 1% entry cost would never open a 90% stake, but no cell pairs them: the submitted 20 is
+			// swept away.
 			name:           "every cell affordable though the submitted leverage is not beside the dearest entry cost",
 			extra:          stakingNinetyPercentAt("20", "0.05", fmt.Sprintf(leverageAgainstEntryCostSweep, "1", "2")),
 			expectedStatus: http.StatusAccepted, expectedCellSize: 4,

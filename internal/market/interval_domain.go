@@ -7,17 +7,20 @@ import (
 	"time"
 )
 
-// KCandleInterval is the single definition of a stored K candle's length; sources, ingestion, aggregation and session closes all derive from it.
+// KCandleInterval is the single definition of a stored K candle's length; sources, ingestion, aggregation and session
+// closes all derive from it.
 const KCandleInterval = time.Minute
 
-// selectableAggregationInterval keeps each interval and its length together so neither can be declared without the other.
+// selectableAggregationInterval keeps each interval and its length together so neither can be declared without the
+// other.
 type selectableAggregationInterval struct {
 	value    AggregationIntervalVo
 	duration time.Duration
 }
 
-// selectableAggregationIntervals is ordered shortest first (also the order offered in error messages), and every length must divide a day exactly.
-// Buckets are cut from UTC midnight and backfill aligns to the coarsest bucket edge, both of which rely on that invariant.
+// selectableAggregationIntervals is ordered shortest first (also the order offered in error messages), and every length
+// must divide a day exactly. Buckets are cut from UTC midnight and backfill aligns to the coarsest bucket edge, both of
+// which rely on that invariant.
 var selectableAggregationIntervals = []selectableAggregationInterval{
 	{value: AggregationIntervalOneMinute, duration: KCandleInterval},
 	{value: AggregationIntervalFiveMinutes, duration: 5 * time.Minute},
@@ -56,14 +59,15 @@ func NewAggregationIntervalDomain(declared string) (AggregationIntervalDomain, e
 		"彙總刻度只能是 %s 其中之一", strings.Join(selectableSpellings, "、"))
 }
 
-// NewCoarsestAggregationIntervalDomain is the interval to align bucket edges to, since its edges are a subset of every other interval's.
-// It compares lengths instead of trusting the list order.
+// NewCoarsestAggregationIntervalDomain is the interval to align bucket edges to, since its edges are a subset of every
+// other interval's. It compares lengths instead of trusting the list order.
 func NewCoarsestAggregationIntervalDomain() AggregationIntervalDomain {
 	return newAggregationIntervalDomain(coarsestSelectableAggregationInterval())
 }
 
-// NewFittingAggregationIntervalDomain returns the finest interval whose trading bucket count fits displayableCandleCount, falling back to the coarsest.
-// Buckets are counted over the market's sessions rather than by dividing the duration, since a closed market does not tick evenly.
+// NewFittingAggregationIntervalDomain returns the finest interval whose trading bucket count fits
+// displayableCandleCount, falling back to the coarsest. Buckets are counted over the market's sessions rather than by
+// dividing the duration, since a closed market does not tick evenly.
 func NewFittingAggregationIntervalDomain(
 	marketDomain MarketDomain,
 	startTime time.Time,
@@ -97,7 +101,8 @@ func coarsestSelectableAggregationInterval() selectableAggregationInterval {
 	return coarsestInterval
 }
 
-// KCandleSummaryIntervalValues lets storage drop exactly the summary rows a day holds without knowing which lengths are stored.
+// KCandleSummaryIntervalValues lets storage drop exactly the summary rows a day holds without knowing which lengths are
+// stored.
 func KCandleSummaryIntervalValues() []AggregationIntervalVo {
 	values := make([]AggregationIntervalVo, 0, 2)
 	for _, interval := range SummaryAggregationIntervals() {
@@ -107,7 +112,8 @@ func KCandleSummaryIntervalValues() []AggregationIntervalVo {
 	return values
 }
 
-// SummaryAggregationIntervals are the lengths summaries are stored at, finest first: the intervals that are their own summary.
+// SummaryAggregationIntervals are the lengths summaries are stored at, finest first: the intervals that are their own
+// summary.
 func SummaryAggregationIntervals() []AggregationIntervalDomain {
 	storedIntervals := make([]AggregationIntervalDomain, 0, 2)
 	for _, selectableInterval := range selectableAggregationIntervals {
@@ -133,7 +139,8 @@ func (a AggregationIntervalDomain) Duration() time.Duration {
 	return a.duration
 }
 
-// SummaryInterval is the stored summary a coarse interval is merged from: hours for one and four hours, days for a day; finer intervals have none and keep merging minutes.
+// SummaryInterval is the stored summary a coarse interval is merged from: hours for one and four hours, days for a day;
+// finer intervals have none and keep merging minutes.
 func (a AggregationIntervalDomain) SummaryInterval() (AggregationIntervalDomain, bool) {
 	summarizedValue := map[AggregationIntervalVo]AggregationIntervalVo{
 		AggregationIntervalOneHour:   AggregationIntervalOneHour,
@@ -154,12 +161,14 @@ func (a AggregationIntervalDomain) BucketStart(moment time.Time) time.Time {
 	return bucketStartOf(moment, a.duration)
 }
 
-// BucketEnd is the last instant of the bucket starting at bucketStart, so a range from one to the other reads exactly one bucket.
+// BucketEnd is the last instant of the bucket starting at bucketStart, so a range from one to the other reads exactly
+// one bucket.
 func (a AggregationIntervalDomain) BucketEnd(bucketStart time.Time) time.Time {
 	return bucketStart.Add(a.duration - time.Nanosecond)
 }
 
-// bucketStartOf cuts buckets from UTC midnight so a moment always lands in the same bucket; intervals and markets share it to keep that rule in one place.
+// bucketStartOf cuts buckets from UTC midnight so a moment always lands in the same bucket; intervals and markets share
+// it to keep that rule in one place.
 func bucketStartOf(moment time.Time, bucketDuration time.Duration) time.Time {
 	return moment.UTC().Truncate(bucketDuration)
 }
@@ -174,8 +183,9 @@ func (a AggregationIntervalDomain) BucketCount(
 	return int(lastBucketStart.Sub(firstBucketStart)/a.duration) + 1
 }
 
-// TradingSlotCount asks the market to count buckets over its sessions, since a bucket catching one minute of trading is a whole candle (a Taiwan day is five hourly buckets, not four).
-// The floor of one is load-bearing: series queries over a closed stretch must still get an empty series rather than a refusal.
+// TradingSlotCount asks the market to count buckets over its sessions, since a bucket catching one minute of trading is
+// a whole candle (a Taiwan day is five hourly buckets, not four). The floor of one is load-bearing: series queries over
+// a closed stretch must still get an empty series rather than a refusal.
 func (a AggregationIntervalDomain) TradingSlotCount(
 	marketDomain MarketDomain, startTime time.Time, endTime time.Time,
 ) int {
@@ -190,16 +200,19 @@ func (a AggregationIntervalDomain) SourceCandleCount(bucketCount int) int {
 	return bucketCount * candlesPerBucket
 }
 
-// ErrObservationWindowValidation marks a window with no start or with start not before end; callers wrap it in their own sentinels.
+// ErrObservationWindowValidation marks a window with no start or with start not before end; callers wrap it in their
+// own sentinels.
 var ErrObservationWindowValidation = errors.New("observation window validation failed")
 
-// ObservationWindowDomain is a settled, ordered stretch no later than now; it knows nothing about candles or markets, so backtests can reuse it.
+// ObservationWindowDomain is a settled, ordered stretch no later than now; it knows nothing about candles or markets,
+// so backtests can reuse it.
 type ObservationWindowDomain struct {
 	startTime time.Time
 	endTime   time.Time
 }
 
-// NewObservationWindowDomain clamps a missing or future end to now, and refuses a missing start or a start not strictly before the end.
+// NewObservationWindowDomain clamps a missing or future end to now, and refuses a missing start or a start not strictly
+// before the end.
 func NewObservationWindowDomain(
 	declaredStartTime time.Time, declaredEndTime time.Time, now time.Time,
 ) (ObservationWindowDomain, error) {

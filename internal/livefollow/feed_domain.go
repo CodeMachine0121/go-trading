@@ -4,7 +4,8 @@ import (
 	"time"
 )
 
-// LiveKCandleSnapshotDomain is a live candle as the replica on duty passes it to the others: the candle and when the source last reported it.
+// LiveKCandleSnapshotDomain is a live candle as the replica on duty passes it to the others: the candle and when the
+// source last reported it.
 type LiveKCandleSnapshotDomain struct {
 	liveKCandle LiveKCandleVo
 	observedAt  time.Time

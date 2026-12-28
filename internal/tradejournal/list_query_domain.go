@@ -13,7 +13,8 @@ const (
 	tradeListMaximumLimit = 200
 )
 
-// TradeListQueryDomain is what a person asked a journal's list to show, refused with that journal's own validation error.
+// TradeListQueryDomain is what a person asked a journal's list to show, refused with that journal's own validation
+// error.
 type TradeListQueryDomain struct {
 	queryDto        TradeListQueryDto
 	validationError error

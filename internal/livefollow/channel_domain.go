@@ -10,7 +10,8 @@ const (
 	initialRetryDelay         = time.Second
 )
 
-// LiveChannelHealthDomain judges one live channel's silence timeout and reconnect backoff per channel, since all symbols on a channel fail together; every call takes "now" explicitly.
+// LiveChannelHealthDomain judges one live channel's silence timeout and reconnect backoff per channel, since all
+// symbols on a channel fail together; every call takes "now" explicitly.
 type LiveChannelHealthDomain struct {
 	quietTimeout      time.Duration
 	maximumRetryDelay time.Duration
@@ -18,7 +19,8 @@ type LiveChannelHealthDomain struct {
 	retryDelay        time.Duration
 }
 
-// NewLiveChannelHealthDomain falls back to defaults for unusable settings and seeds "last received" with startedAt so a new channel is not instantly quiet.
+// NewLiveChannelHealthDomain falls back to defaults for unusable settings and seeds "last received" with startedAt so a
+// new channel is not instantly quiet.
 func NewLiveChannelHealthDomain(
 	quietTimeout time.Duration,
 	maximumRetryDelay time.Duration,
@@ -43,7 +45,8 @@ func NewLiveChannelHealthDomain(
 	}
 }
 
-// MarkConnected restarts the silence clock but deliberately not the backoff, so a source that accepts and immediately drops connections is not hammered.
+// MarkConnected restarts the silence clock but deliberately not the backoff, so a source that accepts and immediately
+// drops connections is not hammered.
 func (l *LiveChannelHealthDomain) MarkConnected(now time.Time) {
 	l.lastReceivedAt = now.UTC()
 }

@@ -6,7 +6,8 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-// MarketVo is which market a symbol belongs to, decided explicitly rather than guessed from the symbol's spelling; see MarketDomain.
+// MarketVo is which market a symbol belongs to, decided explicitly rather than guessed from the symbol's spelling; see
+// MarketDomain.
 type MarketVo string
 
 const (
@@ -16,7 +17,8 @@ const (
 	MarketTaiwanStock MarketVo = "taiwanStock"
 )
 
-// TradingSessionVo is a market's daily trading window in its own time zone (so daylight saving is handled); a nil Location means it never closes.
+// TradingSessionVo is a market's daily trading window in its own time zone (so daylight saving is handled); a nil
+// Location means it never closes.
 type TradingSessionVo struct {
 	Location   *time.Location
 	DailyStart time.Duration
@@ -26,10 +28,12 @@ type TradingSessionVo struct {
 	Weekdays []time.Weekday
 }
 
-// MarketRulesVo is everything that differs between markets; the follow ceiling is derived from the two plan numbers rather than stored, so it can never contradict them.
+// MarketRulesVo is everything that differs between markets; the follow ceiling is derived from the two plan numbers
+// rather than stored, so it can never contradict them.
 type MarketRulesVo struct {
 	TradingSession TradingSessionVo
-	// FollowsFixedRoster means the market follows every watched symbol from a roster instead of on demand; it is set explicitly, not inferred from the ceiling.
+	// FollowsFixedRoster means the market follows every watched symbol from a roster instead of on demand; it is set
+	// explicitly, not inferred from the ceiling.
 	FollowsFixedRoster bool
 	// SimultaneousChannelCeiling is how many live channels may be open at once; zero means no ceiling.
 	SimultaneousChannelCeiling int
@@ -37,6 +41,7 @@ type MarketRulesVo struct {
 	SymbolsPerLiveChannel int
 	// TradingDaysPerYear annualises risk-adjusted returns; zero means a round-the-clock market's 365.
 	TradingDaysPerYear int
-	// DailyPriceLimitRate is how far a price may move within one day, 0.1 being 10%; zero means the market sets no limit.
+	// DailyPriceLimitRate is how far a price may move within one day, 0.1 being 10%; zero means the market sets no
+	// limit.
 	DailyPriceLimitRate decimal.Decimal
 }

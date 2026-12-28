@@ -12,7 +12,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 )
 
-// BinanceTradingKeyRepository also writes the owner's bots' auto-order switches, because a key change and the switches it invalidates must commit together.
+// BinanceTradingKeyRepository also writes the owner's bots' auto-order switches, because a key change and the switches
+// it invalidates must commit together.
 type BinanceTradingKeyRepository struct {
 	database *gorm.DB
 }
@@ -39,7 +40,8 @@ func (r *BinanceTradingKeyRepository) FindByUser(
 	return binanceTradingKey, nil
 }
 
-// Replace upserts on the unique user index, so concurrent saves cannot create two rows, and the row lock it takes waits out any switch being turned on against the old key.
+// Replace upserts on the unique user index, so concurrent saves cannot create two rows, and the row lock it takes waits
+// out any switch being turned on against the old key.
 func (r *BinanceTradingKeyRepository) Replace(
 	ctx context.Context,
 	binanceTradingKey binancetradingkey.BinanceTradingKey,

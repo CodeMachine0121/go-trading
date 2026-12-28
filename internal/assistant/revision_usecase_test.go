@@ -181,7 +181,8 @@ var scriptLastChangedAt = time.Date(2026, 9, 3, 8, 0, 0, 0, time.UTC)
 
 const aStrategyScriptRewrite = `{"strategyScriptId":1,"name":"六十根均線","script":"func Calculate() {}","resultType":"floatList"}`
 
-// aProposedStrategyScriptRewrite is the stored form of aStrategyScriptRewrite, proposed against the script as last changed.
+// aProposedStrategyScriptRewrite is the stored form of aStrategyScriptRewrite, proposed against the script as last
+// changed.
 func aProposedStrategyScriptRewrite(status AssistantPendingRevisionStatusVo) AssistantPendingRevision {
 	return AssistantPendingRevision{
 		ID:               proposedPendingRevisionID,

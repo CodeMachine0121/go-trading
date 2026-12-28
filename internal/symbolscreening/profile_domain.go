@@ -24,7 +24,8 @@ var symbolScreeningIntervalSteps = map[string]time.Duration{
 	string(market.AggregationIntervalOneDay):    24 * time.Hour,
 }
 
-// SymbolScreeningProfileDomain fills unset figures with the defaults and keeps every figure inside the range screening can judge.
+// SymbolScreeningProfileDomain fills unset figures with the defaults and keeps every figure inside the range screening
+// can judge.
 type SymbolScreeningProfileDomain struct {
 	profile SymbolScreeningProfile
 }
@@ -88,7 +89,8 @@ func NewSymbolScreeningProfileDomain(
 	}}, nil
 }
 
-// AcceptScript refuses a script screening cannot replay: spot, non-signal, order-flow, or one whose declared knobs reject the profile's values.
+// AcceptScript refuses a script screening cannot replay: spot, non-signal, order-flow, or one whose declared knobs
+// reject the profile's values.
 func (s SymbolScreeningProfileDomain) AcceptScript(runnableScript strategyscript.RunnableStrategyScriptDto) error {
 	if runnableScript.MarketDataKind != string(market.MarketDataKindContractKCandle) {
 		return fmt.Errorf("%w: 策略腳本必須吃合約行情", ErrSymbolScreeningValidation)
@@ -156,7 +158,8 @@ func (s SymbolScreeningProfileDomain) ToSnapshot(
 	}
 }
 
-// SymbolScreeningBasicConditionDomain rules out what no replay can rescue, in order: not on the venue, not trading, too little history, too little turnover.
+// SymbolScreeningBasicConditionDomain rules out what no replay can rescue, in order: not on the venue, not trading, too
+// little history, too little turnover.
 type SymbolScreeningBasicConditionDomain struct {
 	marketData                     SymbolScreeningMarketDataDomain
 	period                         SymbolScreeningPeriodDomain
@@ -175,7 +178,8 @@ func NewSymbolScreeningBasicConditionDomain(
 	}
 }
 
-// Judge answers whether the candidate may go on to the replay; a refusal carries the reason in the words the administrator reads.
+// Judge answers whether the candidate may go on to the replay; a refusal carries the reason in the words the
+// administrator reads.
 func (s SymbolScreeningBasicConditionDomain) Judge() (bool, string, SymbolScreeningFindingsDto) {
 	marketData := s.marketData
 	findings := SymbolScreeningFindingsDto{}
@@ -204,7 +208,8 @@ func (s SymbolScreeningBasicConditionDomain) Judge() (bool, string, SymbolScreen
 	return true, "", findings
 }
 
-// SymbolScreeningPortabilityDomain judges the unchanged strategy on every segment, in order: enough trades, most segments winning, still winning without the best one.
+// SymbolScreeningPortabilityDomain judges the unchanged strategy on every segment, in order: enough trades, most
+// segments winning, still winning without the best one.
 type SymbolScreeningPortabilityDomain struct {
 	segments          []SymbolScreeningSegmentVo
 	results           []backtest.ContractBacktestResultDto
@@ -269,7 +274,8 @@ func (s SymbolScreeningPortabilityDomain) Judge(
 	return true, "", findings
 }
 
-// SymbolScreeningSymbolListDomain tidies a pasted list: full-width commas count, case and blanks do not, and the first of any repeat wins.
+// SymbolScreeningSymbolListDomain tidies a pasted list: full-width commas count, case and blanks do not, and the first
+// of any repeat wins.
 type SymbolScreeningSymbolListDomain struct {
 	symbols []string
 }

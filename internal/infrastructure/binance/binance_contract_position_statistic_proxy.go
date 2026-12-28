@@ -35,7 +35,8 @@ type binanceOpenInterest struct {
 	Timestamp            int64  `json:"timestamp"`
 }
 
-// binanceLongShortSplit is shared by both ratio endpoints, though the top-trader one counts positions rather than accounts.
+// binanceLongShortSplit is shared by both ratio endpoints, though the top-trader one counts positions rather than
+// accounts.
 type binanceLongShortSplit struct {
 	LongAccount    string `json:"longAccount"`
 	ShortAccount   string `json:"shortAccount"`
@@ -49,7 +50,9 @@ type longShortSplitFigures struct {
 	longShortRatio decimal.Decimal
 }
 
-// BinanceContractPositionStatisticProxy fetches five-minute position statistics, querying one page-sized window at a time with both ends set, because the venue ignores a lone start and returns the latest page of an over-long window; it has its own pacer.
+// BinanceContractPositionStatisticProxy fetches five-minute position statistics, querying one page-sized window at a
+// time with both ends set, because the venue ignores a lone start and returns the latest page of an over-long window;
+// it has its own pacer.
 type BinanceContractPositionStatisticProxy struct {
 	statisticsBaseUrl string
 	httpClient        *http.Client
@@ -66,7 +69,8 @@ func NewBinanceContractPositionStatisticProxy(
 	}
 }
 
-// FetchPositionStatistics returns statistics oldest first; open interest decides which moments exist, and any failed request fails the whole call.
+// FetchPositionStatistics returns statistics oldest first; open interest decides which moments exist, and any failed
+// request fails the whole call.
 func (p *BinanceContractPositionStatisticProxy) FetchPositionStatistics(
 	ctx context.Context, symbol string, startTime time.Time, endTime time.Time,
 ) ([]contractmarketdata.ContractPositionStatisticVo, error) {
@@ -129,7 +133,8 @@ func (p *BinanceContractPositionStatisticProxy) FetchPositionStatistics(
 	return statistics, nil
 }
 
-// toContractPositionStatisticVo joins the ratios for the same moment, leaving a missing one absent for the domain to judge.
+// toContractPositionStatisticVo joins the ratios for the same moment, leaving a missing one absent for the domain to
+// judge.
 func (b binanceOpenInterest) toContractPositionStatisticVo(
 	symbol string, accountSplits map[int64]longShortSplitFigures, topTraderSplits map[int64]longShortSplitFigures,
 ) (contractmarketdata.ContractPositionStatisticVo, error) {

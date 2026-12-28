@@ -12,7 +12,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/assistant"
 )
 
-// assistantSystemPrompt is a constant so it is byte-identical on every request and therefore cacheable, which is where the bill actually goes.
+// assistantSystemPrompt is a constant so it is byte-identical on every request and therefore cacheable, which is where
+// the bill actually goes.
 const assistantSystemPrompt = `你是一個台灣使用者的加密貨幣行情助理，接在一個交易資料後端上。
 
 規矩：
@@ -66,7 +67,8 @@ positionSizingMode：allIn（預設，全押）；percentage（需給 1–100 �
 使用者提到要放空、要開槓桿、或說他在合約帳戶上操作時，直接告訴他這個系統目前只重演現貨，
 不要替他改成別的設定去湊：湊出來的成績單是照他做不到的操作算的，而他不會發現。`
 
-// ClaudeAssistantProxy makes one Claude call per Reply, returning either an answer or requested tool calls; cost rules live in the domain.
+// ClaudeAssistantProxy makes one Claude call per Reply, returning either an answer or requested tool calls; cost rules
+// live in the domain.
 type ClaudeAssistantProxy struct {
 	client         anthropic.Client
 	model          string
@@ -74,7 +76,8 @@ type ClaudeAssistantProxy struct {
 	requestTimeout time.Duration
 }
 
-// NewClaudeAssistantProxy uses the SDK's default endpoint when the base address is empty and its default HTTP client when httpClient is nil.
+// NewClaudeAssistantProxy uses the SDK's default endpoint when the base address is empty and its default HTTP client
+// when httpClient is nil.
 func NewClaudeAssistantProxy(
 	apiKey string, model string, effort string, baseUrl string, requestTimeout time.Duration, httpClient *http.Client,
 ) *ClaudeAssistantProxy {

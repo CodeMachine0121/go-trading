@@ -2,7 +2,8 @@ package tradingstrategy
 
 import "context"
 
-// ITradingStrategyRepository stores strategies whole; sources and condition nodes never live on their own, so rules are never half-rewritten.
+// ITradingStrategyRepository stores strategies whole; sources and condition nodes never live on their own, so rules are
+// never half-rewritten.
 type ITradingStrategyRepository interface {
 	// Save creates when the identifier is zero and replaces the whole strategy otherwise.
 	Save(
@@ -22,7 +23,8 @@ type ITradingStrategyRepository interface {
 	// Delete removes sources and condition nodes by cascade.
 	Delete(ctx context.Context, id uint) error
 
-	// ListSummariesByOwnerAndIDs reads only the identifier, owner, name and market kind of the owner's strategies among ids, without sources or trees; an empty list reads nothing.
+	// ListSummariesByOwnerAndIDs reads only the identifier, owner, name and market kind of the owner's strategies among
+	// ids, without sources or trees; an empty list reads nothing.
 	ListSummariesByOwnerAndIDs(
 		ctx context.Context, ownerID uint, ids []uint,
 	) ([]TradingStrategy, error)

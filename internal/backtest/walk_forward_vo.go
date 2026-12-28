@@ -14,7 +14,8 @@ const (
 	WalkForwardSelectionWinRate WalkForwardSelectionMetricVo = "winRate"
 )
 
-// WalkForwardWindowVo is one walk-forward window: a tuning stretch and the validation stretch right after it, both ends included, in UTC.
+// WalkForwardWindowVo is one walk-forward window: a tuning stretch and the validation stretch right after it, both ends
+// included, in UTC.
 type WalkForwardWindowVo struct {
 	TuningStartTime     time.Time
 	TuningEndTime       time.Time

@@ -2,10 +2,12 @@ package config
 
 import "time"
 
-// autoOrderRequestsPerExecution is the most venue requests one order makes: a lookup, the account mode, two cancels, the position, the close, a lookup, margin and leverage, the open, and two lookups and two placements to protect it.
+// autoOrderRequestsPerExecution is the most venue requests one order makes: a lookup, the account mode, two cancels,
+// the position, the close, a lookup, margin and leverage, the open, and two lookups and two placements to protect it.
 const autoOrderRequestsPerExecution = 14
 
-// BinanceTradingConfig is where a person's own Binance trading key is checked; RequestTimeout is the wait ceiling before a save counts as timed out.
+// BinanceTradingConfig is where a person's own Binance trading key is checked; RequestTimeout is the wait ceiling
+// before a save counts as timed out.
 type BinanceTradingConfig struct {
 	ApiBaseUrl     string
 	RequestTimeout time.Duration
@@ -18,8 +20,10 @@ func newBinanceTradingConfig() BinanceTradingConfig {
 	}
 }
 
-// AutoOrderConfig tunes how auto orders are carried out on the contract venue; ExecutionTimeout must outlast every request one order may make, or a slow order is resumed by another replica while still in flight.
-// It should also stay well inside the two-minute send deadline: an order left by a dying replica is only resumed once its claim runs out, and by then an unsent order may already be too late to send.
+// AutoOrderConfig tunes how auto orders are carried out on the contract venue; ExecutionTimeout must outlast every
+// request one order may make, or a slow order is resumed by another replica while still in flight. It should also stay
+// well inside the two-minute send deadline: an order left by a dying replica is only resumed once its claim runs out,
+// and by then an unsent order may already be too late to send.
 type AutoOrderConfig struct {
 	ContractApiBaseUrl      string
 	RequestTimeout          time.Duration

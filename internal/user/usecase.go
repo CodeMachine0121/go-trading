@@ -46,7 +46,8 @@ func NewUserUseCase(
 	}
 }
 
-// Register validates before hashing or writing, and returns the user awaiting activation along with what to do about it.
+// Register validates before hashing or writing, and returns the user awaiting activation along with what to do about
+// it.
 func (u *UserUseCase) Register(
 	ctx context.Context, registrationDto UserRegistrationDto,
 ) (UserDto, error) {
@@ -79,7 +80,8 @@ func (u *UserUseCase) SignIn(
 		return SessionTokensDto{}, err
 	}
 
-	// A missing account is not returned early so the password check still runs (no timing leak on unregistered addresses), whereas a storage error is surfaced.
+	// A missing account is not returned early so the password check still runs (no timing leak on unregistered
+	// addresses), whereas a storage error is surfaced.
 	user, err := u.userRepository.FindByEmail(ctx, signIn.Email())
 	if err != nil && !errors.Is(err, ErrUserNotFound) {
 		return SessionTokensDto{}, err
@@ -131,7 +133,8 @@ func (u *UserUseCase) SignIn(
 	}.ToDto(), nil
 }
 
-// RenewSession rotates a web renewal token; reuse of an already-rotated token signals theft, so the whole chain is revoked.
+// RenewSession rotates a web renewal token; reuse of an already-rotated token signals theft, so the whole chain is
+// revoked.
 func (u *UserUseCase) RenewSession(
 	ctx context.Context, renewalDto SessionRenewalDto,
 ) (SessionTokensDto, error) {
@@ -145,7 +148,8 @@ func (u *UserUseCase) RenewSession(
 	return sessionTokens.ToDto(), nil
 }
 
-// RotateSession renews a session only through the channel that opened it, and also returns the moment it did, so a caller counts the new lifetime from the same reading of the clock.
+// RotateSession renews a session only through the channel that opened it, and also returns the moment it did, so a
+// caller counts the new lifetime from the same reading of the clock.
 func (u *UserUseCase) RotateSession(
 	ctx context.Context, renewalDto SessionRenewalDto,
 ) (SessionTokensVo, time.Time, error) {
@@ -189,7 +193,8 @@ func (u *UserUseCase) RotateSession(
 		session.ID(),
 		session.Renewed(refreshToken.Digest, now, u.sessionLifetimes.RefreshToken),
 	)
-	// A rotation refused by the store means a concurrent renewal or sign-out used this token, so treat it as reuse and revoke the chain.
+	// A rotation refused by the store means a concurrent renewal or sign-out used this token, so treat it as reuse and
+	// revoke the chain.
 	if errors.Is(err, ErrSessionAlreadyRotated) {
 		return SessionTokensVo{}, time.Time{}, u.tornDownChain(ctx, session.ChainID())
 	}
@@ -204,7 +209,8 @@ func (u *UserUseCase) RotateSession(
 	}, now, nil
 }
 
-// RevokeSession ends the sign-in a renewal token belongs to; an unknown token is success, and the stateless access token stays valid until it expires.
+// RevokeSession ends the sign-in a renewal token belongs to; an unknown token is success, and the stateless access
+// token stays valid until it expires.
 func (u *UserUseCase) RevokeSession(
 	ctx context.Context, renewalDto SessionRenewalDto,
 ) error {
@@ -233,7 +239,8 @@ func (u *UserUseCase) tornDownChain(
 	return ErrAuthenticationRequired
 }
 
-// sessionHolding looks up the session for a renewal token, reporting "not found" separately because callers react to it differently; an empty token skips storage.
+// sessionHolding looks up the session for a renewal token, reporting "not found" separately because callers react to it
+// differently; an empty token skips storage.
 func (u *UserUseCase) sessionHolding(
 	ctx context.Context, refreshToken string,
 ) (Session, bool, error) {
@@ -253,7 +260,8 @@ func (u *UserUseCase) sessionHolding(
 	return storedSession, true, nil
 }
 
-// newSessionMaterial mints and signs tokens before any write, so a failure leaves no session behind and does not end the caller's existing one.
+// newSessionMaterial mints and signs tokens before any write, so a failure leaves no session behind and does not end
+// the caller's existing one.
 func (u *UserUseCase) newSessionMaterial(
 	accessTokenClaims AccessTokenClaimsVo,
 ) (RefreshTokenVo, AccessTokenVo, error) {
@@ -270,7 +278,8 @@ func (u *UserUseCase) newSessionMaterial(
 	return refreshToken, accessToken, nil
 }
 
-// ChangePassword runs cheap validation before the slow bcrypt check and revokes every open session; the user ID comes from the token, never the request.
+// ChangePassword runs cheap validation before the slow bcrypt check and revokes every open session; the user ID comes
+// from the token, never the request.
 func (u *UserUseCase) ChangePassword(
 	ctx context.Context, userID uint, passwordChangeDto PasswordChangeDto,
 ) error {

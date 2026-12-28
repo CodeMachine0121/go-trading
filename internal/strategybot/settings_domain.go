@@ -18,10 +18,12 @@ const strategyBotTriggerIntervalMinimumMinutes = 1
 
 const strategyBotTriggerIntervalMaximumMinutes = 1440
 
-// StrategyBotWatchedSymbolLimit caps one bot's watched symbols, since every symbol multiplies the bot's per-round script runs.
+// StrategyBotWatchedSymbolLimit caps one bot's watched symbols, since every symbol multiplies the bot's per-round
+// script runs.
 const StrategyBotWatchedSymbolLimit = 10
 
-// strategyBotEntrySlippageToleranceDefaultPercentage is a little wider than the slippage market entries actually paid, so ordinary moves still fill.
+// strategyBotEntrySlippageToleranceDefaultPercentage is a little wider than the slippage market entries actually paid,
+// so ordinary moves still fill.
 var (
 	strategyBotEntrySlippageToleranceDefaultPercentage = decimal.RequireFromString("0.1")
 	strategyBotEntrySlippageToleranceMaximumPercentage = decimal.NewFromInt(5)
@@ -59,7 +61,8 @@ type StrategyBotSymbolsDomain struct {
 	values []string
 }
 
-// NewStrategyBotSymbolsDomain reads each symbol through the shared symbol model, because a mismatched symbol finds no candles and silently records every round as hold.
+// NewStrategyBotSymbolsDomain reads each symbol through the shared symbol model, because a mismatched symbol finds no
+// candles and silently records every round as hold.
 func NewStrategyBotSymbolsDomain(submitted []string) (StrategyBotSymbolsDomain, error) {
 	if len(submitted) == 0 {
 		return StrategyBotSymbolsDomain{}, fmt.Errorf("%w: 必須指定這台機器人要盯哪些交易標的", ErrStrategyBotValidation)
@@ -114,7 +117,8 @@ func (s StrategyBotTriggerIntervalDomain) Minutes() int {
 	return s.minutes
 }
 
-// StrategyBotEntrySlippageToleranceDomain is how far, in percent, an auto order's entry limit may sit from the reference price.
+// StrategyBotEntrySlippageToleranceDomain is how far, in percent, an auto order's entry limit may sit from the
+// reference price.
 type StrategyBotEntrySlippageToleranceDomain struct {
 	percentage decimal.Decimal
 }

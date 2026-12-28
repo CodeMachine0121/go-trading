@@ -13,7 +13,8 @@ import (
 
 const fugleApiKeyHeader = "X-API-KEY"
 
-// fugleCandleSource asks the venue for candles as the holder of the key. The pacer is shared with every proxy on the venue, since the allowance is per venue.
+// fugleCandleSource asks the venue for candles as the holder of the key. The pacer is shared with every proxy on the
+// venue, since the allowance is per venue.
 type fugleCandleSource struct {
 	apiKey     string
 	httpClient *http.Client
@@ -30,7 +31,8 @@ func (f fugleRefusalError) Error() string {
 	return fmt.Sprintf("market source answered %d for %s", f.statusCode, f.symbol)
 }
 
-// readCandles waits for its turn and returns the candles as the venue reported them; any answer but a plain yes is a fugleRefusalError.
+// readCandles waits for its turn and returns the candles as the venue reported them; any answer but a plain yes is a
+// fugleRefusalError.
 func (f fugleCandleSource) readCandles(
 	ctx context.Context, baseUrl string, queryValues url.Values, symbol string,
 ) ([]fugleCandle, error) {

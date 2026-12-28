@@ -5,7 +5,8 @@ import (
 	"fmt"
 )
 
-// ErrBacktestValidation marks a replay request the caller must fix; knob mismatches and script failures keep their own sentinels.
+// ErrBacktestValidation marks a replay request the caller must fix; knob mismatches and script failures keep their own
+// sentinels.
 var ErrBacktestValidation = errors.New("backtest validation failed")
 
 // Field names a refusal can point at; callers translate them into their own UI labels.

@@ -15,7 +15,8 @@ import (
 // declarableFillTimings is also the order offered in the error message.
 var declarableFillTimings = []FillTimingVo{FillTimingClose, FillTimingNextOpen}
 
-// BacktestFillTimingDomain is whether a replay fills signals at the signalling bar's close or the next bar's open; it is per replay, never saved on a strategy.
+// BacktestFillTimingDomain is whether a replay fills signals at the signalling bar's close or the next bar's open; it
+// is per replay, never saved on a strategy.
 type BacktestFillTimingDomain struct {
 	value FillTimingVo
 }
@@ -50,7 +51,8 @@ func (b BacktestFillTimingDomain) FillsAtNextOpen() bool {
 	return b.value == FillTimingNextOpen
 }
 
-// BacktestReplayDomain is a judged request with its candles and every candle's opinion in hand: all that is left is to turn it into a report.
+// BacktestReplayDomain is a judged request with its candles and every candle's opinion in hand: all that is left is to
+// turn it into a report.
 type BacktestReplayDomain struct {
 	backtest        BacktestDomain
 	inputKCandles   []kcandle.KCandleVo
@@ -64,7 +66,8 @@ func (b BacktestReplayDomain) ToDto() BacktestResultDto {
 		b.inputKCandles, b.signals, b.conflictedFlags, b.market)
 }
 
-// ToSleeve keeps, beside the report, only what a portfolio adds together, so the candles can be let go before the next symbol is read.
+// ToSleeve keeps, beside the report, only what a portfolio adds together, so the candles can be let go before the next
+// symbol is read.
 func (b BacktestReplayDomain) ToSleeve() BacktestSleeveDomain {
 	backtestDomain := b.backtest
 	inputOpenTimes := backtestDomain.openTimesOf(b.inputKCandles)
@@ -103,7 +106,8 @@ func (b BacktestReplayDomain) ToSleeve() BacktestSleeveDomain {
 	return sleeve
 }
 
-// BacktestSegmentsDomain is an optional validation split; each part is replayed independently from the initial capital and flat, in addition to the whole.
+// BacktestSegmentsDomain is an optional validation split; each part is replayed independently from the initial capital
+// and flat, in addition to the whole.
 type BacktestSegmentsDomain struct {
 	validationStartTime time.Time
 	isSplit             bool

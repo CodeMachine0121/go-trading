@@ -14,13 +14,16 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
-// compartmentGracePeriod is how long past the script's allowance the service waits for a compartment that cannot time itself out.
+// compartmentGracePeriod is how long past the script's allowance the service waits for a compartment that cannot time
+// itself out.
 const compartmentGracePeriod = 5 * time.Second
 
-// outOfMemoryMark is what the Go runtime prints when the memory cap is hit; it is the only way to tell out-of-memory apart from other endings.
+// outOfMemoryMark is what the Go runtime prints when the memory cap is hit; it is the only way to tell out-of-memory
+// apart from other endings.
 const outOfMemoryMark = "out of memory"
 
-// indicatorScriptCompartment runs one request in a child process so a script's crash or memory blow-up ends only the child, which is always killed and reaped.
+// indicatorScriptCompartment runs one request in a child process so a script's crash or memory blow-up ends only the
+// child, which is always killed and reaped.
 type indicatorScriptCompartment[Input any] struct {
 	isolation IndicatorScriptIsolation
 	input     indicatorScriptInput
@@ -46,7 +49,8 @@ func (i indicatorScriptCompartment[Input]) execute(
 	return outcome.closing.values(), nil
 }
 
-// executeForEachElement runs the whole replay in one compartment so the script is read only once; each bar's values arrive as they are computed, so progress is reported as it happens.
+// executeForEachElement runs the whole replay in one compartment so the script is read only once; each bar's values
+// arrive as they are computed, so progress is reported as it happens.
 func (i indicatorScriptCompartment[Input]) executeForEachElement(
 	ctx context.Context,
 	script string,
@@ -65,7 +69,8 @@ func (i indicatorScriptCompartment[Input]) executeForEachElement(
 	if err != nil {
 		return nil, err
 	}
-	// A short answer would leave bars without signals, so it fails the replay rather than reaching the replay's indexing.
+	// A short answer would leave bars without signals, so it fails the replay rather than reaching the replay's
+	// indexing.
 	if len(outcome.perElementValues) != len(input) {
 		return nil, fmt.Errorf("%w: 算式執行失敗：算式隔間交回 %d 根的結果，應有 %d 根",
 			strategyscript.ErrIndicatorScriptFailed, len(outcome.perElementValues), len(input))
@@ -80,7 +85,8 @@ type compartmentOutcome struct {
 	readError        error
 }
 
-// run starts one compartment; runCount scales the outermost time limit and is the total every element message is measured against.
+// run starts one compartment; runCount scales the outermost time limit and is the total every element message is
+// measured against.
 func (i indicatorScriptCompartment[Input]) run(
 	ctx context.Context,
 	request indicatorScriptRequest[Input],

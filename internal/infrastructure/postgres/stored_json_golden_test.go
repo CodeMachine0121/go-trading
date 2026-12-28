@@ -41,7 +41,8 @@ func pointerTo[T any](value T) *T {
 	return &value
 }
 
-// storedSampleBytes reads the recorded file; UPDATE_GOLDEN rewrites it, except in CI, which must not approve its own change.
+// storedSampleBytes reads the recorded file; UPDATE_GOLDEN rewrites it, except in CI, which must not approve its own
+// change.
 func storedSampleBytes(t *testing.T, sample storedSample) []byte {
 	t.Helper()
 	samplePath := filepath.Join("testdata", "stored", sample.fileName)
@@ -136,7 +137,8 @@ func markFilledFields(value reflect.Value, filled map[string]bool) {
 	}
 }
 
-// Nothing given is written out as nothing given, never left out, apart from the fields added after the first runs were stored.
+// Nothing given is written out as nothing given, never left out, apart from the fields added after the first runs were
+// stored.
 func TestAStoredRequestWritesItsEmptyFieldsToo(t *testing.T) {
 	scriptKeys := []string{
 		"Symbol", "AggregationInterval", "StartTime", "EndTime", "Script", "Parameters", "ParameterValues",

@@ -63,9 +63,11 @@ type ContractOpeningOutcomeVo string
 
 const (
 	ContractOpeningOpened ContractOpeningOutcomeVo = "opened"
-	// ContractOpeningUnaffordable is an opening the cash could not cover (margin plus entry charge); the replay stays flat.
+	// ContractOpeningUnaffordable is an opening the cash could not cover (margin plus entry charge); the replay stays
+	// flat.
 	ContractOpeningUnaffordable ContractOpeningOutcomeVo = "unaffordable"
-	// ContractOpeningBlockedByTradingRules is an opening the venue would refuse; it is counted so a never-trading replay is not mistaken for a cautious one.
+	// ContractOpeningBlockedByTradingRules is an opening the venue would refuse; it is counted so a never-trading
+	// replay is not mistaken for a cautious one.
 	ContractOpeningBlockedByTradingRules ContractOpeningOutcomeVo = "blockedByTradingRules"
 )
 
@@ -78,7 +80,8 @@ const (
 	ContractOrderRefusalAboveTierLeverage    ContractOrderRefusalReasonVo = "aboveTierLeverage"
 )
 
-// ContractOrderRefusalVo is why the venue would refuse an order, with the figures involved; see ContractTradingRulesDomain.RefusalFor.
+// ContractOrderRefusalVo is why the venue would refuse an order, with the figures involved; see
+// ContractTradingRulesDomain.RefusalFor.
 type ContractOrderRefusalVo struct {
 	Reason              ContractOrderRefusalReasonVo
 	Quantity            decimal.Decimal
@@ -111,7 +114,8 @@ const (
 	ContractTradingModeShortOnly ContractTradingModeVo = "shortOnly"
 )
 
-// TradingDirections are the directions this mode faces, long first; blank reads as long-short, the mode nothing said means.
+// TradingDirections are the directions this mode faces, long first; blank reads as long-short, the mode nothing said
+// means.
 func (c ContractTradingModeVo) TradingDirections() []TradingDirectionVo {
 	switch c {
 	case ContractTradingModeLongOnly:

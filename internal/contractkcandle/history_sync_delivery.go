@@ -11,7 +11,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-// ContractKCandleHistorySyncHandler fetches a stretch of one contract's history on demand; the operator-set ceiling is the contract venue's own, since venues hold different amounts of history.
+// ContractKCandleHistorySyncHandler fetches a stretch of one contract's history on demand; the operator-set ceiling is
+// the contract venue's own, since venues hold different amounts of history.
 type ContractKCandleHistorySyncHandler struct {
 	contractKCandleIngestionUseCase *ContractKCandleIngestionUseCase
 	lookbackCeilingDays             int
@@ -43,7 +44,8 @@ func (h *ContractKCandleHistorySyncHandler) StartSymbolHistorySync(
 			ginContext.Request.Context(),
 			historySyncRequest.ToSyncDto(),
 			h.lookbackCeilingDays)
-	// Each case calls for a different caller action: shorten, register or retype, wait for the running sync, wait for a free place, or retry later.
+	// Each case calls for a different caller action: shorten, register or retype, wait for the running sync, wait for a
+	// free place, or retry later.
 	switch {
 	case errors.Is(err, kcandle.ErrKCandleHistoryLookback),
 		errors.Is(err, tradingsymbol.ErrTradingSymbolNamed):

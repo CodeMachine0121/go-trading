@@ -236,7 +236,8 @@ func newSlowJobUnderTest(t *testing.T) slowJobUnderTest {
 	return slowJobUnderTest{job: ingestionJob, stages: stages, releaseTheRound: releaseTheRound}
 }
 
-// A round outrunning the interval leaves a tick waiting, so a stop races it in select; the job must still start no further round.
+// A round outrunning the interval leaves a tick waiting, so a stop races it in select; the job must still start no
+// further round.
 func TestAJobToldToStopStartsNoRoundFromATickThatWasAlreadyWaiting(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		underTest := newSlowJobUnderTest(t)
@@ -245,7 +246,8 @@ func TestAJobToldToStopStartsNoRoundFromATickThatWasAlreadyWaiting(t *testing.T)
 		require.Equal(t, "backfill", nextFrom(t, underTest.stages))
 		require.Equal(t, "scheduled round", nextFrom(t, underTest.stages))
 
-		// Held well past the interval so a tick is certainly waiting; nothing is drained so a wrongly started round remains visible.
+		// Held well past the interval so a tick is certainly waiting; nothing is drained so a wrongly started round
+		// remains visible.
 		time.Sleep(10 * testInterval)
 		underTest.job.Stop()
 		underTest.releaseTheRound()

@@ -17,7 +17,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-// contractFollowTestBed follows a contract watchlist of ETHUSDT and BTCUSDT (DOGEUSDT known but not followed) and has no K candle store, since a contract follow cannot store candles.
+// contractFollowTestBed follows a contract watchlist of ETHUSDT and BTCUSDT (DOGEUSDT known but not followed) and has
+// no K candle store, since a contract follow cannot store candles.
 type contractFollowTestBed struct {
 	useCase        *ContractKCandleFollowUseCase
 	feedsRequested chan tradingsymbol.LiveFollowChannelVo
@@ -405,7 +406,8 @@ func TestAContractTakenOffTheWatchlistMidWatchKeepsItsViewer(t *testing.T) {
 		"已經在看的人照常收到，直到他離開")
 }
 
-// With a real ceiling, a new follow's first forming candle arrives at once and the next inside the ceiling is held back.
+// With a real ceiling, a new follow's first forming candle arrives at once and the next inside the ceiling is held
+// back.
 func TestTheFirstFormingContractCandleArrivesAtOnceAndTheNextIsThrottled(t *testing.T) {
 	feed := newLiveFeed()
 	testBed := newContractFollowTestBed(t, 10*time.Second, func(int) (<-chan LiveKCandleVo, error) {

@@ -15,7 +15,8 @@ import (
 
 const deliveriesGolden = "testdata/deliveries.golden.txt"
 
-// TestADeliveryIsSentAndReadAsItAlwaysHas holds the request to the byte, and what every status with every body is taken for.
+// TestADeliveryIsSentAndReadAsItAlwaysHas holds the request to the byte, and what every status with every body is taken
+// for.
 func TestADeliveryIsSentAndReadAsItAlwaysHas(t *testing.T) {
 	bodies := []string{
 		`{"ok":true}`,

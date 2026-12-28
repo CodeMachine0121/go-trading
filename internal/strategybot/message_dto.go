@@ -1,6 +1,7 @@
 package strategybot
 
-// StrategyBotNotificationsDto says which conclusions send their round message; turning one off never stops the conclusion itself.
+// StrategyBotNotificationsDto says which conclusions send their round message; turning one off never stops the
+// conclusion itself.
 type StrategyBotNotificationsDto struct {
 	NotifiesBuy  bool `json:"buy"`
 	NotifiesSell bool `json:"sell"`

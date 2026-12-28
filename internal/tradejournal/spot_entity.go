@@ -8,7 +8,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
-// SpotTradeRecord is one spot trade the person bought and sold by hand; it lives apart from contract trades even on the same symbol.
+// SpotTradeRecord is one spot trade the person bought and sold by hand; it lives apart from contract trades even on the
+// same symbol.
 type SpotTradeRecord struct {
 	ID      uint   `gorm:"column:id;primaryKey;index:idx_spot_trade_records_owner_live_opened,priority:4,sort:desc;index:idx_spot_trade_records_owner_live_closed,priority:4"`
 	OwnerID uint   `gorm:"column:owner_id;not null;index:idx_spot_trade_records_owner_live_opened,priority:1;index:idx_spot_trade_records_owner_live_closed,priority:1;index:idx_spot_trade_records_owner_live_strategy,priority:1"`
@@ -49,7 +50,8 @@ type SpotTradeRecord struct {
 	Owner user.User       `gorm:"foreignKey:OwnerID;constraint:fk_SpotTradeRecords_owner,OnDelete:CASCADE"`
 	Fills []SpotTradeFill `gorm:"foreignKey:SpotTradeRecordID;constraint:fk_SpotTradeRecords_fills,OnDelete:CASCADE"`
 	Notes []SpotTradeNote `gorm:"foreignKey:SpotTradeRecordID;constraint:fk_SpotTradeRecords_notes,OnDelete:CASCADE"`
-	// Tags' two join-table foreign keys are named after the Go types and no tag can pin them: before SpotTradeRecord or TradeTag is renamed, the join table needs an entity of its own.
+	// Tags' two join-table foreign keys are named after the Go types and no tag can pin them: before SpotTradeRecord or
+	// TradeTag is renamed, the join table needs an entity of its own.
 	Tags []TradeTag `gorm:"many2many:spot_trade_record_tags;joinForeignKey:spot_trade_record_id;joinReferences:trade_tag_id;constraint:OnDelete:CASCADE"`
 }
 
@@ -149,7 +151,8 @@ func (s SpotTradeFill) ToDto() SpotTradeFillDto {
 	}
 }
 
-// ToTradeLedgerFillVo reads a buy as the ledger's entry and a sell as its exit; any other kind, contract ones included, becomes a kind the ledger refuses.
+// ToTradeLedgerFillVo reads a buy as the ledger's entry and a sell as its exit; any other kind, contract ones included,
+// becomes a kind the ledger refuses.
 func (s SpotTradeFill) ToTradeLedgerFillVo() TradeLedgerFillVo {
 	kind := ContractTradeFillKindVo("")
 	switch SpotTradeFillKindVo(s.Kind) {

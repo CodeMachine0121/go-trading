@@ -5,8 +5,8 @@ import (
 	"errors"
 )
 
-// StrategyScriptAccessUseCase answers what a viewer may read and run of the stored scripts. Everything that runs a script
-// goes through it, so it needs nothing but storage and can be built before the features that use it.
+// StrategyScriptAccessUseCase answers what a viewer may read and run of the stored scripts. Everything that runs a
+// script goes through it, so it needs nothing but storage and can be built before the features that use it.
 type StrategyScriptAccessUseCase struct {
 	strategyScriptRepository          IStrategyScriptRepository
 	publishedStrategyScriptRepository IPublishedStrategyScriptRepository
@@ -22,7 +22,8 @@ func NewStrategyScriptAccessUseCase(
 	}
 }
 
-// Get returns the viewer's own script with its source; others' published scripts are read from the marketplace, which returns a shape without the source.
+// Get returns the viewer's own script with its source; others' published scripts are read from the marketplace, which
+// returns a shape without the source.
 func (u *StrategyScriptAccessUseCase) Get(
 	ctx context.Context, viewerID uint, id uint,
 ) (StrategyScriptDto, error) {
@@ -34,7 +35,8 @@ func (u *StrategyScriptAccessUseCase) Get(
 	return NewStrategyScriptAccessDomain(strategyScript, viewerID, false).ToOwnerDto()
 }
 
-// ResolveRunnable lets a one-off run use the viewer's own script or someone else's published one, so a marketplace script can be tried before it is adopted.
+// ResolveRunnable lets a one-off run use the viewer's own script or someone else's published one, so a marketplace
+// script can be tried before it is adopted.
 func (u *StrategyScriptAccessUseCase) ResolveRunnable(
 	ctx context.Context, viewerID uint, id uint,
 ) (RunnableStrategyScriptDto, error) {
@@ -43,7 +45,8 @@ func (u *StrategyScriptAccessUseCase) ResolveRunnable(
 		return RunnableStrategyScriptDto{}, err
 	}
 
-	// Owners skip the publication read: bots resolve their own scripts every round, so it would be a wasted query (and a spurious "record not found" log) per source per round.
+	// Owners skip the publication read: bots resolve their own scripts every round, so it would be a wasted query (and
+	// a spurious "record not found" log) per source per round.
 	access := NewStrategyScriptAccessDomain(strategyScript, viewerID, false)
 	if access.IsOwnedByViewer() {
 		return access.ToRunnableDto()
@@ -72,7 +75,8 @@ func (u *StrategyScriptAccessUseCase) ResolveOwned(
 		strategyScript, viewerID, strategyScript.Publication != nil).ToOwnedRunnableDto()
 }
 
-// ResolveOwnedCalculationScript is ResolveOwned for a signal source: every path reading a trading strategy's rules goes through it, so a script switched to the chart after the strategy was saved is refused there too.
+// ResolveOwnedCalculationScript is ResolveOwned for a signal source: every path reading a trading strategy's rules goes
+// through it, so a script switched to the chart after the strategy was saved is refused there too.
 func (u *StrategyScriptAccessUseCase) ResolveOwnedCalculationScript(
 	ctx context.Context, viewerID uint, id uint,
 ) (RunnableStrategyScriptDto, error) {

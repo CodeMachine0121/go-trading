@@ -36,7 +36,8 @@ type privateFunctionDomain struct {
 	position string
 	// callers holds, by the position of each use, what uses the function there.
 	callers map[string]functionNameVo
-	// isNeededByInterface is set for a method without which its type, or one that embeds it, would not have an interface.
+	// isNeededByInterface is set for a method without which its type, or one that embeds it, would not have an
+	// interface.
 	isNeededByInterface bool
 }
 

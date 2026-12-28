@@ -7,9 +7,11 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-// IContractTradeRecordRepository stores a trade together with its fills, notes and tags; every method sees only trades not deleted, and ownership checks are the domain's job.
+// IContractTradeRecordRepository stores a trade together with its fills, notes and tags; every method sees only trades
+// not deleted, and ownership checks are the domain's job.
 type IContractTradeRecordRepository interface {
-	// Create reports a second open trade for the same owner, symbol and direction as ErrContractTradeOpenPositionExists, decided by the database.
+	// Create reports a second open trade for the same owner, symbol and direction as
+	// ErrContractTradeOpenPositionExists, decided by the database.
 	Create(
 		ctx context.Context, record ContractTradeRecord,
 	) (ContractTradeRecord, error)
@@ -32,14 +34,17 @@ type IContractTradeRecordRepository interface {
 	FindOpenByOwnerSymbolDirection(
 		ctx context.Context, ownerID uint, symbol string, direction string,
 	) (ContractTradeRecord, bool, error)
-	// MarkDeleted keeps the trade on record as deleted; a trade already deleted is reported as ErrContractTradeNotFound.
+	// MarkDeleted keeps the trade on record as deleted; a trade already deleted is reported as
+	// ErrContractTradeNotFound.
 	MarkDeleted(ctx context.Context, id uint, deletedAt time.Time) error
 	CountByTag(ctx context.Context, tagID uint) (int64, error)
 }
 
-// ISpotTradeRecordRepository stores a spot trade together with its buys, sells, notes and tags; every method sees only trades not deleted, and ownership checks are the domain's job.
+// ISpotTradeRecordRepository stores a spot trade together with its buys, sells, notes and tags; every method sees only
+// trades not deleted, and ownership checks are the domain's job.
 type ISpotTradeRecordRepository interface {
-	// Create reports a second open trade for the same owner and symbol as ErrSpotTradeOpenHoldingExists, decided by the database.
+	// Create reports a second open trade for the same owner and symbol as ErrSpotTradeOpenHoldingExists, decided by the
+	// database.
 	Create(
 		ctx context.Context, record SpotTradeRecord,
 	) (SpotTradeRecord, error)
@@ -107,7 +112,8 @@ type ITradeTagRepository interface {
 type IContractTradingSymbolReader interface {
 	// FindBySymbol returns false when nobody registered the contract.
 	FindBySymbol(ctx context.Context, symbol string) (tradingsymbol.ContractTradingSymbol, bool, error)
-	// ListBySymbols reads several contracts in one call; unregistered symbols are simply absent and an empty list reads nothing.
+	// ListBySymbols reads several contracts in one call; unregistered symbols are simply absent and an empty list reads
+	// nothing.
 	ListBySymbols(ctx context.Context, symbols []string) ([]tradingsymbol.ContractTradingSymbol, error)
 }
 

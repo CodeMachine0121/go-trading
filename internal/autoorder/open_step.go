@@ -2,7 +2,8 @@ package autoorder
 
 import "context"
 
-// openStep sets the contract to isolated margin at the bot's leverage and places the entry order, unless the venue already has it under this order's id; either way the entry is then followed.
+// openStep sets the contract to isolated margin at the bot's leverage and places the entry order, unless the venue
+// already has it under this order's id; either way the entry is then followed.
 type openStep struct {
 	run *orderRun
 }
@@ -43,7 +44,8 @@ func (o openStep) take(ctx context.Context) (contractAutoOrderStepOutcome, error
 	return o.followPlaced(ctx, entryOrder, state)
 }
 
-// followPlaced writes the entry order down before anything else is asked of it, so a replica taking over follows it rather than looks for it.
+// followPlaced writes the entry order down before anything else is asked of it, so a replica taking over follows it
+// rather than looks for it.
 func (o openStep) followPlaced(
 	ctx context.Context, entryOrder ContractLimitOrderVo, state ContractOrderStateVo,
 ) (contractAutoOrderStepOutcome, error) {

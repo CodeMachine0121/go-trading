@@ -14,7 +14,8 @@ const (
 	KCandleHistorySyncFailed KCandleHistorySyncRunStatusVo = "failed"
 )
 
-// NewKCandleHistorySyncRunStatusVo reads a stored status; anything unrecognised reads as failed, whose worst case is a re-run.
+// NewKCandleHistorySyncRunStatusVo reads a stored status; anything unrecognised reads as failed, whose worst case is a
+// re-run.
 func NewKCandleHistorySyncRunStatusVo(status string) KCandleHistorySyncRunStatusVo {
 	switch KCandleHistorySyncRunStatusVo(status) {
 	case KCandleHistorySyncRunning:
@@ -26,7 +27,8 @@ func NewKCandleHistorySyncRunStatusVo(status string) KCandleHistorySyncRunStatus
 	}
 }
 
-// KCandleHistorySyncEndingVo is how one history sync ended; an empty failure reason means success, and a source refusal is told on the run itself.
+// KCandleHistorySyncEndingVo is how one history sync ended; an empty failure reason means success, and a source refusal
+// is told on the run itself.
 type KCandleHistorySyncEndingVo struct {
 	FinishedAt    time.Time
 	FailureReason string

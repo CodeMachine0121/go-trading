@@ -129,7 +129,8 @@ func TestBacktestTransactionCostsFallBackToTheEntryRateOnTheWayOut(t *testing.T)
 	}
 }
 
-// A stake at or below the ceiling can always pay its own entry charge, which lets every sizing mode share one affordability check.
+// A stake at or below the ceiling can always pay its own entry charge, which lets every sizing mode share one
+// affordability check.
 func TestBacktestTransactionCostsMaximumStakeLeavesRoomForTheEntryCharge(t *testing.T) {
 	testCases := []struct {
 		name                 string
@@ -175,7 +176,8 @@ func TestBacktestTransactionCostsMaximumStakeLeavesRoomForTheEntryCharge(t *test
 	}
 }
 
-// Swept rather than sampled: rounding to nearest could overdraw by a fraction for particular rate/amount pairs when the division never ends.
+// Swept rather than sampled: rounding to nearest could overdraw by a fraction for particular rate/amount pairs when the
+// division never ends.
 func TestBacktestTransactionCostsMaximumStakeStaysAffordableWhenTheDivisionNeverEnds(t *testing.T) {
 	for _, entryCostPercentage := range []string{
 		"0.0855", "0.1425", "0.3855", "1", "3", "7", "33.3333", "99.9999", "100",

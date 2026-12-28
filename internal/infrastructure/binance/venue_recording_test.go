@@ -29,7 +29,8 @@ type venueAnswer struct {
 	body       string
 }
 
-// recordVenueCalls makes every call against every answer, and writes down each request to the byte and what the call made of the answer.
+// recordVenueCalls makes every call against every answer, and writes down each request to the byte and what the call
+// made of the answer.
 func recordVenueCalls(t *testing.T, calls []venueCall, answers []venueAnswer) string {
 	t.Helper()
 	recorded := strings.Builder{}

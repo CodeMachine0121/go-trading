@@ -13,7 +13,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
-// HoldingCandles answers every read of the symbol's contract candles, by count or by range, from these stored minutes, with no day summarized yet.
+// HoldingCandles answers every read of the symbol's contract candles, by count or by range, from these stored minutes,
+// with no day summarized yet.
 func HoldingCandles(
 	contractKCandleRepository *contractkcandle.MockContractKCandleRepository,
 	summaryDayRepository *contractkcandle.MockContractKCandleSummaryDayRepository,

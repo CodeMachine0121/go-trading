@@ -18,7 +18,8 @@ var ErrKCandleNotFound = errors.New("k candle not found")
 // KCandleIntervalMinutes is the interval in whole minutes, the unit every market source uses.
 const KCandleIntervalMinutes = int(market.KCandleInterval / time.Minute)
 
-// Fails to compile if KCandleInterval is shorter than a minute, which would make sources ask for "0m" candles and silently get nothing.
+// Fails to compile if KCandleInterval is shorter than a minute, which would make sources ask for "0m" candles and
+// silently get nothing.
 const _ = uint(KCandleIntervalMinutes - 1)
 
 // KCandleDomain only exists when every rule passed.
@@ -102,7 +103,8 @@ func (k KCandleDomain) ToEntity() KCandle {
 	}
 }
 
-// OptionalFigureDomain keeps "not reported" distinct from zero for figures a market may not publish, with the add, judge and script-handoff rules in one place.
+// OptionalFigureDomain keeps "not reported" distinct from zero for figures a market may not publish, with the add,
+// judge and script-handoff rules in one place.
 type OptionalFigureDomain struct {
 	value decimal.NullDecimal
 }
@@ -137,7 +139,8 @@ func (o OptionalFigureDomain) IsNegative() bool {
 	return o.value.Valid && o.value.Decimal.IsNegative()
 }
 
-// AsScriptFigure hands absent figures to scripts as zero, the one place the distinction is knowingly lost to avoid changing every script's input shape.
+// AsScriptFigure hands absent figures to scripts as zero, the one place the distinction is knowingly lost to avoid
+// changing every script's input shape.
 func (o OptionalFigureDomain) AsScriptFigure() float64 {
 	if !o.value.Valid {
 		return 0

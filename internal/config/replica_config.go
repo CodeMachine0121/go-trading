@@ -9,12 +9,13 @@ import (
 // ReplicaConfig names this server among its replicas; the name only says who holds a lease or claim right now.
 type ReplicaConfig struct {
 	Name string
-	// HeartbeatInterval is how often this replica says it is alive; three missed beats make its unfinished work count as interrupted.
+	// HeartbeatInterval is how often this replica says it is alive; three missed beats make its unfinished work count
+	// as interrupted.
 	HeartbeatInterval time.Duration
 }
 
-// newReplicaConfig names a replica without a name after its host (the pod name in Kubernetes) with a random tail, so two
-// processes on one host never share a name and never both believe they hold the duty.
+// newReplicaConfig names a replica without a name after its host (the pod name in Kubernetes) with a random tail, so
+// two processes on one host never share a name and never both believe they hold the duty.
 func newReplicaConfig() ReplicaConfig {
 	hostname, err := os.Hostname()
 	if err != nil || hostname == "" {
@@ -43,7 +44,8 @@ func newJobLeadershipConfig() JobLeadershipConfig {
 	}.consistent()
 }
 
-// consistent keeps renewals well inside the time a replica trusts its duty, or the duty would lapse between renewals and pass back and forth.
+// consistent keeps renewals well inside the time a replica trusts its duty, or the duty would lapse between renewals
+// and pass back and forth.
 func (j JobLeadershipConfig) consistent() JobLeadershipConfig {
 	trustedFor := j.LeaseDuration - j.SafetyMargin
 	if j.SafetyMargin <= 0 || trustedFor <= 0 {

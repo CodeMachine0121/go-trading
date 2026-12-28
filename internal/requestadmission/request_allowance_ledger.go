@@ -11,7 +11,8 @@ import (
 const (
 	// allowanceShardCount must stay a power of two so shard selection uses a bitmask.
 	allowanceShardCount = 64
-	// maxEvictionsPerAdmit bounds per-request cleanup work so every Admit stays O(1) even under high-cardinality traffic.
+	// maxEvictionsPerAdmit bounds per-request cleanup work so every Admit stays O(1) even under high-cardinality
+	// traffic.
 	maxEvictionsPerAdmit = 64
 )
 
@@ -30,8 +31,8 @@ type allowanceShard struct {
 	sweepCursor *allowanceEntry
 }
 
-// RequestAllowanceLedger keeps one refilling allowance per requester across 64 shards and progressively forgets those that have refilled,
-// which is lossless because a full allowance behaves exactly like a fresh one.
+// RequestAllowanceLedger keeps one refilling allowance per requester across 64 shards and progressively forgets those
+// that have refilled, which is lossless because a full allowance behaves exactly like a fresh one.
 type RequestAllowanceLedger struct {
 	refillRate  rate.Limit
 	burst       int
@@ -67,7 +68,8 @@ func (r *RequestAllowanceLedger) Admit(requesterKey string, now time.Time) error
 
 	err := r.shards[shardIndex].admit(requesterKey, now, r.refillRate, r.burst)
 
-	// Opportunistically sweep one peer shard after releasing the target shard lock so two shard locks are never held together.
+	// Opportunistically sweep one peer shard after releasing the target shard lock so two shard locks are never held
+	// together.
 	peerIndex := (r.sweepCursor.Add(1) - 1) & (allowanceShardCount - 1)
 	if peerIndex == shardIndex {
 		peerIndex = (peerIndex + 1) & (allowanceShardCount - 1)
@@ -86,7 +88,8 @@ func (r *RequestAllowanceLedger) TrackedRequesterCount() int {
 	return total
 }
 
-// admit scopes the target shard mutex to updating the entry, reserving a token, and sweeping refilled peers before unlocking via defer.
+// admit scopes the target shard mutex to updating the entry, reserving a token, and sweeping refilled peers before
+// unlocking via defer.
 func (a *allowanceShard) admit(
 	requesterKey string, now time.Time, refillRate rate.Limit, burst int,
 ) error {
@@ -124,7 +127,8 @@ func (a *allowanceShard) admit(
 	return err
 }
 
-// trySweep scopes the non-blocking TryLock to opportunistic peer cleanup so busy shards are never stalled and locks always release via defer.
+// trySweep scopes the non-blocking TryLock to opportunistic peer cleanup so busy shards are never stalled and locks
+// always release via defer.
 func (a *allowanceShard) trySweep(now time.Time, burst float64) {
 	if !a.mutex.TryLock() {
 		return
@@ -134,7 +138,8 @@ func (a *allowanceShard) trySweep(now time.Time, burst float64) {
 	a.sweepRefilled(now, burst, nil)
 }
 
-// count scopes the shard mutex to reading its tracked count so TrackedRequesterCount never holds more than one shard lock at once.
+// count scopes the shard mutex to reading its tracked count so TrackedRequesterCount never holds more than one shard
+// lock at once.
 func (a *allowanceShard) count() int {
 	a.mutex.Lock()
 	defer a.mutex.Unlock()

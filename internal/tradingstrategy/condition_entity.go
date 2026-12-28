@@ -1,6 +1,7 @@
 package tradingstrategy
 
-// TradingStrategyConditionNode is one node of a condition tree, stored flat and nested again only in TradingStrategy.ToDto; an empty Operator means a comparison, not a group.
+// TradingStrategyConditionNode is one node of a condition tree, stored flat and nested again only in
+// TradingStrategy.ToDto; an empty Operator means a comparison, not a group.
 type TradingStrategyConditionNode struct {
 	ID                uint `gorm:"column:id;primaryKey"`
 	TradingStrategyID uint `gorm:"column:trading_strategy_id;not null;index:idx_trading_strategy_condition_nodes_strategy"`

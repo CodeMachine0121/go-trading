@@ -906,7 +906,8 @@ func TestStrategyBotUseCaseRefusesAContractBotWhenAnyOfItsSymbolsCannotBeTraded(
 	}
 }
 
-// A start pressed between the first read and the lock is seen under the lock, so symbols never change under a running round.
+// A start pressed between the first read and the lock is seen under the lock, so symbols never change under a running
+// round.
 func TestStrategyBotUseCaseRefusesARewriteOfABotStartedMeanwhile(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 	underTest.expectTheNamedTradingStrategyIsThisPersons()

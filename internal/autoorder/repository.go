@@ -7,10 +7,12 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 )
 
-// IContractOrderProxy trades perpetual contracts on an exchange with a person's own trading key; Binance is currently the only implementation.
-// Every answer, including the venue's refusals and failures on this side, comes back as a call outcome rather than an error, and none carries either key string.
+// IContractOrderProxy trades perpetual contracts on an exchange with a person's own trading key; Binance is currently
+// the only implementation. Every answer, including the venue's refusals and failures on this side, comes back as a call
+// outcome rather than an error, and none carries either key string.
 type IContractOrderProxy interface {
-	// ReadPositionMode reports whether the account holds long and short separately (hedge mode) rather than as one net position.
+	// ReadPositionMode reports whether the account holds long and short separately (hedge mode) rather than as one net
+	// position.
 	ReadPositionMode(
 		ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo,
 	) (bool, ContractOrderCallVo)
@@ -19,7 +21,8 @@ type IContractOrderProxy interface {
 		ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string,
 	) (ContractExchangePositionVo, ContractOrderCallVo)
 
-	// PrepareIsolatedLeverage sets the contract to isolated margin and the given leverage; already being so counts as done.
+	// PrepareIsolatedLeverage sets the contract to isolated margin and the given leverage; already being so counts as
+	// done.
 	PrepareIsolatedLeverage(
 		ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, leverage int,
 	) ContractOrderCallVo
@@ -33,7 +36,8 @@ type IContractOrderProxy interface {
 		ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string,
 	) (ContractOrderFillVo, ContractOrderCallVo)
 
-	// PlaceLimitOrder rests a limit order until it fills or is cancelled; the answer is the order as it stood once accepted.
+	// PlaceLimitOrder rests a limit order until it fills or is cancelled; the answer is the order as it stood once
+	// accepted.
 	PlaceLimitOrder(
 		ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo, order ContractLimitOrderVo,
 	) (ContractOrderStateVo, ContractOrderCallVo)
@@ -43,7 +47,8 @@ type IContractOrderProxy interface {
 		ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string,
 	) (ContractOrderStateVo, ContractOrderCallVo)
 
-	// CancelOrder answers the order as it ended; an order no longer open (filled already, or unknown) answers not found.
+	// CancelOrder answers the order as it ended; an order no longer open (filled already, or unknown) answers not
+	// found.
 	CancelOrder(
 		ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string,
 	) (ContractOrderStateVo, ContractOrderCallVo)
@@ -63,31 +68,38 @@ type IContractOrderProxy interface {
 	) ContractOrderCallVo
 }
 
-// IContractAutoOrderRepository holds auto orders waiting to be carried out; every write after Enqueue is guarded by who holds the order, so two replicas can never both carry one out.
+// IContractAutoOrderRepository holds auto orders waiting to be carried out; every write after Enqueue is guarded by who
+// holds the order, so two replicas can never both carry one out.
 type IContractAutoOrderRepository interface {
-	// Enqueue takes part in a surrounding transaction; a second order for the same watched symbol's round is silently dropped.
+	// Enqueue takes part in a surrounding transaction; a second order for the same watched symbol's round is silently
+	// dropped.
 	Enqueue(ctx context.Context, contractAutoOrder ContractAutoOrder) error
 
-	// ListDispatchCandidates returns, oldest first and at most limit, each bot's oldest unsettled order per watched symbol, so one symbol's orders run one after another while different symbols never wait on each other.
+	// ListDispatchCandidates returns, oldest first and at most limit, each bot's oldest unsettled order per watched
+	// symbol, so one symbol's orders run one after another while different symbols never wait on each other.
 	ListDispatchCandidates(ctx context.Context, limit int) ([]ContractAutoOrder, error)
 
-	// Claim takes the order for claimant when it is ready and due at moment, or its holder's claim ran out by moment; false means another replica has it.
+	// Claim takes the order for claimant when it is ready and due at moment, or its holder's claim ran out by moment;
+	// false means another replica has it.
 	Claim(
 		ctx context.Context, id uint, claimant string, moment time.Time, claimedUntil time.Time,
 	) (bool, error)
 
-	// SaveProgress writes everything the order has done and become, takes part in a surrounding transaction, and reports false when claimant no longer holds it.
+	// SaveProgress writes everything the order has done and become, takes part in a surrounding transaction, and
+	// reports false when claimant no longer holds it.
 	SaveProgress(
 		ctx context.Context, contractAutoOrder ContractAutoOrder, claimant string,
 	) (bool, error)
 
-	// ExistsUnsettledAfter reports whether the bot has an unsettled order on the same symbol queued after the given one, which is a newer conclusion waiting its turn.
+	// ExistsUnsettledAfter reports whether the bot has an unsettled order on the same symbol queued after the given
+	// one, which is a newer conclusion waiting its turn.
 	ExistsUnsettledAfter(ctx context.Context, strategyBotID uint, symbol string, id uint) (bool, error)
 
 	// ExistsUnsettled reports whether the bot has any order on the symbol not yet settled.
 	ExistsUnsettled(ctx context.Context, strategyBotID uint, symbol string) (bool, error)
 
-	// ExistsOutstandingEntry reports whether an unsettled order of the bot has an entry order at the venue that has not been resolved.
+	// ExistsOutstandingEntry reports whether an unsettled order of the bot has an entry order at the venue that has not
+	// been resolved.
 	ExistsOutstandingEntry(ctx context.Context, strategyBotID uint) (bool, error)
 
 	// ListByBotRunNumbers returns the bot's orders queued by the given rounds.
@@ -96,9 +108,11 @@ type IContractAutoOrderRepository interface {
 	) ([]ContractAutoOrder, error)
 }
 
-// ITransactionRepository makes writes to several repositories land together or not at all; the work receives a context that carries the transaction, and only repositories reading it take part.
+// ITransactionRepository makes writes to several repositories land together or not at all; the work receives a context
+// that carries the transaction, and only repositories reading it take part.
 type ITransactionRepository interface {
-	// Atomically runs work in one transaction, rolled back when work returns an error; inside another, it joins that one.
+	// Atomically runs work in one transaction, rolled back when work returns an error; inside another, it joins that
+	// one.
 	Atomically(executionContext context.Context, work func(ctx context.Context) error) error
 }
 
@@ -110,7 +124,8 @@ type IAutoOrderBotReader interface {
 
 // IStrategyBotPositionRecorder writes down what auto orders left a strategy bot holding.
 type IStrategyBotPositionRecorder interface {
-	// UpdateAutoOrderPosition writes only the auto-order position of one watched symbol and takes part in a surrounding transaction.
+	// UpdateAutoOrderPosition writes only the auto-order position of one watched symbol and takes part in a surrounding
+	// transaction.
 	UpdateAutoOrderPosition(
 		ctx context.Context, id uint, symbol string, position AutoOrderPositionVo,
 	) error
@@ -118,6 +133,7 @@ type IStrategyBotPositionRecorder interface {
 
 // IStrategyBotAutoOrderDisabler takes auto order away from the strategy bots a trading key can no longer back.
 type IStrategyBotAutoOrderDisabler interface {
-	// DisableAutoOrderByOwner switches auto order off on the owner's bots of the given market data kinds, or on all of them when none is given; it takes part in a surrounding transaction.
+	// DisableAutoOrderByOwner switches auto order off on the owner's bots of the given market data kinds, or on all of
+	// them when none is given; it takes part in a surrounding transaction.
 	DisableAutoOrderByOwner(ctx context.Context, ownerID uint, marketDataKinds []string) error
 }

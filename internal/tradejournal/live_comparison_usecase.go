@@ -11,7 +11,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
-// ContractTradeLiveComparisonUseCase replays a strategy over the stretches its live trades covered, so the person sees whether live results drift from the replay.
+// ContractTradeLiveComparisonUseCase replays a strategy over the stretches its live trades covered, so the person sees
+// whether live results drift from the replay.
 type ContractTradeLiveComparisonUseCase struct {
 	contractTradeJournalUseCase *ContractTradeJournalUseCase
 	tradingStrategyUseCase      *tradingstrategy.TradingStrategyUseCase
@@ -36,7 +37,8 @@ func NewContractTradeLiveComparisonUseCase(
 	}
 }
 
-// CompareWithBacktest replays one symbol at a time so a slow replay never multiplies; a failed replay costs only its own row.
+// CompareWithBacktest replays one symbol at a time so a slow replay never multiplies; a failed replay costs only its
+// own row.
 func (u *ContractTradeLiveComparisonUseCase) CompareWithBacktest(
 	ctx context.Context, viewerID uint, tradingStrategyID uint,
 ) (ContractTradeLiveComparisonDto, error) {
@@ -94,7 +96,8 @@ func (u *ContractTradeLiveComparisonUseCase) CompareWithBacktest(
 	return comparisonDto, nil
 }
 
-// SpotTradeLiveComparisonUseCase replays a spot strategy over the stretches its live trades covered, so the person sees whether live results drift from the replay.
+// SpotTradeLiveComparisonUseCase replays a spot strategy over the stretches its live trades covered, so the person sees
+// whether live results drift from the replay.
 type SpotTradeLiveComparisonUseCase struct {
 	spotTradeJournalUseCase *SpotTradeJournalUseCase
 	tradingStrategyUseCase  *tradingstrategy.TradingStrategyUseCase
@@ -119,7 +122,8 @@ func NewSpotTradeLiveComparisonUseCase(
 	}
 }
 
-// CompareWithBacktest replays one symbol at a time so a slow replay never multiplies; a failed replay costs only its own row.
+// CompareWithBacktest replays one symbol at a time so a slow replay never multiplies; a failed replay costs only its
+// own row.
 func (u *SpotTradeLiveComparisonUseCase) CompareWithBacktest(
 	ctx context.Context, viewerID uint, tradingStrategyID uint,
 ) (SpotTradeLiveComparisonDto, error) {

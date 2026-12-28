@@ -1,6 +1,7 @@
 package strategybot
 
-// StrategyBotRoundResultVo is what a whole round came to; unlike SignalVo it includes conflict, which needs the owner's attention. See StrategyBotRoundOutcomeDomain.
+// StrategyBotRoundResultVo is what a whole round came to; unlike SignalVo it includes conflict, which needs the owner's
+// attention. See StrategyBotRoundOutcomeDomain.
 type StrategyBotRoundResultVo string
 
 const (

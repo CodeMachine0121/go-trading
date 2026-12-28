@@ -9,7 +9,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
-// MarketRoutedMarketDataProxy routes each request to the source serving its market, implementing the same interface so callers never see multiple sources.
+// MarketRoutedMarketDataProxy routes each request to the source serving its market, implementing the same interface so
+// callers never see multiple sources.
 type MarketRoutedMarketDataProxy struct {
 	marketDataProxies map[market.MarketVo]kcandle.IMarketDataProxy
 }
@@ -20,7 +21,8 @@ func NewMarketRoutedMarketDataProxy(
 	return &MarketRoutedMarketDataProxy{marketDataProxies: maps.Clone(marketDataProxies)}
 }
 
-// FetchKCandles fails for a market with no source rather than returning empty, so a missing wire-up is not mistaken for no data.
+// FetchKCandles fails for a market with no source rather than returning empty, so a missing wire-up is not mistaken for
+// no data.
 func (p *MarketRoutedMarketDataProxy) FetchKCandles(
 	ctx context.Context, window market.KCandleFetchWindowVo,
 ) ([]kcandle.MarketKCandleVo, error) {

@@ -10,7 +10,9 @@ import (
 // strategyBotMessageTimeLayout names UTC explicitly because readers are in other timezones.
 const strategyBotMessageTimeLayout = "2006-01-02 15:04 UTC"
 
-// StrategyBotMessageDomain writes one round as a message: the first line (signal, bot, symbol) is what a phone notification shows, and the labelled "各來源怎麼說" block keeps sources' own buy/sell/hold from reading as a contradiction of the headline.
+// StrategyBotMessageDomain writes one round as a message: the first line (signal, bot, symbol) is what a phone
+// notification shows, and the labelled "各來源怎麼說" block keeps sources' own buy/sell/hold from reading as a
+// contradiction of the headline.
 type StrategyBotMessageDomain struct {
 	round             StrategyBotRoundDto
 	market            StrategyBotMarketDomain
@@ -25,7 +27,8 @@ func NewStrategyBotMessageDomain(round StrategyBotRoundDto) StrategyBotMessageDo
 	}
 }
 
-// Text ends with the round's number, so a message sent twice after a replica died mid-send reads as the same round, not a second signal.
+// Text ends with the round's number, so a message sent twice after a replica died mid-send reads as the same round, not
+// a second signal.
 func (s StrategyBotMessageDomain) Text() string {
 	lines := []string{}
 	if s.round.ReturnsToHold {
@@ -70,7 +73,8 @@ func (s StrategyBotMessageDomain) headline(signal position.SignalDomain, act str
 		s.round.BotName, s.market.SymbolLabel(s.round.Symbol))
 }
 
-// StrategyBotLifecycleMessageDomain writes a bot's started/stopped messages and a watched symbol's halt notice, each opening with its own bracket so they are distinguishable from round messages at a glance.
+// StrategyBotLifecycleMessageDomain writes a bot's started/stopped messages and a watched symbol's halt notice, each
+// opening with its own bracket so they are distinguishable from round messages at a glance.
 type StrategyBotLifecycleMessageDomain struct {
 	botName    string
 	symbols    []string
@@ -78,7 +82,8 @@ type StrategyBotLifecycleMessageDomain struct {
 	haltReason StrategyBotHaltReasonVo
 }
 
-// NewStrategyBotLifecycleMessageDomain takes the symbols the message speaks for: all the bot watches, or the one that halted.
+// NewStrategyBotLifecycleMessageDomain takes the symbols the message speaks for: all the bot watches, or the one that
+// halted.
 func NewStrategyBotLifecycleMessageDomain(
 	botName string, marketDataKind string, symbols []string, haltReason StrategyBotHaltReasonVo,
 ) StrategyBotLifecycleMessageDomain {
@@ -146,7 +151,8 @@ func (s StrategyBotLifecycleMessageDomain) haltReasonInWords() string {
 	}
 }
 
-// StrategyBotNotificationDomain decides which conclusions send their round message; it only decides whether to speak, never what the bot concludes or does.
+// StrategyBotNotificationDomain decides which conclusions send their round message; it only decides whether to speak,
+// never what the bot concludes or does.
 type StrategyBotNotificationDomain struct {
 	notifications StrategyBotNotificationsDto
 }
@@ -156,7 +162,8 @@ func NewStrategyBotNotificationDomain(notifications StrategyBotNotificationsDto)
 	return StrategyBotNotificationDomain{notifications: notifications}
 }
 
-// NewStrategyBotNotificationDomainSettling fills what was not said with the retained settings on a rewrite, or else the defaults: buy and sell on, hold off, as every bot behaved before the choice existed.
+// NewStrategyBotNotificationDomainSettling fills what was not said with the retained settings on a rewrite, or else the
+// defaults: buy and sell on, hold off, as every bot behaved before the choice existed.
 func NewStrategyBotNotificationDomainSettling(
 	declared StrategyBotNotificationsWriteDto, retained *StrategyBotNotificationsDto,
 ) StrategyBotNotificationDomain {

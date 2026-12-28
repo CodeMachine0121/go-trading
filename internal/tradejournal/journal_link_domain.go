@@ -8,7 +8,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 )
 
-// TradeJournalLinkDomain decides whether a round's message invites the person to record the trade, and which journal the link opens.
+// TradeJournalLinkDomain decides whether a round's message invites the person to record the trade, and which journal
+// the link opens.
 type TradeJournalLinkDomain struct {
 	round strategybot.StrategyBotRoundDto
 }

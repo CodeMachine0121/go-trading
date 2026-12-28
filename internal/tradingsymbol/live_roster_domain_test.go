@@ -89,7 +89,8 @@ func TestMoreHoldersThanOneChannelCarriesAreCutIntoSeveral(t *testing.T) {
 	assert.Equal(t, []string{"DDD", "EEE", "FFF"}, channels[1].Symbols)
 }
 
-// rosteredUncappedCatalog is a rostered market with no concurrent-follow limit, as for a polled rather than subscribed venue.
+// rosteredUncappedCatalog is a rostered market with no concurrent-follow limit, as for a polled rather than subscribed
+// venue.
 func rosteredUncappedCatalog(symbolsPerChannel int) market.MarketCatalogDomain {
 	return market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
 		market.MarketTaiwanStock: {

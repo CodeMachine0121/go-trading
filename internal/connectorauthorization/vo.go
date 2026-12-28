@@ -5,13 +5,15 @@ import (
 	"time"
 )
 
-// ConnectorAuthorizationPolicyVo takes public addresses from configuration because the proxies in front rewrite the scheme.
+// ConnectorAuthorizationPolicyVo takes public addresses from configuration because the proxies in front rewrite the
+// scheme.
 type ConnectorAuthorizationPolicyVo struct {
 	PublicBaseUrl   string
 	FrontendBaseUrl string
 	RequestLifetime time.Duration
 	CodeLifetime    time.Duration
-	// TrustedRedirectUris are the trusted https exact callbacks and /* path prefix rules hosted connectors may register; loopback addresses need no listing.
+	// TrustedRedirectUris are the trusted https exact callbacks and /* path prefix rules hosted connectors may
+	// register; loopback addresses need no listing.
 	TrustedRedirectUris []string
 }
 

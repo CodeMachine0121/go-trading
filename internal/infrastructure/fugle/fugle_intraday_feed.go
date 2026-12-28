@@ -21,7 +21,8 @@ type fuglePollPace struct {
 	quietTimeout time.Duration
 }
 
-// intervalFor slows the poll to what the allowance can sustain for this many symbols, so the slowdown is explicit rather than silently stretched rounds.
+// intervalFor slows the poll to what the allowance can sustain for this many symbols, so the slowdown is explicit
+// rather than silently stretched rounds.
 func (f fuglePollPace) intervalFor(symbolCount int) time.Duration {
 	if symbolCount <= 0 || f.requestsPerMinute <= 0 {
 		return f.interval
@@ -31,7 +32,8 @@ func (f fuglePollPace) intervalFor(symbolCount int) time.Duration {
 		float64(symbolCount) / float64(f.requestsPerMinute) * float64(time.Minute)))
 	pollInterval := max(f.interval, affordable)
 
-	// Logged because a watchlist too large for the allowance otherwise looks like a quiet market that keeps reconnecting.
+	// Logged because a watchlist too large for the allowance otherwise looks like a quiet market that keeps
+	// reconnecting.
 	if f.quietTimeout > 0 && pollInterval >= f.quietTimeout {
 		log.Printf(
 			"live market data: %d symbols need a round every %s, which is longer than "+
@@ -43,10 +45,12 @@ func (f fuglePollPace) intervalFor(symbolCount int) time.Duration {
 	return pollInterval
 }
 
-// fugleLatestMinutes is each symbol's latest minute so far; once a later minute appears, the earlier one is complete as stated by the venue.
+// fugleLatestMinutes is each symbol's latest minute so far; once a later minute appears, the earlier one is complete as
+// stated by the venue.
 type fugleLatestMinutes map[string]time.Time
 
-// advance moves on to this round and returns what it has to tell: any just-finished minute before the forming one, so charts never go backwards.
+// advance moves on to this round and returns what it has to tell: any just-finished minute before the forming one, so
+// charts never go backwards.
 func (f fugleLatestMinutes) advance(
 	round map[string][]livefollow.LiveKCandleVo,
 ) []livefollow.LiveKCandleVo {

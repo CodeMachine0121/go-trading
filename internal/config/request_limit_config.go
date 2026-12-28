@@ -22,7 +22,8 @@ type RequestLimitConfig struct {
 	// OAuthTokenRequestsPerMinute and OAuthTokenRequestBurst apply per address to OAuth token exchanges and renewals.
 	OAuthTokenRequestsPerMinute int
 	OAuthTokenRequestBurst      int
-	// IntrospectionRequestsPerMinute and IntrospectionRequestBurst apply per verified user (or address for invalid tokens) on /oauth/introspection.
+	// IntrospectionRequestsPerMinute and IntrospectionRequestBurst apply per verified user (or address for invalid
+	// tokens) on /oauth/introspection.
 	IntrospectionRequestsPerMinute int
 	IntrospectionRequestBurst      int
 	LiveStreamsPerClient           int

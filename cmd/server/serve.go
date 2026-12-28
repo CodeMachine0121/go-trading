@@ -27,7 +27,8 @@ func newServer(applicationConfig config.ApplicationConfig, handler http.Handler)
 	}
 }
 
-// backgroundRoundEndGrace bounds how long shutdown waits for cut-off rounds to notice; every call they make takes the cancelled context, so it is short.
+// backgroundRoundEndGrace bounds how long shutdown waits for cut-off rounds to notice; every call they make takes the
+// cancelled context, so it is short.
 const backgroundRoundEndGrace = 10 * time.Second
 
 // leadershipCallTimeout bounds the duty calls made outside any job, so a stalled database cannot hold up start or exit.
@@ -72,7 +73,8 @@ func (b backgroundWork) end(cutOffRounds context.CancelFunc) {
 	waiting, endWaiting := context.WithTimeout(context.Background(), backgroundRoundEndGrace)
 	defer endWaiting()
 
-	// A round that will not end in time keeps the duty: the lease then runs out on its own, which is the safe way round.
+	// A round that will not end in time keeps the duty: the lease then runs out on its own, which is the safe way
+	// round.
 	if !b.jobScheduler.WaitAll(waiting) {
 		log.Printf("job leadership kept: a background round did not end within %s, so the lease is left to run out",
 			backgroundRoundEndGrace)

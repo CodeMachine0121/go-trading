@@ -8,7 +8,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 )
 
-// anyKindReplay judges and replays a request by the kind of its run, so a run and a sweep need not tell the four kinds apart.
+// anyKindReplay judges and replays a request by the kind of its run, so a run and a sweep need not tell the four kinds
+// apart.
 type anyKindReplay struct {
 	backtestUseCase         *BacktestUseCase
 	contractBacktestUseCase *ContractBacktestUseCase
@@ -20,7 +21,9 @@ func newAnyKindReplay(
 	return anyKindReplay{backtestUseCase: backtestUseCase, contractBacktestUseCase: contractBacktestUseCase}
 }
 
-// ValidateAll judges one or more requests that differ only in their numbers, so a contract's venue rules are read once for all of them; it answers the index of the first request refused, or -1 when none was or the rules themselves cannot be read.
+// ValidateAll judges one or more requests that differ only in their numbers, so a contract's venue rules are read once
+// for all of them; it answers the index of the first request refused, or -1 when none was or the rules themselves
+// cannot be read.
 func (a anyKindReplay) ValidateAll(
 	ctx context.Context, kind BacktestRunKindVo, requests []BacktestRunRequestDto,
 ) (int, error) {

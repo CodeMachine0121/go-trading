@@ -11,7 +11,8 @@ import (
 // InterruptedWorkSweepInterval is long enough that a replica gone this long has missed several heartbeats.
 const InterruptedWorkSweepInterval = time.Minute
 
-// InterruptedWorkSweepJob marks as failed what a vanished replica left running, so nobody has to wait for a restart to see it; it works only on duty.
+// InterruptedWorkSweepJob marks as failed what a vanished replica left running, so nobody has to wait for a restart to
+// see it; it works only on duty.
 type InterruptedWorkSweepJob struct {
 	*repeatingRound
 }

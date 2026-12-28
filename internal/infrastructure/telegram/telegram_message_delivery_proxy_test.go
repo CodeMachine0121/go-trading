@@ -102,7 +102,8 @@ func TestTelegramMessageDeliveryProxySortsEveryRefusalIntoOneOfTheFourReasons(t 
 			expectedReason: telegramdelivery.DeliveryFailureDestinationNotFound,
 		},
 		{
-			// Correct token and chat, but nobody has started the bot yet; this must blame the chat so the person knows the fix.
+			// Correct token and chat, but nobody has started the bot yet; this must blame the chat so the person knows
+			// the fix.
 			name:           "a person who has never started the bot",
 			statusCode:     http.StatusForbidden,
 			body:           `{"ok":false,"error_code":403,"description":"Forbidden: bot can't initiate conversation with a user"}`,
@@ -154,7 +155,8 @@ func TestTelegramMessageDeliveryProxySortsEveryRefusalIntoOneOfTheFourReasons(t 
 }
 
 func TestTelegramMessageDeliveryProxyTellsRunningOutOfTimeApartFromNotBeingThere(t *testing.T) {
-	// slowTelegram sleeps rather than waiting on cancellation, since the test server will not shut down while a handler blocks.
+	// slowTelegram sleeps rather than waiting on cancellation, since the test server will not shut down while a handler
+	// blocks.
 	slowTelegram := func(t *testing.T) *httptest.Server {
 		server := httptest.NewServer(http.HandlerFunc(
 			func(writer http.ResponseWriter, request *http.Request) {

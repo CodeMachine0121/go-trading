@@ -12,7 +12,8 @@ import (
 // Unexported and read only through CurrentUserID so no handler can misspell the key.
 const currentUserKey = "currentUserID"
 
-// AuthenticationMiddleware resolves the bearer token to a user; any invalid token answers 401 (sign in again), while a recognised but not-yet-activated account answers 403.
+// AuthenticationMiddleware resolves the bearer token to a user; any invalid token answers 401 (sign in again), while a
+// recognised but not-yet-activated account answers 403.
 type AuthenticationMiddleware struct {
 	authenticationUseCase *AuthenticationUseCase
 }
@@ -49,7 +50,8 @@ func (a *AuthenticationMiddleware) HandleAdministrator(ginContext *gin.Context) 
 func (a *AuthenticationMiddleware) admitOrRefuse(
 	ginContext *gin.Context, userDto UserDto, err error,
 ) {
-	// 403, not 401: callers treat 401 as "sign in again", which cannot help an account awaiting activation; the instruction comes from the domain error.
+	// 403, not 401: callers treat 401 as "sign in again", which cannot help an account awaiting activation; the
+	// instruction comes from the domain error.
 	var notActivated AccountNotActivatedError
 	if errors.As(err, &notActivated) {
 		ginContext.AbortWithStatusJSON(http.StatusForbidden, gin.H{

@@ -1,6 +1,7 @@
 package chartdrawing
 
-// ChartDrawingAnchorSnapVo names which price of the anchored candle an assistant anchor takes instead of a price of its own.
+// ChartDrawingAnchorSnapVo names which price of the anchored candle an assistant anchor takes instead of a price of its
+// own.
 type ChartDrawingAnchorSnapVo string
 
 const (
@@ -28,7 +29,8 @@ const (
 	ChartDrawingColorSilver ChartDrawingColorVo = "silver"
 )
 
-// ChartDrawingKindVo is one kind of drawing on the chart workspace; its anchor counts, default style and who may draw it live in ChartDrawingKindDomain.
+// ChartDrawingKindVo is one kind of drawing on the chart workspace; its anchor counts, default style and who may draw
+// it live in ChartDrawingKindDomain.
 type ChartDrawingKindVo string
 
 const (
@@ -58,7 +60,8 @@ const (
 	ChartDrawingLineStyleDotted ChartDrawingLineStyleVo = "dotted"
 )
 
-// ChartDrawingProvenanceVo is who drew a drawing and, for the in-app assistant, in which answer; nil identifiers mean none.
+// ChartDrawingProvenanceVo is who drew a drawing and, for the in-app assistant, in which answer; nil identifiers mean
+// none.
 type ChartDrawingProvenanceVo struct {
 	Source                  ChartDrawingSourceVo
 	AssistantConversationID *uint

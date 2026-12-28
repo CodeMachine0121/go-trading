@@ -37,7 +37,8 @@ func NewSchemaMigrator(database *gorm.DB) *SchemaMigrator {
 	return &SchemaMigrator{database: database}
 }
 
-// Migrate syncs every registered entity, drops retired columns, and returns the table names; register new entities in the slice below.
+// Migrate syncs every registered entity, drops retired columns, and returns the table names; register new entities in
+// the slice below.
 func (s *SchemaMigrator) Migrate() ([]string, error) {
 	migratedEntities := []any{
 		&kcandle.KCandle{},
@@ -104,7 +105,8 @@ func (s *SchemaMigrator) Migrate() ([]string, error) {
 		return nil, err
 	}
 
-	// Move the rules before syncing, because the sync adds foreign keys to trading strategies that rows still carrying bot IDs would violate.
+	// Move the rules before syncing, because the sync adds foreign keys to trading strategies that rows still carrying
+	// bot IDs would violate.
 	if err := ruleMove.prepare(); err != nil {
 		return nil, err
 	}
@@ -176,12 +178,14 @@ func (s *SchemaMigrator) Migrate() ([]string, error) {
 	return migratedTables, nil
 }
 
-// schemaMigrationLockKey names the one Postgres advisory lock every migration takes; any fixed number works as long as it never changes.
+// schemaMigrationLockKey names the one Postgres advisory lock every migration takes; any fixed number works as long as
+// it never changes.
 const schemaMigrationLockKey = 7_301_002
 
-// Exclusively runs work while holding a database-wide lock, so replicas starting together migrate one after another instead of colliding.
-// It is the one statement here written by hand: GORM has no API for advisory locks. The key is passed as a parameter, never spliced in.
-// The lock belongs to one connection, held for the whole of work, and is let go when that connection is returned.
+// Exclusively runs work while holding a database-wide lock, so replicas starting together migrate one after another
+// instead of colliding. It is the one statement here written by hand: GORM has no API for advisory locks. The key is
+// passed as a parameter, never spliced in. The lock belongs to one connection, held for the whole of work, and is let
+// go when that connection is returned.
 func (s *SchemaMigrator) Exclusively(ctx context.Context, work func() error) error {
 	return s.database.WithContext(ctx).Connection(func(lockHolder *gorm.DB) error {
 		if lockError := lockHolder.Exec("SELECT pg_advisory_lock(?)", schemaMigrationLockKey).Error; lockError != nil {

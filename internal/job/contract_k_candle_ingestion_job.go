@@ -4,8 +4,8 @@ import (
 	"time"
 )
 
-// ContractKCandleIngestionJob backfills before keeping up, and is separate from the spot job so one venue's failures cannot stall the other.
-// Like the spot job it works only on duty and backfills again on every return to duty.
+// ContractKCandleIngestionJob backfills before keeping up, and is separate from the spot job so one venue's failures
+// cannot stall the other. Like the spot job it works only on duty and backfills again on every return to duty.
 type ContractKCandleIngestionJob struct {
 	*repeatingRound
 }

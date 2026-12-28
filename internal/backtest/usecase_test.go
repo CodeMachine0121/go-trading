@@ -753,7 +753,8 @@ func TestContractReplayAllowanceCoversReadingTheMarket(t *testing.T) {
 	require.ErrorIs(t, err, ErrBacktestTimeAllowanceSpent)
 }
 
-// neverGivenACompartment waits out the allowance for a compartment slot, as the script proxy does when every slot stays taken.
+// neverGivenACompartment waits out the allowance for a compartment slot, as the script proxy does when every slot stays
+// taken.
 func neverGivenACompartment[Input any](
 	ctx context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
 	_ []Input, _ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
@@ -833,7 +834,8 @@ func TestReplayWaitingForACompartmentIsBlamedOnWhoeverStoppedTheWait(t *testing.
 
 var splitStart = time.Date(2025, 6, 16, 0, 0, 0, 0, time.UTC)
 
-// splitBacktestUseCase stores a stock at 188 for two days and at 47 for the two after its 1-for-4 split; every price a script reads lands in seenCloses.
+// splitBacktestUseCase stores a stock at 188 for two days and at 47 for the two after its 1-for-4 split; every price a
+// script reads lands in seenCloses.
 func splitBacktestUseCase(t *testing.T, registeredMarket market.MarketVo, seenCloses *[]float64) *BacktestUseCase {
 	t.Helper()
 
@@ -874,7 +876,8 @@ func splitBacktestUseCase(t *testing.T, registeredMarket market.MarketVo, seenCl
 		}), 1000, 0)
 }
 
-// TestASplitOnTheCandleTheStretchStopsBeforeChangesNothing stores 188 up to the cut-off and 47 on the candle opening exactly at it, which is read but never replayed.
+// TestASplitOnTheCandleTheStretchStopsBeforeChangesNothing stores 188 up to the cut-off and 47 on the candle opening
+// exactly at it, which is read but never replayed.
 func TestASplitOnTheCandleTheStretchStopsBeforeChangesNothing(t *testing.T) {
 	splitTime := time.Date(2025, 6, 18, 1, 0, 0, 0, time.UTC)
 	startTime, endTime := splitTime.Add(-24*time.Hour), splitTime.Add(30*time.Minute)
@@ -1283,7 +1286,8 @@ func roundedToThreePlaces(t *testing.T, figure *float64) float64 {
 
 var goldenReportStart = time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
 
-// goldenReportUseCase replays eight days that open below and close above each other, buying on days one and five and selling on day three.
+// goldenReportUseCase replays eight days that open below and close above each other, buying on days one and five and
+// selling on day three.
 func goldenReportUseCase(t *testing.T) *BacktestUseCase {
 	t.Helper()
 
@@ -1326,7 +1330,8 @@ func goldenReportUseCase(t *testing.T) *BacktestUseCase {
 
 var longRatio = regexp.MustCompile(`: -?\d+\.\d{10,}(e[-+]\d+)?`)
 
-// steadyRatios keeps ten figures of every bare ratio, since the last ones differ between processors; money is quoted and stays exact.
+// steadyRatios keeps ten figures of every bare ratio, since the last ones differ between processors; money is quoted
+// and stays exact.
 func steadyRatios(t *testing.T, report string) string {
 	t.Helper()
 
@@ -1338,7 +1343,8 @@ func steadyRatios(t *testing.T, report string) string {
 	})
 }
 
-// TestSinglePositionReportKeepsItsJson compares with reports captured before accumulation existed, so not one key may appear, vanish or move.
+// TestSinglePositionReportKeepsItsJson compares with reports captured before accumulation existed, so not one key may
+// appear, vanish or move.
 func TestSinglePositionReportKeepsItsJson(t *testing.T) {
 	testCases := []struct {
 		name       string

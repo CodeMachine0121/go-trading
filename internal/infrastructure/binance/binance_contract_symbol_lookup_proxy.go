@@ -17,13 +17,15 @@ import (
 // tradingStatus is the only status that yields candles; SETTLING and PENDING_TRADING contracts return nothing.
 const tradingStatus = "TRADING"
 
-// perpetualContractTypes lists the non-delivering contract types; any unrecognised type, including dated futures, is refused rather than assumed perpetual.
+// perpetualContractTypes lists the non-delivering contract types; any unrecognised type, including dated futures, is
+// refused rather than assumed perpetual.
 var perpetualContractTypes = map[string]bool{
 	"PERPETUAL":         true,
 	"TRADIFI_PERPETUAL": true,
 }
 
-// maintenanceMarginPercentScale converts the venue's percentage maintenance margin to a proportion; the liquidation fee is already a proportion.
+// maintenanceMarginPercentScale converts the venue's percentage maintenance margin to a proportion; the liquidation fee
+// is already a proportion.
 var maintenanceMarginPercentScale = decimal.NewFromInt(100)
 
 type binanceContractFilter struct {
@@ -58,7 +60,8 @@ type binanceContractCatalogueSnapshot struct {
 	bySymbol map[string]binanceContractListing
 }
 
-// BinanceContractSymbolLookupProxy caches the venue's full contract catalogue and funding interval list in memory so that asking about many contracts costs the venue one request each.
+// BinanceContractSymbolLookupProxy caches the venue's full contract catalogue and funding interval list in memory so
+// that asking about many contracts costs the venue one request each.
 type BinanceContractSymbolLookupProxy struct {
 	baseUrl        string
 	fundingInfoUrl string
@@ -68,7 +71,8 @@ type BinanceContractSymbolLookupProxy struct {
 	fundingIntervals *binanceCoalescedSnapshot[map[string]int]
 }
 
-// NewBinanceContractSymbolLookupProxy takes the pacer shared with every proxy on the contract venue, since the allowance is per venue.
+// NewBinanceContractSymbolLookupProxy takes the pacer shared with every proxy on the contract venue, since the
+// allowance is per venue.
 func NewBinanceContractSymbolLookupProxy(
 	baseUrl string,
 	fundingInfoUrl string,
@@ -92,7 +96,8 @@ func NewBinanceContractSymbolLookupProxy(
 	}
 }
 
-// LookUpSymbol accepts only trading perpetuals, since delisted contracts and dated futures stay in the catalogue but stop producing candles; it never sets a display name.
+// LookUpSymbol accepts only trading perpetuals, since delisted contracts and dated futures stay in the catalogue but
+// stop producing candles; it never sets a display name.
 func (p *BinanceContractSymbolLookupProxy) LookUpSymbol(
 	ctx context.Context, symbol string,
 ) (tradingsymbol.ContractSymbolListingVo, error) {
@@ -114,7 +119,8 @@ func (p *BinanceContractSymbolLookupProxy) LookUpSymbol(
 		return tradingsymbol.ContractSymbolListingVo{IsKnownToVenue: perpetualContractTypes[listing.ContractType]}, nil
 	}
 
-	// If the funding interval list fails the contract is still followable, but no specification is returned rather than guessing the interval.
+	// If the funding interval list fails the contract is still followable, but no specification is returned rather than
+	// guessing the interval.
 	fundingIntervals, err := p.fetchFundingIntervals(
 		ctx, symbol)
 	if err != nil {
@@ -130,7 +136,8 @@ func (p *BinanceContractSymbolLookupProxy) LookUpSymbol(
 	return tradingsymbol.ContractSymbolListingVo{IsListed: true, IsKnownToVenue: true, Specification: specification}, nil
 }
 
-// FetchTradingSpecifications returns specifications for trading perpetuals; unreadable or no-longer-listed contracts are absent.
+// FetchTradingSpecifications returns specifications for trading perpetuals; unreadable or no-longer-listed contracts
+// are absent.
 func (p *BinanceContractSymbolLookupProxy) FetchTradingSpecifications(
 	ctx context.Context,
 ) ([]tradingsymbol.ContractTradingSpecificationVo, error) {
@@ -199,7 +206,8 @@ func (p *BinanceContractSymbolLookupProxy) fetchCatalogue(
 	})
 }
 
-// fetchFundingIntervals returns the hours between settlements of each contract that departs from the default; subject only labels the error.
+// fetchFundingIntervals returns the hours between settlements of each contract that departs from the default; subject
+// only labels the error.
 func (p *BinanceContractSymbolLookupProxy) fetchFundingIntervals(
 	ctx context.Context, subject string,
 ) (map[string]int, error) {
@@ -249,7 +257,8 @@ func (b binanceContractListing) isFollowable() bool {
 	return b.Status == tradingStatus && perpetualContractTypes[b.ContractType]
 }
 
-// toContractTradingSpecificationVo leaves the interval absent for contracts not in the funding interval list; the domain decides what that means.
+// toContractTradingSpecificationVo leaves the interval absent for contracts not in the funding interval list; the
+// domain decides what that means.
 func (b binanceContractListing) toContractTradingSpecificationVo(
 	fundingIntervals map[string]int,
 ) (tradingsymbol.ContractTradingSpecificationVo, error) {

@@ -5,10 +5,12 @@ import "time"
 // User is one account; the password itself is never stored, only a salted irreversible proof.
 type User struct {
 	ID uint `gorm:"column:id;primaryKey"`
-	// Email is stored trimmed and lowercased (see EmailDomain), so the unique index covers the one spelling ever compared.
+	// Email is stored trimmed and lowercased (see EmailDomain), so the unique index covers the one spelling ever
+	// compared.
 	Email         string `gorm:"column:email;size:320;not null;uniqueIndex:idx_users_email"`
 	PasswordProof string `gorm:"column:password_proof;size:255;not null"`
-	// IsEnabled defaults to false and nothing in the system writes it, so users cannot let themselves in; activation happens outside.
+	// IsEnabled defaults to false and nothing in the system writes it, so users cannot let themselves in; activation
+	// happens outside.
 	IsEnabled bool `gorm:"column:is_enabled;not null;default:false"`
 	// IsAdmin is granted outside the system like activation, so nobody can promote themselves.
 	IsAdmin bool `gorm:"column:is_admin;not null;default:false"`
@@ -26,7 +28,8 @@ func (u User) TableName() string {
 	return "Users"
 }
 
-// ToDto cannot leak the password proof because UserDto has no field for it; the activation instruction is added by AccountActivationDomain.
+// ToDto cannot leak the password proof because UserDto has no field for it; the activation instruction is added by
+// AccountActivationDomain.
 func (u User) ToDto() UserDto {
 	return UserDto{
 		ID:        u.ID,

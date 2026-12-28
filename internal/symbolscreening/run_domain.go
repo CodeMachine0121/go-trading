@@ -194,7 +194,8 @@ func (s SymbolScreeningRunDomain) ToDetailDto(
 	}
 }
 
-// SymbolScreeningAdmissionDomain lets one administrator have a single run queued or running, since the duty replica screens one run at a time.
+// SymbolScreeningAdmissionDomain lets one administrator have a single run queued or running, since the duty replica
+// screens one run at a time.
 type SymbolScreeningAdmissionDomain struct{}
 
 func NewSymbolScreeningAdmissionDomain() SymbolScreeningAdmissionDomain {
@@ -217,7 +218,8 @@ const (
 // SymbolScreeningInitialCapital is the same for every segment so returns compare across candidates.
 var SymbolScreeningInitialCapital = decimal.NewFromInt(10_000)
 
-// SymbolScreeningPeriodDomain is the stretch a run screens: it ends at the last finished UTC symbolScreeningDay and is cut into equal segments on bar boundaries.
+// SymbolScreeningPeriodDomain is the stretch a run screens: it ends at the last finished UTC symbolScreeningDay and is
+// cut into equal segments on bar boundaries.
 type SymbolScreeningPeriodDomain struct {
 	snapshot       SymbolScreeningSnapshotDto
 	startTime      time.Time
@@ -296,7 +298,8 @@ func (s SymbolScreeningPeriodDomain) Segments() []SymbolScreeningSegmentVo {
 	return segments
 }
 
-// ClosedTradesOf gathers the trades of one replay per segment, a position still held at a segment's end counted as closed there so holding time is not lost at the edge.
+// ClosedTradesOf gathers the trades of one replay per segment, a position still held at a segment's end counted as
+// closed there so holding time is not lost at the edge.
 func (s SymbolScreeningPeriodDomain) ClosedTradesOf(
 	segmentResults []backtest.ContractBacktestResultDto,
 ) []position.ContractClosedTradeDto {

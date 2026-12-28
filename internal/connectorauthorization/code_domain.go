@@ -48,7 +48,8 @@ func (c ConnectorAuthorizationCodeDomain) IsExpired(now time.Time) bool {
 	return !now.Before(c.authorizationCode.ExpiresAt)
 }
 
-// CanBeExchangedBy compares the redirect address exactly (no port leniency here) and proves possession via S256; a code bound to no resource predates the requirement and is refused.
+// CanBeExchangedBy compares the redirect address exactly (no port leniency here) and proves possession via S256; a code
+// bound to no resource predates the requirement and is refused.
 func (c ConnectorAuthorizationCodeDomain) CanBeExchangedBy(
 	exchange ConnectorAuthorizationCodeExchangeDomain,
 ) bool {

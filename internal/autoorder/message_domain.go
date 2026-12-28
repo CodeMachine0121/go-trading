@@ -8,7 +8,8 @@ import (
 // autoOrderContractSymbolSuffix keeps a contract message from being mistaken for the same-named spot market.
 const autoOrderContractSymbolSuffix = " 永續合約"
 
-// ContractAutoOrderMessageDomain writes what an auto order did for its owner's Telegram; a missing stop leads the message, since it is the one thing he must act on at once.
+// ContractAutoOrderMessageDomain writes what an auto order did for its owner's Telegram; a missing stop leads the
+// message, since it is the one thing he must act on at once.
 type ContractAutoOrderMessageDomain struct {
 	botName string
 	symbol  string

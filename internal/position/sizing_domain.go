@@ -8,7 +8,8 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-// positionSizingFailure carries only the sentence, with no sentinel, so replays and bots can each wrap it in their own; aboutFigure travels as a value so callers need not parse prose.
+// positionSizingFailure carries only the sentence, with no sentinel, so replays and bots can each wrap it in their own;
+// aboutFigure travels as a value so callers need not parse prose.
 type positionSizingFailure struct {
 	reason      string
 	aboutFigure bool
@@ -42,14 +43,16 @@ var selectablePositionSizingModes = []PositionSizingModeVo{
 // oneHundredPercent is what every percentage of a position is taken from.
 var oneHundredPercent = decimal.NewFromInt(100)
 
-// PositionSizingDomain settles a mode and its figure together, so no mode exists without a usable figure; its zero value is unusable.
+// PositionSizingDomain settles a mode and its figure together, so no mode exists without a usable figure; its zero
+// value is unusable.
 type PositionSizingDomain struct {
 	mode  PositionSizingModeVo
 	value decimal.Decimal
 }
 
-// NewPositionSizingDomain defaults to staking everything and refuses figures that could never stake anything, since a tradeless replay looks like a broken system.
-// A fixed amount above starting capital is allowed because the balance changes during a replay.
+// NewPositionSizingDomain defaults to staking everything and refuses figures that could never stake anything, since a
+// tradeless replay looks like a broken system. A fixed amount above starting capital is allowed because the balance
+// changes during a replay.
 func NewPositionSizingDomain(
 	declaredMode string, declaredValue decimal.Decimal,
 ) (PositionSizingDomain, error) {
@@ -95,12 +98,14 @@ func (p PositionSizingDomain) Mode() PositionSizingModeVo {
 	return p.mode
 }
 
-// Value is the declared figure (zero for all-in), kept so storage reads it back as it arrived rather than deriving it from StakeFor.
+// Value is the declared figure (zero for all-in), kept so storage reads it back as it arrived rather than deriving it
+// from StakeFor.
 func (p PositionSizingDomain) Value() decimal.Decimal {
 	return p.value
 }
 
-// NeverStakesUnder reports a percentage larger than the share the costs leave affordable, which could never stake anything at any balance; other modes cannot be judged in advance.
+// NeverStakesUnder reports a percentage larger than the share the costs leave affordable, which could never stake
+// anything at any balance; other modes cannot be judged in advance.
 func (p PositionSizingDomain) NeverStakesUnder(
 	transactionCosts TransactionCostsDomain,
 ) bool {

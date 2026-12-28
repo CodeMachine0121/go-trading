@@ -11,10 +11,12 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
-// recentSummaryWindow is how far back each round looks: the last two finished days, so yesterday is summarized again after late corrections to its final minutes voided it.
+// recentSummaryWindow is how far back each round looks: the last two finished days, so yesterday is summarized again
+// after late corrections to its final minutes voided it.
 const recentSummaryWindow = 48 * time.Hour
 
-// KCandleSummaryUseCase fills watched symbols' recently finished days ahead of viewers; older gaps are filled when someone looks at them.
+// KCandleSummaryUseCase fills watched symbols' recently finished days ahead of viewers; older gaps are filled when
+// someone looks at them.
 type KCandleSummaryUseCase struct {
 	summarizedSeriesReader             kcandle.KCandleSummarizedSeriesReader
 	contractSummarizedSeriesReader     contractkcandle.ContractKCandleSummarizedSeriesReader
@@ -48,7 +50,8 @@ func NewKCandleSummaryUseCase(
 	}
 }
 
-// RunRound keeps going past a symbol that fails, so one unreadable symbol does not starve the rest, and reports every failure together.
+// RunRound keeps going past a symbol that fails, so one unreadable symbol does not starve the rest, and reports every
+// failure together.
 func (u *KCandleSummaryUseCase) RunRound(ctx context.Context) error {
 	todayStart := u.now().UTC().Truncate(kcandle.KCandleSummaryDayLength)
 

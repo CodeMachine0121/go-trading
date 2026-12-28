@@ -5,7 +5,8 @@ import (
 	"fmt"
 )
 
-// ErrAccountNotActivated is deliberately distinct from ErrAuthenticationRequired, which sends people back to sign in, something that cannot help here.
+// ErrAccountNotActivated is deliberately distinct from ErrAuthenticationRequired, which sends people back to sign in,
+// something that cannot help here.
 var ErrAccountNotActivated = errors.New("帳號尚未開通，請寄信申請開通")
 
 // AccountNotActivatedError carries the activation instruction to the HTTP layer without it knowing the mailbox setting.
@@ -22,7 +23,8 @@ func (a AccountNotActivatedError) Is(target error) bool {
 	return target == ErrAccountNotActivated
 }
 
-// AccountActivationDomain decides whether a person is still waiting for activation and what instruction to give them, so callers never branch on the raw flag.
+// AccountActivationDomain decides whether a person is still waiting for activation and what instruction to give them,
+// so callers never branch on the raw flag.
 type AccountActivationDomain struct {
 	user   User
 	policy AccountActivationPolicyVo

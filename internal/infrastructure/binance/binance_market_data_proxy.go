@@ -17,7 +17,8 @@ const pageLimit = 1000
 
 const intervalStep = market.KCandleInterval
 
-// BinanceMarketDataProxy fetches spot K candles, hiding the address, interval spelling, positional wire format and paging.
+// BinanceMarketDataProxy fetches spot K candles, hiding the address, interval spelling, positional wire format and
+// paging.
 type BinanceMarketDataProxy struct {
 	baseUrl string
 	source  binancePublicSource
@@ -34,7 +35,8 @@ func NewBinanceMarketDataProxy(
 	}
 }
 
-// FetchKCandles pages until the source stops returning candles inside the window, so out-of-window data cannot loop forever; an empty window is not an error.
+// FetchKCandles pages until the source stops returning candles inside the window, so out-of-window data cannot loop
+// forever; an empty window is not an error.
 func (p *BinanceMarketDataProxy) FetchKCandles(
 	ctx context.Context, window market.KCandleFetchWindowVo,
 ) ([]kcandle.MarketKCandleVo, error) {

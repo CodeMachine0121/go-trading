@@ -6,7 +6,8 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-// AssistantChartDrawingBatchDto is one batch the assistant draws; a zero conversation or turn means it came through a connector.
+// AssistantChartDrawingBatchDto is one batch the assistant draws; a zero conversation or turn means it came through a
+// connector.
 type AssistantChartDrawingBatchDto struct {
 	Place          ChartDrawingBoardPlaceDto
 	Interval       string

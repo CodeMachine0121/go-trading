@@ -40,7 +40,8 @@ type ContractTradingStrategyBacktestRequestDto struct {
 	MaintenanceMarginRate decimal.Decimal `json:"MaintenanceMarginRate"`
 	// TradingMode is longShort (blank), longOnly or shortOnly: the directions this replay faces.
 	TradingMode string `json:"TradingMode"`
-	// LegacyTradingStrategyTradingMode is the mode a replay queued before trading strategies stopped holding one was stored under; it stands in when TradingMode is blank, so such a run replays as recorded.
+	// LegacyTradingStrategyTradingMode is the mode a replay queued before trading strategies stopped holding one was
+	// stored under; it stands in when TradingMode is blank, so such a run replays as recorded.
 	LegacyTradingStrategyTradingMode string        `json:"TradingStrategyTradingMode,omitempty"`
 	TimeAllowance                    time.Duration `json:"TimeAllowance"`
 	DefaultWarmupBarCount            int           `json:"DefaultWarmupBarCount"`

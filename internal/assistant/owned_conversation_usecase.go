@@ -2,8 +2,8 @@ package assistant
 
 import "context"
 
-// OwnedConversationUseCase opens and continues conversations as their owner; someone else's reads as not found, because a
-// transcript can contain their algorithms.
+// OwnedConversationUseCase opens and continues conversations as their owner; someone else's reads as not found, because
+// a transcript can contain their algorithms.
 type OwnedConversationUseCase struct {
 	conversationRepository IConversationRepository
 }

@@ -193,7 +193,8 @@ func (u *AssistantRevisionUseCase) findActionable(
 	return revisionDomain, revisionDomain.CheckActionableBy(viewerID)
 }
 
-// transition loses a race to a simultaneous press as "already handled", the same answer the press would get a moment later.
+// transition loses a race to a simultaneous press as "already handled", the same answer the press would get a moment
+// later.
 func (u *AssistantRevisionUseCase) transition(
 	ctx context.Context,
 	revision AssistantPendingRevisionDto,

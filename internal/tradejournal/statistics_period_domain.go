@@ -15,7 +15,8 @@ type TradeStatisticsPeriodDomain struct {
 	value string
 }
 
-// NewTradeStatisticsPeriodDomain takes a blank period as the last thirty days and refuses an unknown one with the journal's own validation error.
+// NewTradeStatisticsPeriodDomain takes a blank period as the last thirty days and refuses an unknown one with the
+// journal's own validation error.
 func NewTradeStatisticsPeriodDomain(period string, err error) (TradeStatisticsPeriodDomain, error) {
 	value := strings.TrimSpace(period)
 	if value == "" {

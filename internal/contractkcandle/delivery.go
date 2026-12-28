@@ -84,7 +84,8 @@ func Register(router gin.IRouter, deps Deps) Feature {
 	return feature
 }
 
-// KCandleContractRequest's body symbol and open time must match the path on update; the optional prices and trade count keep "left out" distinct from zero, and the domain refuses a missing one.
+// KCandleContractRequest's body symbol and open time must match the path on update; the optional prices and trade count
+// keep "left out" distinct from zero, and the domain refuses a missing one.
 type KCandleContractRequest struct {
 	Symbol              string                                      `json:"symbol"`
 	OpenTime            time.Time                                   `json:"openTime"`

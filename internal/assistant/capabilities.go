@@ -5,8 +5,8 @@ import (
 	"slices"
 )
 
-// assistantCapabilities are the lookups the assistant may ask for. What it is told of and what it can reach are the same
-// list.
+// assistantCapabilities are the lookups the assistant may ask for. What it is told of and what it can reach are the
+// same list.
 type assistantCapabilities struct {
 	assistantQueries []IAssistantQuery
 	declarations     []AssistantQueryDeclarationVo
@@ -26,7 +26,8 @@ func newAssistantCapabilities(assistantQueries []IAssistantQuery) assistantCapab
 }
 
 // answer runs lookups in the order asked; every request gets a result, as the assistant's interface requires. A refusal
-// is an outcome for the assistant to read rather than a failure, so one bad lookup does not discard the ones that succeeded.
+// is an outcome for the assistant to read rather than a failure, so one bad lookup does not discard the ones that
+// succeeded.
 func (a assistantCapabilities) answer(
 	ctx context.Context, origin AssistantQueryOriginVo, calls []AssistantQueryCallVo,
 ) []AssistantQueryExchangeVo {

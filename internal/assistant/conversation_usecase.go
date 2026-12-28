@@ -5,7 +5,8 @@ import (
 	"time"
 )
 
-// AssistantConversationUseCase is the only way in to the assistant; reading conversations back never touches the assistant or the daily allowance.
+// AssistantConversationUseCase is the only way in to the assistant; reading conversations back never touches the
+// assistant or the daily allowance.
 type AssistantConversationUseCase struct {
 	conversationRepository IConversationRepository
 	ownedConversations     *OwnedConversationUseCase
@@ -45,7 +46,8 @@ func NewAssistantConversationUseCase(
 	}
 }
 
-// Ask validates the question, reserves the answer's place, and writes the answer in the background, returning where it will appear; checks run cheapest first and nothing is stored until all pass.
+// Ask validates the question, reserves the answer's place, and writes the answer in the background, returning where it
+// will appear; checks run cheapest first and nothing is stored until all pass.
 func (u *AssistantConversationUseCase) Ask(
 	ctx context.Context, askDto AssistantAskDto,
 ) (AssistantAnswerStartedDto, error) {

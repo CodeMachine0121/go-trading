@@ -21,8 +21,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-// contractFollowRouterUnderTest mounts the contract live route: BTCUSDT is watched, DOGEUSDT is known but unwatched, anything else is unknown.
-// The spot route is mounted too and must never be reached.
+// contractFollowRouterUnderTest mounts the contract live route: BTCUSDT is watched, DOGEUSDT is known but unwatched,
+// anything else is unknown. The spot route is mounted too and must never be reached.
 type contractFollowRouterUnderTest struct {
 	engine       *gin.Engine
 	liveKCandles chan LiveKCandleVo

@@ -7,10 +7,12 @@ import (
 	"time"
 )
 
-// signInFailureCountingAttempts bounds optimistic-concurrency retries when counting a failed sign-in; it matches the lockout threshold so the retries cannot all be lost.
+// signInFailureCountingAttempts bounds optimistic-concurrency retries when counting a failed sign-in; it matches the
+// lockout threshold so the retries cannot all be lost.
 const signInFailureCountingAttempts = 3
 
-// signInLockouts keeps every account's standing in the store: how many wrong passwords in a row, and until when it is shut.
+// signInLockouts keeps every account's standing in the store: how many wrong passwords in a row, and until when it is
+// shut.
 type signInLockouts struct {
 	userRepository IUserRepository
 	policy         SignInLockoutPolicyVo
@@ -27,7 +29,8 @@ func (s signInLockouts) recordSuccess(ctx context.Context, user User, moment tim
 	return s.record(ctx, user, NewSignInLockoutDomain(user, s.policy, moment).AfterSuccess())
 }
 
-// recordFailure retries on write conflicts so parallel guesses cannot collapse into one increment; running out of retries is an error, not forgiven.
+// recordFailure retries on write conflicts so parallel guesses cannot collapse into one increment; running out of
+// retries is an error, not forgiven.
 func (s signInLockouts) recordFailure(ctx context.Context, user User) error {
 	for range signInFailureCountingAttempts {
 		lockout := NewSignInLockoutDomain(user, s.policy, s.now())
@@ -66,7 +69,8 @@ func (s signInLockouts) recordFailure(ctx context.Context, user User) error {
 	return ErrSignInLockoutStateStale
 }
 
-// record is a no-op for an unregistered address (user ID zero), so it leaves no trace and reads like any other wrong pair.
+// record is a no-op for an unregistered address (user ID zero), so it leaves no trace and reads like any other wrong
+// pair.
 func (s signInLockouts) record(
 	ctx context.Context, user User, state SignInLockoutStateVo,
 ) error {

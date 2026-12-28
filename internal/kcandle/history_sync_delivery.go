@@ -10,7 +10,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-// KCandleHistorySyncRequest has no interval field because only one-minute candles are stored and coarser ones are computed; unlike the catch-up, the caller picks how far back.
+// KCandleHistorySyncRequest has no interval field because only one-minute candles are stored and coarser ones are
+// computed; unlike the catch-up, the caller picks how far back.
 type KCandleHistorySyncRequest struct {
 	Symbol string `json:"symbol"`
 	// No default: a missing value arrives as zero and is refused.
@@ -21,7 +22,8 @@ func (k KCandleHistorySyncRequest) ToSyncDto() KCandleHistorySyncDto {
 	return KCandleHistorySyncDto(k)
 }
 
-// KCandleHistorySyncHandler fetches a caller-named stretch of one symbol's history, unlike the catch-up whose reach is system-set; the ceiling is an operator setting.
+// KCandleHistorySyncHandler fetches a caller-named stretch of one symbol's history, unlike the catch-up whose reach is
+// system-set; the ceiling is an operator setting.
 type KCandleHistorySyncHandler struct {
 	kCandleIngestionUseCase *KCandleIngestionUseCase
 	lookbackCeilingDays     int
@@ -38,7 +40,8 @@ func NewKCandleHistorySyncHandler(
 }
 
 // StartSymbolHistorySync handles POST /k-candles/history.
-// StartSymbolHistorySync handles POST /k-candles/history and answers 202 with the run, since the fetch can take tens of minutes.
+// StartSymbolHistorySync handles POST /k-candles/history and answers 202 with the run, since the fetch can take tens of
+// minutes.
 func (h *KCandleHistorySyncHandler) StartSymbolHistorySync(
 	ginContext *gin.Context,
 ) {
@@ -54,7 +57,8 @@ func (h *KCandleHistorySyncHandler) StartSymbolHistorySync(
 		ginContext.Request.Context(),
 		historySyncRequest.ToSyncDto(),
 		h.lookbackCeilingDays)
-	// Each case calls for a different caller action: shorten, register or retype, wait for the running sync, wait for a free place, or retry later.
+	// Each case calls for a different caller action: shorten, register or retype, wait for the running sync, wait for a
+	// free place, or retry later.
 	switch {
 	case errors.Is(err, ErrKCandleHistoryLookback),
 		errors.Is(err, tradingsymbol.ErrTradingSymbolNamed):

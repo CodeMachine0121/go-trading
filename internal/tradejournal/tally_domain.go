@@ -95,7 +95,8 @@ func (t TradeWinTallyDomain) AverageReturnRate() *float64 {
 	return t.ReturnRates().Average()
 }
 
-// EntrySlippagePercentages come only from trades started from a bot round, the only ones with a reference price to slip from.
+// EntrySlippagePercentages come only from trades started from a bot round, the only ones with a reference price to slip
+// from.
 func (t TradeWinTallyDomain) EntrySlippagePercentages() TradeFiguresDomain {
 	return t.figuresOf(func(result TradeResultVo) *float64 { return result.EntrySlippagePercentage })
 }

@@ -96,7 +96,8 @@ func newCalculationUnderTest(t *testing.T) calculationUnderTest {
 	}
 }
 
-// holdKCandles stubs storage holding exactly these minutes, with the given days already summarized from them, so every read path answers from the same market.
+// holdKCandles stubs storage holding exactly these minutes, with the given days already summarized from them, so every
+// read path answers from the same market.
 func (c calculationUnderTest) holdKCandles(kCandles []kcandle.KCandle, summarizedDays ...time.Time) {
 	c.kCandleRepository.EXPECT().
 		ListLatestBefore(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
@@ -268,7 +269,8 @@ func TestCalculateIndicator(t *testing.T) {
 	})
 
 	t.Run("answers over a short stretch, reporting both counts", func(t *testing.T) {
-		// Thirty asked, one stored: it answers over the one and reports both counts so a short answer is distinguishable from a full one.
+		// Thirty asked, one stored: it answers over the one and reports both counts so a short answer is
+		// distinguishable from a full one.
 		fixture := newCalculationUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
 			ListLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 31).
@@ -322,7 +324,8 @@ func TestCalculateIndicator(t *testing.T) {
 	})
 
 	t.Run("an algorithm needing more than it declared fails as an algorithm", func(t *testing.T) {
-		// The script reaches back further than declared and fails on three candles; that must surface as an algorithm error, not a shortfall inviting more history.
+		// The script reaches back further than declared and fails on three candles; that must surface as an algorithm
+		// error, not a shortfall inviting more history.
 		fixture := newCalculationUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
 			ListLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 31).
@@ -600,7 +603,8 @@ func TestCalculateIndicatorReadsAtTheCoarsenessItWasAsked(t *testing.T) {
 }
 
 func TestCalculateIndicatorSaysWhichStretchOfMarketItRead(t *testing.T) {
-	// Callers plotting values need each candle's start, so the service answers it rather than letting them recut the grid and land one bucket out.
+	// Callers plotting values need each candle's start, so the service answers it rather than letting them recut the
+	// grid and land one bucket out.
 	t.Run("names where each candle the script saw begins, earliest first", func(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
 		fixture.kCandleRepository.EXPECT().

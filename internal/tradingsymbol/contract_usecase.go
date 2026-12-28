@@ -11,7 +11,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
-// ContractTradingSymbolUseCase lists and follows the perpetual contracts; it is independent of the spot list, as the same code names a different instrument per venue.
+// ContractTradingSymbolUseCase lists and follows the perpetual contracts; it is independent of the spot list, as the
+// same code names a different instrument per venue.
 type ContractTradingSymbolUseCase struct {
 	contractTradingSymbolRepository IContractTradingSymbolRepository
 	contractKCandleSymbolLister     IContractKCandleSymbolLister
@@ -56,7 +57,8 @@ func (u *ContractTradingSymbolUseCase) List(
 	return contractTradingSymbolDtos, nil
 }
 
-// RegisterHeld backfills any unregistered contracts that already hold candles as unwatched so list reads need not scan the candle table.
+// RegisterHeld backfills any unregistered contracts that already hold candles as unwatched so list reads need not scan
+// the candle table.
 func (u *ContractTradingSymbolUseCase) RegisterHeld(
 	ctx context.Context,
 ) ([]string, error) {
@@ -104,7 +106,8 @@ func (u *ContractTradingSymbolUseCase) RegisterHeld(
 	return newcomerNames, nil
 }
 
-// AddToWatchlist verifies the contract with the venue before writing, so a typo never becomes a permanently failing entry; an unreachable venue changes nothing, and re-adding is idempotent.
+// AddToWatchlist verifies the contract with the venue before writing, so a typo never becomes a permanently failing
+// entry; an unreachable venue changes nothing, and re-adding is idempotent.
 func (u *ContractTradingSymbolUseCase) AddToWatchlist(
 	ctx context.Context, symbol string,
 ) error {
@@ -126,7 +129,8 @@ func (u *ContractTradingSymbolUseCase) AddToWatchlist(
 
 	watchedSymbol := ContractTradingSymbol{Symbol: contractSymbol.Value(), IsWatched: true}
 
-	// Record the specification from the same answer; an unparsable one does not block following and is fixed by the daily refresh.
+	// Record the specification from the same answer; an unparsable one does not block following and is fixed by the
+	// daily refresh.
 	specificationDomain, err := NewContractTradingSpecificationDomain(
 		listing.Specification)
 	if err == nil {
@@ -136,7 +140,8 @@ func (u *ContractTradingSymbolUseCase) AddToWatchlist(
 	return u.contractTradingSymbolRepository.Save(ctx, watchedSymbol)
 }
 
-// RefreshTradingSpecifications updates every registered contract (watched or not) and returns how many changed; unlisted contracts keep their last confirmed specification.
+// RefreshTradingSpecifications updates every registered contract (watched or not) and returns how many changed;
+// unlisted contracts keep their last confirmed specification.
 func (u *ContractTradingSymbolUseCase) RefreshTradingSpecifications(
 	ctx context.Context,
 ) (int, error) {
@@ -184,7 +189,8 @@ func (u *ContractTradingSymbolUseCase) RefreshTradingSpecifications(
 	return len(refreshedSymbols), nil
 }
 
-// RemoveFromWatchlist stops following a contract but keeps its registration and candles; removing an unwatched one is not an error.
+// RemoveFromWatchlist stops following a contract but keeps its registration and candles; removing an unwatched one is
+// not an error.
 func (u *ContractTradingSymbolUseCase) RemoveFromWatchlist(
 	ctx context.Context, symbol string,
 ) error {

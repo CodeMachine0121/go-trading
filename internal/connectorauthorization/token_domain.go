@@ -6,7 +6,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
-// ConnectorTokensDomain is a session's token pair as handed to a connector, whose expiry is a number of seconds from the moment it was issued.
+// ConnectorTokensDomain is a session's token pair as handed to a connector, whose expiry is a number of seconds from
+// the moment it was issued.
 type ConnectorTokensDomain struct {
 	sessionTokens user.SessionTokensVo
 	issuedAt      time.Time

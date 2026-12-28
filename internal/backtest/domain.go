@@ -17,7 +17,8 @@ import (
 // minimumBacktestKCandleCount is two because a single candle gives a decision no later price to be judged at.
 const minimumBacktestKCandleCount = 2
 
-// backtestSpareBucketCount is the extra bucket a read reaches over, so the earliest bucket the limit may cut in half is never replayed.
+// backtestSpareBucketCount is the extra bucket a read reaches over, so the earliest bucket the limit may cut in half is
+// never replayed.
 const backtestSpareBucketCount = 1
 
 // BacktestDomain validates what may be replayed; running the replay belongs to BacktestSimulationDomain.
@@ -36,7 +37,8 @@ type BacktestDomain struct {
 	endTime time.Time
 	// readCutoff excludes the still-running last bucket: only buckets opened strictly before it are replayed.
 	readCutoff time.Time
-	// warmupBarCount is read before the stretch so indicators are settled on its first bar; those bars are never traded.
+	// warmupBarCount is read before the stretch so indicators are settled on its first bar; those bars are never
+	// traded.
 	warmupBarCount int
 	// readAlignment, when set, moves the read start back to its bucket start so a coarser source's first bar is whole.
 	readAlignment market.AggregationIntervalDomain
@@ -125,7 +127,8 @@ func NewBacktestDomain(
 			BacktestSlippageField, err.Error())
 	}
 
-	// A percentage whose entry cost is unaffordable would never open a trade, so refuse it on the sizing field rather than return an empty report.
+	// A percentage whose entry cost is unaffordable would never open a trade, so refuse it on the sizing field rather
+	// than return an empty report.
 	positionTerms := position.NewPositionTermsDomain(
 		positionSizing, exitLevels, transactionCosts, slippage)
 
@@ -196,7 +199,8 @@ func NewBacktestDomain(
 	}, nil
 }
 
-// pacedBy keeps the default warm-up when no source declares one, as a single script does; mixed intervals start the read on a whole coarsest bar.
+// pacedBy keeps the default warm-up when no source declares one, as a single script does; mixed intervals start the
+// read on a whole coarsest bar.
 func (b BacktestDomain) pacedBy(pace ReplayPaceDomain, maxCandleCount int) (BacktestDomain, error) {
 	if pace.WarmupBarCount() > 0 {
 		b.warmupBarCount = pace.WarmupBarCount()
@@ -272,7 +276,8 @@ func (b BacktestDomain) Interval() market.AggregationIntervalDomain {
 	return b.interval
 }
 
-// CheckSpotParameters refuses an order flow declaration on a spot replay, whose bars carry no footprint; contract replays never ask.
+// CheckSpotParameters refuses an order flow declaration on a spot replay, whose bars carry no footprint; contract
+// replays never ask.
 func (b BacktestDomain) CheckSpotParameters() error {
 	if err := b.parameters.CheckMarketDataKind(
 		market.NewSpotMarketDataKindDomain()); err != nil {
@@ -292,12 +297,15 @@ func (b BacktestDomain) ResultType() strategyscript.IndicatorResultTypeDomain {
 	return strategyscript.NewSignalIndicatorResultTypeDomain()
 }
 
-// KCandleQuery reads from the warm-up up to and including the cut-off (one harmless extra candle); the replay itself excludes it.
+// KCandleQuery reads from the warm-up up to and including the cut-off (one harmless extra candle); the replay itself
+// excludes it.
 func (b BacktestDomain) KCandleQuery() kcandle.KCandleQueryDomain {
 	return kcandle.NewKCandleStretchQueryDomain(b.symbol, b.readStart(), b.readCutoff)
 }
 
-// checkOrderFlowReach refuses a replay whose whole stretch, warm-up included, spans more days of order flow than one run may hold, so it is refused when submitted rather than after it was queued; a script declaring no price step is never refused.
+// checkOrderFlowReach refuses a replay whose whole stretch, warm-up included, spans more days of order flow than one
+// run may hold, so it is refused when submitted rather than after it was queued; a script declaring no price step is
+// never refused.
 func (b BacktestDomain) checkOrderFlowReach(parameters strategyscript.StrategyScriptParametersDomain) error {
 	priceStep, declaresOrderFlow := parameters.OrderFlowPriceStep()
 	if !declaresOrderFlow {
@@ -319,7 +327,8 @@ func (b BacktestDomain) SourceCandleLimit() int {
 			backtestSpareBucketCount)
 }
 
-// ReplayedCandles drops what KCandleQuery reads beyond the replay, so nothing measured across the candles is swayed by one that is never replayed.
+// ReplayedCandles drops what KCandleQuery reads beyond the replay, so nothing measured across the candles is swayed by
+// one that is never replayed.
 func (b BacktestDomain) ReplayedCandles(kCandles []kcandle.KCandle) []kcandle.KCandle {
 	replayedKCandles := make([]kcandle.KCandle, 0, len(kCandles))
 	for _, kCandle := range kCandles {
@@ -398,9 +407,10 @@ func (b BacktestDomain) depositCalendarOver(
 		b.dcaPlan, market, openTimes, b.startTime, b.endTime)
 }
 
-// ReplayOver replays the whole stretch and, when split, each part again from the initial capital, using the same signals throughout.
-// conflictedFlags marks candles where both of a trading strategy's trees held; strategy script replays pass nil.
-// market supplies the trading days per year, so each part annualises its own risk-adjusted returns the same way.
+// ReplayOver replays the whole stretch and, when split, each part again from the initial capital, using the same
+// signals throughout. conflictedFlags marks candles where both of a trading strategy's trees held; strategy script
+// replays pass nil. market supplies the trading days per year, so each part annualises its own risk-adjusted returns
+// the same way.
 func (b BacktestDomain) ReplayOver(
 	inputKCandles []kcandle.KCandleVo, signals []position.SignalDomain, conflictedFlags []bool, market market.MarketDomain,
 ) BacktestResultDto {

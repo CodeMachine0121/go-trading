@@ -207,7 +207,8 @@ func TestContractIndicatorRouteTurnsAwayARequestCarryingNoProofOfIdentity(t *tes
 	assert.Equal(t, http.StatusUnauthorized, recorder.Code)
 }
 
-// orderFlowAlgorithmBody is a daily contract algorithm declaring an order flow price step, reaching back that many days.
+// orderFlowAlgorithmBody is a daily contract algorithm declaring an order flow price step, reaching back that many
+// days.
 func orderFlowAlgorithmBody(daysBack int) string {
 	return `{"symbol":"BTCUSDT","aggregationInterval":"1d","startTime":"` +
 		indicatorRouterNow.Truncate(24*time.Hour).AddDate(0, 0, -daysBack).Format(time.RFC3339) +

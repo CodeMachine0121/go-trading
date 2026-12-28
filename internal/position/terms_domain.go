@@ -29,7 +29,8 @@ func NewExitLevelsDomain(
 	return ExitLevelsDomain{stopLoss: stopLoss, takeProfit: takeProfit}, nil
 }
 
-// PricesFrom places a long position's stop below and target above the entry; whether a candle hits them is BacktestPositionDomain.ExitOn's job.
+// PricesFrom places a long position's stop below and target above the entry; whether a candle hits them is
+// BacktestPositionDomain.ExitOn's job.
 func (e ExitLevelsDomain) PricesFrom(
 	entryPrice decimal.Decimal,
 ) ExitPricesVo {
@@ -105,8 +106,9 @@ func portionOf(amount decimal.Decimal, percentage decimal.Decimal) decimal.Decim
 	return amount.Mul(percentage).Div(oneHundredPercent)
 }
 
-// PositionTermsDomain bundles sizing, transaction costs and exit levels to answer one question: open a position here with this much cash.
-// Its zero value stakes everything, pays nothing and simulates no exits; new terms (e.g. minimum fees) belong here and in OpenFor.
+// PositionTermsDomain bundles sizing, transaction costs and exit levels to answer one question: open a position here
+// with this much cash. Its zero value stakes everything, pays nothing and simulates no exits; new terms (e.g. minimum
+// fees) belong here and in OpenFor.
 type PositionTermsDomain struct {
 	sizing           PositionSizingDomain
 	exitLevels       ExitLevelsDomain
@@ -162,8 +164,8 @@ func (p PositionTermsDomain) OpenFor(
 	}, true
 }
 
-// PurchaseFor buys with exactly this much money, the entry cost taken out of it rather than added on top, so spending all of the cash never overdraws it.
-// It returns false when the money buys nothing or the price is zero.
+// PurchaseFor buys with exactly this much money, the entry cost taken out of it rather than added on top, so spending
+// all of the cash never overdraws it. It returns false when the money buys nothing or the price is zero.
 func (p PositionTermsDomain) PurchaseFor(
 	amount decimal.Decimal, fillPrice decimal.Decimal,
 ) (PurchaseVo, bool) {
@@ -211,19 +213,20 @@ func (s SlippageDomain) SellingAt(price decimal.Decimal) decimal.Decimal {
 	return price.Sub(portionOf(price, s.percentage))
 }
 
-// maximumStakeScale truncates (never rounds) the non-terminating affordable-stake division, so a stake's own cost always fits in the cash.
+// maximumStakeScale truncates (never rounds) the non-terminating affordable-stake division, so a stake's own cost
+// always fits in the cash.
 const maximumStakeScale = 16
 
-// TransactionCostsDomain holds entry and exit cost rates as percentages of the money changing hands; the zero value pays nothing.
-// It only does arithmetic; who pays and when is settled in BacktestAccountDomain.
+// TransactionCostsDomain holds entry and exit cost rates as percentages of the money changing hands; the zero value
+// pays nothing. It only does arithmetic; who pays and when is settled in BacktestAccountDomain.
 type TransactionCostsDomain struct {
 	// Zero means no charge; the constructor already defaulted a missing exit rate to the entry rate.
 	entryCostPercentage decimal.Decimal
 	exitCostPercentage  decimal.Decimal
 }
 
-// NewTransactionCostsDomain defaults a missing exit rate to the entry rate (crypto charges both ways equally; Taiwan adds an exit tax).
-// Both rates are validated as declared, before the fallback.
+// NewTransactionCostsDomain defaults a missing exit rate to the entry rate (crypto charges both ways equally; Taiwan
+// adds an exit tax). Both rates are validated as declared, before the fallback.
 func NewTransactionCostsDomain(
 	entryCostPercentage decimal.Decimal, exitCostPercentage decimal.Decimal,
 ) (TransactionCostsDomain, error) {
@@ -247,7 +250,8 @@ func NewTransactionCostsDomain(
 	}, nil
 }
 
-// validatedCostPercentage's wording intentionally differs from the exit distances', since an over-100% rate means something different.
+// validatedCostPercentage's wording intentionally differs from the exit distances', since an over-100% rate means
+// something different.
 func validatedCostPercentage(costPercentage decimal.Decimal, name string) error {
 	if costPercentage.IsNegative() {
 		return fmt.Errorf("%s不得為負——負的成本等於交易就送錢", name)
@@ -283,7 +287,8 @@ func (t TransactionCostsDomain) EntryCostFor(
 		Div(oneHundredPercent)
 }
 
-// ExitCostFor charges on units × exit price (not position value, which differs for shorts), and takes the magnitude so a negative price can never turn a cost into income.
+// ExitCostFor charges on units × exit price (not position value, which differs for shorts), and takes the magnitude so
+// a negative price can never turn a cost into income.
 func (t TransactionCostsDomain) ExitCostFor(
 	moneyChangingHands decimal.Decimal,
 ) decimal.Decimal {
@@ -291,7 +296,8 @@ func (t TransactionCostsDomain) ExitCostFor(
 		Div(oneHundredPercent).Abs()
 }
 
-// ForMarginAt scales the entry rate by leverage, because the entry charge is on the notional, letting PositionSizingDomain size contract margin with the spot arithmetic.
+// ForMarginAt scales the entry rate by leverage, because the entry charge is on the notional, letting
+// PositionSizingDomain size contract margin with the spot arithmetic.
 func (t TransactionCostsDomain) ForMarginAt(
 	leverage decimal.Decimal,
 ) TransactionCostsDomain {

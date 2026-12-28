@@ -75,7 +75,8 @@ func TestNewKCandleQueryDomainAcceptsValidQueries(t *testing.T) {
 	}
 }
 
-// Reads normalise the symbol through the same model as writes, so a bot stored as BTCUSDT is found however it was typed.
+// Reads normalise the symbol through the same model as writes, so a bot stored as BTCUSDT is found however it was
+// typed.
 func TestNewKCandleQueryDomainAsksInOneCase(t *testing.T) {
 	startTime := time.Date(2026, 8, 29, 9, 1, 0, 0, time.UTC)
 	endTime := time.Date(2026, 8, 29, 9, 9, 0, 0, time.UTC)
@@ -446,7 +447,8 @@ func TestNewKCandleSeriesQueryDomainChoosesACoarsenessWhenTheCallerSaysNothing(t
 			expectedInterval: "1m",
 		},
 		{
-			// 1,000 trading minutes fit the ceiling by slot count though the inclusive stretch holds one more candle, so the case pins the interval rather than the count.
+			// 1,000 trading minutes fit the ceiling by slot count though the inclusive stretch holds one more candle,
+			// so the case pins the interval rather than the count.
 			name:      "a stretch holding exactly as many minutes of trading as the ceiling allows",
 			market:    testsupport.CryptoMarket(),
 			startTime: "2026-09-01T00:00:00Z", endTime: "2026-09-01T16:40:00Z",
@@ -516,7 +518,8 @@ func TestNewKCandleSeriesQueryDomainKeepsRefusingACoarsenessTheCallerNamedItself
 }
 
 func TestNewKCandleSeriesQueryDomainStillHonoursADisplayBudgetWhenOneIsNamed(t *testing.T) {
-	// A named display budget wins over the ceiling when tighter: 672 buckets fit 1000 but not 400, so it steps one coarser.
+	// A named display budget wins over the ceiling when tighter: 672 buckets fit 1000 but not 400, so it steps one
+	// coarser.
 	seriesQueryDomain, err := NewKCandleSeriesQueryDomain(KCandleSeriesQueryDto{
 		Symbol:                 "BTCUSDT",
 		StartTime:              testsupport.MustParseTime(t, "2026-09-01T00:00:00Z"),

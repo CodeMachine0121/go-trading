@@ -11,7 +11,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-// orderRunPreparer reads everything the steps of an order decide on: the bot and what it holds, the price tick, and the owner's opened trading key.
+// orderRunPreparer reads everything the steps of an order decide on: the bot and what it holds, the price tick, and the
+// owner's opened trading key.
 type orderRunPreparer struct {
 	autoOrderBotReader              IAutoOrderBotReader
 	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository
@@ -19,8 +20,9 @@ type orderRunPreparer struct {
 	secretSealProxy                 binancetradingkey.ISecretSealProxy
 }
 
-// prepare fills the run in and fails for a bot it cannot read; a missing bot means it was deleted and its orders with it, so there is nothing left to do.
-// The position is the order's own symbol's, so one symbol's orders never touch another's; a symbol no longer watched holds nothing, since one with an unsettled order cannot be removed.
+// prepare fills the run in and fails for a bot it cannot read; a missing bot means it was deleted and its orders with
+// it, so there is nothing left to do. The position is the order's own symbol's, so one symbol's orders never touch
+// another's; a symbol no longer watched holds nothing, since one with an unsettled order cannot be removed.
 func (o orderRunPreparer) prepare(ctx context.Context, run *orderRun) error {
 	bot, err := o.autoOrderBotReader.GetAutoOrderBot(
 		ctx, run.order.StrategyBotID(), run.order.Symbol())

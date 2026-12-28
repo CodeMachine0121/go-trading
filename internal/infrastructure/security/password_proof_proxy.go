@@ -8,7 +8,8 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-// passwordProofCost 12 keeps one derivation in the low hundreds of milliseconds, targeting sign-in under a second; raise it as hardware gets faster.
+// passwordProofCost 12 keeps one derivation in the low hundreds of milliseconds, targeting sign-in under a second;
+// raise it as hardware gets faster.
 const passwordProofCost = 12
 
 // fallbackDecoyProof is a proof of a discarded random password, used only if randomness is unavailable at startup.
@@ -33,7 +34,8 @@ func (p *PasswordProofProxy) Prove(password string) (string, error) {
 	return string(passwordProof), nil
 }
 
-// Matches returns false for an unreadable proof, and checks an empty proof against the decoy so a missing account costs the same time as a wrong password.
+// Matches returns false for an unreadable proof, and checks an empty proof against the decoy so a missing account costs
+// the same time as a wrong password.
 func (p *PasswordProofProxy) Matches(
 	password string, passwordProof string,
 ) bool {
@@ -43,7 +45,8 @@ func (p *PasswordProofProxy) Matches(
 	) == nil
 }
 
-// newDecoyProof ignores the bcrypt error because its inputs are constants that cannot fail, but falls back to fallbackDecoyProof if the result is empty.
+// newDecoyProof ignores the bcrypt error because its inputs are constants that cannot fail, but falls back to
+// fallbackDecoyProof if the result is empty.
 func newDecoyProof() string {
 	decoyProof, _ := bcrypt.GenerateFromPassword([]byte(rand.Text()), passwordProofCost)
 

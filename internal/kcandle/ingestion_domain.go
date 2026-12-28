@@ -11,17 +11,21 @@ import (
 // ErrKCandleIngestionValidation marks an unusable ingestion setting, as opposed to a K candle failing its own rules.
 var ErrKCandleIngestionValidation = errors.New("k candle ingestion validation failed")
 
-// ErrMarketDataNotHeld is the source plainly saying it holds no K candles for that symbol on that day, which a history sync presumes is a closed day; any other failure stays a refusal, because mistaking a refusal for a holiday means hammering a refusing source.
+// ErrMarketDataNotHeld is the source plainly saying it holds no K candles for that symbol on that day, which a history
+// sync presumes is a closed day; any other failure stays a refusal, because mistaking a refusal for a holiday means
+// hammering a refusing source.
 var ErrMarketDataNotHeld = errors.New("market data not held by source")
 
-// KCandleIngestionDomain owns every "which candles" rule of automatic ingestion, so the periodic round and startup backfill share one path and differ only in window.
+// KCandleIngestionDomain owns every "which candles" rule of automatic ingestion, so the periodic round and startup
+// backfill share one path and differ only in window.
 type KCandleIngestionDomain struct {
 	currentTime      time.Time
 	roundCandleCount int
 	backfillLookback time.Duration
 }
 
-// NewKCandleIngestionDomain refuses non-positive settings and raises a lookback below one coarsest bucket to that bucket, since bucket alignment would otherwise far overshoot a tiny lookback.
+// NewKCandleIngestionDomain refuses non-positive settings and raises a lookback below one coarsest bucket to that
+// bucket, since bucket alignment would otherwise far overshoot a tiny lookback.
 func NewKCandleIngestionDomain(
 	currentTime time.Time,
 	roundCandleCount int,
@@ -48,7 +52,8 @@ func NewKCandleIngestionDomain(
 	}, nil
 }
 
-// CurrentTime is exposed so fetched candles are judged "in the future" against the same moment the window was built from.
+// CurrentTime is exposed so fetched candles are judged "in the future" against the same moment the window was built
+// from.
 func (k KCandleIngestionDomain) CurrentTime() time.Time {
 	return k.currentTime
 }
@@ -60,7 +65,8 @@ func (k KCandleIngestionDomain) LatestClosedOpenTime() time.Time {
 	return k.currentTime.Truncate(interval).Add(-interval)
 }
 
-// ScheduledWindow covers the newest closed candle and a few before it to absorb source corrections and refill failed rounds; market hours are narrowed afterwards by the market.
+// ScheduledWindow covers the newest closed candle and a few before it to absorb source corrections and refill failed
+// rounds; market hours are narrowed afterwards by the market.
 func (k KCandleIngestionDomain) ScheduledWindow(
 	symbol string, symbolMarket market.MarketVo,
 ) market.KCandleFetchWindowVo {
@@ -71,8 +77,9 @@ func (k KCandleIngestionDomain) ScheduledWindow(
 	return market.NewKCandleFetchWindowVo(symbol, symbolMarket, endTime.Add(-candlesBefore), endTime)
 }
 
-// BackfillWindow covers the gap since the latest stored candle (zero means never stored), or the whole lookback, and may come back empty.
-// A lookback-derived start is rounded down to a coarsest-bucket edge so no bucket starts partway through; a stored-data start is left as is to avoid refetching.
+// BackfillWindow covers the gap since the latest stored candle (zero means never stored), or the whole lookback, and
+// may come back empty. A lookback-derived start is rounded down to a coarsest-bucket edge so no bucket starts partway
+// through; a stored-data start is left as is to avoid refetching.
 func (k KCandleIngestionDomain) BackfillWindow(
 	symbol string,
 	symbolMarket market.MarketVo,
@@ -92,7 +99,8 @@ func (k KCandleIngestionDomain) BackfillWindow(
 		symbol, symbolMarket, startTime, k.LatestClosedOpenTime())
 }
 
-// HistoryWindow ignores stored data so holes in the middle of history get refetched, which a backfill never does; its start is bucket-aligned like BackfillWindow's.
+// HistoryWindow ignores stored data so holes in the middle of history get refetched, which a backfill never does; its
+// start is bucket-aligned like BackfillWindow's.
 func (k KCandleIngestionDomain) HistoryWindow(
 	symbol string, symbolMarket market.MarketVo, lookback time.Duration,
 ) market.KCandleFetchWindowVo {
@@ -103,7 +111,8 @@ func (k KCandleIngestionDomain) HistoryWindow(
 		symbol, symbolMarket, startTime, k.LatestClosedOpenTime())
 }
 
-// HistoryChunks splits HistoryWindow into contiguous one-day chunks, oldest first, bounding memory per chunk and leaving any interruption as a recent-end gap the backfill closes.
+// HistoryChunks splits HistoryWindow into contiguous one-day chunks, oldest first, bounding memory per chunk and
+// leaving any interruption as a recent-end gap the backfill closes.
 func (k KCandleIngestionDomain) HistoryChunks(
 	symbol string, symbolMarket market.MarketVo, lookback time.Duration,
 ) []market.KCandleFetchWindowVo {
@@ -148,7 +157,8 @@ func (k KCandleIngestionDomain) interval() time.Duration {
 // ErrKCandleHistoryLookback marks a lookback that is non-positive or beyond the configured ceiling.
 var ErrKCandleHistoryLookback = errors.New("k candle history lookback rejected")
 
-// ErrKCandleHistorySyncInProgress refuses rather than queues a second sync for the same symbol, since both would race over the same source allowance and rows.
+// ErrKCandleHistorySyncInProgress refuses rather than queues a second sync for the same symbol, since both would race
+// over the same source allowance and rows.
 var ErrKCandleHistorySyncInProgress = errors.New("k candle history sync already running")
 
 func KCandleHistorySyncInProgress(symbol string) error {
@@ -186,10 +196,12 @@ func (k KCandleHistoryLookbackDomain) Duration() time.Duration {
 // maxNamedSkippedKCandles is generous on purpose; it only stops a broken source from producing an unreadable report.
 const maxNamedSkippedKCandles = 200
 
-// maxPresumedClosedDaysInARow is well past Taiwan's longest closure (Lunar New Year, about eight trading days), so a longer unbroken run of "nothing held" is a source that does not know the symbol or a wrong address, not a holiday.
+// maxPresumedClosedDaysInARow is well past Taiwan's longest closure (Lunar New Year, about eight trading days), so a
+// longer unbroken run of "nothing held" is a source that does not know the symbol or a wrong address, not a holiday.
 const maxPresumedClosedDaysInARow = 15
 
-// KCandleSymbolIngestionReportDomain accumulates one symbol's fetch outcome under shared spot/contract rules; it is mutated in place, hence the pointer.
+// KCandleSymbolIngestionReportDomain accumulates one symbol's fetch outcome under shared spot/contract rules; it is
+// mutated in place, hence the pointer.
 type KCandleSymbolIngestionReportDomain struct {
 	symbol                   string
 	market                   market.MarketVo
@@ -200,11 +212,13 @@ type KCandleSymbolIngestionReportDomain struct {
 	skippedKCandlesTruncated bool
 	fetchFailureReason       string
 	presumedClosedDayCount   int
-	// presumedClosedDaysInARow restarts on any day known to have traded (answered, or already held in full), so only an unbroken run counts against the limit.
+	// presumedClosedDaysInARow restarts on any day known to have traded (answered, or already held in full), so only an
+	// unbroken run counts against the limit.
 	presumedClosedDaysInARow int
 }
 
-// NewKCandleSymbolIngestionReportDomain starts the skipped list empty rather than nil so every exit path answers with a list.
+// NewKCandleSymbolIngestionReportDomain starts the skipped list empty rather than nil so every exit path answers with a
+// list.
 func NewKCandleSymbolIngestionReportDomain(
 	symbol string, market market.MarketVo,
 ) *KCandleSymbolIngestionReportDomain {
@@ -221,7 +235,9 @@ func (k *KCandleSymbolIngestionReportDomain) NoteAsked() {
 	k.presumedClosedDaysInARow = 0
 }
 
-// NoteHeldInFull marks a day skipped because it is already stored in full; that day traded, so it breaks a run of nothing-held days just as an answer does, or a re-sync of mostly stored years would add up scattered holidays into a false "unknown symbol".
+// NoteHeldInFull marks a day skipped because it is already stored in full; that day traded, so it breaks a run of
+// nothing-held days just as an answer does, or a re-sync of mostly stored years would add up scattered holidays into a
+// false "unknown symbol".
 func (k *KCandleSymbolIngestionReportDomain) NoteHeldInFull() {
 	k.presumedClosedDaysInARow = 0
 }
@@ -252,8 +268,9 @@ func (k *KCandleSymbolIngestionReportDomain) NoteFetchFailure(reason string) {
 	k.fetchFailureReason = reason
 }
 
-// NotePresumedClosedDay counts a day the source said it holds nothing for and answers whether to keep going; once the run in a row passes any real closure it is noted as a refusal instead, so an unknown symbol is not asked about every day of a decade.
-// It leaves wasAsked alone because "nothing held" is not "answered with no candles".
+// NotePresumedClosedDay counts a day the source said it holds nothing for and answers whether to keep going; once the
+// run in a row passes any real closure it is noted as a refusal instead, so an unknown symbol is not asked about every
+// day of a decade. It leaves wasAsked alone because "nothing held" is not "answered with no candles".
 func (k *KCandleSymbolIngestionReportDomain) NotePresumedClosedDay(notHeldReason string) bool {
 	k.presumedClosedDayCount++
 	k.presumedClosedDaysInARow++

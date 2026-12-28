@@ -23,7 +23,8 @@ func NewContractWatchlistHandler(
 	}
 }
 
-// AddToWatchlist handles POST /contract-watchlist; invalid names and unknown codes are the caller's to fix, while an unreachable venue means retry later.
+// AddToWatchlist handles POST /contract-watchlist; invalid names and unknown codes are the caller's to fix, while an
+// unreachable venue means retry later.
 func (h *ContractWatchlistHandler) AddToWatchlist(
 	ginContext *gin.Context,
 ) {

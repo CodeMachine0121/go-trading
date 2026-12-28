@@ -36,7 +36,8 @@ func (r *PendingMessageRepository) Enqueue(
 	return nil
 }
 
-// ListDispatchCandidates reads the head of each person's queue in its own step, so the second read is bounded by people, not by how much one of them has queued.
+// ListDispatchCandidates reads the head of each person's queue in its own step, so the second read is bounded by
+// people, not by how much one of them has queued.
 func (r *PendingMessageRepository) ListDispatchCandidates(
 	ctx context.Context, moment time.Time, limit int,
 ) ([]pendingmessage.PendingMessage, error) {
@@ -45,7 +46,8 @@ func (r *PendingMessageRepository) ListDispatchCandidates(
 		clause.Eq{Column: "status", Value: string(pendingmessage.PendingMessageSending)},
 	)
 
-	// MIN(id) per recipient is an aggregate GORM has no typed form for; the fragment names columns only and takes no input, like COALESCE(MAX(...)) elsewhere here.
+	// MIN(id) per recipient is an aggregate GORM has no typed form for; the fragment names columns only and takes no
+	// input, like COALESCE(MAX(...)) elsewhere here.
 	headIDs := []uint{}
 	if headError := r.database.within(ctx).
 		Model(&pendingmessage.PendingMessage{}).

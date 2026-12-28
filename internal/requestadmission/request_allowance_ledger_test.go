@@ -97,7 +97,8 @@ func TestRequestAllowanceLedgerForgetsOnlyRequestersWhoseAllowanceHasRefilled(t 
 		}
 		assert.Equal(t, 10000, ledger.TrackedRequesterCount())
 
-		// A single request after refill performs bounded cleanup (at most 64 in target shard + 64 in one peer shard), never an O(N) full scan.
+		// A single request after refill performs bounded cleanup (at most 64 in target shard + 64 in one peer shard),
+		// never an O(N) full scan.
 		require.NoError(t, ledger.Admit("address:Z", firstRequestAt.Add(time.Minute)))
 		afterOneSweep := ledger.TrackedRequesterCount()
 		assert.Less(t, afterOneSweep, 10000)

@@ -54,8 +54,9 @@ func sweepingDecimals(field string, values ...string) ParameterSweepAxisDto {
 	return ParameterSweepAxisDto{Field: field, Values: decimals}
 }
 
-// leverageAgainstEntryCost pairs leverage 1 and 20 with an entry cost of 0.05% and 1%: each value is affordable beside the
-// other axis as submitted, but leverage 20 at a 1% entry cost charges 20% of the margin, so a 90% stake never opens.
+// leverageAgainstEntryCost pairs leverage 1 and 20 with an entry cost of 0.05% and 1%: each value is affordable beside
+// the other axis as submitted, but leverage 20 at a 1% entry cost charges 20% of the margin, so a 90% stake never
+// opens.
 func leverageAgainstEntryCost() *ParameterSweepDto {
 	return sweeping(sweepingDecimals("leverage", "1", "20"), sweepingDecimals("entryCostPercentage", "0.05", "1"))
 }
@@ -423,7 +424,8 @@ func newParameterSweepUseCaseUnderTest(
 	}
 }
 
-// sellingAfterThreshold buys on the first bar and sells on the bar the threshold names (10 → second, 30 → third), reporting every bar; 20 makes the script fail.
+// sellingAfterThreshold buys on the first bar and sells on the bar the threshold names (10 → second, 30 → third),
+// reporting every bar; 20 makes the script fail.
 func sellingAfterThreshold(
 	_ context.Context, threshold float64, kCandles []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
 ) ([]map[string]indicator.IndicatorValueVo, error) {

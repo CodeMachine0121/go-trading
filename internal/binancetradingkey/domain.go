@@ -12,7 +12,8 @@ import (
 // apiKeyTailLength is a constant, not a setting, so the mask cannot be widened by configuration.
 const apiKeyTailLength = 4
 
-// BinanceTradingKeyDomain is a validated pair of trading key strings, both trimmed because pasted blanks are never intended.
+// BinanceTradingKeyDomain is a validated pair of trading key strings, both trimmed because pasted blanks are never
+// intended.
 type BinanceTradingKeyDomain struct {
 	apiKey    string
 	secretKey string
@@ -54,7 +55,8 @@ func (b BinanceTradingKeyDomain) ToCredentialVo() TradingKeyCredentialVo {
 	}
 }
 
-// ToEntity takes already-sealed strings because sealing is crypto the domain must not know; a key no longer than the tail shows no tail, so the mask never reveals a whole key.
+// ToEntity takes already-sealed strings because sealing is crypto the domain must not know; a key no longer than the
+// tail shows no tail, so the mask never reveals a whole key.
 func (b BinanceTradingKeyDomain) ToEntity(
 	userID uint, sealedApiKey string, sealedSecretKey string, tradableMarkets TradableMarketsDomain,
 ) BinanceTradingKey {
@@ -85,13 +87,15 @@ var ErrBinanceTradingKeyWithoutSpotTrading = errors.New("這組幣安交易金�
 // ErrBinanceTradingKeyWithoutContractTrading means the stored key may not trade contracts.
 var ErrBinanceTradingKeyWithoutContractTrading = errors.New("這組幣安交易金鑰沒有合約交易權限")
 
-// ErrBinanceTradingKeySealUnavailable is the system's failure, not the caller's; storing unsealed is never the fallback.
+// ErrBinanceTradingKeySealUnavailable is the system's failure, not the caller's; storing unsealed is never the
+// fallback.
 var ErrBinanceTradingKeySealUnavailable = errors.New("系統目前無法安全保存幣安交易金鑰")
 
 // ErrBinanceTradingKeyVerificationFailed matches every BinanceTradingKeyVerificationError.
 var ErrBinanceTradingKeyVerificationFailed = errors.New("binance trading key verification failed")
 
-// BinanceTradingKeyVerificationError carries the named reason to the HTTP layer so callers can tell the four refusals apart without parsing text.
+// BinanceTradingKeyVerificationError carries the named reason to the HTTP layer so callers can tell the four refusals
+// apart without parsing text.
 type BinanceTradingKeyVerificationError struct {
 	Reason TradingKeyVerificationFailureVo
 }
@@ -113,7 +117,8 @@ func (b BinanceTradingKeyVerificationError) Is(target error) bool {
 	return target == ErrBinanceTradingKeyVerificationFailed
 }
 
-// BinanceTradingKeyVerificationDomain turns the exchange's answer into the markets to record, or the reason the key is refused.
+// BinanceTradingKeyVerificationDomain turns the exchange's answer into the markets to record, or the reason the key is
+// refused.
 type BinanceTradingKeyVerificationDomain struct {
 	verification TradingKeyVerificationVo
 }
@@ -124,7 +129,8 @@ func NewBinanceTradingKeyVerificationDomain(
 	return BinanceTradingKeyVerificationDomain{verification: verification}
 }
 
-// TradableMarkets refuses an accepted key with neither trading permission, since a read-only key can never place an order.
+// TradableMarkets refuses an accepted key with neither trading permission, since a read-only key can never place an
+// order.
 func (b BinanceTradingKeyVerificationDomain) TradableMarkets() (TradableMarketsDomain, error) {
 	if b.verification.FailureReason != TradingKeyVerificationFailureNone {
 		return TradableMarketsDomain{}, BinanceTradingKeyVerificationError{
@@ -144,7 +150,8 @@ func (b BinanceTradingKeyVerificationDomain) TradableMarkets() (TradableMarketsD
 	return tradableMarkets, nil
 }
 
-// TradableMarketsDomain is which kinds of trading a stored trading key may do, and therefore which kinds of bot may switch auto order on.
+// TradableMarketsDomain is which kinds of trading a stored trading key may do, and therefore which kinds of bot may
+// switch auto order on.
 type TradableMarketsDomain struct {
 	spotTradingEnabled     bool
 	contractTradingEnabled bool
@@ -157,7 +164,8 @@ func NewTradableMarketsDomain(spotTradingEnabled bool, contractTradingEnabled bo
 	}
 }
 
-// NewTradableMarketsDomainOf reads the markets back from their stored spellings, ignoring unknown ones so they never grant anything.
+// NewTradableMarketsDomainOf reads the markets back from their stored spellings, ignoring unknown ones so they never
+// grant anything.
 func NewTradableMarketsDomainOf(tradableMarkets []string) TradableMarketsDomain {
 	tradableMarketsDomain := TradableMarketsDomain{}
 	for _, tradableMarket := range tradableMarkets {
@@ -187,7 +195,8 @@ func (t TradableMarketsDomain) Covers(tradableMarket market.TradableMarketVo) bo
 	}
 }
 
-// CheckCovering refuses a bot kind these markets cannot trade; blank kinds are spot, as every bot stored before kinds existed is a spot bot.
+// CheckCovering refuses a bot kind these markets cannot trade; blank kinds are spot, as every bot stored before kinds
+// existed is a spot bot.
 func (t TradableMarketsDomain) CheckCovering(botMarketDataKind string) error {
 	if market.MarketDataKindVo(botMarketDataKind) == market.MarketDataKindContractKCandle {
 		if !t.contractTradingEnabled {
@@ -204,7 +213,8 @@ func (t TradableMarketsDomain) CheckCovering(botMarketDataKind string) error {
 	return nil
 }
 
-// UncoveredBotMarketDataKinds names the stored bot kinds whose auto order must be switched off; blank is listed with spot because bots stored before kinds existed are spot bots.
+// UncoveredBotMarketDataKinds names the stored bot kinds whose auto order must be switched off; blank is listed with
+// spot because bots stored before kinds existed are spot bots.
 func (t TradableMarketsDomain) UncoveredBotMarketDataKinds() []string {
 	uncoveredKinds := make([]string, 0, 3)
 	if !t.spotTradingEnabled {

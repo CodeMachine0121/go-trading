@@ -167,7 +167,8 @@ func TestContractPositionStatisticWindowNeverReachesTheVenuesEdgeExactly(t *test
 }
 
 func TestContractPositionStatisticWindowStaysMinutesInsideTheVenuesEdgeWhereverTheClockFalls(t *testing.T) {
-	// The venue refuses a start past its moving edge, so the start must leave a full step of room wherever the clock sits.
+	// The venue refuses a start past its moving edge, so the start must leave a full step of room wherever the clock
+	// sits.
 	for _, currentTime := range []time.Time{
 		time.Date(2026, 9, 23, 10, 0, 0, 0, time.UTC),
 		time.Date(2026, 9, 23, 10, 2, 30, 0, time.UTC),

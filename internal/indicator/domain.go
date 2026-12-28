@@ -15,7 +15,8 @@ import (
 // ErrIndicatorCalculationValidation marks a request the caller got wrong.
 var ErrIndicatorCalculationValidation = errors.New("indicator calculation validation failed")
 
-// ErrIndicatorCalculationCandleCountExceeded is distinguishable so callers can suggest a shorter span or a coarser interval without parsing the message.
+// ErrIndicatorCalculationCandleCountExceeded is distinguishable so callers can suggest a shorter span or a coarser
+// interval without parsing the message.
 var ErrIndicatorCalculationCandleCountExceeded = errors.New("indicator calculation candle count exceeded")
 
 // CandleCountExceeded matches both ErrIndicatorCalculationValidation and ErrIndicatorCalculationCandleCountExceeded.
@@ -40,11 +41,13 @@ func (c *candleCountExceededError) Unwrap() []error {
 	return []error{ErrIndicatorCalculationValidation, ErrIndicatorCalculationCandleCountExceeded}
 }
 
-// ErrIndicatorCalculationCandleCoverageTooThin marks buckets that do not reach the declared look-back; it is separate from the too-wide error because the remedies are opposite.
+// ErrIndicatorCalculationCandleCoverageTooThin marks buckets that do not reach the declared look-back; it is separate
+// from the too-wide error because the remedies are opposite.
 var ErrIndicatorCalculationCandleCoverageTooThin = errors.New(
 	"indicator calculation candle coverage too thin")
 
-// CandleCoverageTooThin matches both ErrIndicatorCalculationValidation and ErrIndicatorCalculationCandleCoverageTooThin.
+// CandleCoverageTooThin matches both ErrIndicatorCalculationValidation and
+// ErrIndicatorCalculationCandleCoverageTooThin.
 func CandleCoverageTooThin(availableCandleCount int, minimumCandleCount int) error {
 	return &candleCoverageTooThinError{
 		availableCandleCount: availableCandleCount,
@@ -78,10 +81,12 @@ func (c *candleCoverageTooThinError) Unwrap() []error {
 	return []error{ErrIndicatorCalculationValidation, ErrIndicatorCalculationCandleCoverageTooThin}
 }
 
-// ErrObservationWindowHoldsNoTrading marks a window with no overlap with the venue's trading hours, whose remedy (a different time) is unrelated to changing the interval.
+// ErrObservationWindowHoldsNoTrading marks a window with no overlap with the venue's trading hours, whose remedy (a
+// different time) is unrelated to changing the interval.
 var ErrObservationWindowHoldsNoTrading = errors.New("observation window holds no trading")
 
-// ObservationWindowHoldsNoTrading matches both ErrIndicatorCalculationValidation and ErrObservationWindowHoldsNoTrading.
+// ObservationWindowHoldsNoTrading matches both ErrIndicatorCalculationValidation and
+// ErrObservationWindowHoldsNoTrading.
 func ObservationWindowHoldsNoTrading(market market.MarketVo) error {
 	return &observationWindowHoldsNoTradingError{market: market}
 }
@@ -99,7 +104,8 @@ func (o *observationWindowHoldsNoTradingError) Unwrap() []error {
 	return []error{ErrIndicatorCalculationValidation, ErrObservationWindowHoldsNoTrading}
 }
 
-// ErrIndicatorScriptCompartmentsBusy is not a script failure: nothing is wrong with the script, and only trying later helps.
+// ErrIndicatorScriptCompartmentsBusy is not a script failure: nothing is wrong with the script, and only trying later
+// helps.
 var ErrIndicatorScriptCompartmentsBusy = errors.New("indicator script compartments busy")
 
 // UndeclaredParameterName extracts the knob name so callers need not parse the message.
@@ -129,13 +135,16 @@ func (u *undeclaredParameterError) Unwrap() error {
 	return strategyscript.ErrIndicatorParameterNotDeclared
 }
 
-// spareBucketCount is the extra bucket every read reaches over, so the earliest bucket a candle-count limit may cut in half is never among those handed over.
+// spareBucketCount is the extra bucket every read reaches over, so the earliest bucket a candle-count limit may cut in
+// half is never among those handed over.
 const spareBucketCount = 1
 
-// IndicatorCalculationDomain owns which K candles a script sees: interval, count, cutoff, and never a still-running bucket.
+// IndicatorCalculationDomain owns which K candles a script sees: interval, count, cutoff, and never a still-running
+// bucket.
 type IndicatorCalculationDomain struct {
 	symbol string
-	// candleCount is the finished buckets needed to fill the observation window; a short stretch yields fewer, never an error.
+	// candleCount is the finished buckets needed to fill the observation window; a short stretch yields fewer, never an
+	// error.
 	candleCount int
 	parameters  strategyscript.StrategyScriptParametersDomain
 	resultType  strategyscript.IndicatorResultTypeDomain
@@ -144,7 +153,8 @@ type IndicatorCalculationDomain struct {
 	endTime time.Time
 }
 
-// NewIndicatorCalculationDomain validates the request and sizes the candle count; market and now are passed in so the result depends only on arguments.
+// NewIndicatorCalculationDomain validates the request and sizes the candle count; market and now are passed in so the
+// result depends only on arguments.
 func NewIndicatorCalculationDomain(
 	requestDto IndicatorCalculationRequestDto,
 	marketDomain market.MarketDomain,
@@ -187,7 +197,8 @@ func NewIndicatorCalculationDomain(
 		return IndicatorCalculationDomain{}, ObservationWindowHoldsNoTrading(marketDomain.Value())
 	}
 
-	// Slots in the window plus the look-back minus the one they share; the extra candles deliberately come from before the window.
+	// Slots in the window plus the look-back minus the one they share; the extra candles deliberately come from before
+	// the window.
 	inputCandleCount := interval.TradingSlotCount(
 		marketDomain, observationWindow.StartTime(), observationWindow.EndTime()) +
 		max(0, parameters.MaximumLookbackCount()-1)
@@ -222,12 +233,14 @@ func (i IndicatorCalculationDomain) Interval() market.AggregationIntervalDomain 
 	return i.interval
 }
 
-// ReadCutoff is the start of the bucket containing the end time; only candles opened strictly before it are read, so a half-formed bucket is never used, even for past end times.
+// ReadCutoff is the start of the bucket containing the end time; only candles opened strictly before it are read, so a
+// half-formed bucket is never used, even for past end times.
 func (i IndicatorCalculationDomain) ReadCutoff() time.Time {
 	return i.interval.BucketStart(i.endTime)
 }
 
-// SourceCandleLimit is the stored-candle count for the requested buckets plus one spare; reading by count rather than time makes gaps free.
+// SourceCandleLimit is the stored-candle count for the requested buckets plus one spare; reading by count rather than
+// time makes gaps free.
 func (i IndicatorCalculationDomain) SourceCandleLimit() int {
 	return i.interval.SourceCandleCount(
 		i.candleCount + spareBucketCount)
@@ -240,8 +253,9 @@ func (i IndicatorCalculationDomain) SourceReach() kcandle.IndicatorSourceReachDo
 		i.candleCount, i.ReadCutoff())
 }
 
-// SelectInputCandles merges newest-first candles into finished buckets and returns up to candleCount of the latest, oldest first; a short history answers with fewer values.
-// The earliest bucket may be partial because backfill starts mid-bucket, and it is deliberately kept since a thin bucket cannot be told apart from a truncated one.
+// SelectInputCandles merges newest-first candles into finished buckets and returns up to candleCount of the latest,
+// oldest first; a short history answers with fewer values. The earliest bucket may be partial because backfill starts
+// mid-bucket, and it is deliberately kept since a thin bucket cannot be told apart from a truncated one.
 func (i IndicatorCalculationDomain) SelectInputCandles(
 	newestFirstKCandles []kcandle.KCandle,
 ) ([]kcandle.KCandleVo, error) {
@@ -265,7 +279,8 @@ func (i IndicatorCalculationDomain) SelectInputCandles(
 	return oldestFirstKCandleVos, nil
 }
 
-// SelectContractInput applies SelectInputCandles' rules to contract candles, returning an alignment still to be completed with funding and positioning.
+// SelectContractInput applies SelectInputCandles' rules to contract candles, returning an alignment still to be
+// completed with funding and positioning.
 func (i IndicatorCalculationDomain) SelectContractInput(
 	newestFirstContractKCandles []contractkcandle.ContractKCandle,
 ) (ContractKCandleAlignmentDomain, error) {
@@ -284,8 +299,9 @@ func (i IndicatorCalculationDomain) SelectContractInput(
 		i.interval, buckets[len(buckets)-usedCandleCount:]), nil
 }
 
-// usableBucketCount returns the latest candleCount buckets, refusing when fewer than the declared look-back (at least one) are available.
-// Only declared look-backs are considered; an undeclared hard-coded period surfaces as a script failure.
+// usableBucketCount returns the latest candleCount buckets, refusing when fewer than the declared look-back (at least
+// one) are available. Only declared look-backs are considered; an undeclared hard-coded period surfaces as a script
+// failure.
 func (i IndicatorCalculationDomain) usableBucketCount(availableBucketCount int) (int, error) {
 	minimumCandleCount := max(1, i.parameters.MaximumLookbackCount())
 	if availableBucketCount < minimumCandleCount {
@@ -295,7 +311,8 @@ func (i IndicatorCalculationDomain) usableBucketCount(availableBucketCount int) 
 	return min(i.candleCount, availableBucketCount), nil
 }
 
-// ToResultDto builds the shared spot/contract result shape; a signal result carries the signal itself instead of named values.
+// ToResultDto builds the shared spot/contract result shape; a signal result carries the signal itself instead of named
+// values.
 func (i IndicatorCalculationDomain) ToResultDto(
 	openTimes []time.Time, indicatorValues map[string]IndicatorValueVo,
 ) IndicatorCalculationResultDto {
@@ -322,12 +339,14 @@ func (i IndicatorCalculationDomain) ToResultDto(
 	return resultDto
 }
 
-// CandleCount is the buckets a full answer would need, exposed so callers can report a short stretch without re-deriving it.
+// CandleCount is the buckets a full answer would need, exposed so callers can report a short stretch without
+// re-deriving it.
 func (i IndicatorCalculationDomain) CandleCount() int {
 	return i.candleCount
 }
 
-// CheckSpotParameters refuses an order flow declaration on a spot calculation, whose bars carry no footprint; the contract calculation never asks.
+// CheckSpotParameters refuses an order flow declaration on a spot calculation, whose bars carry no footprint; the
+// contract calculation never asks.
 func (i IndicatorCalculationDomain) CheckSpotParameters() error {
 	if err := i.parameters.CheckMarketDataKind(
 		market.NewSpotMarketDataKindDomain()); err != nil {

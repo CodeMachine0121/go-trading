@@ -11,10 +11,12 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-// ErrContractFundingRateSettlementValidation marks a failed settlement or settlement query rule; the wrapped message names it.
+// ErrContractFundingRateSettlementValidation marks a failed settlement or settlement query rule; the wrapped message
+// names it.
 var ErrContractFundingRateSettlementValidation = errors.New("contract funding rate settlement validation failed")
 
-// ContractFundingRateSettlementDomain is a validated settlement; any funding rate sign is accepted (positive means longs pay shorts).
+// ContractFundingRateSettlementDomain is a validated settlement; any funding rate sign is accepted (positive means
+// longs pay shorts).
 type ContractFundingRateSettlementDomain struct {
 	symbol         string
 	settlementTime time.Time

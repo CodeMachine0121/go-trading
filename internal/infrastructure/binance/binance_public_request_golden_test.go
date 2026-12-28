@@ -118,7 +118,8 @@ func publicAnswers() []venueAnswer {
 	}
 }
 
-// TestEveryPublicRequestReachesTheVenueAsItAlwaysHas holds the requests that need no account, and what is made of each answer.
+// TestEveryPublicRequestReachesTheVenueAsItAlwaysHas holds the requests that need no account, and what is made of each
+// answer.
 func TestEveryPublicRequestReachesTheVenueAsItAlwaysHas(t *testing.T) {
 	assertMatchesGolden(t, "testdata/public_requests.golden.txt", recordVenueCalls(t, publicCalls(), publicAnswers()))
 }

@@ -596,7 +596,8 @@ func TestUserRouterChangePassword(t *testing.T) {
 		assert.Empty(t, response.Body.String())
 	})
 
-	// 403, not 401: 401 sends the person back to sign in, but their sign-in is fine and only the typed password was wrong.
+	// 403, not 401: 401 sends the person back to sign in, but their sign-in is fine and only the typed password was
+	// wrong.
 	t.Run("the wrong current password is forbidden, not unauthorised", func(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
 		fixture.userRepository.EXPECT().

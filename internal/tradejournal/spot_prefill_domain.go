@@ -13,7 +13,8 @@ const (
 	spotTradePrefillModeNoOpenHolding = "noOpenHolding"
 )
 
-// SpotTradePrefillDomain turns one remembered spot bot round into a form to confirm; it reads the round as it was, never the bot's settings today.
+// SpotTradePrefillDomain turns one remembered spot bot round into a form to confirm; it reads the round as it was,
+// never the bot's settings today.
 type SpotTradePrefillDomain struct {
 	round        JournalLinkRoundDto
 	marketDomain SpotTradeMarketDomain
@@ -23,7 +24,8 @@ func NewSpotTradePrefillDomain(round JournalLinkRoundDto, market string) SpotTra
 	return SpotTradePrefillDomain{round: round, marketDomain: NewSpotTradeMarketDomain(market)}
 }
 
-// Prefill adds to the trade already held when there is one; an exit with nothing held says so instead of inventing a sale.
+// Prefill adds to the trade already held when there is one; an exit with nothing held says so instead of inventing a
+// sale.
 func (s SpotTradePrefillDomain) Prefill(openTrade SpotTradeRecord, hasOpenTrade bool) SpotTradePrefillDto {
 	round := s.round
 	tradingStrategyID := round.TradingStrategyID

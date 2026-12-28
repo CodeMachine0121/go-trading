@@ -7,7 +7,8 @@ import (
 // maxNamedSkippedRecords is generous on purpose; it only stops a broken source from producing an unreadable report.
 const maxNamedSkippedRecords = 200
 
-// ContractSeriesSymbolReportDomain accumulates one round's outcome for one contract's non-K-candle series; every skip is counted but only the first few hundred are named.
+// ContractSeriesSymbolReportDomain accumulates one round's outcome for one contract's non-K-candle series; every skip
+// is counted but only the first few hundred are named.
 type ContractSeriesSymbolReportDomain struct {
 	symbol                  string
 	storedCount             int

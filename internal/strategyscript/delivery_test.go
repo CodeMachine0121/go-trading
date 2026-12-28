@@ -172,7 +172,8 @@ func TestStrategyScriptRouterCreateStrategyScript(t *testing.T) {
 	})
 
 	t.Run("says the body could not be read rather than blaming its content", func(t *testing.T) {
-		// Only the name is mistyped as a number, so the caller must be told the body is unreadable, not that a name is missing.
+		// Only the name is mistyped as a number, so the caller must be told the body is unreadable, not that a name is
+		// missing.
 		fixture := newStrategyScriptRouterUnderTest(t)
 
 		response := fixture.send(http.MethodPost, "/strategy-scripts",
@@ -215,7 +216,8 @@ func TestStrategyScriptRouterCreateStrategyScript(t *testing.T) {
 }
 
 func TestStrategyScriptRouterSavesTheStrategyScriptForWhoeverCameThroughTheDoor(t *testing.T) {
-	// The owner comes from the proof, never the body; otherwise a middleware treating everyone as one person would pass every other test.
+	// The owner comes from the proof, never the body; otherwise a middleware treating everyone as one person would pass
+	// every other test.
 	fixture := newStrategyScriptRouterUnderTest(t)
 	storedOwnerID := uint(0)
 	fixture.strategyScriptRepository.EXPECT().Save(mock.Anything, mock.Anything).
@@ -333,7 +335,8 @@ func TestStrategyScriptRouterGetStrategyScript(t *testing.T) {
 }
 
 func TestStrategyScriptRouterRefusesAnIdentifierThatIsNotOne(t *testing.T) {
-	// Nothing is stubbed on the repository; the last two exceed an identifier's range and must answer "not found" rather than wrap onto a real script or reach storage.
+	// Nothing is stubbed on the repository; the last two exceed an identifier's range and must answer "not found"
+	// rather than wrap onto a real script or reach storage.
 	for _, id := range []string{
 		"abc", "0", "-1", "1.5", "%20", "18446744073709551616", "9223372036854775808",
 	} {
@@ -474,7 +477,8 @@ func TestStrategyScriptRouterDeleteStrategyScript(t *testing.T) {
 	})
 }
 
-// A NUL byte is valid JSON but the database rejects it as a broken encoding, which would surface as 502 for the caller's mistake.
+// A NUL byte is valid JSON but the database rejects it as a broken encoding, which would surface as 502 for the
+// caller's mistake.
 func TestStrategyScriptRouterRefusesTextThatCannotBeStored(t *testing.T) {
 	testCases := []struct {
 		name string
@@ -542,8 +546,8 @@ func botsAnswering(
 	return strategyBotRepository
 }
 
-// Both refusals come from a rule that several features share. What a caller of the API receives keeps the status and the
-// whole body of the feature that was asked.
+// Both refusals come from a rule that several features share. What a caller of the API receives keeps the status and
+// the whole body of the feature that was asked.
 func TestStrategyScriptRouterRefusesWordForWord(t *testing.T) {
 	t.Run("rewriting a spot script as a contract one", func(t *testing.T) {
 		fixture := newStrategyScriptRouterUnderTest(t)

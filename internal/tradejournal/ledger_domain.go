@@ -14,13 +14,15 @@ import (
 // averagePriceScale keeps averages exact enough to multiply back into money without drifting a cent.
 const averagePriceScale = 12
 
-// TradeLedgerDomain is a trade's fills in the order they happened; it knows no market, so the contract and spot journals share it.
+// TradeLedgerDomain is a trade's fills in the order they happened; it knows no market, so the contract and spot
+// journals share it.
 type TradeLedgerDomain struct {
 	fills   []TradeLedgerFillVo
 	wording TradeLedgerWordingVo
 }
 
-// NewTradeLedgerDomain orders entries before exits at the same instant so a same-second round trip never reads as selling what was not held.
+// NewTradeLedgerDomain orders entries before exits at the same instant so a same-second round trip never reads as
+// selling what was not held.
 func NewTradeLedgerDomain(fills []TradeLedgerFillVo, wording TradeLedgerWordingVo) TradeLedgerDomain {
 	orderedFills := slices.Clone(fills)
 	slices.SortStableFunc(orderedFills, func(earlier, later TradeLedgerFillVo) int {
@@ -101,7 +103,8 @@ func (t TradeLedgerDomain) TotalFee() decimal.Decimal {
 	return totalFee
 }
 
-// ImplausibleFeeFillIDs are the fills whose fee falls outside the band; a zero fee is never one, since no rate or a free venue both write zero.
+// ImplausibleFeeFillIDs are the fills whose fee falls outside the band; a zero fee is never one, since no rate or a
+// free venue both write zero.
 func (t TradeLedgerDomain) ImplausibleFeeFillIDs(band PlausibleFeeRateBandVo) []uint {
 	fillIDs := []uint{}
 	for _, fill := range t.fills {
@@ -220,7 +223,8 @@ func (t TradeLedgerDomain) Validate(now time.Time) error {
 	return nil
 }
 
-// averageCostWalk replays the fills in order at average cost, so an add after a partial exit never reprices what was already sold back.
+// averageCostWalk replays the fills in order at average cost, so an add after a partial exit never reprices what was
+// already sold back.
 func (t TradeLedgerDomain) averageCostWalk() (decimal.Decimal, decimal.Decimal) {
 	realisedLongProfit := decimal.Zero
 	heldCost := decimal.Zero

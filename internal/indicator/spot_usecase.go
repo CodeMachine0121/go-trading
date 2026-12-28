@@ -8,7 +8,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
-// SpotIndicatorCalculationUseCase runs an already resolved script over spot bars; a person's run and a bot's round both go through it.
+// SpotIndicatorCalculationUseCase runs an already resolved script over spot bars; a person's run and a bot's round both
+// go through it.
 type SpotIndicatorCalculationUseCase struct {
 	summarizedSeriesReader kcandle.KCandleSummarizedSeriesReader
 	tradingSymbolReader    ITradingSymbolReader
@@ -39,9 +40,11 @@ func NewSpotIndicatorCalculationUseCase(
 	}
 }
 
-// Calculate runs the script over the requested number of finished aggregated candles, answering over what is stored and reporting expected versus used bucket counts.
+// Calculate runs the script over the requested number of finished aggregated candles, answering over what is stored and
+// reporting expected versus used bucket counts.
 //
-// Results are repeatable only for settled stretches: at the live edge a bucket may count as finished before its last candle is ingested, so callers needing a stable answer should pass a past end time.
+// Results are repeatable only for settled stretches: at the live edge a bucket may count as finished before its last
+// candle is ingested, so callers needing a stable answer should pass a past end time.
 func (u *SpotIndicatorCalculationUseCase) Calculate(
 	ctx context.Context, requestDto IndicatorCalculationRequestDto,
 ) (IndicatorCalculationResultDto, error) {

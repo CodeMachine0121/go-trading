@@ -11,8 +11,9 @@ import (
 // IKCandleRepository stores K candles; Save overwrites any candle with the same symbol and open time.
 type IKCandleRepository interface {
 	Save(ctx context.Context, kCandle KCandle) (KCandle, error)
-	// SaveAllIfAbsent batch-inserts only missing candles and returns how many were stored, never touching held ones (unlike Save, which replaces forming candles).
-	// Batching exists because history is fetched a day (1000+ candles) at a time; an empty batch is a valid no-op.
+	// SaveAllIfAbsent batch-inserts only missing candles and returns how many were stored, never touching held ones
+	// (unlike Save, which replaces forming candles). Batching exists because history is fetched a day (1000+ candles)
+	// at a time; an empty batch is a valid no-op.
 	SaveAllIfAbsent(ctx context.Context, kCandles []KCandle) (int, error)
 	// CountInRange includes both ends; a sync compares it with the expected count to skip already-complete days.
 	CountInRange(
@@ -36,13 +37,16 @@ type IKCandleRepository interface {
 		ctx context.Context, symbol string, cutoffTime time.Time, limit int,
 	) ([]KCandle, error)
 	Delete(ctx context.Context, symbol string, openTime time.Time) error
-	// ListLatestBySymbols returns the newest candle of each symbol that has any; symbols without candles are absent and duplicates count once.
+	// ListLatestBySymbols returns the newest candle of each symbol that has any; symbols without candles are absent and
+	// duplicates count once.
 	ListLatestBySymbols(ctx context.Context, symbols []string) ([]KCandle, error)
 }
 
-// IKCandleSummaryDayRepository keeps spot summaries a whole UTC day at a time; minute writes invalidate a day on their own, inside the same transaction.
+// IKCandleSummaryDayRepository keeps spot summaries a whole UTC day at a time; minute writes invalidate a day on their
+// own, inside the same transaction.
 type IKCandleSummaryDayRepository interface {
-	// ListDaysInRange reads day states and their summaries from one snapshot, so an invalidation cannot strip a summarized day of its summaries mid-read.
+	// ListDaysInRange reads day states and their summaries from one snapshot, so an invalidation cannot strip a
+	// summarized day of its summaries mid-read.
 	ListDaysInRange(
 		ctx context.Context,
 		symbol string,
@@ -109,7 +113,8 @@ type IIngestedCandleRepository[Candle IOpenedCandle] interface {
 	ListLatest(ctx context.Context, symbol string, limit int) ([]Candle, error)
 }
 
-// IKCandleHistorySyncRunRepository persists runs before fetching and updates them as they go, since syncs outlive the request that started them.
+// IKCandleHistorySyncRunRepository persists runs before fetching and updates them as they go, since syncs outlive the
+// request that started them.
 type IKCandleHistorySyncRunRepository interface {
 	Save(
 		ctx context.Context, syncRun KCandleHistorySyncRun,
@@ -119,7 +124,8 @@ type IKCandleHistorySyncRunRepository interface {
 	) (KCandleHistorySyncRun, bool, error)
 	// CountRunning is the source of truth for the concurrency limit, since runs live only as rows.
 	CountRunning(ctx context.Context) (int, error)
-	// FailRunningOutside marks running runs failed whose replica is not among liveReplicaNames, since that replica is gone and so is the fetching.
+	// FailRunningOutside marks running runs failed whose replica is not among liveReplicaNames, since that replica is
+	// gone and so is the fetching.
 	FailRunningOutside(
 		ctx context.Context, liveReplicaNames []string, reason string, finishedAt time.Time,
 	) (int, error)
@@ -143,7 +149,8 @@ type IHistorySyncRunRepository[Run any] interface {
 	) (int, error)
 }
 
-// IMarketDataProxy fetches K candles for one window, hiding the source's address, symbol spelling, wire format, paging and timeouts.
+// IMarketDataProxy fetches K candles for one window, hiding the source's address, symbol spelling, wire format, paging
+// and timeouts.
 type IMarketDataProxy interface {
 	FetchKCandles(
 		ctx context.Context, window market.KCandleFetchWindowVo,

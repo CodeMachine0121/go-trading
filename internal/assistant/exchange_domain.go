@@ -2,8 +2,9 @@ package assistant
 
 import "time"
 
-// AssistantExchangeDomain tracks one in-progress exchange (context, lookups so far, remaining queries, cost) so its cost rules are testable without an assistant.
-// Recording returns a new value rather than mutating, since the same value is queried several times between round trips.
+// AssistantExchangeDomain tracks one in-progress exchange (context, lookups so far, remaining queries, cost) so its
+// cost rules are testable without an assistant. Recording returns a new value rather than mutating, since the same
+// value is queried several times between round trips.
 type AssistantExchangeDomain struct {
 	ask               string
 	recentMessages    []AssistantMessageVo
@@ -34,7 +35,8 @@ func NewAssistantExchangeDomain(
 	}
 }
 
-// Request builds the next round trip: recent messages with this question last, allowed queries, previous rounds and whether the query limit is reached.
+// Request builds the next round trip: recent messages with this question last, allowed queries, previous rounds and
+// whether the query limit is reached.
 func (a AssistantExchangeDomain) Request() AssistantTurnRequestVo {
 	messages := make([]AssistantMessageVo, 0, len(a.recentMessages)+1)
 	messages = append(messages, a.recentMessages...)
@@ -52,7 +54,8 @@ func (a AssistantExchangeDomain) Request() AssistantTurnRequestVo {
 	}
 }
 
-// AllowedCalls returns the first calls that fit the remaining allowance, since the assistant may request several at once.
+// AllowedCalls returns the first calls that fit the remaining allowance, since the assistant may request several at
+// once.
 func (a AssistantExchangeDomain) AllowedCalls(
 	calls []AssistantQueryCallVo,
 ) []AssistantQueryCallVo {
@@ -72,7 +75,8 @@ func (a AssistantExchangeDomain) RecordUsage(usage int) AssistantExchangeDomain 
 	return recorded
 }
 
-// RecordRound keeps the round whole (narration plus all lookups) because that is how it is replayed to the assistant; see AssistantQueryRoundVo.
+// RecordRound keeps the round whole (narration plus all lookups) because that is how it is replayed to the assistant;
+// see AssistantQueryRoundVo.
 func (a AssistantExchangeDomain) RecordRound(
 	narration string, exchanges []AssistantQueryExchangeVo,
 ) AssistantExchangeDomain {
@@ -147,7 +151,8 @@ func (a AssistantExchangeDomain) ToEndedTurn(turnID uint, answer string) Assista
 	return a.ToAnsweredTurn(turnID, answer)
 }
 
-// ToFailedTurn deliberately records zero usage so failed attempts never consume the person's daily allowance, and drops the lookups since there is no answer to explain.
+// ToFailedTurn deliberately records zero usage so failed attempts never consume the person's daily allowance, and drops
+// the lookups since there is no answer to explain.
 func (a AssistantExchangeDomain) ToFailedTurn(
 	turnID uint, reason string,
 ) AssistantTurn {

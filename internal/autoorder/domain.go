@@ -12,23 +12,30 @@ import (
 )
 
 const (
-	// ContractAutoOrderDeadline is how long after its round an order not yet sent is still worth sending; a late order is the very delay auto orders exist to remove.
+	// ContractAutoOrderDeadline is how long after its round an order not yet sent is still worth sending; a late order
+	// is the very delay auto orders exist to remove.
 	ContractAutoOrderDeadline = 2 * time.Minute
-	// contractAutoOrderRetryWait is how long an order waits after the venue could not be reached or did not say how a request went.
+	// contractAutoOrderRetryWait is how long an order waits after the venue could not be reached or did not say how a
+	// request went.
 	contractAutoOrderRetryWait = 5 * time.Second
-	// contractAutoOrderProtectionWindow is how long after the open fill a protective order that could not get through is still tried, before the owner is told to place it himself.
+	// contractAutoOrderProtectionWindow is how long after the open fill a protective order that could not get through
+	// is still tried, before the owner is told to place it himself.
 	contractAutoOrderProtectionWindow = 5 * time.Minute
-	// contractAutoOrderEntryCheckWait is how long a working entry order is left before the venue is asked about it again.
+	// contractAutoOrderEntryCheckWait is how long a working entry order is left before the venue is asked about it
+	// again.
 	contractAutoOrderEntryCheckWait = 5 * time.Second
-	// contractAutoOrderNoReferenceReason is said when an entry limit cannot be worked out because the round had no reference price.
+	// contractAutoOrderNoReferenceReason is said when an entry limit cannot be worked out because the round had no
+	// reference price.
 	contractAutoOrderNoReferenceReason = "這一輪沒有參考價，無法掛限價進場單，不下單"
 	contractAutoOrderUnfilledReason    = "進場單沒有成交，已撤單"
-	// contractAutoOrderClientIDPrefix marks the venue orders this system placed, so they can be found again by the same id.
+	// contractAutoOrderClientIDPrefix marks the venue orders this system placed, so they can be found again by the same
+	// id.
 	contractAutoOrderClientIDPrefix = "gt-ao-"
 )
 
-// ContractAutoOrderDomain carries one auto order through its steps: close what the bot opened, open the new side, guard it, and settle.
-// Every decision is made here from what the order has already done and what the bot holds; the caller only performs the calls it is told to.
+// ContractAutoOrderDomain carries one auto order through its steps: close what the bot opened, open the new side, guard
+// it, and settle. Every decision is made here from what the order has already done and what the bot holds; the caller
+// only performs the calls it is told to.
 type ContractAutoOrderDomain struct {
 	order ContractAutoOrder
 }
@@ -37,8 +44,9 @@ func NewContractAutoOrderDomain(order ContractAutoOrder) ContractAutoOrderDomain
 	return ContractAutoOrderDomain{order: order}
 }
 
-// NewQueuedContractAutoOrderDomain queues a round's intent for the bot's symbol, due at once and worth sending until the deadline after the round ran.
-// The entry tolerance and the entry's fill window come from the bot as it was when the round was booked in.
+// NewQueuedContractAutoOrderDomain queues a round's intent for the bot's symbol, due at once and worth sending until
+// the deadline after the round ran. The entry tolerance and the entry's fill window come from the bot as it was when
+// the round was booked in.
 func NewQueuedContractAutoOrderDomain(
 	bot AutoOrderBotVo, roundDueAt time.Time, runNumber int,
 	intent ContractAutoOrderIntentDto, ranAt time.Time,
@@ -92,7 +100,8 @@ func (c ContractAutoOrderDomain) Symbol() string {
 	return c.order.Symbol
 }
 
-// IsDispatchableAt is a ready order whose wait is over, or one whose holder's claim ran out, which is how an order cut short by a dying replica is resumed.
+// IsDispatchableAt is a ready order whose wait is over, or one whose holder's claim ran out, which is how an order cut
+// short by a dying replica is resumed.
 func (c ContractAutoOrderDomain) IsDispatchableAt(now time.Time) bool {
 	switch ContractAutoOrderStatusVo(c.order.Status) {
 	case ContractAutoOrderReady:
@@ -116,7 +125,8 @@ func (c ContractAutoOrderDomain) ClaimedBy(claimant string, claimedUntil time.Ti
 	return c
 }
 
-// NextStep reads what the bot holds now; a step already done is never asked for again, so an order resumed by another replica picks up where it stopped.
+// NextStep reads what the bot holds now; a step already done is never asked for again, so an order resumed by another
+// replica picks up where it stopped.
 func (c ContractAutoOrderDomain) NextStep(botPosition AutoOrderPositionVo) ContractAutoOrderStepVo {
 	order := c.order
 	target := position.TargetPositionVo(order.TargetPosition)
@@ -154,7 +164,8 @@ func (c ContractAutoOrderDomain) NextStep(botPosition AutoOrderPositionVo) Contr
 	return ContractAutoOrderStepSettle
 }
 
-// RefusalToSend names why no new market order may go out now; it is asked only before sending something the venue has no record of, so an order already sent is always followed up.
+// RefusalToSend names why no new market order may go out now; it is asked only before sending something the venue has
+// no record of, so an order already sent is always followed up.
 func (c ContractAutoOrderDomain) RefusalToSend(
 	now time.Time, botRunning bool, autoOrderEnabled bool, hasContractTradingKey bool,
 ) (ContractAutoOrderDomain, bool) {
@@ -173,7 +184,8 @@ func (c ContractAutoOrderDomain) RefusalToSend(
 		return c, false
 	}
 
-	// A reverse whose close already went through did something real; saying it gave up would hide that the bot is now flat.
+	// A reverse whose close already went through did something real; saying it gave up would hide that the bot is now
+	// flat.
 	if c.order.CloseDone && !c.order.ClosePositionVanished {
 		return c.withOpenFailure(reason, now), true
 	}
@@ -181,7 +193,8 @@ func (c ContractAutoOrderDomain) RefusalToSend(
 	return c.settledAs(ContractAutoOrderAbandoned, reason, now), true
 }
 
-// CloseOrderFor closes no more than the bot opened and no more than the venue still holds on that side; false means nothing is left to close.
+// CloseOrderFor closes no more than the bot opened and no more than the venue still holds on that side; false means
+// nothing is left to close.
 func (c ContractAutoOrderDomain) CloseOrderFor(
 	botPosition AutoOrderPositionVo, exchangePosition ContractExchangePositionVo,
 ) (ContractMarketOrderVo, bool) {
@@ -235,7 +248,8 @@ func (c ContractAutoOrderDomain) AfterClose(
 	return c, AutoOrderPositionVo{}
 }
 
-// AfterCloseVanished is a close that found nothing left at the venue, most likely because a protective order already fired.
+// AfterCloseVanished is a close that found nothing left at the venue, most likely because a protective order already
+// fired.
 func (c ContractAutoOrderDomain) AfterCloseVanished(
 	botPosition AutoOrderPositionVo,
 ) (ContractAutoOrderDomain, AutoOrderPositionVo) {
@@ -246,8 +260,9 @@ func (c ContractAutoOrderDomain) AfterCloseVanished(
 	return c, AutoOrderPositionVo{}
 }
 
-// EntryOrder is the limit order that opens the target side, priced the tolerance away from the reference and rounded to the tick toward the reference, so the tolerance is never exceeded.
-// False means the contract has no tick size to round to.
+// EntryOrder is the limit order that opens the target side, priced the tolerance away from the reference and rounded to
+// the tick toward the reference, so the tolerance is never exceeded. False means the contract has no tick size to round
+// to.
 func (c ContractAutoOrderDomain) EntryOrder(tickSize decimal.Decimal) (ContractLimitOrderVo, bool) {
 	if !tickSize.IsPositive() {
 		return ContractLimitOrderVo{}, false
@@ -287,8 +302,9 @@ func (c ContractAutoOrderDomain) AfterEntryPlaced(
 	return c
 }
 
-// ShouldWithdrawEntryAt is whether a working entry order must come down: its fill window is over, a newer conclusion is waiting, or the owner pulled a brake.
-// An entry that has not filled is an order not yet carried out, and pulling a brake means none should be.
+// ShouldWithdrawEntryAt is whether a working entry order must come down: its fill window is over, a newer conclusion is
+// waiting, or the owner pulled a brake. An entry that has not filled is an order not yet carried out, and pulling a
+// brake means none should be.
 func (c ContractAutoOrderDomain) ShouldWithdrawEntryAt(
 	now time.Time, laterOrderQueued bool, botRunning bool, autoOrderEnabled bool,
 ) bool {
@@ -304,8 +320,8 @@ func (c ContractAutoOrderDomain) AwaitingEntry(state ContractOrderStateVo, now t
 	return c.waitingUntil(now.Add(contractAutoOrderEntryCheckWait))
 }
 
-// ResolveEntry closes the book on an entry order that will execute no more: what it filled is the bot's position, guarded as any open is.
-// An entry that filled nothing settles the order as unfilled, and true says so.
+// ResolveEntry closes the book on an entry order that will execute no more: what it filled is the bot's position,
+// guarded as any open is. An entry that filled nothing settles the order as unfilled, and true says so.
 func (c ContractAutoOrderDomain) ResolveEntry(
 	botPosition AutoOrderPositionVo, state ContractOrderStateVo, tickSize decimal.Decimal, now time.Time,
 ) (ContractAutoOrderDomain, AutoOrderPositionVo, bool) {
@@ -332,7 +348,8 @@ func (c ContractAutoOrderDomain) ResolveEntry(
 	return filled, filledPosition, false
 }
 
-// EntrySlippagePercentage is how far the entry fill sits from the reference price, positive when it cost the owner; false until the entry filled something.
+// EntrySlippagePercentage is how far the entry fill sits from the reference price, positive when it cost the owner;
+// false until the entry filled something.
 func (c ContractAutoOrderDomain) EntrySlippagePercentage() (decimal.Decimal, bool) {
 	order := c.order
 	if !order.OpenDone || !order.OpenAveragePrice.Valid || !order.ReferencePrice.Valid ||
@@ -353,7 +370,8 @@ func (c ContractAutoOrderDomain) OpenLeverage() int {
 	return int(c.order.Leverage.IntPart())
 }
 
-// AfterOpen works the stop and target out from the actual fill, so the distances the owner set are measured from where he really got in.
+// AfterOpen works the stop and target out from the actual fill, so the distances the owner set are measured from where
+// he really got in.
 func (c ContractAutoOrderDomain) AfterOpen(
 	botPosition AutoOrderPositionVo, fill ContractOrderFillVo, tickSize decimal.Decimal, now time.Time,
 ) (ContractAutoOrderDomain, AutoOrderPositionVo) {
@@ -400,7 +418,8 @@ func (c ContractAutoOrderDomain) AfterOpen(
 	}
 }
 
-// ProtectiveOrders lists the stop and target to place, each only when its distance was set; they close the opened quantity and never open the other way.
+// ProtectiveOrders lists the stop and target to place, each only when its distance was set; they close the opened
+// quantity and never open the other way.
 func (c ContractAutoOrderDomain) ProtectiveOrders() []ContractProtectiveOrderVo {
 	order := c.order
 	side := ContractOrderSideSell
@@ -427,7 +446,8 @@ func (c ContractAutoOrderDomain) ProtectiveOrders() []ContractProtectiveOrderVo 
 	return protectiveOrders
 }
 
-// MayKeepTryingProtectionAt is whether a protective order that could not get through is still worth another attempt rather than handing it to the owner.
+// MayKeepTryingProtectionAt is whether a protective order that could not get through is still worth another attempt
+// rather than handing it to the owner.
 func (c ContractAutoOrderDomain) MayKeepTryingProtectionAt(now time.Time) bool {
 	openedAt := c.order.OpenedAt
 	if openedAt == nil {
@@ -437,8 +457,9 @@ func (c ContractAutoOrderDomain) MayKeepTryingProtectionAt(now time.Time) bool {
 	return now.Before(openedAt.Add(contractAutoOrderProtectionWindow))
 }
 
-// AfterProtection records which protective orders are in place and hands their ids to the bot's position, so its next close takes them down.
-// An unconfirmed one counts as missing, since the owner cannot rely on it, but its id is kept too: if the venue did take it, the next close must still take it down.
+// AfterProtection records which protective orders are in place and hands their ids to the bot's position, so its next
+// close takes them down. An unconfirmed one counts as missing, since the owner cannot rely on it, but its id is kept
+// too: if the venue did take it, the next close must still take it down.
 func (c ContractAutoOrderDomain) AfterProtection(
 	botPosition AutoOrderPositionVo, placed map[ContractProtectiveOrderKindVo]bool,
 	unconfirmed map[ContractProtectiveOrderKindVo]bool,
@@ -464,7 +485,8 @@ func (c ContractAutoOrderDomain) AfterProtection(
 	return c, botPosition
 }
 
-// Rescheduled hands the order back to wait, so whichever replica takes it next asks the venue before sending anything again.
+// Rescheduled hands the order back to wait, so whichever replica takes it next asks the venue before sending anything
+// again.
 func (c ContractAutoOrderDomain) Rescheduled(now time.Time) ContractAutoOrderDomain {
 	c.order.AttemptCount++
 
@@ -481,7 +503,8 @@ func (c ContractAutoOrderDomain) waitingUntil(nextAttemptAt time.Time) ContractA
 	return c
 }
 
-// Settled ends an order that reached NextStep's settle: everything it set out to do is done, or there was nothing it could do.
+// Settled ends an order that reached NextStep's settle: everything it set out to do is done, or there was nothing it
+// could do.
 func (c ContractAutoOrderDomain) Settled(botPosition AutoOrderPositionVo, now time.Time) ContractAutoOrderDomain {
 	order := c.order
 	target := position.TargetPositionVo(order.TargetPosition)
@@ -513,7 +536,8 @@ func (c ContractAutoOrderDomain) Settled(botPosition AutoOrderPositionVo, now ti
 	return c.settledAs(ContractAutoOrderFilled, vanishedNote, now)
 }
 
-// SettledByFailure ends the order on the venue's refusal and says which of the owner's bots must have auto order switched off: all of them, only contract bots, or none.
+// SettledByFailure ends the order on the venue's refusal and says which of the owner's bots must have auto order
+// switched off: all of them, only contract bots, or none.
 func (c ContractAutoOrderDomain) SettledByFailure(
 	call ContractOrderCallVo, now time.Time,
 ) (ContractAutoOrderDomain, AutoOrderSwitchOffVo) {
@@ -537,12 +561,14 @@ func (c ContractAutoOrderDomain) SettledByFailure(
 	return c.withOpenFailure("幣安拒絕："+call.ExchangeMessage, now), AutoOrderSwitchOffVo{}
 }
 
-// SettledInHedgeMode ends an order on an account holding long and short separately, which the bot's single-position acts do not fit.
+// SettledInHedgeMode ends an order on an account holding long and short separately, which the bot's single-position
+// acts do not fit.
 func (c ContractAutoOrderDomain) SettledInHedgeMode(now time.Time) ContractAutoOrderDomain {
 	return c.withOpenFailure("請先在幣安把持倉模式改成單向持倉", now)
 }
 
-// SettledWithoutKey ends an order whose owner no longer has a key that may trade contracts, so nothing at the venue can be asked or cancelled any more.
+// SettledWithoutKey ends an order whose owner no longer has a key that may trade contracts, so nothing at the venue can
+// be asked or cancelled any more.
 func (c ContractAutoOrderDomain) SettledWithoutKey(now time.Time) ContractAutoOrderDomain {
 	return c.withOpenFailure("沒有可交易合約的幣安交易金鑰", now)
 }
@@ -582,7 +608,8 @@ func (c ContractAutoOrderDomain) ActionInWords() string {
 	return "做" + c.directionInWords(target)
 }
 
-// MissingProtectionInWords names the protective orders that should be in place and are not; empty when nothing is missing.
+// MissingProtectionInWords names the protective orders that should be in place and are not; empty when nothing is
+// missing.
 func (c ContractAutoOrderDomain) MissingProtectionInWords() string {
 	order := c.order
 	missing := []string{}
@@ -601,7 +628,8 @@ func (c ContractAutoOrderDomain) Outcome() ContractAutoOrderOutcomeVo {
 }
 
 // withOpenFailure keeps a reverse honest: when the close already went through, the order is partly done and says so.
-// An entry order still working when the order ends this way may rest at the venue with nobody to cancel it, so the owner is told to.
+// An entry order still working when the order ends this way may rest at the venue with nobody to cancel it, so the
+// owner is told to.
 func (c ContractAutoOrderDomain) withOpenFailure(reason string, now time.Time) ContractAutoOrderDomain {
 	order := c.order
 	if order.EntryStatus == string(ContractEntryWorking) {
@@ -630,7 +658,8 @@ func (c ContractAutoOrderDomain) settledAs(
 	return c
 }
 
-// openRefusal is why the target side cannot be opened at all: nothing the venue would accept, or a leverage the venue cannot be set to.
+// openRefusal is why the target side cannot be opened at all: nothing the venue would accept, or a leverage the venue
+// cannot be set to.
 func (c ContractAutoOrderDomain) openRefusal() (string, bool) {
 	order := c.order
 	if !order.OpenQuantity.Valid {

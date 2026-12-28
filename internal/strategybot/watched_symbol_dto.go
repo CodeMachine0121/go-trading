@@ -9,7 +9,8 @@ import (
 // StrategyBotWatchedSymbolDto is one symbol a bot watches and where that symbol stands.
 type StrategyBotWatchedSymbolDto struct {
 	Symbol string `json:"symbol"`
-	// AllocationPercentage is this symbol's share of the position plan's total capital, in percent; it may only use capital × this ÷ 100.
+	// AllocationPercentage is this symbol's share of the position plan's total capital, in percent; it may only use
+	// capital × this ÷ 100.
 	AllocationPercentage decimal.Decimal `json:"allocationPercentage"`
 	// LastSentSignal is empty since the last start, so the first conclusion after starting is always sent.
 	LastSentSignal string `json:"lastSentSignal,omitempty"`
@@ -45,10 +46,12 @@ type StrategyBotWatchedSymbolRoundOutcomeDto struct {
 	// ReferencePrice and JournalLinkIdentifier travel only with a round that offered a journal link.
 	ReferencePrice        decimal.NullDecimal
 	JournalLinkIdentifier string
-	// Round is what the round's message says, written when the round is booked in; only sent when HasMessage, since a silenced signal still carries its round for the auto order.
+	// Round is what the round's message says, written when the round is booked in; only sent when HasMessage, since a
+	// silenced signal still carries its round for the auto order.
 	Round      StrategyBotRoundDto
 	HasMessage bool
-	// AutoOrderIntent is what a contract round would do with real money; whether it is queued is decided when the round is booked in.
+	// AutoOrderIntent is what a contract round would do with real money; whether it is queued is decided when the round
+	// is booked in.
 	AutoOrderIntent    autoorder.ContractAutoOrderIntentDto
 	HasAutoOrderIntent bool
 }

@@ -8,7 +8,8 @@ import (
 	"golang.org/x/sync/singleflight"
 )
 
-// binanceCoalescedSnapshot keeps the latest whole answer to one question for a while, and lets everyone who asks at once share a single fetch; errors are never kept. A snapshot is handed to many readers, so nobody may change it.
+// binanceCoalescedSnapshot keeps the latest whole answer to one question for a while, and lets everyone who asks at
+// once share a single fetch; errors are never kept. A snapshot is handed to many readers, so nobody may change it.
 type binanceCoalescedSnapshot[Snapshot any] struct {
 	// keptFor of zero or less, or no clock, keeps nothing.
 	keptFor time.Duration
@@ -39,7 +40,8 @@ func (b *binanceCoalescedSnapshot[Snapshot]) recall() (Snapshot, bool) {
 	return *b.snapshot, true
 }
 
-// read serves an unexpired snapshot or joins the fetch under way; a caller that goes away leaves the fetch to the others.
+// read serves an unexpired snapshot or joins the fetch under way; a caller that goes away leaves the fetch to the
+// others.
 func (b *binanceCoalescedSnapshot[Snapshot]) read(
 	ctx context.Context, fetch func(context.Context) (Snapshot, error),
 ) (Snapshot, error) {

@@ -55,7 +55,8 @@ func TestSessionDomainTellsRevokedAndExpiredApart(t *testing.T) {
 		},
 		{
 			name: "both ended and expired",
-			// Checked separately: expired is simply refused, while an ended session still presented means the proof was copied and the whole chain must go.
+			// Checked separately: expired is simply refused, while an ended session still presented means the proof was
+			// copied and the whole chain must go.
 			session:         aSession(sessionNow.Add(-time.Second), &revokedAt),
 			expectedRevoked: true,
 			expectedExpired: true,

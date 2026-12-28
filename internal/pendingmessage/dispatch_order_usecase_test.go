@@ -23,8 +23,8 @@ var (
 	journalLookedAt   = time.Date(2026, 10, 2, 8, 0, 0, 0, time.UTC)
 )
 
-// journalledDispatch sends one message through a queue, a bot and a venue that write down everything they are asked, in order.
-// Its clock moves on a second with every reading, so each moment tells which reading it came from.
+// journalledDispatch sends one message through a queue, a bot and a venue that write down everything they are asked, in
+// order. Its clock moves on a second with every reading, so each moment tells which reading it came from.
 type journalledDispatch struct {
 	t        *testing.T
 	entries  []string

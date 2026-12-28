@@ -8,7 +8,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
-// BacktestPortfolioResultDomain merges every symbol's finished replay into one report, measured as if it had been one account.
+// BacktestPortfolioResultDomain merges every symbol's finished replay into one report, measured as if it had been one
+// account.
 type BacktestPortfolioResultDomain struct {
 	portfolio BacktestPortfolioDomain
 	sleeves   []BacktestSleeveDomain
@@ -99,7 +100,8 @@ func (p *PortfolioTotalsDomain) SummaryDto() BacktestSummaryDto {
 	return p.summaryDto
 }
 
-// PortfolioAccumulationDomain gathers every symbol's deposits, purchases and whole months; it stays empty unless the replays accumulated.
+// PortfolioAccumulationDomain gathers every symbol's deposits, purchases and whole months; it stays empty unless the
+// replays accumulated.
 type PortfolioAccumulationDomain struct {
 	accumulates bool
 	depositDtos []DcaDepositDto
@@ -161,7 +163,8 @@ func (p *PortfolioAccumulationDomain) ReportDtoOver(ledger *CashFlowLedgerDomain
 	return &dcaReportDto
 }
 
-// PortfolioMonthsDomain joins the complete months of every symbol: all cover the same requested stretch, but one may be missing some of a month's candles.
+// PortfolioMonthsDomain joins the complete months of every symbol: all cover the same requested stretch, but one may be
+// missing some of a month's candles.
 type PortfolioMonthsDomain struct {
 	months []ReplayMonthVo
 }
@@ -191,7 +194,8 @@ func (p *PortfolioMonthsDomain) Months() []ReplayMonthVo {
 	return p.months
 }
 
-// PortfolioTradesDomain gathers the closed trades of every symbol and measures them as one account's, in the order they closed, which is also the order a losing streak is counted in.
+// PortfolioTradesDomain gathers the closed trades of every symbol and measures them as one account's, in the order they
+// closed, which is also the order a losing streak is counted in.
 type PortfolioTradesDomain struct {
 	closedTradeDtos []position.ClosedTradeDto
 }

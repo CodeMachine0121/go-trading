@@ -8,7 +8,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
-// LiveKCandleVo is one normalized K candle as the source reports it right now; Closed says whether its interval has finished.
+// LiveKCandleVo is one normalized K candle as the source reports it right now; Closed says whether its interval has
+// finished.
 type LiveKCandleVo struct {
 	Symbol              string
 	OpenTime            time.Time

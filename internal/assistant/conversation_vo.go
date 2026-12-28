@@ -11,7 +11,8 @@ const (
 	AssistantTurnFailed AssistantTurnStatusVo = "failed"
 )
 
-// NewAssistantTurnStatusVo reads a stored status: empty means answered (rows predating statuses have full answers), and anything unknown means failed, the safest reading.
+// NewAssistantTurnStatusVo reads a stored status: empty means answered (rows predating statuses have full answers), and
+// anything unknown means failed, the safest reading.
 func NewAssistantTurnStatusVo(status string) AssistantTurnStatusVo {
 	switch AssistantTurnStatusVo(status) {
 	case "", AssistantTurnAnswered:

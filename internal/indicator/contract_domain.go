@@ -11,15 +11,17 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
-// ContractKCandleAlignmentDomain lines funding settlements and position statistics up with finished contract bars for a script.
-// Every figure on a bar comes from strictly before its close (a record stamped at the close belongs to the next bar), and missing figures are zero, as ContractKCandleVo documents.
+// ContractKCandleAlignmentDomain lines funding settlements and position statistics up with finished contract bars for a
+// script. Every figure on a bar comes from strictly before its close (a record stamped at the close belongs to the next
+// bar), and missing figures are zero, as ContractKCandleVo documents.
 type ContractKCandleAlignmentDomain struct {
 	interval market.AggregationIntervalDomain
 	// buckets are oldest first and never empty.
 	buckets []contractkcandle.ContractKCandleDto
 }
 
-// NewContractKCandleAlignmentDomain takes buckets oldest first; only buckets with a contract K candle become bars, whatever settlements or statistics the stretch holds.
+// NewContractKCandleAlignmentDomain takes buckets oldest first; only buckets with a contract K candle become bars,
+// whatever settlements or statistics the stretch holds.
 func NewContractKCandleAlignmentDomain(
 	interval market.AggregationIntervalDomain, buckets []contractkcandle.ContractKCandleDto,
 ) ContractKCandleAlignmentDomain {
@@ -40,7 +42,8 @@ func (c ContractKCandleAlignmentDomain) OpenTimes() []time.Time {
 	return openTimes
 }
 
-// SettlementLeadInCutoff is the first bar's open; the latest settlement before it (the rate in force at the start) must be queried separately since it may be arbitrarily far back.
+// SettlementLeadInCutoff is the first bar's open; the latest settlement before it (the rate in force at the start) must
+// be queried separately since it may be arbitrarily far back.
 func (c ContractKCandleAlignmentDomain) SettlementLeadInCutoff() time.Time {
 	return c.buckets[0].OpenTime.UTC()
 }
@@ -64,8 +67,10 @@ func (c ContractKCandleAlignmentDomain) StatisticReadLimit() int {
 	return c.readLimitReachingBack(contractmarketdata.ContractPositionStatisticInterval, contractmarketdata.ContractPositionStatisticInterval)
 }
 
-// Aligning gives each bar the rate of the latest settlement before its close, whether one fell inside the bar, and the latest position statistic before its close if inside the bar or within one statistic interval of the close (else zeros, so stale data never looks current).
-// Inputs may arrive in any order; the settlements should include the lead-in one from SettlementLeadInCutoff.
+// Aligning gives each bar the rate of the latest settlement before its close, whether one fell inside the bar, and the
+// latest position statistic before its close if inside the bar or within one statistic interval of the close (else
+// zeros, so stale data never looks current). Inputs may arrive in any order; the settlements should include the lead-in
+// one from SettlementLeadInCutoff.
 func (c ContractKCandleAlignmentDomain) Aligning(
 	settlements []contractmarketdata.ContractFundingRateSettlement,
 	statistics []contractmarketdata.ContractPositionStatistic,
@@ -106,7 +111,8 @@ func (c ContractKCandleAlignmentDomain) Aligning(
 	return contractKCandleVos
 }
 
-// StatisticTimesInUse picks, earliest first, the one statistic time each bar would take from these, so only those statistics need reading; Aligning over just them gives the same bars.
+// StatisticTimesInUse picks, earliest first, the one statistic time each bar would take from these, so only those
+// statistics need reading; Aligning over just them gives the same bars.
 func (c ContractKCandleAlignmentDomain) StatisticTimesInUse(statisticTimes []time.Time) []time.Time {
 	statisticTimeline := newTimelineDomain(statisticTimes, func(statisticTime time.Time) time.Time { return statisticTime })
 
@@ -131,7 +137,8 @@ func (c ContractKCandleAlignmentDomain) StatisticTimesInUse(statisticTimes []tim
 	return statisticTimesInUse
 }
 
-// isRecentEnoughStatistic accepts a statistic inside the bar or within one statistic interval of its close, so stale data never looks current.
+// isRecentEnoughStatistic accepts a statistic inside the bar or within one statistic interval of its close, so stale
+// data never looks current.
 func (c ContractKCandleAlignmentDomain) isRecentEnoughStatistic(
 	statisticTime time.Time, bucketStart time.Time, bucketEnd time.Time,
 ) bool {
@@ -143,7 +150,8 @@ func (c ContractKCandleAlignmentDomain) isRecentEnoughStatistic(
 	return !statisticTime.Before(earliestRecentEnough)
 }
 
-// DeclaredOrderFlowReach is OrderFlowReach at the price step the script declares, or the zero reach when it declares none.
+// DeclaredOrderFlowReach is OrderFlowReach at the price step the script declares, or the zero reach when it declares
+// none.
 func (c ContractKCandleAlignmentDomain) DeclaredOrderFlowReach(
 	parameters strategyscript.StrategyScriptParametersDomain,
 ) (contractorderflow.OrderFlowReachDomain, error) {
@@ -155,7 +163,8 @@ func (c ContractKCandleAlignmentDomain) DeclaredOrderFlowReach(
 	return c.OrderFlowReach(priceStep)
 }
 
-// OrderFlowReach is the order flow these bars need at a price step: from the first bar's open to the last bar's close, refused past 31 UTC calendar days.
+// OrderFlowReach is the order flow these bars need at a price step: from the first bar's open to the last bar's close,
+// refused past 31 UTC calendar days.
 func (c ContractKCandleAlignmentDomain) OrderFlowReach(
 	priceStep contractorderflow.OrderFlowPriceStepDomain,
 ) (contractorderflow.OrderFlowReachDomain, error) {

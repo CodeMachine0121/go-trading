@@ -5,7 +5,8 @@ import "time"
 type BacktestRunConfig struct {
 	WorkerCount      int
 	OwnerActiveLimit int
-	// TimeAllowance bounds one background replay; it is independent of the on-demand allowance that sits under the reverse proxy's timeout.
+	// TimeAllowance bounds one background replay; it is independent of the on-demand allowance that sits under the
+	// reverse proxy's timeout.
 	TimeAllowance time.Duration
 	Retention     time.Duration
 	// PollInterval is how often a replica looks at the queue; the first look after a submit is at most this late.

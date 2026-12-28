@@ -27,7 +27,8 @@ func NewBacktestPortfolioUseCase(
 	}
 }
 
-// Validate judges every symbol's share exactly as a replay would before reading any candle, so nothing invalid is ever queued.
+// Validate judges every symbol's share exactly as a replay would before reading any candle, so nothing invalid is ever
+// queued.
 func (u *BacktestPortfolioUseCase) Validate(
 	ctx context.Context, request BacktestRunRequestDto,
 ) error {
@@ -54,7 +55,8 @@ func (u *BacktestPortfolioUseCase) Validate(
 	return portfolio.CheckOneMarket(markets)
 }
 
-// Run gives up on the first symbol that cannot be replayed, naming it, since a portfolio missing one is a different portfolio.
+// Run gives up on the first symbol that cannot be replayed, naming it, since a portfolio missing one is a different
+// portfolio.
 func (u *BacktestPortfolioUseCase) Run(
 	ctx context.Context,
 	requestDto BacktestPortfolioRequestDto,

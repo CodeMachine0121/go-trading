@@ -6,13 +6,15 @@ import (
 	"time"
 )
 
-// pendingMessageDispatch is one replica's hold on one queued message while it sends it or gives it up. It holds no business rule; those stay on PendingMessageDomain.
+// pendingMessageDispatch is one replica's hold on one queued message while it sends it or gives it up. It holds no
+// business rule; those stay on PendingMessageDomain.
 type pendingMessageDispatch struct {
 	useCase *PendingMessageUseCase
 	message PendingMessageDomain
 }
 
-// claim takes the message at the moment its turn comes, which it hands back; false means another replica has it or the queue could not say.
+// claim takes the message at the moment its turn comes, which it hands back; false means another replica has it or the
+// queue could not say.
 func (p pendingMessageDispatch) claim(ctx context.Context) (time.Time, bool) {
 	claimedAt := p.useCase.now()
 
@@ -31,7 +33,8 @@ func (p pendingMessageDispatch) claim(ctx context.Context) (time.Time, bool) {
 	return claimedAt, claimed
 }
 
-// giveUpExpired never sends the message. The signal is forgotten before giving up, so a crash between the two can only cause a resend, never a lost signal.
+// giveUpExpired never sends the message. The signal is forgotten before giving up, so a crash between the two can only
+// cause a resend, never a lost signal.
 func (p pendingMessageDispatch) giveUpExpired(ctx context.Context, claimedAt time.Time) {
 	if roundDueAt, speaksForARound := p.message.RoundDueAt(); speaksForARound && p.message.ForgetsSignalWhenAbandoned() {
 		if err := p.useCase.sentSignalForgetter.ForgetSentSignal(

@@ -23,7 +23,8 @@ type tradingSymbolListAssistantQueryUnderTest struct {
 	tradingSymbolRepository *tradingsymbol.MockTradingSymbolRepository
 }
 
-// newTradingSymbolListAssistantQueryUnderTest mocks only storage, so the assistant gets what a person's own request would.
+// newTradingSymbolListAssistantQueryUnderTest mocks only storage, so the assistant gets what a person's own request
+// would.
 func newTradingSymbolListAssistantQueryUnderTest(t *testing.T) tradingSymbolListAssistantQueryUnderTest {
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
 
@@ -90,7 +91,8 @@ type kCandleAssistantQueriesUnderTest struct {
 	kCandleRepository    *kcandle.MockKCandleRepository
 }
 
-// newKCandleAssistantQueriesUnderTest mocks only storage and the clock, so the assistant's requests go through every normal rule.
+// newKCandleAssistantQueriesUnderTest mocks only storage and the clock, so the assistant's requests go through every
+// normal rule.
 func newKCandleAssistantQueriesUnderTest(t *testing.T) kCandleAssistantQueriesUnderTest {
 	kCandleRepository := kcandle.NewMockKCandleRepository(t)
 	now := func() time.Time { return at(23, 55) }
@@ -402,7 +404,8 @@ func newIndicatorCalculationAssistantQueryUnderTest(t *testing.T) indicatorCalcu
 	}
 }
 
-// expectMarketRead returns candles newest first, as an as-of read does; the default is generous to cover a script's declared lookback.
+// expectMarketRead returns candles newest first, as an as-of read does; the default is generous to cover a script's
+// declared lookback.
 func (i indicatorCalculationAssistantQueryUnderTest) expectMarketRead(candleCount int) {
 	kCandles := make([]kcandle.KCandle, 0, candleCount)
 	for candleNumber := range candleCount {
@@ -450,7 +453,8 @@ func TestIndicatorCalculationAssistantQueryRunsTheStrategyScriptItNames(t *testi
 }
 
 func TestIndicatorCalculationAssistantQueryRefusesNamingAStrategyScriptAndSendingAnAlgorithm(t *testing.T) {
-	// Sending both a named script and an algorithm is refused rather than silently picking one; the refusal lands before anything is read.
+	// Sending both a named script and an algorithm is refused rather than silently picking one; the refusal lands
+	// before anything is read.
 	fixture := newIndicatorCalculationAssistantQueryUnderTest(t)
 
 	_, err := fixture.assistantQuery.Run(t.Context(), assistantOrigin,

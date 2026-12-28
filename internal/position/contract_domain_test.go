@@ -12,8 +12,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 )
 
-// heldContractPosition enters at 100 with ten times leverage and no maintenance margin, so a long is liquidated at 90 and a short at 110.
-// Every trading exit slips by one percent.
+// heldContractPosition enters at 100 with ten times leverage and no maintenance margin, so a long is liquidated at 90
+// and a short at 110. Every trading exit slips by one percent.
 func heldContractPosition(t *testing.T, direction PositionDirectionVo, exitPrices ExitPricesVo) ContractPositionDomain {
 	t.Helper()
 

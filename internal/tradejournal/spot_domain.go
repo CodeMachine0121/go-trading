@@ -29,7 +29,8 @@ type SpotTradeRecordDomain struct {
 	record SpotTradeRecord
 }
 
-// NewOpeningSpotTradeRecordDomain opens a trade from its first buy; a further fill that is refused refuses the whole trade.
+// NewOpeningSpotTradeRecordDomain opens a trade from its first buy; a further fill that is refused refuses the whole
+// trade.
 func NewOpeningSpotTradeRecordDomain(
 	openingDto SpotTradeOpeningDto, now time.Time,
 ) (SpotTradeRecordDomain, error) {
@@ -85,7 +86,8 @@ func (s SpotTradeRecordDomain) IsOpen() bool {
 }
 
 // WithSource copies the bot round's suggestion onto the trade, since the bot forgets old rounds.
-// WithSource keeps a round only when it was about this very symbol, so its reference price never skews another trade's slippage.
+// WithSource keeps a round only when it was about this very symbol, so its reference price never skews another trade's
+// slippage.
 func (s *SpotTradeRecordDomain) WithSource(round JournalLinkRoundDto) {
 	if round.Symbol != s.record.Symbol {
 		return
@@ -155,7 +157,8 @@ func (s *SpotTradeRecordDomain) RemoveFill(fillID uint, now time.Time) error {
 	return s.settle(remainingFills, now)
 }
 
-// settle takes the fills only when they still make one trade, and closes it the moment nothing is held, dated by the last sell.
+// settle takes the fills only when they still make one trade, and closes it the moment nothing is held, dated by the
+// last sell.
 func (s *SpotTradeRecordDomain) settle(fills []SpotTradeFill, now time.Time) error {
 	marketDomain := s.MarketDomain()
 	for _, fill := range fills {

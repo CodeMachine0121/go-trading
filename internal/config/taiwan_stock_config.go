@@ -37,8 +37,8 @@ type TaiwanStockConfig struct {
 // taiwanStockTimeZone is used whenever the written zone is one nobody has heard of.
 const taiwanStockTimeZone = "Asia/Taipei"
 
-// newTaiwanStockConfig never leaves the time zone nil, because a nil zone means the market never closes and a typo would
-// silently make it so.
+// newTaiwanStockConfig never leaves the time zone nil, because a nil zone means the market never closes and a typo
+// would silently make it so.
 func newTaiwanStockConfig() TaiwanStockConfig {
 	timeZone, err := time.LoadLocation(stringWithDefault("TAIWAN_STOCK_TIME_ZONE", taiwanStockTimeZone))
 	if err != nil {

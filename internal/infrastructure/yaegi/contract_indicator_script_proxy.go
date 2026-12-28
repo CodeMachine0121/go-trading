@@ -33,7 +33,8 @@ func (p *ContractIndicatorScriptProxy) Execute(
 		ctx, script, resultType, contractKCandles, parameters)
 }
 
-// ExecuteForEachCandle replays the script once per contract bar over the bars up to it, no more than the declared look-back, reading it once.
+// ExecuteForEachCandle replays the script once per contract bar over the bars up to it, no more than the declared
+// look-back, reading it once.
 func (p *ContractIndicatorScriptProxy) ExecuteForEachCandle(
 	ctx context.Context,
 	script string,

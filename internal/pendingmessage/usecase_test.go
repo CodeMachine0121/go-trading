@@ -241,7 +241,8 @@ func TestPendingMessageDispatchHaltsTheBotOnARefusalThatWillNotFixItself(t *test
 
 					return nil
 				}).Once()
-			// Given up only once the bot is halted, so a crash in between sends the refusal again rather than losing the halt.
+			// Given up only once the bot is halted, so a crash in between sends the refusal again rather than losing
+			// the halt.
 			underTest.pendingMessageRepository.EXPECT().
 				Abandon(mock.Anything, queuedMessageID, dispatchReplica, pendingmessage.PendingMessageAbandonReasonVo(testCase.expectedHaltReason), dispatchNow).
 				Return(nil).Once().NotBefore(halted)

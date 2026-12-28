@@ -9,8 +9,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
-// watchedSymbolRoundPlayer works out what a round comes to on one watched symbol, without writing anything; spot and contract
-// bots share one path and differ only in how the market is read.
+// watchedSymbolRoundPlayer works out what a round comes to on one watched symbol, without writing anything; spot and
+// contract bots share one path and differ only in how the market is read.
 type watchedSymbolRoundPlayer struct {
 	kCandleUseCase         *kcandle.KCandleUseCase
 	contractKCandleUseCase *contractkcandle.ContractKCandleUseCase
@@ -23,8 +23,8 @@ type watchedSymbolRoundPlayer struct {
 func (w watchedSymbolRoundPlayer) play(
 	ctx context.Context, round StrategyBotWatchedSymbolRoundDomain, rules StrategyBotRulesDto,
 ) StrategyBotWatchedSymbolRoundOutcomeDto {
-	// A contract's newest candle is read up front: it is both the staleness check (contracts trade round the clock) and the
-	// reference price; spot markets close, so a spot round reads it only for its price.
+	// A contract's newest candle is read up front: it is both the staleness check (contracts trade round the clock) and
+	// the reference price; spot markets close, so a spot round reads it only for its price.
 	reference := StrategyBotReferencePriceDto{}
 	if round.IsOnContract() {
 		newestCandle, hasNewestCandle, err := w.contractKCandleUseCase.GetLatest(
@@ -51,7 +51,8 @@ func (w watchedSymbolRoundPlayer) play(
 	if err != nil {
 		log.Printf("%s: round could not read its conditions: %v", round.Subject(), err)
 
-		// An unreadable stored condition waits rather than halts: stopping is reserved for failures a person can correct.
+		// An unreadable stored condition waits rather than halts: stopping is reserved for failures a person can
+		// correct.
 		return round.Skipped()
 	}
 

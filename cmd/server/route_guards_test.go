@@ -90,7 +90,8 @@ func walkMountedRoutes(t *testing.T) (routes []mountedRoute, unknown mountedRout
 	return routes, walk(http.MethodGet, unknownPath)
 }
 
-// assertGolden compares with the recorded file; UPDATE_GOLDEN rewrites it, except in CI, which must not approve its own change.
+// assertGolden compares with the recorded file; UPDATE_GOLDEN rewrites it, except in CI, which must not approve its own
+// change.
 func assertGolden(t *testing.T, fileName string, lines []string) {
 	t.Helper()
 	goldenPath := filepath.Join("testdata", fileName)

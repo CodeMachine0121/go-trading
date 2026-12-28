@@ -268,7 +268,8 @@ func endedPortfolioRun(
 	return writes[len(writes)-1], stored
 }
 
-// portfolioRunWrites is endedPortfolioRun with every write along the way, the ending last; progress is written every 100 bars.
+// portfolioRunWrites is endedPortfolioRun with every write along the way, the ending last; progress is written every
+// 100 bars.
 func portfolioRunWrites(
 	t *testing.T, request BacktestRunRequestDto, closes map[string][]int64, timeAllowance time.Duration, replay scriptReplay,
 ) ([]BacktestRun, *BacktestRunResult) {

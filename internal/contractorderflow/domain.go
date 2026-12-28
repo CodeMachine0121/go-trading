@@ -13,13 +13,15 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 )
 
-// ErrContractOrderFlowRefused is a request for order flow that can never be met as asked (too long a stretch, too many price levels); retrying the same thing will not help.
+// ErrContractOrderFlowRefused is a request for order flow that can never be met as asked (too long a stretch, too many
+// price levels); retrying the same thing will not help.
 var ErrContractOrderFlowRefused = errors.New("contract order flow refused")
 
 // ErrContractOrderFlowUnavailable means the venue's trade history could not be read; trying again later may work.
 var ErrContractOrderFlowUnavailable = errors.New("讀不到訂單流")
 
-// ErrContractOrderFlowNotReady means the order flow was not gathered within the time allowed; what was gathered is kept, so a later attempt continues from there.
+// ErrContractOrderFlowNotReady means the order flow was not gathered within the time allowed; what was gathered is
+// kept, so a later attempt continues from there.
 var ErrContractOrderFlowNotReady = errors.New("訂單流還沒備齊")
 
 // orderFlowDayLength is one UTC calendar day, the unit the venue's archive is published in.
@@ -32,7 +34,8 @@ const (
 	orderFlowDayBytes    = 128
 )
 
-// ContractOrderFlowDayDomain is one symbol's trades for one UTC day, tallied by minute at one price step, as far as they have been gathered; it never changes, so remembered days are shared safely and extending one yields a new value.
+// ContractOrderFlowDayDomain is one symbol's trades for one UTC day, tallied by minute at one price step, as far as
+// they have been gathered; it never changes, so remembered days are shared safely and extending one yields a new value.
 type ContractOrderFlowDayDomain struct {
 	priceStep OrderFlowPriceStepDomain
 	dayStart  time.Time
@@ -60,7 +63,8 @@ func NewContractOrderFlowDayDomain(priceStep OrderFlowPriceStepDomain, day time.
 	return ContractOrderFlowDayDomain{priceStep: priceStep, dayStart: dayStart, coveredUntil: dayStart}
 }
 
-// Extending adds the ledger's whole minutes from where this day stopped up to coveredUntil (capped at the day's end); minutes already held are never replaced.
+// Extending adds the ledger's whole minutes from where this day stopped up to coveredUntil (capped at the day's end);
+// minutes already held are never replaced.
 func (c ContractOrderFlowDayDomain) Extending(
 	ledger *OrderFlowMinuteLedgerDomain, coveredUntil time.Time,
 ) ContractOrderFlowDayDomain {
@@ -95,12 +99,14 @@ func (c ContractOrderFlowDayDomain) Extending(
 	return extended
 }
 
-// ReadsFromArchive is true for a day that has ended and has nothing gathered yet; a day already partly read live carries on live, so its minutes never come from two sources.
+// ReadsFromArchive is true for a day that has ended and has nothing gathered yet; a day already partly read live
+// carries on live, so its minutes never come from two sources.
 func (c ContractOrderFlowDayDomain) ReadsFromArchive(now time.Time) bool {
 	return c.dayStart.Before(now.UTC().Truncate(orderFlowDayLength)) && !c.coveredUntil.After(c.dayStart)
 }
 
-// ArchiveMayStillBeComing is true only for yesterday: the venue publishes a day's archive about a day late, so a missing file then is expected and the day is read live instead; older missing files are a failure.
+// ArchiveMayStillBeComing is true only for yesterday: the venue publishes a day's archive about a day late, so a
+// missing file then is expected and the day is read live instead; older missing files are a failure.
 func (c ContractOrderFlowDayDomain) ArchiveMayStillBeComing(now time.Time) bool {
 	return !c.dayStart.Before(now.UTC().Truncate(orderFlowDayLength).Add(-orderFlowDayLength))
 }
@@ -132,7 +138,8 @@ func (c ContractOrderFlowDayDomain) EstimatedBytes() int64 {
 	return estimatedBytes
 }
 
-// NeededUntil keeps a moment inside this day: how far into the day a reach ending then needs trades, since a day never holds minutes of the next.
+// NeededUntil keeps a moment inside this day: how far into the day a reach ending then needs trades, since a day never
+// holds minutes of the next.
 func (c ContractOrderFlowDayDomain) NeededUntil(moment time.Time) time.Time {
 	dayEnd := c.dayStart.Add(orderFlowDayLength)
 	if moment.After(dayEnd) {
@@ -142,7 +149,8 @@ func (c ContractOrderFlowDayDomain) NeededUntil(moment time.Time) time.Time {
 	return moment.UTC()
 }
 
-// OrderFlowMinuteLedgerDomain tallies trades, arriving oldest first, into minute × price level; it only grows while one fetch streams through it, then hands its minutes to a ContractOrderFlowDayDomain.
+// OrderFlowMinuteLedgerDomain tallies trades, arriving oldest first, into minute × price level; it only grows while one
+// fetch streams through it, then hands its minutes to a ContractOrderFlowDayDomain.
 type OrderFlowMinuteLedgerDomain struct {
 	priceStep OrderFlowPriceStepDomain
 	// tallies is minute open (Unix seconds) → level → tally.
@@ -204,7 +212,8 @@ func NewOrderFlowMinuteLedgerDomain(priceStep OrderFlowPriceStepDomain) *OrderFl
 	}
 }
 
-// Record files a trade under the minute it happened in (a trade at 09:01:00.000 opens 09:01) and the level its price rounds down to.
+// Record files a trade under the minute it happened in (a trade at 09:01:00.000 opens 09:01) and the level its price
+// rounds down to.
 func (o *OrderFlowMinuteLedgerDomain) Record(trade ContractAggregatedTradeVo) {
 	tradeTime := trade.TradeTime.UTC()
 	minuteOpen := tradeTime.Truncate(time.Minute).Unix()
@@ -227,7 +236,8 @@ func (o *OrderFlowMinuteLedgerDomain) Record(trade ContractAggregatedTradeVo) {
 	}
 }
 
-// CompleteUntil is how far an interrupted fetch can be trusted: trades arrive oldest first, so every minute before the latest trade's minute is whole, and that minute may not be. Without trades it is the given start.
+// CompleteUntil is how far an interrupted fetch can be trusted: trades arrive oldest first, so every minute before the
+// latest trade's minute is whole, and that minute may not be. Without trades it is the given start.
 func (o *OrderFlowMinuteLedgerDomain) CompleteUntil(start time.Time) time.Time {
 	latestMinute := o.latestTradeTime.Truncate(time.Minute)
 	if latestMinute.After(start) {
@@ -237,10 +247,12 @@ func (o *OrderFlowMinuteLedgerDomain) CompleteUntil(start time.Time) time.Time {
 	return start
 }
 
-// orderFlowMinimumPriceStep is the finest width allowed: the venue quotes no contract finer than eight decimals, and a finer step would push a price's level index past what an int64 holds.
+// orderFlowMinimumPriceStep is the finest width allowed: the venue quotes no contract finer than eight decimals, and a
+// finer step would push a price's level index past what an int64 holds.
 var orderFlowMinimumPriceStep = decimal.New(1, -8)
 
-// OrderFlowPriceStepDomain is how wide one footprint price level is; it works in decimals so a price on a level boundary (0.3 at width 0.1) lands on that level rather than the one below.
+// OrderFlowPriceStepDomain is how wide one footprint price level is; it works in decimals so a price on a level
+// boundary (0.3 at width 0.1) lands on that level rather than the one below.
 type OrderFlowPriceStepDomain struct {
 	step decimal.Decimal
 }
@@ -286,7 +298,8 @@ const (
 	orderFlowMaximumLevelsPerRun = 2_000_000
 )
 
-// OrderFlowReachDomain is the order flow one run needs: the UTC days its bars span and the price step to tally at; it turns gathered days into each bar's footprint.
+// OrderFlowReachDomain is the order flow one run needs: the UTC days its bars span and the price step to tally at; it
+// turns gathered days into each bar's footprint.
 type OrderFlowReachDomain struct {
 	symbol    string
 	priceStep OrderFlowPriceStepDomain
@@ -296,7 +309,8 @@ type OrderFlowReachDomain struct {
 	end   time.Time
 }
 
-// NewOrderFlowReachDomain refuses a stretch spanning more UTC days than one run may hold; shared by the bars a run reads and the stretch a replay asks for before anything is read.
+// NewOrderFlowReachDomain refuses a stretch spanning more UTC days than one run may hold; shared by the bars a run
+// reads and the stretch a replay asks for before anything is read.
 func NewOrderFlowReachDomain(
 	symbol string, priceStep OrderFlowPriceStepDomain, interval time.Duration, start time.Time, end time.Time,
 ) (OrderFlowReachDomain, error) {
@@ -329,7 +343,8 @@ func (o OrderFlowReachDomain) Days() []time.Time {
 	return days
 }
 
-// orderFlowLiveSettling is how long after the last bar closes its trades are trusted to be all there on the live venue; reading sooner could miss the last instant's trades and remember the minute as whole.
+// orderFlowLiveSettling is how long after the last bar closes its trades are trusted to be all there on the live venue;
+// reading sooner could miss the last instant's trades and remember the minute as whole.
 const orderFlowLiveSettling = 3 * time.Second
 
 // LiveSettledAt is the earliest moment the live venue is trusted to hold every trade before the last bar's close.
@@ -350,7 +365,8 @@ func (o OrderFlowReachDomain) PriceStep() OrderFlowPriceStepDomain {
 	return o.priceStep
 }
 
-// Footprinting gives each bar the trades of its own minutes (open included, close excluded), the same level in different minutes added together; the days must cover every bar.
+// Footprinting gives each bar the trades of its own minutes (open included, close excluded), the same level in
+// different minutes added together; the days must cover every bar.
 func (o OrderFlowReachDomain) Footprinting(
 	bars []contractkcandle.ContractKCandleVo, days []ContractOrderFlowDayDomain,
 ) ([]contractkcandle.ContractKCandleVo, error) {

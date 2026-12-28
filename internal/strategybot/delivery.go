@@ -138,7 +138,8 @@ func Register(router gin.IRouter, deps Deps) Feature {
 
 type StrategyBotHandler struct {
 	strategyBotUseCase *StrategyBotUseCase
-	// Used only by the run-now route, which deliberately shares the scheduled scan's path so a manual round behaves exactly like an automatic one.
+	// Used only by the run-now route, which deliberately shares the scheduled scan's path so a manual round behaves
+	// exactly like an automatic one.
 	strategyBotRoundUseCase *StrategyBotRoundUseCase
 }
 
@@ -280,7 +281,8 @@ func (h *StrategyBotHandler) Stop(ginContext *gin.Context) {
 	ginContext.JSON(http.StatusOK, strategyBotDto)
 }
 
-// readID answers a bad request itself for zero, unreadable or wider-than-column IDs (a wider read would wrap onto another bot); false means the response was already sent.
+// readID answers a bad request itself for zero, unreadable or wider-than-column IDs (a wider read would wrap onto
+// another bot); false means the response was already sent.
 func (h *StrategyBotHandler) readID(ginContext *gin.Context) (uint, bool) {
 	id, err := strconv.ParseUint(ginContext.Param("id"), 10, strconv.IntSize)
 	if err != nil || id == 0 || id > math.MaxInt64 {
@@ -292,7 +294,8 @@ func (h *StrategyBotHandler) readID(ginContext *gin.Context) (uint, bool) {
 }
 
 // respondWithError maps a domain error onto the status code that reports it.
-// An invisible strategy script answers as this feature's own not-found, so the response never reveals whether the script exists.
+// An invisible strategy script answers as this feature's own not-found, so the response never reveals whether the
+// script exists.
 func (h *StrategyBotHandler) respondWithError(
 	ginContext *gin.Context, err error,
 ) {
@@ -307,7 +310,8 @@ func (h *StrategyBotHandler) respondWithError(
 		ginContext.JSON(http.StatusNotFound, gin.H{"message": err.Error()})
 		return
 	}
-	// 409 with a named reason: something on the owner's side is in the way, nothing the caller sent is wrong, and the front end links each reason to a different fix.
+	// 409 with a named reason: something on the owner's side is in the way, nothing the caller sent is wrong, and the
+	// front end links each reason to a different fix.
 	for autoOrderRefusal, reason := range map[error]string{
 		ErrStrategyBotAutoOrderKeyNotConfigured:         "binanceTradingKeyNotConfigured",
 		ErrStrategyBotAutoOrderMarketNotCovered:         "tradableMarketNotCovered",
@@ -385,7 +389,8 @@ func (h *StrategyBotHandler) RunRoundNow(ginContext *gin.Context) {
 	ginContext.JSON(http.StatusOK, strategyBotDto)
 }
 
-// ListRunRecords handles GET /strategy-bots/:id/runs: what this bot has been doing, optionally narrowed by the symbol query to one symbol.
+// ListRunRecords handles GET /strategy-bots/:id/runs: what this bot has been doing, optionally narrowed by the symbol
+// query to one symbol.
 func (h *StrategyBotHandler) ListRunRecords(ginContext *gin.Context) {
 	id, idIsReadable := h.readID(ginContext)
 	if !idIsReadable {
@@ -402,22 +407,28 @@ func (h *StrategyBotHandler) ListRunRecords(ginContext *gin.Context) {
 	ginContext.JSON(http.StatusOK, runRecordDtos)
 }
 
-// StrategyBotRequest serves create and full rewrite; the ID and owner never come from the body, and rules are referenced by trading strategy rather than embedded.
+// StrategyBotRequest serves create and full rewrite; the ID and owner never come from the body, and rules are
+// referenced by trading strategy rather than embedded.
 type StrategyBotRequest struct {
 	Name string `json:"name"`
-	// Symbols is the complete list of symbols the bot watches, 1 to 10; on rewrite, symbols left out are removed and new ones added.
+	// Symbols is the complete list of symbols the bot watches, 1 to 10; on rewrite, symbols left out are removed and
+	// new ones added.
 	Symbols []string `json:"symbols"`
-	// MarketDataKind is kCandle (default on create) or contractKCandle; omitted on rewrite keeps the existing kind, and naming the other kind is refused.
+	// MarketDataKind is kCandle (default on create) or contractKCandle; omitted on rewrite keeps the existing kind, and
+	// naming the other kind is refused.
 	MarketDataKind         string `json:"marketDataKind"`
 	TradingStrategyID      uint   `json:"tradingStrategyId"`
 	TriggerIntervalMinutes int    `json:"triggerIntervalMinutes"`
 	// May be omitted entirely, in which case the bot sends its plain message.
 	PositionPlan PositionPlanRequest `json:"positionPlan"`
-	// AutoOrderEntrySlippageTolerancePercentage is in percent, 0 to 5; omitted means 0.1 on create and unchanged on rewrite.
+	// AutoOrderEntrySlippageTolerancePercentage is in percent, 0 to 5; omitted means 0.1 on create and unchanged on
+	// rewrite.
 	AutoOrderEntrySlippageTolerancePercentage submitteddecimal.OptionalSubmittedDecimalVo `json:"autoOrderEntrySlippageTolerancePercentage"`
-	// TradingDirections are long and/or short, contract bots only; omitted means both on create and unchanged on rewrite, an empty list is refused.
+	// TradingDirections are long and/or short, contract bots only; omitted means both on create and unchanged on
+	// rewrite, an empty list is refused.
 	TradingDirections *[]string `json:"tradingDirections"`
-	// Notifications switch each conclusion's round message; each left out keeps its default on create and its stored setting on rewrite.
+	// Notifications switch each conclusion's round message; each left out keeps its default on create and its stored
+	// setting on rewrite.
 	Notifications StrategyBotNotificationsRequest `json:"notifications"`
 }
 
@@ -429,7 +440,8 @@ type StrategyBotNotificationsRequest struct {
 }
 
 type PositionPlanRequest struct {
-	// Capital is the bot's total, shared among its watched symbols; on a contract bot it is margin, and the notional is margin × leverage.
+	// Capital is the bot's total, shared among its watched symbols; on a contract bot it is margin, and the notional is
+	// margin × leverage.
 	Capital     submitteddecimal.SubmittedDecimalVo `json:"capital"`
 	SizingMode  string                              `json:"sizingMode"`
 	SizingValue submitteddecimal.SubmittedDecimalVo `json:"sizingValue"`
@@ -437,13 +449,15 @@ type PositionPlanRequest struct {
 	Leverage             submitteddecimal.SubmittedDecimalVo `json:"leverage"`
 	StopLossPercentage   submitteddecimal.SubmittedDecimalVo `json:"stopLossPercentage"`
 	TakeProfitPercentage submitteddecimal.SubmittedDecimalVo `json:"takeProfitPercentage"`
-	// CapitalAllocations is optional: given, it names every watched symbol once; left out or empty, the capital is split equally (or, on rewrite with unchanged symbols, kept as stored).
+	// CapitalAllocations is optional: given, it names every watched symbol once; left out or empty, the capital is
+	// split equally (or, on rewrite with unchanged symbols, kept as stored).
 	CapitalAllocations []CapitalAllocationRequest `json:"capitalAllocations"`
 }
 
 type CapitalAllocationRequest struct {
 	Symbol string `json:"symbol"`
-	// AllocationPercentage is this symbol's share of the capital in percent: above 0, at most 100, two decimal places at most.
+	// AllocationPercentage is this symbol's share of the capital in percent: above 0, at most 100, two decimal places
+	// at most.
 	AllocationPercentage submitteddecimal.SubmittedDecimalVo `json:"allocationPercentage"`
 }
 
@@ -454,7 +468,8 @@ func (c CapitalAllocationRequest) ToDto() StrategyBotCapitalAllocationDto {
 	}
 }
 
-// ToSettingsDto passes the stored figures on untouched for the domain to interpret; declared leverage is carried separately because its handling depends on bot kind.
+// ToSettingsDto passes the stored figures on untouched for the domain to interpret; declared leverage is carried
+// separately because its handling depends on bot kind.
 func (p PositionPlanRequest) ToSettingsDto() PositionPlanSettingsDto {
 	return PositionPlanSettingsDto{
 		Capital:              p.Capital.ToDecimal(),

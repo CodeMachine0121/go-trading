@@ -19,7 +19,8 @@ type kCandleSummaryFlightCall[T any] struct {
 	cancelWork context.CancelFunc
 }
 
-// KCandleSummaryFlight coalesces concurrent missing-day summarization work for the same symbol and UTC day so overlapping requests read and write once.
+// KCandleSummaryFlight coalesces concurrent missing-day summarization work for the same symbol and UTC day so
+// overlapping requests read and write once.
 type KCandleSummaryFlight[T any] struct {
 	mutex    sync.Mutex
 	inFlight map[kCandleSummaryFlightKey]*kCandleSummaryFlightCall[T]
@@ -31,7 +32,8 @@ func NewKCandleSummaryFlight[T any]() *KCandleSummaryFlight[T] {
 	}
 }
 
-// Do runs work once per in-flight (symbol, day) key; canceling one caller never interrupts siblings, and canceling the last waiter immediately cancels the underlying work and evicts the key.
+// Do runs work once per in-flight (symbol, day) key; canceling one caller never interrupts siblings, and canceling the
+// last waiter immediately cancels the underlying work and evicts the key.
 func (k *KCandleSummaryFlight[T]) Do(
 	ctx context.Context,
 	symbol string,

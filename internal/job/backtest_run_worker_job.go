@@ -6,7 +6,8 @@ import (
 	"time"
 )
 
-// BacktestRunWorkerJob fills this replica's worker places from the queue every few seconds, on every replica; once stopped it cuts the runs in flight off and marks them interrupted.
+// BacktestRunWorkerJob fills this replica's worker places from the queue every few seconds, on every replica; once
+// stopped it cuts the runs in flight off and marks them interrupted.
 type BacktestRunWorkerJob struct {
 	*workerRound
 }

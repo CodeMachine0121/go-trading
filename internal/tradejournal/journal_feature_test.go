@@ -47,7 +47,8 @@ var (
 	writtenFloat = regexp.MustCompile(`([:\[,])(-?\d+\.\d+(?:e[-+]?\d+)?)`)
 )
 
-// tradeBook is the whole feature with everything around it writing down, in order, what it is asked and what it is given.
+// tradeBook is the whole feature with everything around it writing down, in order, what it is asked and what it is
+// given.
 type tradeBook struct {
 	t          *testing.T
 	lines      []string
@@ -669,7 +670,8 @@ func (t *tradeBook) opens() {
 	tradejournal.Register(t.engine, deps)
 }
 
-// send sends one request as the owner; the answer keeps its field order, and floats only the digits every machine agrees on.
+// send sends one request as the owner; the answer keeps its field order, and floats only the digits every machine
+// agrees on.
 func (t *tradeBook) send(method string, path string, body string) {
 	request := httptest.NewRequest(method, path, strings.NewReader(body))
 	request.Header.Set("Authorization", testsupport.SignedInProof)

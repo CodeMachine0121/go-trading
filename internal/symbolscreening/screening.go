@@ -9,8 +9,9 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
-// symbolScreening replays one run's script over symbols, all over the same period and with the same margin ladders. Every
-// error it answers means the run itself stopped; what goes wrong with one symbol is told in that symbol's outcome.
+// symbolScreening replays one run's script over symbols, all over the same period and with the same margin ladders.
+// Every error it answers means the run itself stopped; what goes wrong with one symbol is told in that symbol's
+// outcome.
 type symbolScreening struct {
 	marketDataUseCase       *SymbolScreeningMarketDataUseCase
 	contractBacktestUseCase *backtest.ContractBacktestUseCase

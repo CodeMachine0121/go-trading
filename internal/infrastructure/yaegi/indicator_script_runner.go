@@ -36,13 +36,15 @@ var allowedPackages = interp.Exports{
 	"sort/sort": stdlib.Symbols["sort/sort"],
 }
 
-// indicatorScriptRunner runs a script over one input element type (spot K candles or contract bars) inside a compartment, sharing the sandbox, allowance and failure reporting across markets.
+// indicatorScriptRunner runs a script over one input element type (spot K candles or contract bars) inside a
+// compartment, sharing the sandbox, allowance and failure reporting across markets.
 type indicatorScriptRunner[Input any] struct {
 	executionTimeout time.Duration
 	input            indicatorScriptInput
 }
 
-// newPreparedScript builds the interpreter, evaluates the source and checks the entry-point signature, so broken scripts fail before any data is read.
+// newPreparedScript builds the interpreter, evaluates the source and checks the entry-point signature, so broken
+// scripts fail before any data is read.
 func newPreparedScript[Input any](
 	input indicatorScriptInput,
 	executionTimeout time.Duration,
@@ -50,7 +52,8 @@ func newPreparedScript[Input any](
 	resultType strategyscript.IndicatorResultTypeDomain,
 	parameters strategyscript.StrategyScriptParametersDomain,
 ) (*preparedScript[Input], error) {
-	// The reader records the first undeclared parameter so the report does not depend on the interpreter's panic wording.
+	// The reader records the first undeclared parameter so the report does not depend on the interpreter's panic
+	// wording.
 	preparedScript := &preparedScript[Input]{
 		// Script output is discarded because the compartment's stdout is the response channel.
 		interpreter: interp.New(interp.Options{Stdout: io.Discard, Stderr: io.Discard}),
@@ -63,7 +66,8 @@ func newPreparedScript[Input any](
 	}
 
 	dataSymbols := map[string]reflect.Value{
-		// A function rather than the field, since the compiled call would otherwise keep the input it saw when compiled.
+		// A function rather than the field, since the compiled call would otherwise keep the input it saw when
+		// compiled.
 		"Data":          reflect.ValueOf(func() []Input { return preparedScript.visibleInput }),
 		"LookbackCount": reflect.ValueOf(preparedScript.parameterReader.lookbackCount),
 		"Number":        reflect.ValueOf(preparedScript.parameterReader.number),
@@ -83,10 +87,12 @@ func newPreparedScript[Input any](
 		scriptSymbols[packagePath] = packageSymbols
 	}
 
-	// The symbol table is built from constants and cannot fail; a malformed one would surface as an unreadable script anyway.
+	// The symbol table is built from constants and cannot fail; a malformed one would surface as an unreadable script
+	// anyway.
 	_ = preparedScript.interpreter.Use(scriptSymbols)
 
-	// Goroutines and channels are rejected because they can outlive the allowance or crash the server with an uncatchable panic; the check fails closed, retrying scripts without a package clause as package main.
+	// Goroutines and channels are rejected because they can outlive the allowance or crash the server with an
+	// uncatchable panic; the check fails closed, retrying scripts without a package clause as package main.
 	parsedScript, err := parser.ParseFile(token.NewFileSet(), "", script, 0)
 	if err != nil {
 		parsedAsMain, parseAsMainError := parser.ParseFile(
@@ -129,7 +135,8 @@ func newPreparedScript[Input any](
 			resultType.ScriptResultShape())
 	}
 
-	// Compiled once: evaluating the call anew every run grows the interpreter's state, so a long replay slows quadratically and runs out of memory.
+	// Compiled once: evaluating the call anew every run grows the interpreter's state, so a long replay slows
+	// quadratically and runs out of memory.
 	call, err := preparedScript.interpreter.Compile(scriptCall)
 	if err != nil {
 		return nil, fmt.Errorf(
@@ -222,7 +229,8 @@ func (i indicatorScriptRunner[Input]) answer(
 	// The caller cannot cancel from inside the compartment; the service kills the whole process instead.
 	ctx := context.Background()
 	if request.ForEachElement {
-		// The script runs once per element over the elements up to it, no more than the declared look-back, each run with its own allowance; the first failure aborts the rest.
+		// The script runs once per element over the elements up to it, no more than the declared look-back, each run
+		// with its own allowance; the first failure aborts the rest.
 		for elementCount := 1; elementCount <= len(isolatedInput); elementCount++ {
 			// Capped to its length, so the script cannot re-slice to read or rewrite future candles.
 			indicatorValues, executionError := preparedScript.runOver(ctx,

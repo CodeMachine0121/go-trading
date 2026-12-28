@@ -5,9 +5,11 @@ import (
 	"time"
 )
 
-// IJobLeadershipLeaseRepository decides who is on duty in one conditional write, so two replicas can never both believe they won.
+// IJobLeadershipLeaseRepository decides who is on duty in one conditional write, so two replicas can never both believe
+// they won.
 type IJobLeadershipLeaseRepository interface {
-	// Acquire takes or extends the lease to expiresAt when nobody holds it, it has expired at now, or holderName already holds it; false means someone else does.
+	// Acquire takes or extends the lease to expiresAt when nobody holds it, it has expired at now, or holderName
+	// already holds it; false means someone else does.
 	Acquire(
 		ctx context.Context, name string, holderName string, now time.Time, expiresAt time.Time,
 	) (bool, error)

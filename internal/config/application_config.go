@@ -14,7 +14,8 @@ type ApplicationConfig struct {
 	ServerPort             string
 	CorsAllowedOrigins     []string
 	KCandleQueryMaxResults int
-	// KCandleSummaryInterval paces the round that summarizes watched symbols' recently finished days; zero or less switches it off.
+	// KCandleSummaryInterval paces the round that summarizes watched symbols' recently finished days; zero or less
+	// switches it off.
 	KCandleSummaryInterval time.Duration
 	IndicatorScriptTimeout time.Duration
 	// IndicatorScriptMemoryLimitBytes applies per script compartment and must sit well below the
@@ -22,7 +23,8 @@ type ApplicationConfig struct {
 	IndicatorScriptMemoryLimitBytes int64
 	// IndicatorScriptMaxConcurrentCompartments times the memory limit must leave room for the service.
 	IndicatorScriptMaxConcurrentCompartments int
-	// IndicatorScriptInteractiveReservedCompartments guarantees interactive calculations can run even when bots and background batches saturate their share.
+	// IndicatorScriptInteractiveReservedCompartments guarantees interactive calculations can run even when bots and
+	// background batches saturate their share.
 	IndicatorScriptInteractiveReservedCompartments int
 	// BacktestMaxCandleCount limits buckets per replay, separately from the single-query ceiling.
 	BacktestMaxCandleCount int
@@ -61,7 +63,8 @@ type ApplicationConfig struct {
 	Database        DatabaseConfig
 }
 
-// Load reads every setting; timing settings that contradict each other are corrected rather than trusted, since each mistake would fail silently.
+// Load reads every setting; timing settings that contradict each other are corrected rather than trusted, since each
+// mistake would fail silently.
 func Load() ApplicationConfig {
 	taiwanStock := newTaiwanStockConfig()
 	telegram := newTelegramConfig()

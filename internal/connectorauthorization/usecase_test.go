@@ -74,7 +74,8 @@ type connectorAuthorizationUseCaseUnderTest struct {
 	opaqueIdentifierProxy                   *MockOpaqueIdentifierProxy
 }
 
-// newConnectorAuthorizationUseCaseUnderTest uses the real domain services, mocking only stores, token proxies and the clock.
+// newConnectorAuthorizationUseCaseUnderTest uses the real domain services, mocking only stores, token proxies and the
+// clock.
 func newConnectorAuthorizationUseCaseUnderTest(t *testing.T) connectorAuthorizationUseCaseUnderTest {
 	connectorClientRepository := NewMockConnectorClientRepository(t)
 	connectorAuthorizationRequestRepository := NewMockConnectorAuthorizationRequestRepository(t)

@@ -13,7 +13,8 @@ type cachedAccessTokenEntry struct {
 	cachedUntil time.Time
 }
 
-// accessTokenClaimsMemory remembers the verified claims of a bounded number of tokens for a short while. It knows a token only by its digest.
+// accessTokenClaimsMemory remembers the verified claims of a bounded number of tokens for a short while. It knows a
+// token only by its digest.
 type accessTokenClaimsMemory struct {
 	ttl        time.Duration
 	maxEntries int
@@ -22,7 +23,8 @@ type accessTokenClaimsMemory struct {
 	entries map[[sha256.Size]byte]cachedAccessTokenEntry
 }
 
-// recall scopes the read lock solely to the map lookup so hashing and inner JWT verification run without holding the lock.
+// recall scopes the read lock solely to the map lookup so hashing and inner JWT verification run without holding the
+// lock.
 func (a *accessTokenClaimsMemory) recall(
 	tokenDigest [sha256.Size]byte, now time.Time,
 ) (user.AccessTokenClaimsVo, bool) {

@@ -7,7 +7,8 @@ import (
 
 // backgroundJobs assembles the jobs this replica runs from what the features offer.
 func (r registeredFeatures) backgroundJobs(applicationConfig config.ApplicationConfig) []job.IBackgroundJob {
-	// The one job the switch does not turn off: a replica serving requests is alive whether or not it does background work.
+	// The one job the switch does not turn off: a replica serving requests is alive whether or not it does background
+	// work.
 	replicaHeartbeatJob := job.NewReplicaHeartbeatJob(
 		r.interruptedWork, applicationConfig.Replica.HeartbeatInterval)
 	if !applicationConfig.BackgroundJobsEnabled {

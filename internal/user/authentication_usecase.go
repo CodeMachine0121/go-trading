@@ -48,7 +48,8 @@ func (u *AuthenticationUseCase) IdentifyUser(
 	return NewAccountActivationDomain(user, u.activationPolicy).ToUserDto(), nil
 }
 
-// IdentifyActivatedUser is the single activation check every endpoint uses; identification happens first so a broken token is not reported as "not activated".
+// IdentifyActivatedUser is the single activation check every endpoint uses; identification happens first so a broken
+// token is not reported as "not activated".
 func (u *AuthenticationUseCase) IdentifyActivatedUser(
 	ctx context.Context, accessToken string,
 ) (UserDto, error) {
@@ -83,7 +84,8 @@ func (u *AuthenticationUseCase) IdentifyActivatedWebUser(
 	return u.activatedUserByID(ctx, claims.UserID)
 }
 
-// IdentifyActivatedAdministrator checks activation first, so a pending administrator gets the activation instruction rather than a refusal.
+// IdentifyActivatedAdministrator checks activation first, so a pending administrator gets the activation instruction
+// rather than a refusal.
 func (u *AuthenticationUseCase) IdentifyActivatedAdministrator(
 	ctx context.Context, accessToken string,
 ) (UserDto, error) {
@@ -114,7 +116,8 @@ func (u *AuthenticationUseCase) activatedUserByID(
 	return activation.ToUserDto(), nil
 }
 
-// identifiedUserByID reads the user through userIdentityMemory when enabled so activated lookups avoid repeating DB reads while pending and missing accounts are never cached.
+// identifiedUserByID reads the user through userIdentityMemory when enabled so activated lookups avoid repeating DB
+// reads while pending and missing accounts are never cached.
 func (u *AuthenticationUseCase) identifiedUserByID(
 	ctx context.Context, userID uint,
 ) (User, error) {

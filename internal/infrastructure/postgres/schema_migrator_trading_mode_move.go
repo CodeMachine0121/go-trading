@@ -12,7 +12,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
-// retiredTradingStrategyModeRow reads the contract trading mode a trading strategy held before the mode moved onto the bots following it.
+// retiredTradingStrategyModeRow reads the contract trading mode a trading strategy held before the mode moved onto the
+// bots following it.
 type retiredTradingStrategyModeRow struct {
 	ID                  uint
 	ContractTradingMode string `gorm:"column:contract_trading_mode"`
@@ -27,9 +28,11 @@ type tradingModeMove struct {
 	database *gorm.DB
 }
 
-// run gives every contract bot not yet holding a trading direction the mode its trading strategy held, so it trades exactly as before; a blank or unreadable mode is long-short, as it always read.
-// Bots already holding one are left alone, so running it again writes nothing.
-// The strategies' column stays for this release: an instance of the previous release still running rounds during a rolling deploy reads it, and a dropped column would read as long-short and could open the wrong side with real money. Retire it once no such instance can be running.
+// run gives every contract bot not yet holding a trading direction the mode its trading strategy held, so it trades
+// exactly as before; a blank or unreadable mode is long-short, as it always read. Bots already holding one are left
+// alone, so running it again writes nothing. The strategies' column stays for this release: an instance of the previous
+// release still running rounds during a rolling deploy reads it, and a dropped column would read as long-short and
+// could open the wrong side with real money. Retire it once no such instance can be running.
 func (t tradingModeMove) run() error {
 	if !t.database.Migrator().HasColumn(&tradingstrategy.TradingStrategy{}, "contract_trading_mode") {
 		return nil

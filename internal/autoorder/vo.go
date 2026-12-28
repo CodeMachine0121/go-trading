@@ -16,7 +16,8 @@ const (
 	ContractAutoOrderAbandoned ContractAutoOrderOutcomeVo = "abandoned"
 )
 
-// ContractAutoOrderStatusVo is where an auto order is in its queue: waiting, being carried out by one replica, or finished.
+// ContractAutoOrderStatusVo is where an auto order is in its queue: waiting, being carried out by one replica, or
+// finished.
 type ContractAutoOrderStatusVo string
 
 const (
@@ -25,7 +26,8 @@ const (
 	ContractAutoOrderSettled   ContractAutoOrderStatusVo = "settled"
 )
 
-// AutoOrderSwitchOffVo is which of an owner's bots a refused trading key takes auto order away from; no kinds means all of them, and the zero value none.
+// AutoOrderSwitchOffVo is which of an owner's bots a refused trading key takes auto order away from; no kinds means all
+// of them, and the zero value none.
 type AutoOrderSwitchOffVo struct {
 	IsNeeded        bool
 	MarketDataKinds []string

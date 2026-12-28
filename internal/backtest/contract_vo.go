@@ -6,7 +6,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 )
 
-// ContractReplayBarsVo is what a contract replay reads: the account's view of the bars, the script's view of the same bars, and what coarser sources merge again.
+// ContractReplayBarsVo is what a contract replay reads: the account's view of the bars, the script's view of the same
+// bars, and what coarser sources merge again.
 type ContractReplayBarsVo struct {
 	Alignment   indicator.ContractKCandleAlignmentDomain
 	ScriptBars  []contractkcandle.ContractKCandleVo

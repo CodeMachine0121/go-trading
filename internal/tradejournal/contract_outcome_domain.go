@@ -8,7 +8,8 @@ import (
 
 const outcomeUnavailableNotClosed = "notClosed"
 
-// contractPlausibleFeeRateBand is far wider than any contract venue's rate, so only a fee written against the wrong unit falls outside it.
+// contractPlausibleFeeRateBand is far wider than any contract venue's rate, so only a fee written against the wrong
+// unit falls outside it.
 var contractPlausibleFeeRateBand = PlausibleFeeRateBandVo{
 	LowestPercentage:  decimal.RequireFromString("0.001"),
 	HighestPercentage: decimal.RequireFromString("0.5"),

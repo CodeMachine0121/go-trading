@@ -58,7 +58,8 @@ type contractVenue struct {
 	premiumIndexQuery *atomic.Value
 }
 
-// servedByContractVenue answers each address once then empty so paging stops; index and premium answer empty unless given a body.
+// servedByContractVenue answers each address once then empty so paging stops; index and premium answer empty unless
+// given a body.
 func servedByContractVenue(
 	t *testing.T, tradedBody string, markPriceBody string, laterLineBodies ...string,
 ) contractVenue {

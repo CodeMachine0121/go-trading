@@ -7,7 +7,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
-// AssistantCandleLimitDomain caps how many K candles an assistant query may return (far stricter than a person's limit, to bound cost) and flags truncation so the assistant does not mistake a partial stretch for the whole.
+// AssistantCandleLimitDomain caps how many K candles an assistant query may return (far stricter than a person's limit,
+// to bound cost) and flags truncation so the assistant does not mistake a partial stretch for the whole.
 type AssistantCandleLimitDomain struct {
 	count     int
 	truncated bool
@@ -72,8 +73,9 @@ func (a AssistantCandleStretchDomain) EndTime() time.Time {
 	return a.endTime
 }
 
-// Shown keeps the newest candles up to the limit, because the assistant is asked about where the market is now. The note
-// says when the stretch was empty or cut, so the assistant never reads a slice as the whole; otherwise it is empty.
+// Shown keeps the newest candles up to the limit, because the assistant is asked about where the market is now. The
+// note says when the stretch was empty or cut, so the assistant never reads a slice as the whole; otherwise it is
+// empty.
 func (a AssistantCandleStretchDomain) Shown(kCandleDtos []kcandle.KCandleDto) ([]kcandle.KCandleDto, string) {
 	if len(kCandleDtos) == 0 {
 		return kCandleDtos, "這段時間內沒有任何 K 線資料。"

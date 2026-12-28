@@ -121,7 +121,8 @@ func TestAggregationIntervalDomainBucketStartCutsFromMidnight(t *testing.T) {
 	}
 }
 
-// everyDeclarableInterval reads the declarable set from the refusal message, so the invariant check can't drift from the real set.
+// everyDeclarableInterval reads the declarable set from the refusal message, so the invariant check can't drift from
+// the real set.
 func everyDeclarableInterval(t *testing.T) []string {
 	t.Helper()
 
@@ -230,7 +231,8 @@ func TestAggregationIntervalDomainSourceCandleCountBoundsWhatABucketCanHold(t *t
 	}
 }
 
-// 數格子而非以交易時間除以刻度長度：只要裝得到任何交易時間就算一格，例如台股一個交易日在四小時刻度是兩格（跨過 UTC 04:00）。
+// 數格子而非以交易時間除以刻度長度：只要裝得到任何交易時間就算一格，例如台股一個交易日在四小時刻度是兩格（跨過 UTC
+// 04:00）。
 func TestTradingSlotCountCountsTheBucketsThatHoldTrading(t *testing.T) {
 	testCases := []struct {
 		name              string

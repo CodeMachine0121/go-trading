@@ -507,7 +507,8 @@ func TestBacktestRunnerFailsAStretchWithNoCandlesInTheRefusalsOwnWords(t *testin
 	assert.Contains(t, ending.FailureReason, "湊不出足夠的 K 線")
 }
 
-// progressStillArriving returns once its context ends while a second goroutine, like the proxy's reader, keeps reporting bars.
+// progressStillArriving returns once its context ends while a second goroutine, like the proxy's reader, keeps
+// reporting bars.
 func progressStillArriving(t *testing.T) scriptReplay {
 	return func(ctx context.Context, _ []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
 	) ([]map[string]indicator.IndicatorValueVo, error) {
@@ -790,8 +791,8 @@ func TestDeleteExpiredRunsUsesTheRetention(t *testing.T) {
 
 const backtestRunOwnerActiveLimit = 3
 
-// backtestRunQueue lets each case state what it expects of the queue: one run saved or a refusal at the limit. A case that
-// states neither expects that nothing is counted or queued; a call nobody expects fails the test.
+// backtestRunQueue lets each case state what it expects of the queue: one run saved or a refusal at the limit. A case
+// that states neither expects that nothing is counted or queued; a call nobody expects fails the test.
 type backtestRunQueue struct {
 	runRepository    *MockBacktestRunRepository
 	resultRepository *MockBacktestRunResultRepository
@@ -804,7 +805,8 @@ func newBacktestRunQueue(t *testing.T) backtestRunQueue {
 	}
 }
 
-// acceptsOneRun expects the owner, holding activeCount runs, to have exactly one run saved, and hands back the run as saved.
+// acceptsOneRun expects the owner, holding activeCount runs, to have exactly one run saved, and hands back the run as
+// saved.
 func (b backtestRunQueue) acceptsOneRun(activeCount int) *BacktestRun {
 	saved := &BacktestRun{}
 	b.runRepository.EXPECT().CountActiveByOwner(mock.Anything, mock.Anything).Return(activeCount, nil).Once()

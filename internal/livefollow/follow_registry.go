@@ -20,7 +20,8 @@ type kCandleFollowRegistry struct {
 
 	mutex   sync.Mutex
 	follows map[string]*kCandleFollowSymbol
-	// channels is keyed by the symbol set on each line, so a roster producing the same set matches the line already open.
+	// channels is keyed by the symbol set on each line, so a roster producing the same set matches the line already
+	// open.
 	channels map[string]*kCandleFollowChannel
 	stopped  bool
 }
@@ -89,7 +90,8 @@ func (k *kCandleFollowRegistry) seat(
 	return viewer.updates
 }
 
-// open starts a line with the lock held; the line outlives its requester, so it must not inherit their cancellable context.
+// open starts a line with the lock held; the line outlives its requester, so it must not inherit their cancellable
+// context.
 func (k *kCandleFollowRegistry) open(
 	ctx context.Context,
 	channel tradingsymbol.LiveFollowChannelVo,
@@ -110,7 +112,8 @@ func (k *kCandleFollowRegistry) takeLineLeftBy(viewer kCandleFollowViewer) (*kCa
 	defer k.mutex.Unlock()
 
 	symbol := viewer.follow.symbol
-	// Check it is still the follow this viewer joined; a replacement reuses ids from zero and would otherwise lose another viewer's stream.
+	// Check it is still the follow this viewer joined; a replacement reuses ids from zero and would otherwise lose
+	// another viewer's stream.
 	if k.follows[symbol] != viewer.follow || !viewer.follow.leave(viewer.id) {
 		return nil, false
 	}
@@ -148,7 +151,8 @@ func (k *kCandleFollowRegistry) takeUnwanted(
 	departing := make([]*kCandleFollowChannel, 0)
 	retired := make([]*kCandleFollowSymbol, 0)
 	for key, openChannel := range k.channels {
-		// A wanted line from another feed is replaced too, so a replica never follows the source off duty or relays on duty.
+		// A wanted line from another feed is replaced too, so a replica never follows the source off duty or relays on
+		// duty.
 		if (isWantedChannel[key] && openChannel.feed == feed) || !openChannel.isRostered() {
 			continue
 		}
@@ -156,7 +160,8 @@ func (k *kCandleFollowRegistry) takeUnwanted(
 		departing = append(departing, openChannel)
 		delete(k.channels, key)
 
-		// A symbol the new roster still wants keeps its viewers across the line replacement; only unwanted ones are retired.
+		// A symbol the new roster still wants keeps its viewers across the line replacement; only unwanted ones are
+		// retired.
 		for symbol, follow := range openChannel.follows {
 			if !isWantedSymbol[symbol] {
 				retired = append(retired, follow)

@@ -64,7 +64,8 @@ func Register(router gin.IRouter, deps Deps) Feature {
 	return feature
 }
 
-// StrategyScriptRequest serves both save and full rewrite; the ID comes from the path, and candle interval and count belong to a calculation, not the script.
+// StrategyScriptRequest serves both save and full rewrite; the ID comes from the path, and candle interval and count
+// belong to a calculation, not the script.
 type StrategyScriptRequest struct {
 	Name        string `json:"name"`
 	Description string `json:"description"`
@@ -72,12 +73,14 @@ type StrategyScriptRequest struct {
 	ResultType  string `json:"resultType"`
 	// MarketDataKind is kCandle (default on create) or contractKCandle; omitted on rewrite keeps the existing kind.
 	MarketDataKind string `json:"marketDataKind"`
-	// Usage is chart or calculation (default on create); a rewrite must leave it out, since usage is switched on its own.
+	// Usage is chart or calculation (default on create); a rewrite must leave it out, since usage is switched on its
+	// own.
 	Usage      string                           `json:"usage"`
 	Parameters []StrategyScriptParameterRequest `json:"parameters"`
 }
 
-// ToWriteDto takes the ID (zero means new) and the owner from the arguments, since the owner must come from the token, never the body.
+// ToWriteDto takes the ID (zero means new) and the owner from the arguments, since the owner must come from the token,
+// never the body.
 func (s StrategyScriptRequest) ToWriteDto(id uint, ownerID uint) StrategyScriptWriteDto {
 	// A list even when no parameter is declared.
 	parameterWriteDtos := make([]StrategyScriptParameterWriteDto, 0, len(s.Parameters))
@@ -136,7 +139,8 @@ func (h *StrategyScriptHandler) Create(ginContext *gin.Context) {
 	ginContext.JSON(http.StatusCreated, strategyScriptDto)
 }
 
-// ListAvailable handles GET /strategy-scripts, returning owned and adopted scripts as two lists since adopted ones carry no script.
+// ListAvailable handles GET /strategy-scripts, returning owned and adopted scripts as two lists since adopted ones
+// carry no script.
 func (h *StrategyScriptHandler) ListAvailable(ginContext *gin.Context) {
 	availableStrategyScriptsDto, err := h.strategyScriptUseCase.ListAvailable(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext))
@@ -148,7 +152,8 @@ func (h *StrategyScriptHandler) ListAvailable(ginContext *gin.Context) {
 	ginContext.JSON(http.StatusOK, availableStrategyScriptsDto)
 }
 
-// Get handles GET /strategy-scripts/:id for owners only; others read published scripts via the marketplace, without the script.
+// Get handles GET /strategy-scripts/:id for owners only; others read published scripts via the marketplace, without the
+// script.
 func (h *StrategyScriptHandler) Get(ginContext *gin.Context) {
 	id, idIsReadable := h.readID(ginContext)
 	if !idIsReadable {
@@ -229,7 +234,8 @@ func (h *StrategyScriptHandler) Delete(ginContext *gin.Context) {
 	ginContext.Status(http.StatusNoContent)
 }
 
-// readID answers a bad request itself for zero or IDs wider than the column (a wider read would wrap onto another script, an unchecked one would surface as a storage failure); false means the response was already sent.
+// readID answers a bad request itself for zero or IDs wider than the column (a wider read would wrap onto another
+// script, an unchecked one would surface as a storage failure); false means the response was already sent.
 func (h *StrategyScriptHandler) readID(ginContext *gin.Context) (uint, bool) {
 	id, err := strconv.ParseUint(ginContext.Param("id"), 10, strconv.IntSize)
 	if err != nil || id == 0 || id > math.MaxInt64 {

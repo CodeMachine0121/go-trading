@@ -64,7 +64,8 @@ type SpotTradeRecordPageDto struct {
 	TotalCount int64                `json:"totalCount"`
 }
 
-// SpotTradeOutcomeDto pairs every figure with whether it could be worked out; spot has no funding and cannot be liquidated.
+// SpotTradeOutcomeDto pairs every figure with whether it could be worked out; spot has no funding and cannot be
+// liquidated.
 type SpotTradeOutcomeDto struct {
 	GrossProfit decimal.Decimal `json:"grossProfit"`
 	TotalFee    decimal.Decimal `json:"totalFee"`
@@ -199,8 +200,8 @@ func (s SpotTradeFillWriteDto) ToEntity(now time.Time) SpotTradeFill {
 	}
 }
 
-// SpotTradeOpeningDto is a trade about to be opened; its symbol and market are already confirmed, and its fills start with
-// the first buy.
+// SpotTradeOpeningDto is a trade about to be opened; its symbol and market are already confirmed, and its fills start
+// with the first buy.
 type SpotTradeOpeningDto struct {
 	OwnerID   uint
 	Symbol    string

@@ -7,7 +7,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domainerror"
 )
 
-// BinanceTradingKeyUseCase is the application layer's only entry point for trading keys; nothing in it ever unseals one.
+// BinanceTradingKeyUseCase is the application layer's only entry point for trading keys; nothing in it ever unseals
+// one.
 type BinanceTradingKeyUseCase struct {
 	binanceTradingKeyRepository IBinanceTradingKeyRepository
 	secretSealProxy             ISecretSealProxy
@@ -42,7 +43,8 @@ func (u *BinanceTradingKeyUseCase) Get(
 	return binanceTradingKey.ToDto(), nil
 }
 
-// GetStatus returns only whether a key is stored and what it may trade, for readers such as connectors that must see no part of the key.
+// GetStatus returns only whether a key is stored and what it may trade, for readers such as connectors that must see no
+// part of the key.
 func (u *BinanceTradingKeyUseCase) GetStatus(
 	ctx context.Context, userID uint,
 ) (BinanceTradingKeyStatusDto, error) {
@@ -58,7 +60,8 @@ func (u *BinanceTradingKeyUseCase) GetStatus(
 	return binanceTradingKey.ToStatusDto(), nil
 }
 
-// Save seals before asking Binance so a system that cannot store safely refuses without a network round trip; any refusal leaves the stored key and every switch untouched.
+// Save seals before asking Binance so a system that cannot store safely refuses without a network round trip; any
+// refusal leaves the stored key and every switch untouched.
 func (u *BinanceTradingKeyUseCase) Save(
 	ctx context.Context, userID uint, writeDto BinanceTradingKeyWriteDto,
 ) (BinanceTradingKeyDto, error) {

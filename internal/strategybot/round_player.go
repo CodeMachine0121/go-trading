@@ -9,8 +9,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
-// roundPlayer works out what a round of a bot comes to on every watched symbol that takes part, without writing anything;
-// failures are outcomes too, already classified by the failure model.
+// roundPlayer works out what a round of a bot comes to on every watched symbol that takes part, without writing
+// anything; failures are outcomes too, already classified by the failure model.
 type roundPlayer struct {
 	tradingStrategyUseCase      *tradingstrategy.TradingStrategyUseCase
 	strategyScriptAccessUseCase *strategyscript.StrategyScriptAccessUseCase
@@ -21,8 +21,10 @@ func (r roundPlayer) play(ctx context.Context, botDto StrategyBotDto) StrategyBo
 	watchedSymbolRounds := NewStrategyBotRoundDomain(botDto).WatchedSymbolRounds()
 	watchedSymbolOutcomes := make([]StrategyBotWatchedSymbolRoundOutcomeDto, len(watchedSymbolRounds))
 
-	// The rules and their scripts are read once per round, as the bot's owner, so every symbol follows the same version and edits apply on the next round.
-	// A trading strategy gone is nearly unreachable since deleting a followed one is refused, but like a script gone it halts rather than skips, so the bot does not silently report itself as running.
+	// The rules and their scripts are read once per round, as the bot's owner, so every symbol follows the same version
+	// and edits apply on the next round. A trading strategy gone is nearly unreachable since deleting a followed one is
+	// refused, but like a script gone it halts rather than skips, so the bot does not silently report itself as
+	// running.
 	tradingStrategyDto, err := r.tradingStrategyUseCase.Get(
 		ctx, botDto.OwnerID, botDto.TradingStrategyID)
 	rules := StrategyBotRulesDto{

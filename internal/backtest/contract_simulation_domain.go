@@ -12,7 +12,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
-// ContractBacktestAccountDomain holds a contract replay's free cash, at most one isolated position, finished round trips and the count of openings the venue's rules blocked.
+// ContractBacktestAccountDomain holds a contract replay's free cash, at most one isolated position, finished round
+// trips and the count of openings the venue's rules blocked.
 type ContractBacktestAccountDomain struct {
 	positionTerms       position.ContractPositionTermsDomain
 	availableCash       decimal.Decimal
@@ -33,7 +34,8 @@ func NewContractBacktestAccountDomain(
 	}
 }
 
-// SettleFundingWithin applies the bar's own settlements (from its open up to but excluding its close) to the position carried into it; a settlement without a mark price uses the bar's mark close.
+// SettleFundingWithin applies the bar's own settlements (from its open up to but excluding its close) to the position
+// carried into it; a settlement without a mark price uses the bar's mark close.
 func (c *ContractBacktestAccountDomain) SettleFundingWithin(
 	bucket contractkcandle.ContractKCandleDto, settlements []contractmarketdata.ContractFundingRateSettlement,
 ) {
@@ -67,7 +69,8 @@ func (c *ContractBacktestAccountDomain) ApplyExitLevels(
 	c.settleOpenPosition(closedTrade)
 }
 
-// Apply keeps a position already facing the target way, otherwise closes it first and opens from the resulting cash, so an unaffordable reversal leaves the account flat.
+// Apply keeps a position already facing the target way, otherwise closes it first and opens from the resulting cash, so
+// an unaffordable reversal leaves the account flat.
 func (c *ContractBacktestAccountDomain) Apply(
 	targetPosition position.TargetPositionVo, candleTime time.Time, closePrice decimal.Decimal,
 ) {
@@ -143,7 +146,8 @@ func (c *ContractBacktestAccountDomain) ClosedTradeDtos() []position.ContractClo
 	return closedTradeDtos
 }
 
-// SummaryDto covers trade-derived figures only (equity, return and drawdown come from the curve), all counted from the trade list rather than running totals.
+// SummaryDto covers trade-derived figures only (equity, return and drawdown come from the curve), all counted from the
+// trade list rather than running totals.
 func (c *ContractBacktestAccountDomain) SummaryDto() ContractBacktestSummaryDto {
 	summaryDto := ContractBacktestSummaryDto{
 		PositionOpenCount:    c.positionOpenCount,
@@ -210,7 +214,8 @@ func (c *ContractBacktestAccountDomain) SummaryDto() ContractBacktestSummaryDto 
 	return summaryDto
 }
 
-// ContractBacktestSimulationDomain replays a contract account bar by bar as pure arithmetic, kept separate from the spot simulation because it follows venue rules.
+// ContractBacktestSimulationDomain replays a contract account bar by bar as pure arithmetic, kept separate from the
+// spot simulation because it follows venue rules.
 type ContractBacktestSimulationDomain struct {
 	contractBacktest ContractBacktestDomain
 	buckets          []contractkcandle.ContractKCandleDto
@@ -233,7 +238,8 @@ func NewContractBacktestSimulationDomain(
 	}
 }
 
-// ToDto walks each bar as funding, then exit levels, then the bar's signal at its close, so ambiguous intrabar moves never favour the strategy.
+// ToDto walks each bar as funding, then exit levels, then the bar's signal at its close, so ambiguous intrabar moves
+// never favour the strategy.
 func (c ContractBacktestSimulationDomain) ToDto() ContractBacktestResultDto {
 	contractBacktest, backtest := c.contractBacktest, c.contractBacktest.backtest
 	account := NewContractBacktestAccountDomain(backtest.initialCapital, contractBacktest.positionTerms)
@@ -246,7 +252,9 @@ func (c ContractBacktestSimulationDomain) ToDto() ContractBacktestResultDto {
 		bucketStart := bucket.OpenTime.UTC()
 		settlementsOfBucket := fundingSchedule.TakeWithin(bucketStart, bucketStart.Add(backtest.interval.Duration()))
 
-		// Next-open fills: settlements at or before the open are paid by the carried position, then the previous bar's signal fills at the open, then later settlements and exit levels apply; the last bar's signal is never filled.
+		// Next-open fills: settlements at or before the open are paid by the carried position, then the previous bar's
+		// signal fills at the open, then later settlements and exit levels apply; the last bar's signal is never
+		// filled.
 		if backtest.fillTiming.FillsAtNextOpen() {
 			settledAtOpen := slices.IndexFunc(settlementsOfBucket,
 				func(settlement contractmarketdata.ContractFundingRateSettlement) bool {

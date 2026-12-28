@@ -6,7 +6,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
-// AutoOrderPositionVo is the part of a contract position a bot opened itself and has not closed; an empty Direction is flat.
+// AutoOrderPositionVo is the part of a contract position a bot opened itself and has not closed; an empty Direction is
+// flat.
 type AutoOrderPositionVo struct {
 	Direction position.TargetPositionVo
 	Quantity  decimal.Decimal

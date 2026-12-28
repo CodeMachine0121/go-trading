@@ -23,7 +23,8 @@ func NewConnectorAuthorizationRequestDomain(
 	}
 }
 
-// IsOpen treats the expiry instant itself as past, a decided request as gone, and one without a resource as gone too since its code could never be exchanged.
+// IsOpen treats the expiry instant itself as past, a decided request as gone, and one without a resource as gone too
+// since its code could never be exchanged.
 func (c ConnectorAuthorizationRequestDomain) IsOpen(now time.Time) bool {
 	return c.authorizationRequest.Resource != "" &&
 		c.authorizationRequest.DecidedAt == nil &&
@@ -125,10 +126,12 @@ const (
 	connectorEchoedValueLengthLimit = 2048
 )
 
-// connectorCodeChallengeShape is an unpadded base64url SHA-256 digest, the only challenge S256 can produce (RFC 7636 §4.2).
+// connectorCodeChallengeShape is an unpadded base64url SHA-256 digest, the only challenge S256 can produce (RFC 7636
+// §4.2).
 var connectorCodeChallengeShape = regexp.MustCompile(`^[A-Za-z0-9_-]{43}$`)
 
-// ConnectorAuthorizationStartDomain is built only after the redirect address is trusted, so every refusal here may be sent back to it.
+// ConnectorAuthorizationStartDomain is built only after the redirect address is trusted, so every refusal here may be
+// sent back to it.
 type ConnectorAuthorizationStartDomain struct {
 	startDto    ConnectorAuthorizationStartDto
 	redirectUri ConnectorRedirectUriDomain
@@ -140,7 +143,8 @@ func NewConnectorAuthorizationStartDomain(
 	return ConnectorAuthorizationStartDomain{startDto: startDto, redirectUri: redirectUri}
 }
 
-// RefusalRedirect sends the browser back to the connector when the request is incomplete; scope is deliberately not looked at, but a resource is required so no connector token can pass for a web one.
+// RefusalRedirect sends the browser back to the connector when the request is incomplete; scope is deliberately not
+// looked at, but a resource is required so no connector token can pass for a web one.
 func (c ConnectorAuthorizationStartDomain) RefusalRedirect() (
 	ConnectorAuthorizationRedirectDto, bool,
 ) {
@@ -201,7 +205,9 @@ const connectorRedirectUriLengthLimit = 2048
 
 var loopbackHostnames = []string{"localhost", "127.0.0.1", "::1"}
 
-// ConnectorRedirectUriDomain accepts plain-http loopback addresses and, for hosted connectors, only the https exact addresses or /* path prefixes the operator trusts: any other reachable address would let a stranger collect someone else's code.
+// ConnectorRedirectUriDomain accepts plain-http loopback addresses and, for hosted connectors, only the https exact
+// addresses or /* path prefixes the operator trusts: any other reachable address would let a stranger collect someone
+// else's code.
 type ConnectorRedirectUriDomain struct {
 	address  *url.URL
 	loopback bool
@@ -246,7 +252,8 @@ func NewConnectorRedirectUriDomain(
 	return ConnectorRedirectUriDomain{}, ErrConnectorRedirectUriInvalid
 }
 
-// Matches ignores the port only between loopback addresses, per RFC 8252 §7.3: a loopback connector picks a fresh port on every launch.
+// Matches ignores the port only between loopback addresses, per RFC 8252 §7.3: a loopback connector picks a fresh port
+// on every launch.
 func (c ConnectorRedirectUriDomain) Matches(
 	other ConnectorRedirectUriDomain,
 ) bool {
@@ -357,12 +364,14 @@ func hasCleanPathSegments(escapedPath string) bool {
 	return true
 }
 
-// ConnectorResourceDomain is the service a connector's tokens are bound to; RFC 8707 §2 requires an absolute address without a fragment and advises against a query.
+// ConnectorResourceDomain is the service a connector's tokens are bound to; RFC 8707 §2 requires an absolute address
+// without a fragment and advises against a query.
 type ConnectorResourceDomain struct {
 	address *url.URL
 }
 
-// NewConnectorResourceDomain allows plain http only on loopback, so a local connector server can still be developed against.
+// NewConnectorResourceDomain allows plain http only on loopback, so a local connector server can still be developed
+// against.
 func NewConnectorResourceDomain(rawResource string) (ConnectorResourceDomain, error) {
 	address, err := url.Parse(rawResource)
 	if err != nil ||

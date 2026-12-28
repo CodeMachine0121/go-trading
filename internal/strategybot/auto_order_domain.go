@@ -10,7 +10,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
-// StrategyBotAutoOrderDomain decides whether a bot may switch auto order on; switching it off needs no decision, so it is not here.
+// StrategyBotAutoOrderDomain decides whether a bot may switch auto order on; switching it off needs no decision, so it
+// is not here.
 type StrategyBotAutoOrderDomain struct {
 	bot StrategyBot
 }
@@ -23,7 +24,8 @@ func (s StrategyBotAutoOrderDomain) IsEnabled() bool {
 	return s.bot.AutoOrderEnabled
 }
 
-// CheckEnableable checks that a key exists before checking its markets, since without a key the markets question has no answer.
+// CheckEnableable checks that a key exists before checking its markets, since without a key the markets question has no
+// answer.
 func (s StrategyBotAutoOrderDomain) CheckEnableable(
 	binanceTradingKeyStatus binancetradingkey.BinanceTradingKeyStatusDto,
 ) error {
@@ -40,7 +42,8 @@ func (s StrategyBotAutoOrderDomain) CheckEnableable(
 	return nil
 }
 
-// ContractAutoOrderIntentDomain is what a contract round would do with real money, read off the same position plan its message shows, so the order never disagrees with what the owner was told.
+// ContractAutoOrderIntentDomain is what a contract round would do with real money, read off the same position plan its
+// message shows, so the order never disagrees with what the owner was told.
 type ContractAutoOrderIntentDomain struct {
 	round StrategyBotRoundDto
 }
@@ -49,7 +52,8 @@ func NewContractAutoOrderIntentDomain(round StrategyBotRoundDto) ContractAutoOrd
 	return ContractAutoOrderIntentDomain{round: round}
 }
 
-// ToDto is false for a spot round, and for a round whose target cannot be named (an unreadable trading mode), since neither has anything to send.
+// ToDto is false for a spot round, and for a round whose target cannot be named (an unreadable trading mode), since
+// neither has anything to send.
 func (c ContractAutoOrderIntentDomain) ToDto() (autoorder.ContractAutoOrderIntentDto, bool) {
 	market := NewStrategyBotMarketDomain(c.round.MarketDataKind, c.round.ContractTradingMode)
 	if !market.IsContract() {

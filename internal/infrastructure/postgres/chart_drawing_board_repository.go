@@ -39,7 +39,8 @@ func (r *ChartDrawingBoardRepository) FindByOwnerAndSymbol(
 	return board, result.RowsAffected > 0, nil
 }
 
-// Save inserts a first revision, where a concurrent first insert breaks the board index, and otherwise updates only the row still at expectedRevision.
+// Save inserts a first revision, where a concurrent first insert breaks the board index, and otherwise updates only the
+// row still at expectedRevision.
 func (r *ChartDrawingBoardRepository) Save(
 	ctx context.Context, board chartdrawing.ChartDrawingBoard, expectedRevision int64,
 ) (chartdrawing.ChartDrawingBoard, error) {

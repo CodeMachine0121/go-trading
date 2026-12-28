@@ -8,7 +8,8 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-// ErrContractTradingSpecificationValidation marks an impossible venue-reported specification; the wrapped message names the rule.
+// ErrContractTradingSpecificationValidation marks an impossible venue-reported specification; the wrapped message names
+// the rule.
 var ErrContractTradingSpecificationValidation = errors.New("contract trading specification validation failed")
 
 // DefaultFundingIntervalHours applies to contracts the venue does not list, since it lists only the exceptions.
@@ -20,7 +21,8 @@ type ContractTradingSpecificationDomain struct {
 	fundingIntervalHours int
 }
 
-// NewContractTradingSpecificationDomain requires sizes to be positive but rates only non-negative, since a waived fee is legitimate.
+// NewContractTradingSpecificationDomain requires sizes to be positive but rates only non-negative, since a waived fee
+// is legitimate.
 func NewContractTradingSpecificationDomain(
 	specification ContractTradingSpecificationVo,
 ) (ContractTradingSpecificationDomain, error) {

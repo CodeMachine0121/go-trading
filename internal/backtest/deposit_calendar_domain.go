@@ -8,7 +8,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
-// DepositIntervalDomain cuts the calendar into deposit periods; every date it takes and gives is a UTC midnight standing for a market's own date.
+// DepositIntervalDomain cuts the calendar into deposit periods; every date it takes and gives is a UTC midnight
+// standing for a market's own date.
 type DepositIntervalDomain struct {
 	value DepositIntervalVo
 }
@@ -45,7 +46,8 @@ func (d DepositIntervalDomain) PeriodEndOf(periodStart time.Time) time.Time {
 	return periodStart.AddDate(0, 1, 0)
 }
 
-// DepositPeriodCalendarDomain places every replayed candle in its deposit period, by the market's own dates; trading days are simply the dates that have candles.
+// DepositPeriodCalendarDomain places every replayed candle in its deposit period, by the market's own dates; trading
+// days are simply the dates that have candles.
 type DepositPeriodCalendarDomain struct {
 	places         []candlePeriodPlace
 	completeMonths []ReplayMonthVo
@@ -57,7 +59,8 @@ type candlePeriodPlace struct {
 	continuesPeriod bool
 }
 
-// NewDepositPeriodCalendarDomain judges the requested stretch by date rather than time of day, so an end at midnight on 31 December still covers December.
+// NewDepositPeriodCalendarDomain judges the requested stretch by date rather than time of day, so an end at midnight on
+// 31 December still covers December.
 func NewDepositPeriodCalendarDomain(
 	plan DcaPlanDomain, market market.MarketDomain, candleOpenTimes []time.Time, startTime time.Time, endTime time.Time,
 ) DepositPeriodCalendarDomain {
@@ -114,7 +117,8 @@ func (d DepositPeriodCalendarDomain) ReceivesDepositAt(candleIndex int) bool {
 	return d.places[candleIndex].receivesDeposit
 }
 
-// ForcesPurchaseAfter reports that whatever is left of the period's budget has to be spent once this candle is over, and that the next candle still belongs to the period.
+// ForcesPurchaseAfter reports that whatever is left of the period's budget has to be spent once this candle is over,
+// and that the next candle still belongs to the period.
 func (d DepositPeriodCalendarDomain) ForcesPurchaseAfter(candleIndex int) bool {
 	place := d.places[candleIndex]
 
@@ -128,7 +132,8 @@ func (d DepositPeriodCalendarDomain) ForcesPurchaseAtClose(candleIndex int) bool
 	return place.forcesPurchase && !place.continuesPeriod
 }
 
-// CompleteMonths are the calendar months the requested stretch covers whole, oldest first, whatever the deposit interval.
+// CompleteMonths are the calendar months the requested stretch covers whole, oldest first, whatever the deposit
+// interval.
 func (d DepositPeriodCalendarDomain) CompleteMonths() []ReplayMonthVo {
 	return d.completeMonths
 }

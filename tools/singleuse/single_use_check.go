@@ -30,8 +30,8 @@ func (s singleUseCheck) Run(stdout, stderr io.Writer) int {
 		return refuse(err)
 	}
 	functions := privateFunctions{}
-	// Some files are built for one system only, so the uses on every system the service is built for are put together. That also
-	// gives the same answer wherever the check runs.
+	// Some files are built for one system only, so the uses on every system the service is built for are put together.
+	// That also gives the same answer wherever the check runs.
 	for _, target := range []targetVo{{system: "darwin", architecture: "arm64"}, {system: "linux", architecture: "amd64"}} {
 		packages, err := newSourceLoader(root, target).Load(s.patterns)
 		if err != nil {

@@ -446,7 +446,8 @@ func TestKCandleRouterRefusesATradingSymbolThatCannotBeStored(t *testing.T) {
 	assert.Contains(t, recorder.Body.String(), "NUL")
 }
 
-// Reads and deletes name a symbol too, and PostgreSQL rejects a NUL as a broken encoding that surfaces as a server failure.
+// Reads and deletes name a symbol too, and PostgreSQL rejects a NUL as a broken encoding that surfaces as a server
+// failure.
 func TestKCandleRouterRefusesAnUnstorableSymbolOnEveryWayIn(t *testing.T) {
 	const nulSymbol = "%00"
 

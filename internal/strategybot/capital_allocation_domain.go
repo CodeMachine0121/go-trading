@@ -13,13 +13,15 @@ import (
 // strategyBotAllocationDecimalPlaces keeps shares readable and makes the equal split's rounding predictable.
 const strategyBotAllocationDecimalPlaces = 2
 
-// StrategyBotCapitalAllocationDomain is how a bot's total capital is shared among its watched symbols: fixed shares, never borrowed, summing to at most 100%.
+// StrategyBotCapitalAllocationDomain is how a bot's total capital is shared among its watched symbols: fixed shares,
+// never borrowed, summing to at most 100%.
 type StrategyBotCapitalAllocationDomain struct {
 	percentages map[string]decimal.Decimal
 }
 
-// NewStrategyBotCapitalAllocationDomain checks the owner's shares when any are given; given none, it keeps the retained shares if they still cover exactly these symbols validly, and otherwise splits equally, so it never refuses an owner who gave nothing.
-// The symbols must already be normalized.
+// NewStrategyBotCapitalAllocationDomain checks the owner's shares when any are given; given none, it keeps the retained
+// shares if they still cover exactly these symbols validly, and otherwise splits equally, so it never refuses an owner
+// who gave nothing. The symbols must already be normalized.
 func NewStrategyBotCapitalAllocationDomain(
 	symbols []string, requested []StrategyBotCapitalAllocationDto, retained []StrategyBotCapitalAllocationDto,
 ) (StrategyBotCapitalAllocationDomain, error) {

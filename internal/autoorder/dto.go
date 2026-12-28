@@ -2,11 +2,13 @@ package autoorder
 
 import "github.com/shopspring/decimal"
 
-// ContractAutoOrderIntentDto is what a contract round would have the bot do with real money, worked out with the round's own position plan so the order and the message agree.
+// ContractAutoOrderIntentDto is what a contract round would have the bot do with real money, worked out with the
+// round's own position plan so the order and the message agree.
 type ContractAutoOrderIntentDto struct {
 	// TargetPosition is long, short or flat.
 	TargetPosition string
-	// OpenQuantity is set only when the round has an order the venue would accept; otherwise NoOpenReason says why nothing is opened.
+	// OpenQuantity is set only when the round has an order the venue would accept; otherwise NoOpenReason says why
+	// nothing is opened.
 	OpenQuantity    decimal.Decimal
 	HasOpenQuantity bool
 	NoOpenReason    string
@@ -31,15 +33,18 @@ type ContractAutoOrderResultDto struct {
 	OpenAveragePrice  *decimal.Decimal `json:"openAveragePrice,omitempty"`
 	StopLossPrice     *decimal.Decimal `json:"stopLossPrice,omitempty"`
 	TakeProfitPrice   *decimal.Decimal `json:"takeProfitPrice,omitempty"`
-	// ReferencePrice, EntrySlippageTolerancePercentage and RequestedQuantity are what the entry order was worked out from, present only when it had a reference to work from; EntryLimitPrice is its price.
+	// ReferencePrice, EntrySlippageTolerancePercentage and RequestedQuantity are what the entry order was worked out
+	// from, present only when it had a reference to work from; EntryLimitPrice is its price.
 	ReferencePrice                   *decimal.Decimal `json:"referencePrice,omitempty"`
 	EntrySlippageTolerancePercentage *decimal.Decimal `json:"entrySlippageTolerancePercentage,omitempty"`
 	RequestedQuantity                *decimal.Decimal `json:"requestedQuantity,omitempty"`
 	EntryLimitPrice                  *decimal.Decimal `json:"entryLimitPrice,omitempty"`
-	// EntryStatus is working, filled, partiallyFilled or unfilled; empty until an entry order is placed. EntryExecutedQuantity is what it has filled so far.
+	// EntryStatus is working, filled, partiallyFilled or unfilled; empty until an entry order is placed.
+	// EntryExecutedQuantity is what it has filled so far.
 	EntryStatus           string           `json:"entryStatus,omitempty"`
 	EntryExecutedQuantity *decimal.Decimal `json:"entryExecutedQuantity,omitempty"`
-	// EntrySlippagePercentage is the fill against the reference price, positive when it cost the owner; present once the entry filled anything.
+	// EntrySlippagePercentage is the fill against the reference price, positive when it cost the owner; present once
+	// the entry filled anything.
 	EntrySlippagePercentage *decimal.Decimal `json:"entrySlippagePercentage,omitempty"`
 	// ProtectionMissing is a position left open without the stop or target it was meant to have.
 	ProtectionMissing bool   `json:"protectionMissing"`

@@ -271,7 +271,8 @@ func TestTradingStrategyGetAssistantQueryAnswersSomebodyElsesAsNotFound(t *testi
 }
 
 func TestTradingStrategyListAssistantQueryNamesEachOneWithItsCoarseness(t *testing.T) {
-	// The coarseness is in the digest so the assistant can see which strategies it cannot replay without reading each in full.
+	// The coarseness is in the digest so the assistant can see which strategies it cannot replay without reading each
+	// in full.
 	fixture := newTradingStrategyAssistantQueriesUnderTest(t)
 
 	fixture.tradingStrategyRepository.EXPECT().
@@ -322,7 +323,8 @@ func TestTradingStrategyAssistantQueriesAreNamedSoTheAssistantCanTellThemApart(t
 }
 
 func TestTradingStrategyCreateAssistantQueryHandsBackTheRefusalWhenASourceNamesAStrategyScriptItCannotSee(t *testing.T) {
-	// Someone else's unpublished script reads as missing, so a strategy's sources can't probe other people's algorithms.
+	// Someone else's unpublished script reads as missing, so a strategy's sources can't probe other people's
+	// algorithms.
 
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
 	strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(9)).
@@ -400,7 +402,8 @@ type tradingStrategyBacktestAssistantQueryUnderTest struct {
 	indicatorScriptProxy      *indicator.MockIndicatorScriptProxy
 }
 
-// newTradingStrategyBacktestAssistantQueryUnderTest mocks only storage and script execution, so the assistant runs the same replay a person does.
+// newTradingStrategyBacktestAssistantQueryUnderTest mocks only storage and script execution, so the assistant runs the
+// same replay a person does.
 func newTradingStrategyBacktestAssistantQueryUnderTest(
 	t *testing.T,
 ) tradingStrategyBacktestAssistantQueryUnderTest {
@@ -441,7 +444,8 @@ func newTradingStrategyBacktestAssistantQueryAllowing(
 	}
 }
 
-// aReplayableTradingStrategy has one source A per interval, buying on A's buy and selling on A's sell; two intervals trigger the mismatch refusal.
+// aReplayableTradingStrategy has one source A per interval, buying on A's buy and selling on A's sell; two intervals
+// trigger the mismatch refusal.
 func aReplayableTradingStrategy(intervals ...string) tradingstrategy.TradingStrategy {
 	sources := make([]tradingstrategy.TradingStrategySignalSource, 0, len(intervals))
 	for index, interval := range intervals {
@@ -664,7 +668,8 @@ func TestTradingStrategyBacktestAssistantQueryIsNamedForWhatItReplays(t *testing
 	assert.Equal(t, "run_trading_strategy_backtest", fixture.backtestAssistantQuery.Name())
 }
 
-// aConflictingTradingStrategy buys and sells on the same signal, so both conditions hold on every candle its source speaks on.
+// aConflictingTradingStrategy buys and sells on the same signal, so both conditions hold on every candle its source
+// speaks on.
 func aConflictingTradingStrategy() tradingstrategy.TradingStrategy {
 	tradingStrategy := aReplayableTradingStrategy("1h")
 	tradingStrategy.ConditionNodes = []tradingstrategy.TradingStrategyConditionNode{
@@ -678,7 +683,8 @@ func aConflictingTradingStrategy() tradingstrategy.TradingStrategy {
 }
 
 func TestTradingStrategyBacktestAssistantQueryCapsTheTradesItHandsOverAndSaysSo(t *testing.T) {
-	// Trades are capped because the result is replayed on every later round of the answer, and the cap is reported so a partial list isn't read as complete.
+	// Trades are capped because the result is replayed on every later round of the answer, and the cap is reported so a
+	// partial list isn't read as complete.
 	fixture := newTradingStrategyBacktestAssistantQueryUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().
 		FindByID(mock.Anything, assistantTradingStrategyID).
@@ -759,7 +765,8 @@ func TestTradingStrategyBacktestAssistantQueryReplaysSpot(t *testing.T) {
 	assert.Equal(t, string(position.PositionDirectionLong), report.ClosedTrades[0].Direction)
 }
 
-// Transaction costs and the two exit distances are the assistant's to set, matching the other replay entry points so report cards stay comparable.
+// Transaction costs and the two exit distances are the assistant's to set, matching the other replay entry points so
+// report cards stay comparable.
 func TestTradingStrategyBacktestAssistantQueryChargesWhatTheAssistantSaysItCosts(t *testing.T) {
 	replayingWith := func(t *testing.T, costArguments string) replayReport {
 		t.Helper()
@@ -938,7 +945,8 @@ func TestTradingStrategyBacktestAssistantQueryOffersCostsAndExitsWithoutDemandin
 
 	argumentSchema := fixture.backtestAssistantQuery.ArgumentSchema()
 
-	// The schema is hand-assembled from strings, so check it is valid JSON here rather than failing far away when tools are described.
+	// The schema is hand-assembled from strings, so check it is valid JSON here rather than failing far away when tools
+	// are described.
 	require.True(t, json.Valid([]byte(argumentSchema)), "argument schema is not valid JSON")
 
 	requiredStart := strings.Index(argumentSchema, `"required":`)
@@ -970,7 +978,8 @@ func TestTradingStrategyBacktestAssistantQueryOffersNoModeAndNoBorrowing(t *test
 	assert.NotContains(t, argumentSchema, "maintenanceMarginRate")
 	assert.Contains(t, argumentSchema, `"additionalProperties":false`)
 
-	// The description says the replay is spot only, so a request to short gets an answer instead of a substituted setting.
+	// The description says the replay is spot only, so a request to short gets an answer instead of a substituted
+	// setting.
 	assert.Contains(t, description, "只做現貨")
 	assert.Contains(t, description, "沒有交易模式可以給")
 	assert.NotContains(t, description, "liquidationExitCount")

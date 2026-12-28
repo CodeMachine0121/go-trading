@@ -21,7 +21,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 )
 
-// bookCase is a book as it stands and the requests sent to it, each as its method, its path and, after a space, its body.
+// bookCase is a book as it stands and the requests sent to it, each as its method, its path and, after a space, its
+// body.
 type bookCase struct {
 	name     string
 	arrange  func(book *tradeBook)
@@ -473,7 +474,8 @@ func settingCases() []bookCase {
 	return cases
 }
 
-// manyClosedTrades is a book of trades drawn from a fixed seed, so every sum has enough terms for their order to matter.
+// manyClosedTrades is a book of trades drawn from a fixed seed, so every sum has enough terms for their order to
+// matter.
 func manyClosedTrades(book *tradeBook) {
 	drawn := rand.New(rand.NewPCG(25, 26))
 	upTo := func(limit int) int { return drawn.IntN(limit) }

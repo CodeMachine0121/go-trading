@@ -27,7 +27,8 @@ func NewStrategyBotRepository(database *gorm.DB) *StrategyBotRepository {
 	return &StrategyBotRepository{database: ambientTransactionDatabase{root: database}}
 }
 
-// Save writes the bot and its watched symbols in one transaction, so a bot is never left watching half of what was asked.
+// Save writes the bot and its watched symbols in one transaction, so a bot is never left watching half of what was
+// asked.
 func (r *StrategyBotRepository) Save(
 	ctx context.Context, bot strategybot.StrategyBot,
 ) (strategybot.StrategyBot, error) {
@@ -51,7 +52,8 @@ func (r *StrategyBotRepository) Save(
 					return createError
 				}
 			} else {
-				// Named columns keep a rewrite from touching lifecycle fields or the immutable market kind, and make empty values written rather than skipped.
+				// Named columns keep a rewrite from touching lifecycle fields or the immutable market kind, and make
+				// empty values written rather than skipped.
 				updateError := transaction.
 					Model(&strategybot.StrategyBot{}).
 					Where(clause.Eq{Column: "id", Value: botRow.ID}).
@@ -84,7 +86,8 @@ func (r *StrategyBotRepository) Save(
 				}
 			}
 
-			// Symbols kept keep everything they remember and take only their new share; dropped ones go and new ones are added in the listed order.
+			// Symbols kept keep everything they remember and take only their new share; dropped ones go and new ones
+			// are added in the listed order.
 			if deleteError := transaction.
 				Where(clause.Eq{Column: "strategy_bot_id", Value: botRow.ID}).
 				Where(clause.Not(clause.IN{Column: "symbol", Values: symbolValues})).
@@ -121,7 +124,8 @@ func (r *StrategyBotRepository) Save(
 	return r.FindByID(ctx, botRow.ID)
 }
 
-// withWatchedSymbols brings a bot's watched symbols along in the order they were added, so every read sees the whole bot.
+// withWatchedSymbols brings a bot's watched symbols along in the order they were added, so every read sees the whole
+// bot.
 func (r *StrategyBotRepository) withWatchedSymbols(database *gorm.DB) *gorm.DB {
 	return database.Preload("WatchedSymbols", func(watchedSymbols *gorm.DB) *gorm.DB {
 		return watchedSymbols.Order("id ASC")
@@ -168,7 +172,8 @@ func (r *StrategyBotRepository) ListByOwner(
 	return bots, nil
 }
 
-// ListByStrategyScript reaches the script through the signal sources, because a bot names a trading strategy, never a script.
+// ListByStrategyScript reaches the script through the signal sources, because a bot names a trading strategy, never a
+// script.
 func (r *StrategyBotRepository) ListByStrategyScript(
 	ctx context.Context, strategyScriptID uint,
 ) ([]strategybot.StrategyBot, error) {
@@ -206,7 +211,8 @@ func (r *StrategyBotRepository) ListByStrategyScript(
 	return bots, nil
 }
 
-// ListByTradingStrategy does not filter by owner, since a strategy already has exactly one owner who alone can reference it.
+// ListByTradingStrategy does not filter by owner, since a strategy already has exactly one owner who alone can
+// reference it.
 func (r *StrategyBotRepository) ListByTradingStrategy(
 	ctx context.Context, tradingStrategyID uint,
 ) ([]strategybot.StrategyBot, error) {
@@ -237,7 +243,8 @@ func (r *StrategyBotRepository) Delete(
 	return nil
 }
 
-// UpdateRunState writes only lifecycle columns of the bot and its watched symbols in one transaction, so a finished round cannot alter the bot's configuration nor land on half its symbols.
+// UpdateRunState writes only lifecycle columns of the bot and its watched symbols in one transaction, so a finished
+// round cannot alter the bot's configuration nor land on half its symbols.
 func (r *StrategyBotRepository) UpdateRunState(
 	ctx context.Context, bot strategybot.StrategyBot,
 ) error {
@@ -246,7 +253,8 @@ func (r *StrategyBotRepository) UpdateRunState(
 			Model(&strategybot.StrategyBot{}).
 			Where(clause.Eq{Column: "id", Value: bot.ID}).
 			Select("run_state", "next_run_at", "halt_reason").
-			// UpdateColumns rather than Updates, which would bump UpdatedAt on every round even though nothing was modified.
+			// UpdateColumns rather than Updates, which would bump UpdatedAt on every round even though nothing was
+			// modified.
 			UpdateColumns(strategybot.StrategyBot{
 				RunState:   bot.RunState,
 				NextRunAt:  bot.NextRunAt,
@@ -295,7 +303,8 @@ func (r *StrategyBotRepository) CountRunningByOwner(
 	return int(runningBotCount), nil
 }
 
-// EnableAutoOrder holds the owner's trading key row with a shared lock while writing, so a concurrent replace or removal either waits for this switch (and then turns it off) or has already changed the key (and this refuses).
+// EnableAutoOrder holds the owner's trading key row with a shared lock while writing, so a concurrent replace or
+// removal either waits for this switch (and then turns it off) or has already changed the key (and this refuses).
 func (r *StrategyBotRepository) EnableAutoOrder(
 	ctx context.Context, id uint, ownerID uint, binanceTradingKeyConfiguredAt time.Time,
 ) error {
@@ -341,7 +350,8 @@ func (r *StrategyBotRepository) DisableAutoOrder(
 	return nil
 }
 
-// DisableAutoOrderByOwner leaves UpdatedAt alone, like DisableAutoOrder, and narrows to the given market data kinds when any are given.
+// DisableAutoOrderByOwner leaves UpdatedAt alone, like DisableAutoOrder, and narrows to the given market data kinds
+// when any are given.
 func (r *StrategyBotRepository) DisableAutoOrderByOwner(
 	ctx context.Context, ownerID uint, marketDataKinds []string,
 ) error {
@@ -364,7 +374,8 @@ func (r *StrategyBotRepository) DisableAutoOrderByOwner(
 	return nil
 }
 
-// UpdateAutoOrderPosition writes only one watched symbol's position columns, so neither a rewrite nor a round can disturb what auto orders opened.
+// UpdateAutoOrderPosition writes only one watched symbol's position columns, so neither a rewrite nor a round can
+// disturb what auto orders opened.
 func (r *StrategyBotRepository) UpdateAutoOrderPosition(
 	ctx context.Context, id uint, symbol string, botPosition autoorder.AutoOrderPositionVo,
 ) error {
@@ -392,7 +403,8 @@ func (r *StrategyBotRepository) UpdateAutoOrderPosition(
 	return nil
 }
 
-// ClaimDue picks and claims in one transaction: the row locks skip whatever another replica is claiming right now, and the claim columns keep it out of later scans until it expires.
+// ClaimDue picks and claims in one transaction: the row locks skip whatever another replica is claiming right now, and
+// the claim columns keep it out of later scans until it expires.
 func (r *StrategyBotRepository) ClaimDue(
 	ctx context.Context, moment time.Time, limit int, claimant string, claimedUntil time.Time,
 ) ([]strategybot.StrategyBot, error) {
@@ -482,7 +494,8 @@ func (r *StrategyBotRepository) unclaimedAt(moment time.Time) clause.Expression 
 	)
 }
 
-// FindByIDLocked holds the bot's row and its watched symbols' rows until the surrounding transaction ends, so a round being booked and a halt from a failed send never overwrite each other.
+// FindByIDLocked holds the bot's row and its watched symbols' rows until the surrounding transaction ends, so a round
+// being booked and a halt from a failed send never overwrite each other.
 func (r *StrategyBotRepository) FindByIDLocked(
 	ctx context.Context, id uint,
 ) (strategybot.StrategyBot, error) {
@@ -500,7 +513,8 @@ func (r *StrategyBotRepository) FindByIDLocked(
 		return strategybot.StrategyBot{}, fmt.Errorf("find strategy bot for update: %w", result.Error)
 	}
 
-	// Locked in their own read, since a preload takes no lock, so forgetting a symbol's signal waits for the round being booked instead of being written over by it.
+	// Locked in their own read, since a preload takes no lock, so forgetting a symbol's signal waits for the round
+	// being booked instead of being written over by it.
 	if lockError := database.
 		Clauses(clause.Locking{Strength: clause.LockingStrengthUpdate}).
 		Where(clause.Eq{Column: "strategy_bot_id", Value: id}).
@@ -512,7 +526,8 @@ func (r *StrategyBotRepository) FindByIDLocked(
 	return bot, nil
 }
 
-// ForgetSentSignal clears one watched symbol's last sent signal only while it still comes from the round due at roundDueAt, so a later round's signal is never lost.
+// ForgetSentSignal clears one watched symbol's last sent signal only while it still comes from the round due at
+// roundDueAt, so a later round's signal is never lost.
 func (r *StrategyBotRepository) ForgetSentSignal(
 	ctx context.Context, id uint, symbol string, roundDueAt time.Time,
 ) error {

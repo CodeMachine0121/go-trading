@@ -8,7 +8,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
-// RunSubjectDomain is exactly one of a saved strategy script the caller named or an algorithm they supplied, never both and never neither.
+// RunSubjectDomain is exactly one of a saved strategy script the caller named or an algorithm they supplied, never both
+// and never neither.
 type RunSubjectDomain struct {
 	strategyScriptID uint
 	ownScript        string
@@ -16,7 +17,8 @@ type RunSubjectDomain struct {
 	parameters       []StrategyScriptParameterWriteDto
 }
 
-// NewRunSubjectDomain takes the result type and parameters here because they belong to a supplied algorithm; a named script's own are used instead.
+// NewRunSubjectDomain takes the result type and parameters here because they belong to a supplied algorithm; a named
+// script's own are used instead.
 func NewRunSubjectDomain(
 	strategyScriptID uint,
 	ownScript string,
@@ -51,7 +53,8 @@ func (r RunSubjectDomain) NamedStrategyScriptID() (uint, bool) {
 	return r.strategyScriptID, r.strategyScriptID != 0
 }
 
-// ToRunnableDto shapes the supplied algorithm like a resolved strategy script; it is only asked for after NamedStrategyScriptID returned false.
+// ToRunnableDto shapes the supplied algorithm like a resolved strategy script; it is only asked for after
+// NamedStrategyScriptID returned false.
 func (r RunSubjectDomain) ToRunnableDto() RunnableStrategyScriptDto {
 	return RunnableStrategyScriptDto{
 		Script:     r.ownScript,
@@ -62,7 +65,9 @@ func (r RunSubjectDomain) ToRunnableDto() RunnableStrategyScriptDto {
 	}
 }
 
-// StrategyScriptAccessDomain is the single access rule for a strategy script: read/run if owned or published, change/delete/publish/withdraw only if owned, and every refusal is ErrStrategyScriptNotFound so "not yours" is indistinguishable from "not there".
+// StrategyScriptAccessDomain is the single access rule for a strategy script: read/run if owned or published,
+// change/delete/publish/withdraw only if owned, and every refusal is ErrStrategyScriptNotFound so "not yours" is
+// indistinguishable from "not there".
 type StrategyScriptAccessDomain struct {
 	strategyScript StrategyScript
 	viewerID       uint
@@ -75,7 +80,8 @@ func NewStrategyScriptAccessDomain(
 	return StrategyScriptAccessDomain{strategyScript: strategyScript, viewerID: viewerID, isPublished: isPublished}
 }
 
-// IsOwnedByViewer never matches viewer zero, so a script with a zero owner can't belong to every unauthenticated request.
+// IsOwnedByViewer never matches viewer zero, so a script with a zero owner can't belong to every unauthenticated
+// request.
 func (s StrategyScriptAccessDomain) IsOwnedByViewer() bool {
 	return s.viewerID != 0 &&
 		s.strategyScript.OwnerID == s.viewerID

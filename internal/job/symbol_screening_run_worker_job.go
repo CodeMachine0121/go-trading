@@ -6,7 +6,8 @@ import (
 	"time"
 )
 
-// SymbolScreeningRunWorkerJob screens on the duty replica only, which keeps the whole system to one run at a time; losing duty or stopping cuts the run off as interrupted.
+// SymbolScreeningRunWorkerJob screens on the duty replica only, which keeps the whole system to one run at a time;
+// losing duty or stopping cuts the run off as interrupted.
 type SymbolScreeningRunWorkerJob struct {
 	*workerRound
 }

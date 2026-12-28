@@ -9,10 +9,12 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 )
 
-// pendingMessageReadLimit bounds one look at the queue; since each person contributes only their oldest message and anything already expired, it is reached only with this many people waiting at once.
+// pendingMessageReadLimit bounds one look at the queue; since each person contributes only their oldest message and
+// anything already expired, it is reached only with this many people waiting at once.
 const pendingMessageReadLimit = 500
 
-// PendingMessageUseCase sends what bots have queued, at least once each; every replica runs it, and the queue makes sure each message is taken by one at a time.
+// PendingMessageUseCase sends what bots have queued, at least once each; every replica runs it, and the queue makes
+// sure each message is taken by one at a time.
 type PendingMessageUseCase struct {
 	pendingMessageRepository IPendingMessageRepository
 	strategyBotHalter        IStrategyBotHalter

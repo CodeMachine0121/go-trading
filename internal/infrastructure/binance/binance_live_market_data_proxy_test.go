@@ -34,7 +34,8 @@ type controlRequest struct {
 	Connection int
 }
 
-// scriptedVenue is the real network boundary — an httptest websocket server — answering control requests with a script, so the proxy is exercised exactly as against the venue.
+// scriptedVenue is the real network boundary — an httptest websocket server — answering control requests with a script,
+// so the proxy is exercised exactly as against the venue.
 type scriptedVenue struct {
 	server   *httptest.Server
 	requests chan controlRequest
@@ -205,7 +206,8 @@ func (s *scriptedVenue) requireNoRequest(t *testing.T, quietFor time.Duration) {
 	}
 }
 
-// aKLine includes every field the venue sends, including unread lookalikes ("e"/"E", "t"/"T", "l"/"L"), so the test cannot share the code's blind spots.
+// aKLine includes every field the venue sends, including unread lookalikes ("e"/"E", "t"/"T", "l"/"L"), so the test
+// cannot share the code's blind spots.
 func aKLine(symbol string, closed bool, low string) string {
 	return fmt.Sprintf(`{"e":"kline","E":1788404712345,"s":%q,"k":{
 		"t":1788404700000,"T":1788404999999,"s":%q,"i":"1m",
@@ -678,7 +680,8 @@ func TestALiveMessageIsNormalizedIntoOneCandle(t *testing.T) {
 	assert.True(t, liveKCandle.Closed, "來源說這一根走完了")
 }
 
-// Undeclared keys match their lookalike case-insensitively; the "T" into "t" case is silent and stamps candles one interval late.
+// Undeclared keys match their lookalike case-insensitively; the "T" into "t" case is silent and stamps candles one
+// interval late.
 func TestTheLookalikeFieldsDoNotLandInEachOther(t *testing.T) {
 	venue := newScriptedVenue(t, acknowledgeEverything)
 	liveKCandles, _ := follow(t, NewBinanceLiveMarketDataProxy(venue.url()), "BTCUSDT")
@@ -727,7 +730,8 @@ func TestASourceThatCannotBeReachedIsReportedImmediately(t *testing.T) {
 	}
 }
 
-// The contract venue's live candle uses the same message, so the contract follow reuses this proxy; pinned against the contract venue's spelling.
+// The contract venue's live candle uses the same message, so the contract follow reuses this proxy; pinned against the
+// contract venue's spelling.
 func TestAContractVenueLiveCandleIsReadTheSameWay(t *testing.T) {
 	venue := newScriptedVenue(t, acknowledgeEverything)
 	liveKCandles, _ := follow(t, NewBinanceLiveMarketDataProxy(venue.url()), "BTCUSDT")

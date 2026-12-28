@@ -10,7 +10,8 @@ import (
 // workerRoleVariable makes the test binary act as a compartment worker, as the server binary does in production.
 const workerRoleVariable = "GO_TRADING_TEST_INDICATOR_SCRIPT_WORKER"
 
-// shortAnswerRoleVariable makes the test binary answer a replay with one bar's values whatever it is sent, as a broken worker would.
+// shortAnswerRoleVariable makes the test binary answer a replay with one bar's values whatever it is sent, as a broken
+// worker would.
 const shortAnswerRoleVariable = "GO_TRADING_TEST_SHORT_ANSWER_WORKER"
 
 // shortAnswerMessage carries only the field that marks a per-bar message; gob matches it by name.
@@ -35,7 +36,8 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
-// isolationWith runs compartments as this test binary with the shipped cap, left uncapped under the race detector whose shadow memory would trip it.
+// isolationWith runs compartments as this test binary with the shipped cap, left uncapped under the race detector whose
+// shadow memory would trip it.
 func isolationWith(executionTimeout time.Duration) IndicatorScriptIsolation {
 	memoryLimitBytes := int64(testMemoryLimitBytes)
 	if raceDetectorOn {

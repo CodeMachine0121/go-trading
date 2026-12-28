@@ -44,7 +44,8 @@ func main() {
 		applicationConfig.Database.Port,
 	)
 
-	// Several replicas start together, each with its own migrate step, so they take turns rather than race on the same tables.
+	// Several replicas start together, each with its own migrate step, so they take turns rather than race on the same
+	// tables.
 	schemaMigrator := postgres.NewSchemaMigrator(database)
 	if migrationError := schemaMigrator.Exclusively(context.Background(), func() error {
 		migratedTables, migrateError := schemaMigrator.Migrate()

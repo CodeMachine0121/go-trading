@@ -113,7 +113,8 @@ func TestReceivingSomethingAgainPutsTheRetryGapBackToItsShortest(t *testing.T) {
 		"重新收到資料之後，安靜門檻應從那一刻重新起算")
 }
 
-// Connecting without delivering must not reset the gap, or a source that accepts then goes silent is hammered every second.
+// Connecting without delivering must not reset the gap, or a source that accepts then goes silent is hammered every
+// second.
 func TestConnectingWithoutDeliveringNeverShortensTheRetryGap(t *testing.T) {
 	healthDomain := NewLiveChannelHealthDomain(
 		30*time.Second, 30*time.Second, channelStartedAt)

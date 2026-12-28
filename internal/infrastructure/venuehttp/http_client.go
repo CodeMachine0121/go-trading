@@ -12,8 +12,9 @@ const (
 	marketDataIdleConnTimeout     = 90 * time.Second
 )
 
-// marketDataTransport pools keep-alive connections across all market-data proxies while staying bulkhead-isolated from exchange trading and assistant traffic.
-// ResponseHeaderTimeout stays zero so long archive downloads are governed only by each client's Timeout and request context.
+// marketDataTransport pools keep-alive connections across all market-data proxies while staying bulkhead-isolated from
+// exchange trading and assistant traffic. ResponseHeaderTimeout stays zero so long archive downloads are governed only
+// by each client's Timeout and request context.
 var marketDataTransport = func() *http.Transport {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.MaxIdleConns = marketDataMaxIdleConns

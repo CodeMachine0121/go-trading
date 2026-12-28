@@ -9,8 +9,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
-// conversationRefusals tell the refusals apart because the caller's remedy differs; the assistant's own failures are shown
-// on the exchange itself, not here.
+// conversationRefusals tell the refusals apart because the caller's remedy differs; the assistant's own failures are
+// shown on the exchange itself, not here.
 var conversationRefusals = refusalStatuses{
 	{http.StatusBadRequest, []error{ErrAssistantAskEmpty}},
 	{http.StatusNotFound, []error{ErrConversationNotFound}},

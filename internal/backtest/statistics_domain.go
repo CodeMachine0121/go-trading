@@ -10,8 +10,9 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
-// BacktestBuyAndHoldDomain is the summary's benchmark: it stakes everything long at the first fill the replay offers, holds to the end, and values each bar at its close.
-// It ignores sizing, trading mode, leverage, funding and liquidation; only the entry cost and the replay's slippage apply, and the pending exit cost is not deducted.
+// BacktestBuyAndHoldDomain is the summary's benchmark: it stakes everything long at the first fill the replay offers,
+// holds to the end, and values each bar at its close. It ignores sizing, trading mode, leverage, funding and
+// liquidation; only the entry cost and the replay's slippage apply, and the pending exit cost is not deducted.
 type BacktestBuyAndHoldDomain struct {
 	initialCapital   decimal.Decimal
 	transactionCosts position.TransactionCostsDomain
@@ -24,7 +25,8 @@ type BacktestBuyAndHoldDomain struct {
 	equityCurve   *BacktestEquityCurveDomain
 }
 
-// NewBacktestBuyAndHoldDomain takes the entry cost and slippage of the replay's own position terms; a contract's entry cost is not scaled by leverage.
+// NewBacktestBuyAndHoldDomain takes the entry cost and slippage of the replay's own position terms; a contract's entry
+// cost is not scaled by leverage.
 func NewBacktestBuyAndHoldDomain(
 	initialCapital decimal.Decimal,
 	transactionCosts position.TransactionCostsDomain,
@@ -39,7 +41,8 @@ func NewBacktestBuyAndHoldDomain(
 	}
 }
 
-// FillAt is called beside every strategy fill; only the first one with a positive price buys, so the benchmark can never see a price before the strategy does.
+// FillAt is called beside every strategy fill; only the first one with a positive price buys, so the benchmark can
+// never see a price before the strategy does.
 func (b *BacktestBuyAndHoldDomain) FillAt(fillPrice decimal.Decimal) {
 	if b.isHolding {
 		return
@@ -60,7 +63,8 @@ func (b *BacktestBuyAndHoldDomain) FillAt(fillPrice decimal.Decimal) {
 	b.isHolding = true
 }
 
-// Record values the stake as stake × close ÷ entry price rather than through a unit count, so 100 → 120 is exactly +20%; for one-times-leveraged contracts this is the same value.
+// Record values the stake as stake × close ÷ entry price rather than through a unit count, so 100 → 120 is exactly
+// +20%; for one-times-leveraged contracts this is the same value.
 func (b *BacktestBuyAndHoldDomain) Record(
 	candleTime time.Time, closePrice decimal.Decimal,
 ) {
@@ -93,7 +97,8 @@ func (b *BacktestBuyAndHoldDomain) ToDto(
 	}
 }
 
-// BacktestEquityCurveDomain records equity per replayed candle and tracks the maximum drawdown incrementally, since it depends on point order.
+// BacktestEquityCurveDomain records equity per replayed candle and tracks the maximum drawdown incrementally, since it
+// depends on point order.
 type BacktestEquityCurveDomain struct {
 	initialCapital decimal.Decimal
 	points         []EquityPointVo
@@ -167,7 +172,8 @@ func (b *BacktestEquityCurveDomain) TotalReturnRate() float64 {
 	return totalReturnRate
 }
 
-// RiskAdjustedReturnDto is the seam any curve (strategy or benchmark) uses to be measured by the same arithmetic and the same drawdown.
+// RiskAdjustedReturnDto is the seam any curve (strategy or benchmark) uses to be measured by the same arithmetic and
+// the same drawdown.
 func (b *BacktestEquityCurveDomain) RiskAdjustedReturnDto(
 	tradingDaysPerYear int,
 ) BacktestRiskAdjustedReturnDto {
@@ -178,7 +184,8 @@ func (b *BacktestEquityCurveDomain) RiskAdjustedReturnDto(
 		tradingDaysPerYear).ToDto()
 }
 
-// BacktestRiskAdjustedReturnDomain measures one equity curve against its own swings; it knows nothing of accounts or signals, so any curve (strategy or benchmark) gets the same arithmetic.
+// BacktestRiskAdjustedReturnDomain measures one equity curve against its own swings; it knows nothing of accounts or
+// signals, so any curve (strategy or benchmark) gets the same arithmetic.
 type BacktestRiskAdjustedReturnDomain struct {
 	initialCapital decimal.Decimal
 	// points holds one value per replayed candle in time order, unsampled.
@@ -200,7 +207,8 @@ func NewBacktestRiskAdjustedReturnDomain(
 		tradingDaysPerYear = market.RoundTheClockTradingDaysPerYear
 	}
 
-	// Each UTC calendar day's last point is its closing equity; the first day is measured from the initial capital, and days without candles simply do not exist.
+	// Each UTC calendar day's last point is its closing equity; the first day is measured from the initial capital, and
+	// days without candles simply do not exist.
 	dailyReturns := make([]float64, 0)
 	if initialCapital.IsPositive() {
 		dailyClosingEquities := make([]decimal.Decimal, 0)
@@ -289,7 +297,8 @@ func (b BacktestRiskAdjustedReturnDomain) SortinoRatio() *float64 {
 			math.Sqrt(float64(b.tradingDaysPerYear)))
 }
 
-// CalmarRatio annualises by compounding over the number of daily returns; an account at or below zero counts as a −100% year.
+// CalmarRatio annualises by compounding over the number of daily returns; an account at or below zero counts as a −100%
+// year.
 func (b BacktestRiskAdjustedReturnDomain) CalmarRatio() *float64 {
 	dailyReturns := b.dailyReturns
 	if len(dailyReturns) < 2 || b.maximumDrawdown <= 0 {
@@ -334,7 +343,8 @@ func (b BacktestRiskAdjustedReturnDomain) finiteOrNil(ratio float64) *float64 {
 	return &ratio
 }
 
-// BacktestTradeStatisticsDomain derives short-term statistics (profit factor, expectancy, holding time, loss streak, cost ratio) from finished round trips only.
+// BacktestTradeStatisticsDomain derives short-term statistics (profit factor, expectancy, holding time, loss streak,
+// cost ratio) from finished round trips only.
 type BacktestTradeStatisticsDomain struct {
 	outcomes []position.TradeOutcomeVo
 }

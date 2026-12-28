@@ -461,7 +461,8 @@ func TestApplyingReadsTheSuppliedValuesBeforeItJudgesThem(t *testing.T) {
 	assert.Equal(t, 20, parameters.MaximumLookbackCount(), "the declaration itself is left as it was")
 }
 
-// A caller may send -0, which JSON keeps apart from 0; a switched-off knob is stored and answered as plain 0 all the same.
+// A caller may send -0, which JSON keeps apart from 0; a switched-off knob is stored and answered as plain 0 all the
+// same.
 func TestABooleanGivenAsNegativeZeroIsSettledAsZero(t *testing.T) {
 	negativeZero := math.Copysign(0, -1)
 

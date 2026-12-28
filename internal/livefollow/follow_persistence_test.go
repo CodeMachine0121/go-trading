@@ -53,7 +53,8 @@ func TestClosedCandlesBeyondTheQueueAreDroppedAndNamed(t *testing.T) {
 	assert.Contains(t, logged.text(), "live k candle follow: BTCUSDT at 2026-09-03 04:47:00 +0000 UTC "+dropped)
 }
 
-// newSnapshotFollowUnderTest follows one rostered Taiwan symbol from the source, over the snapshot store the test gives.
+// newSnapshotFollowUnderTest follows one rostered Taiwan symbol from the source, over the snapshot store the test
+// gives.
 func newSnapshotFollowUnderTest(
 	t *testing.T, snapshots ILiveKCandleSnapshotRepository, sourceFeed <-chan LiveKCandleVo,
 ) *KCandleFollowUseCase {

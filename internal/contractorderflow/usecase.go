@@ -11,10 +11,13 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 )
 
-// contractOrderFlowConcurrentDays is how many days one run gathers at once; the proxy separately limits archive downloads across all runs.
+// contractOrderFlowConcurrentDays is how many days one run gathers at once; the proxy separately limits archive
+// downloads across all runs.
 const contractOrderFlowConcurrentDays = 4
 
-// ContractOrderFlowUseCase attaches order flow footprints to contract bars when the script declared a price step: it works out which days are needed, gathers them within the time allowed and has the reach merge them into bars. Nothing is stored.
+// ContractOrderFlowUseCase attaches order flow footprints to contract bars when the script declared a price step: it
+// works out which days are needed, gathers them within the time allowed and has the reach merge them into bars. Nothing
+// is stored.
 type ContractOrderFlowUseCase struct {
 	dayGatherer *contractOrderFlowDayGatherer
 	now         func() time.Time
@@ -32,7 +35,9 @@ func NewContractOrderFlowUseCase(
 	}
 }
 
-// AttachFootprints returns the bars unchanged when the reach needs no order flow; otherwise every bar carries its footprint. A positive preparation allowance bounds the gathering: running out is ErrContractOrderFlowNotReady, and what was gathered is kept for next time.
+// AttachFootprints returns the bars unchanged when the reach needs no order flow; otherwise every bar carries its
+// footprint. A positive preparation allowance bounds the gathering: running out is ErrContractOrderFlowNotReady, and
+// what was gathered is kept for next time.
 func (u *ContractOrderFlowUseCase) AttachFootprints(
 	ctx context.Context,
 	reach OrderFlowReachDomain,
@@ -50,7 +55,8 @@ func (u *ContractOrderFlowUseCase) AttachFootprints(
 		gatheringContext = boundedContext
 	}
 
-	// The last bar's final trades may not have reached the live venue yet; reading before they settle would remember its minute as whole without them. Waited once, before any day's lock is held, so nobody queues behind a sleep.
+	// The last bar's final trades may not have reached the live venue yet; reading before they settle would remember
+	// its minute as whole without them. Waited once, before any day's lock is held, so nobody queues behind a sleep.
 	settleError := error(nil)
 	if settledAt := reach.LiveSettledAt(); u.now().Before(settledAt) {
 		select {
@@ -80,7 +86,8 @@ func (u *ContractOrderFlowUseCase) AttachFootprints(
 		gatherError = settleError
 	}
 	if gatherError != nil {
-		// Judged by whose time ran out, never by the error's own kind: a venue connection timing out also reads as a deadline, and that is the venue failing, not the allowance.
+		// Judged by whose time ran out, never by the error's own kind: a venue connection timing out also reads as a
+		// deadline, and that is the venue failing, not the allowance.
 		switch {
 		// The caller's own deadline or cancellation is the caller's to report, e.g. a replay out of time.
 		case ctx.Err() != nil:

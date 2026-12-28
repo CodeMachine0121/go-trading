@@ -41,7 +41,8 @@ const botOrderFlowPreparationAllowance = 50 * time.Millisecond
 // botRoundClaimedUntil is the one-minute round ceiling plus the fifteen seconds that booking a round in may take.
 var botRoundClaimedUntil = at(9, 16).Add(15 * time.Second)
 
-// insideTransaction marks the context the mocked transaction hands its work, so a write made outside the transaction shows.
+// insideTransaction marks the context the mocked transaction hands its work, so a write made outside the transaction
+// shows.
 type insideTransaction struct{}
 
 func isInsideTransaction(ctx context.Context) bool {
@@ -53,7 +54,8 @@ func isInsideTransaction(ctx context.Context) bool {
 // bookedRunNumber is the number the history hands every round booked in these tests.
 const bookedRunNumber = 52
 
-// roundMessageQueue collects what rounds queue; when the test ends every expected message must have been queued, in order, and nothing else.
+// roundMessageQueue collects what rounds queue; when the test ends every expected message must have been queued, in
+// order, and nothing else.
 type roundMessageQueue struct {
 	mutex                  sync.Mutex
 	queued                 []pendingmessage.PendingMessage
@@ -134,7 +136,8 @@ type strategyBotRunUnderTest struct {
 	t                       *testing.T
 }
 
-// newStrategyBotRunUnderTest wires the real services a round goes through, mocking only storage, script execution and the carrier.
+// newStrategyBotRunUnderTest wires the real services a round goes through, mocking only storage, script execution and
+// the carrier.
 func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 	strategyBotRepository := strategybot.NewMockStrategyBotRepository(t)
 	// 歷史寫入與這些測試無關，一律放行。
@@ -1289,7 +1292,8 @@ func TestStrategyBotRoundUseCaseReportsARoundItCouldNotBookIn(t *testing.T) {
 
 			_, err := underTest.strategyBotRoundUseCase.RunDueRounds(t.Context())
 
-			// The round counts as not booked: nothing it wanted to say is left queued, and its claim is freed on its own.
+			// The round counts as not booked: nothing it wanted to say is left queued, and its claim is freed on its
+			// own.
 			require.NoError(t, err)
 			assert.Empty(t, underTest.queuedMessages())
 			assert.Equal(t, []uint{strategyBotID}, *underTest.releasedClaims)
@@ -1339,7 +1343,8 @@ func aDueBotWatching(lastSentSignals ...[2]string) strategybot.StrategyBot {
 // sourcesBySymbol is what sources A and B say on each symbol this round; a symbol given failsOn has its script fail.
 type sourcesBySymbol map[string][2]position.SignalVo
 
-// expectSourcesOn answers each symbol's candles with that symbol's own bars, so each symbol's sources speak for it alone.
+// expectSourcesOn answers each symbol's candles with that symbol's own bars, so each symbol's sources speak for it
+// alone.
 func (s strategyBotRunUnderTest) expectSourcesOn(signals sourcesBySymbol, failingSymbols ...string) {
 	s.strategyScriptRepository.EXPECT().FindByID(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
@@ -1582,7 +1587,8 @@ func TestAMultiSymbolBotHaltsWholeWhenItsTradingStrategyIsGone(t *testing.T) {
 	}
 }
 
-// expectContractSourcesOn answers each contract symbol with bars closing at its own price, which the sources read to speak for that symbol alone; a symbol whose newest candle is old is stale.
+// expectContractSourcesOn answers each contract symbol with bars closing at its own price, which the sources read to
+// speak for that symbol alone; a symbol whose newest candle is old is stale.
 func (s strategyBotRunUnderTest) expectContractSourcesOn(
 	closePrices map[string]string, signalsByClosePrice map[string]position.SignalVo, staleSymbols ...string,
 ) {
@@ -1727,7 +1733,8 @@ func TestAMultiSymbolBotKeepsNothingOfARoundWhoseHaltNoticeCannotBeQueued(t *tes
 	assert.Contains(t, *underTest.releasedClaims, strategyBotID)
 }
 
-// A round pressed by hand on a stopped bot tries every symbol, halted ones too, so the owner can see whether a fix worked; nothing claims the other symbols carry on.
+// A round pressed by hand on a stopped bot tries every symbol, halted ones too, so the owner can see whether a fix
+// worked; nothing claims the other symbols carry on.
 func TestARoundByHandOnAStoppedBotTriesEverySymbolAndTellsOfNoSymbolHalt(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSourcesOn(sourcesBySymbol{
@@ -1789,7 +1796,8 @@ func TestAMultiSymbolBotReadsEachScriptOnceARound(t *testing.T) {
 	assert.Equal(t, 2, scriptReads)
 }
 
-// runsTheContractRoundOf runs one scheduled round of this bot at 85000 with its two sources saying these, and hands back the bot as the round left it.
+// runsTheContractRoundOf runs one scheduled round of this bot at 85000 with its two sources saying these, and hands
+// back the bot as the round left it.
 func (s strategyBotRunUnderTest) runsTheContractRoundOf(
 	t *testing.T, bot strategybot.StrategyBot, firstSourceSignal position.SignalVo, secondSourceSignal position.SignalVo,
 ) strategybot.StrategyBot {

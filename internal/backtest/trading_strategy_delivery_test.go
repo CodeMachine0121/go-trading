@@ -236,7 +236,8 @@ func TestTradingStrategyBacktestRouterAtTheOwnerLimit(t *testing.T) {
 		response.Body.String())
 }
 
-// Another mode is refused here too, since an undeclared field would otherwise be silently dropped and a spot result returned.
+// Another mode is refused here too, since an undeclared field would otherwise be silently dropped and a spot result
+// returned.
 func TestTradingStrategyBacktestRouterRefusesAnotherSetOfRules(t *testing.T) {
 	fixture := newTradingStrategyBacktestRouterUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, uint(11)).
@@ -274,7 +275,8 @@ func TestTradingStrategyBacktestRouterRefusesBorrowing(t *testing.T) {
 	assert.Contains(t, response.Body.String(), "沒有人借錢給你")
 }
 
-// A maintenance margin rate is refused because an undeclared field would be silently dropped and a spot result returned.
+// A maintenance margin rate is refused because an undeclared field would be silently dropped and a spot result
+// returned.
 func TestTradingStrategyBacktestRouterRefusesAMaintenanceMarginRate(t *testing.T) {
 	fixture := newTradingStrategyBacktestRouterUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, uint(11)).

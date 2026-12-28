@@ -12,7 +12,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 )
 
-// retiredStrategyBotSymbolRow is a bot as stored when it watched exactly one symbol; read once, while moving that symbol and its state onto a watched symbol, after which these columns are dropped.
+// retiredStrategyBotSymbolRow is a bot as stored when it watched exactly one symbol; read once, while moving that
+// symbol and its state onto a watched symbol, after which these columns are dropped.
 type retiredStrategyBotSymbolRow struct {
 	ID                          uint
 	Symbol                      string
@@ -36,20 +37,25 @@ var retiredStrategyBotSymbolColumns = []string{
 	"auto_order_stop_loss_client_id", "auto_order_take_profit_client_id",
 }
 
-// watchedSymbolMove takes the one symbol a bot used to watch off the bot and shares each bot's capital out over what it watches. Its steps run in the order they are written, after the sync.
+// watchedSymbolMove takes the one symbol a bot used to watch off the bot and shares each bot's capital out over what it
+// watches. Its steps run in the order they are written, after the sync.
 type watchedSymbolMove struct {
 	database *gorm.DB
 }
 
-// moveSymbols gives every bot still storing its one symbol on itself a watched symbol carrying everything it remembered (last sent signal, conflict, auto-order position and protective orders), hands its history and unsent round messages to that symbol, and drops the old columns.
-// It is one transaction, so a failure leaves the old columns and data untouched for the next start; once the columns are gone it does nothing, and a watched symbol already there is never overwritten.
+// moveSymbols gives every bot still storing its one symbol on itself a watched symbol carrying everything it remembered
+// (last sent signal, conflict, auto-order position and protective orders), hands its history and unsent round messages
+// to that symbol, and drops the old columns. It is one transaction, so a failure leaves the old columns and data
+// untouched for the next start; once the columns are gone it does nothing, and a watched symbol already there is never
+// overwritten.
 func (w watchedSymbolMove) moveSymbols() error {
 	if !w.database.Migrator().HasColumn(&retiredStrategyBotSymbolRow{}, "symbol") {
 		return nil
 	}
 
 	return w.database.Transaction(func(transaction *gorm.DB) error {
-		// Only the columns this database still has: one last synced before auto orders existed never had the position columns, which then read as flat.
+		// Only the columns this database still has: one last synced before auto orders existed never had the position
+		// columns, which then read as flat.
 		migrator := transaction.Migrator()
 		presentColumns := []string{}
 		for _, column := range retiredStrategyBotSymbolColumns {
@@ -114,8 +120,9 @@ func (w watchedSymbolMove) moveSymbols() error {
 	})
 }
 
-// allocateCapital gives every bot whose watched symbols' shares are not a valid allocation an equal split; before shares existed every symbol read as 100%, so this splits bots watching several symbols and leaves single-symbol bots and owners' own valid shares alone.
-// Only rows whose share changes are written, so running it again writes nothing.
+// allocateCapital gives every bot whose watched symbols' shares are not a valid allocation an equal split; before
+// shares existed every symbol read as 100%, so this splits bots watching several symbols and leaves single-symbol bots
+// and owners' own valid shares alone. Only rows whose share changes are written, so running it again writes nothing.
 func (w watchedSymbolMove) allocateCapital() error {
 	return w.database.Transaction(func(transaction *gorm.DB) error {
 		watchedSymbols := []strategybot.StrategyBotWatchedSymbol{}

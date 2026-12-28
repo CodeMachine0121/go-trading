@@ -174,7 +174,8 @@ func (u *ContractTradeJournalUseCase) GetTrade(
 	return u.figuresUseCase.DetailOf(ctx, record), nil
 }
 
-// ListTrades works out each trade's money figures but not its excursions or liquidation price, which only the detail needs.
+// ListTrades works out each trade's money figures but not its excursions or liquidation price, which only the detail
+// needs.
 func (u *ContractTradeJournalUseCase) ListTrades(
 	ctx context.Context, viewerID uint, queryDto TradeListQueryDto,
 ) (ContractTradeRecordPageDto, error) {
@@ -221,7 +222,8 @@ func (u *ContractTradeJournalUseCase) GetStatistics(
 	return NewContractTradeStatisticsDomain(periodDomain.Value(), closedTrades).Statistics(), nil
 }
 
-// PlanLiveComparison groups the person's closed trades that followed a strategy by symbol, each with the replay to set beside it.
+// PlanLiveComparison groups the person's closed trades that followed a strategy by symbol, each with the replay to set
+// beside it.
 func (u *ContractTradeJournalUseCase) PlanLiveComparison(
 	ctx context.Context, viewerID uint, tradingStrategyID uint,
 ) (ContractTradeComparisonPlanDto, error) {
@@ -264,7 +266,8 @@ func (u *ContractTradeJournalUseCase) PrepareJournalLink(
 	return prefillDomain.Prefill(openTrade, hasOpenTrade), nil
 }
 
-// changeTrade is the one path every edit takes: read as the owner, change through the domain, save, and answer with the fresh detail.
+// changeTrade is the one path every edit takes: read as the owner, change through the domain, save, and answer with the
+// fresh detail.
 func (u *ContractTradeJournalUseCase) changeTrade(
 	ctx context.Context, viewerID uint, id uint,
 	change func(recordDomain *ContractTradeRecordDomain, setting TradeJournalSettingDomain, now time.Time) error,

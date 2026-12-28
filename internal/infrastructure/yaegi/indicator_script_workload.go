@@ -1,6 +1,7 @@
 package yaegi
 
-// IndicatorScriptWorkload distinguishes interactive requests, bot rounds, and background batches for compartment scheduling.
+// IndicatorScriptWorkload distinguishes interactive requests, bot rounds, and background batches for compartment
+// scheduling.
 type IndicatorScriptWorkload string
 
 const (

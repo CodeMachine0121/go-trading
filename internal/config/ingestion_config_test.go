@@ -162,7 +162,8 @@ func TestTheRecognisedMarketsCarryTheirOwnRules(t *testing.T) {
 	assert.Equal(t, 9*time.Hour, taiwanStockRules.TradingSession.DailyStart)
 	assert.Len(t, taiwanStockRules.TradingSession.Weekdays, 5)
 
-	// Risk-adjusted returns annualise over trading days: a stock exchange's year, or every day of a round-the-clock one.
+	// Risk-adjusted returns annualise over trading days: a stock exchange's year, or every day of a round-the-clock
+	// one.
 	marketCatalog := market.NewMarketCatalogDomain(applicationConfig.MarketRules)
 	assert.Equal(t, 252, marketCatalog.MarketOf(string(market.MarketTaiwanStock)).TradingDaysPerYear())
 	assert.Equal(t, 365, marketCatalog.MarketOf(string(market.MarketCrypto)).TradingDaysPerYear())

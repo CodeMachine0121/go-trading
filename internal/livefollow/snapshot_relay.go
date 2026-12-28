@@ -7,9 +7,11 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-// kCandleSnapshotRelay is the live line of a replica off duty: it reads the snapshots the replica on duty writes, so a market with limited places is followed from the source only once.
-// Each minute's snapshot is passed on in order, so a closing candle is never lost to the next one; a snapshot is passed once, and only while recent,
-// so when the replica on duty goes silent the line goes silent too and the feed tells viewers it stalled, instead of replaying an old candle as live.
+// kCandleSnapshotRelay is the live line of a replica off duty: it reads the snapshots the replica on duty writes, so a
+// market with limited places is followed from the source only once. Each minute's snapshot is passed on in order, so a
+// closing candle is never lost to the next one; a snapshot is passed once, and only while recent, so when the replica
+// on duty goes silent the line goes silent too and the feed tells viewers it stalled, instead of replaying an old
+// candle as live.
 type kCandleSnapshotRelay struct {
 	liveKCandleSnapshotRepository ILiveKCandleSnapshotRepository
 	now                           func() time.Time

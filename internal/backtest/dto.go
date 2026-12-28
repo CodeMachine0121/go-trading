@@ -58,7 +58,8 @@ type BacktestRequestDto struct {
 	Execution BacktestExecutionDto `json:"Execution,omitzero"`
 }
 
-// BacktestExecutionDto is how a spot replay spends its money, as declared; its zero value is the single position every replay used before accumulation existed.
+// BacktestExecutionDto is how a spot replay spends its money, as declared; its zero value is the single position every
+// replay used before accumulation existed.
 type BacktestExecutionDto struct {
 	ExecutionMode string `json:"executionMode,omitempty"`
 	// AllowScaleIn is nil when undeclared, since accumulating defaults it to true.

@@ -19,7 +19,8 @@ type backtestRunner struct {
 	// replayContext is not derived from any request, so the replay outlives the submit.
 	replayContext context.Context
 	stopReplaying context.CancelFunc
-	// progressMutex guards the run's state, which the proxy's reader goroutine may still be advancing after a cancel or a timeout.
+	// progressMutex guards the run's state, which the proxy's reader goroutine may still be advancing after a cancel or
+	// a timeout.
 	progressMutex   sync.Mutex
 	backtestRun     BacktestRunDomain
 	writtenBarCount int
@@ -58,7 +59,8 @@ func (b *backtestRunner) run() {
 	b.end(err, resultDto)
 }
 
-// ReplayAdvanced lands progress every so many bars; a refused write means the run is no longer running (cancelled or swept), so the replay is stopped.
+// ReplayAdvanced lands progress every so many bars; a refused write means the run is no longer running (cancelled or
+// swept), so the replay is stopped.
 func (b *backtestRunner) ReplayAdvanced(completedBarCount int, totalBarCount int) {
 	b.progressMutex.Lock()
 	defer b.progressMutex.Unlock()
@@ -67,7 +69,8 @@ func (b *backtestRunner) ReplayAdvanced(completedBarCount int, totalBarCount int
 		return
 	}
 	b.backtestRun = b.backtestRun.Advanced(completedBarCount, totalBarCount)
-	// Parts of different lengths each count the whole in their own bars, so a shorter one may start below what the last one wrote.
+	// Parts of different lengths each count the whole in their own bars, so a shorter one may start below what the last
+	// one wrote.
 	barsSinceWrite := completedBarCount - b.writtenBarCount
 	if barsSinceWrite >= 0 && barsSinceWrite < b.backtestRunUseCase.settings.ProgressWriteEveryBars &&
 		completedBarCount != totalBarCount {
@@ -107,7 +110,8 @@ func (b *backtestRunner) interrupt() {
 	b.stopReplaying()
 }
 
-// end derives the ending from the run's current state under the lock; a refused write means the run was cancelled or swept meanwhile, so the report is dropped.
+// end derives the ending from the run's current state under the lock; a refused write means the run was cancelled or
+// swept meanwhile, so the report is dropped.
 func (b *backtestRunner) end(replayError error, resultDto BacktestRunResultDto) {
 	b.progressMutex.Lock()
 	defer b.progressMutex.Unlock()

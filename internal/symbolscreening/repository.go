@@ -44,7 +44,8 @@ type ISymbolScreeningProfileRepository interface {
 	ListNamesByStrategyScript(ctx context.Context, strategyScriptID uint) ([]string, error)
 }
 
-// ISymbolScreeningRunRepository guards writes from a runner with the run still running under its replica, so a cancel or a sweep is never overwritten.
+// ISymbolScreeningRunRepository guards writes from a runner with the run still running under its replica, so a cancel
+// or a sweep is never overwritten.
 type ISymbolScreeningRunRepository interface {
 	// Save writes a new run together with its candidates.
 	Save(ctx context.Context, run SymbolScreeningRun) (SymbolScreeningRun, error)
@@ -66,8 +67,10 @@ type ISymbolScreeningRunRepository interface {
 	DeleteFinishedBefore(ctx context.Context, cutoff time.Time) (int, error)
 }
 
-// ITransactionRepository makes writes to several repositories land together or not at all; the work receives a context that carries the transaction, and only repositories reading it take part.
+// ITransactionRepository makes writes to several repositories land together or not at all; the work receives a context
+// that carries the transaction, and only repositories reading it take part.
 type ITransactionRepository interface {
-	// Atomically runs work in one transaction, rolled back when work returns an error; inside another, it joins that one.
+	// Atomically runs work in one transaction, rolled back when work returns an error; inside another, it joins that
+	// one.
 	Atomically(executionContext context.Context, work func(ctx context.Context) error) error
 }

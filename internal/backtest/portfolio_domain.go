@@ -19,11 +19,13 @@ const (
 
 var portfolioWeightTolerance = decimal.RequireFromString("0.001")
 
-// BacktestPortfolioDomain is one submission spread over several symbols, each with a fixed share it never lends to or borrows from another.
+// BacktestPortfolioDomain is one submission spread over several symbols, each with a fixed share it never lends to or
+// borrows from another.
 type BacktestPortfolioDomain struct {
 	request BacktestRunRequestDto
 	symbols []string
-	// shares are the weights over their own sum, the last one taking the rounding, so the money handed out is exactly the money given.
+	// shares are the weights over their own sum, the last one taking the rounding, so the money handed out is exactly
+	// the money given.
 	shares []decimal.Decimal
 }
 
@@ -112,7 +114,8 @@ func (b BacktestPortfolioDomain) JoinedSymbol() string {
 	return strings.Join(b.symbols, ",")
 }
 
-// SleeveRequest is an ordinary single-symbol request with every amount of money cut down to that symbol's share; the submission itself is left as it was.
+// SleeveRequest is an ordinary single-symbol request with every amount of money cut down to that symbol's share; the
+// submission itself is left as it was.
 func (b BacktestPortfolioDomain) SleeveRequest(symbolIndex int) BacktestRunRequestDto {
 	symbol, share := b.symbols[symbolIndex], NewPortfolioShareDomain(b.shares[symbolIndex])
 	sleeveRequest := BacktestRunRequestDto{}
@@ -138,7 +141,8 @@ func (b BacktestPortfolioDomain) SleeveRequest(symbolIndex int) BacktestRunReque
 	return sleeveRequest
 }
 
-// CheckOneMarket takes each symbol's market in the portfolio's order; calendars and trading days could not be shared across two.
+// CheckOneMarket takes each symbol's market in the portfolio's order; calendars and trading days could not be shared
+// across two.
 func (b BacktestPortfolioDomain) CheckOneMarket(markets []market.MarketDomain) error {
 	for symbolIndex, market := range markets {
 		if market.Value() != markets[0].Value() {

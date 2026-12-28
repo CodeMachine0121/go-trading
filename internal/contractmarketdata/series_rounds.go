@@ -22,7 +22,8 @@ type contractSeriesRounds struct {
 	now                    func() time.Time
 }
 
-// runForWatched catches every watched contract up at once, reporting per-contract failures instead of returning an error.
+// runForWatched catches every watched contract up at once, reporting per-contract failures instead of returning an
+// error.
 func (c contractSeriesRounds) runForWatched(
 	ctx context.Context, catchUp contractCatchUp,
 ) (ContractSeriesIngestionReportDto, error) {

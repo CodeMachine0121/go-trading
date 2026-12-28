@@ -4,7 +4,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
-// IndicatorValueVo is one indicator's value; exactly one of Numbers, Booleans and Signal is set, and a lone value occupies the first slot of its slice.
+// IndicatorValueVo is one indicator's value; exactly one of Numbers, Booleans and Signal is set, and a lone value
+// occupies the first slot of its slice.
 type IndicatorValueVo struct {
 	// IsList distinguishes a series of one from a lone value, since both are stored alike.
 	IsList   bool

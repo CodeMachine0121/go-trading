@@ -29,7 +29,8 @@ type DatabasePoolSettings struct {
 	ConnMaxIdleTime time.Duration
 }
 
-// DefaultDatabasePoolSettings returns conservative connection pool limits suited to a multi-replica PostgreSQL deployment.
+// DefaultDatabasePoolSettings returns conservative connection pool limits suited to a multi-replica PostgreSQL
+// deployment.
 func DefaultDatabasePoolSettings() DatabasePoolSettings {
 	return DatabasePoolSettings{
 		MaxOpenConns:    defaultMaxOpenConns,
@@ -61,8 +62,9 @@ func (d DatabasePoolSettings) Normalized() DatabasePoolSettings {
 	return d
 }
 
-// NewDatabaseWithPool opens the PostgreSQL connection without touching the schema and applies the normalized connection pool limits on the
-// underlying sql.DB. It keeps "record not found" out of the log, because empty reads are expected answers here.
+// NewDatabaseWithPool opens the PostgreSQL connection without touching the schema and applies the normalized connection
+// pool limits on the underlying sql.DB. It keeps "record not found" out of the log, because empty reads are expected
+// answers here.
 func NewDatabaseWithPool(dataSourceName string, poolSettings DatabasePoolSettings) (*gorm.DB, error) {
 	database, err := gorm.Open(postgres.Open(dataSourceName), &gorm.Config{
 		Logger: logger.New(

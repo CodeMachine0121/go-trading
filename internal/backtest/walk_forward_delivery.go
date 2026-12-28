@@ -1,6 +1,7 @@
 package backtest
 
-// WalkForwardValidationRequest turns a sweep submit into a walk-forward validation over rolling windows; leaving it out submits the sweep as it is.
+// WalkForwardValidationRequest turns a sweep submit into a walk-forward validation over rolling windows; leaving it out
+// submits the sweep as it is.
 type WalkForwardValidationRequest struct {
 	TuningStretchDays     int    `json:"tuningStretchDays"`
 	ValidationStretchDays int    `json:"validationStretchDays"`

@@ -1,6 +1,7 @@
 package tradingstrategy
 
-// StrategyBotVerdictVo is what one round concluded; conflict is kept apart from none so it can be surfaced to the owner. See StrategyBotVerdictDomain.
+// StrategyBotVerdictVo is what one round concluded; conflict is kept apart from none so it can be surfaced to the
+// owner. See StrategyBotVerdictDomain.
 type StrategyBotVerdictVo string
 
 const (

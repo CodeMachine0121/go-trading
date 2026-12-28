@@ -94,7 +94,8 @@ func (h *StrategyScriptMarketplaceHandler) readID(ginContext *gin.Context) (uint
 }
 
 // respondWithError maps a domain error onto the status code that reports it.
-// Missing, foreign and unpublished scripts all arrive as one error and answer 404, so strangers cannot probe which identifiers exist.
+// Missing, foreign and unpublished scripts all arrive as one error and answer 404, so strangers cannot probe which
+// identifiers exist.
 func (h *StrategyScriptMarketplaceHandler) respondWithError(
 	ginContext *gin.Context, err error,
 ) {

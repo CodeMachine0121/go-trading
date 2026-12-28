@@ -8,7 +8,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
-// BacktestRun is written when a replay request is accepted, so the row itself is the work that replicas claim, callers poll and a restart sweeps up.
+// BacktestRun is written when a replay request is accepted, so the row itself is the work that replicas claim, callers
+// poll and a restart sweeps up.
 type BacktestRun struct {
 	ID      uint   `gorm:"column:id;primaryKey;index:idx_backtest_runs_owner_id_id,priority:2,sort:desc;index:idx_backtest_runs_status_id,priority:2"`
 	OwnerID uint   `gorm:"column:owner_id;not null;index:idx_backtest_runs_owner_id_id,priority:1"`
@@ -23,7 +24,8 @@ type BacktestRun struct {
 	StrategyScriptID  *uint               `gorm:"column:strategy_script_id;index:idx_BacktestRuns_strategy_script_id"`
 	TradingStrategyID *uint               `gorm:"column:trading_strategy_id;index:idx_BacktestRuns_trading_strategy_id"`
 	SubjectName       string              `gorm:"column:subject_name;type:text;not null;default:''"`
-	// Request is the resolved request, scripts included, so a later edit of the script cannot change what this run replays.
+	// Request is the resolved request, scripts included, so a later edit of the script cannot change what this run
+	// replays.
 	Request           BacktestRunRequestDto `gorm:"column:request;serializer:json;type:jsonb;not null"`
 	Status            string                `gorm:"column:status;size:16;not null;index:idx_backtest_runs_status_id,priority:1"`
 	CompletedBarCount int                   `gorm:"column:completed_bar_count;not null;default:0"`
@@ -35,7 +37,8 @@ type BacktestRun struct {
 	TotalReturnRate *float64 `gorm:"column:total_return_rate;type:double precision"`
 	MaximumDrawdown *float64 `gorm:"column:maximum_drawdown;type:double precision"`
 	TradeCount      *int     `gorm:"column:trade_count"`
-	// CombinedValidationReturnRate and WalkForwardEfficiency are a finished walk-forward validation's figures, nil when they cannot be worked out and for every other run.
+	// CombinedValidationReturnRate and WalkForwardEfficiency are a finished walk-forward validation's figures, nil when
+	// they cannot be worked out and for every other run.
 	CombinedValidationReturnRate *float64   `gorm:"column:combined_validation_return_rate;type:double precision"`
 	WalkForwardEfficiency        *float64   `gorm:"column:walk_forward_efficiency;type:double precision"`
 	SubmittedAt                  time.Time  `gorm:"column:submitted_at;type:timestamptz;not null"`

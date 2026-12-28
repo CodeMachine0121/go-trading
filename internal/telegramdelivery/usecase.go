@@ -5,7 +5,8 @@ import (
 	"errors"
 )
 
-// TelegramDeliveryUseCase is the application layer's only entry point for delivery settings; reading never unseals the token, and only deliver does.
+// TelegramDeliveryUseCase is the application layer's only entry point for delivery settings; reading never unseals the
+// token, and only deliver does.
 type TelegramDeliveryUseCase struct {
 	telegramDeliveryRepository ITelegramDeliveryRepository
 	secretSealProxy            ISecretSealProxy
@@ -40,7 +41,8 @@ func (u *TelegramDeliveryUseCase) GetSetting(
 	return delivery.ToDto(), nil
 }
 
-// SaveSetting seals the token before upserting and refuses when sealing is unavailable rather than storing it in the clear.
+// SaveSetting seals the token before upserting and refuses when sealing is unavailable rather than storing it in the
+// clear.
 func (u *TelegramDeliveryUseCase) SaveSetting(
 	ctx context.Context, userID uint, writeDto TelegramDeliveryWriteDto,
 ) (TelegramDeliveryDto, error) {
@@ -71,7 +73,8 @@ func (u *TelegramDeliveryUseCase) RemoveSetting(
 		ctx, userID)
 }
 
-// SendTestMessage sends a user-typed message using only the stored setting, so a token can never enter unsealed; a refusing destination is a result, not an error.
+// SendTestMessage sends a user-typed message using only the stored setting, so a token can never enter unsealed; a
+// refusing destination is a result, not an error.
 func (u *TelegramDeliveryUseCase) SendTestMessage(
 	ctx context.Context, userID uint, testMessageDto TestMessageDto,
 ) (TestMessageResultDto, error) {
@@ -89,7 +92,8 @@ func (u *TelegramDeliveryUseCase) SendTestMessage(
 	return deliveryResult.FailureReason.ToDto(), nil
 }
 
-// DeliverPendingMessage sends one queued message; a person without a delivery setting comes back as ErrTelegramDeliveryNotConfigured.
+// DeliverPendingMessage sends one queued message; a person without a delivery setting comes back as
+// ErrTelegramDeliveryNotConfigured.
 func (u *TelegramDeliveryUseCase) DeliverPendingMessage(
 	ctx context.Context, userID uint, message string,
 ) (DeliveryResultVo, error) {

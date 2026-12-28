@@ -137,7 +137,8 @@ func (s SignalSourceIntervalsDomain) Finest() string {
 		s.readable, make([]int, len(s.readable))).Interval().Value())
 }
 
-// BacktestRunAdmissionDomain is the per-owner cap on runs queued or running at once: the queue is shared, so one person cannot fill it.
+// BacktestRunAdmissionDomain is the per-owner cap on runs queued or running at once: the queue is shared, so one person
+// cannot fill it.
 type BacktestRunAdmissionDomain struct {
 	ownerActiveLimit int
 }
@@ -160,7 +161,8 @@ func (b BacktestRunAdmissionDomain) CheckActiveCount(ownerActiveCount int) error
 	return nil
 }
 
-// BacktestRunCompositionDomain is one submission whose parts can be replayed together; it is judged before any part is, so a clash is named as a clash.
+// BacktestRunCompositionDomain is one submission whose parts can be replayed together; it is judged before any part is,
+// so a clash is named as a clash.
 type BacktestRunCompositionDomain struct{}
 
 func NewBacktestRunCompositionDomain(request BacktestRunRequestDto) (BacktestRunCompositionDomain, error) {

@@ -20,7 +20,8 @@ import (
 
 const jsonSerializerSetting = "serializer:json"
 
-// entitiesHoldingJson are the entities with a column written by the JSON serializer; the test fails when one is missing.
+// entitiesHoldingJson are the entities with a column written by the JSON serializer; the test fails when one is
+// missing.
 var entitiesHoldingJson = []any{
 	backtest.BacktestRun{},
 	backtest.BacktestRunResult{},

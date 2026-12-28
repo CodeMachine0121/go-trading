@@ -9,7 +9,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-// ContractPositionStatisticUseCase records every watched contract's five-minute position statistics, since the venue keeps only thirty days; every trigger fetches from an hour before the last held statistic.
+// ContractPositionStatisticUseCase records every watched contract's five-minute position statistics, since the venue
+// keeps only thirty days; every trigger fetches from an hour before the last held statistic.
 type ContractPositionStatisticUseCase struct {
 	statisticRepository    IContractPositionStatisticRepository
 	seriesRounds           contractSeriesRounds
@@ -38,7 +39,8 @@ func NewContractPositionStatisticUseCase(
 	}
 }
 
-// RunRound records new statistics for every watched contract, reporting per-contract failures instead of returning an error.
+// RunRound records new statistics for every watched contract, reporting per-contract failures instead of returning an
+// error.
 func (u *ContractPositionStatisticUseCase) RunRound(
 	ctx context.Context,
 ) (ContractSeriesIngestionReportDto, error) {
@@ -53,7 +55,8 @@ func (u *ContractPositionStatisticUseCase) RunRoundFor(
 		ctx, symbol, u.recordSymbol)
 }
 
-// ListInRange returns one contract's statistics in range, earliest first; a range over the maximum is refused rather than truncated.
+// ListInRange returns one contract's statistics in range, earliest first; a range over the maximum is refused rather
+// than truncated.
 func (u *ContractPositionStatisticUseCase) ListInRange(
 	ctx context.Context, queryDto kcandle.KCandleQueryDto,
 ) ([]ContractPositionStatisticDto, error) {
@@ -81,7 +84,8 @@ func (u *ContractPositionStatisticUseCase) ListInRange(
 	return statisticDtos, nil
 }
 
-// SyncHistory is the statistics half of a contract history sync: it walks the archive day by day, skipping complete days and missing files; an archive refusal is recorded rather than returned, and only internal failures are errors.
+// SyncHistory is the statistics half of a contract history sync: it walks the archive day by day, skipping complete
+// days and missing files; an archive refusal is recorded rather than returned, and only internal failures are errors.
 func (u *ContractPositionStatisticUseCase) SyncHistory(
 	ctx context.Context,
 	symbol string,
@@ -152,7 +156,8 @@ func (u *ContractPositionStatisticUseCase) SyncHistory(
 	return nil
 }
 
-// recordSymbol brings one contract up to date; venue or storage errors end its turn, while a rule-breaking statistic only skips itself and is retried by the next round's one-hour overlap.
+// recordSymbol brings one contract up to date; venue or storage errors end its turn, while a rule-breaking statistic
+// only skips itself and is retried by the next round's one-hour overlap.
 func (u *ContractPositionStatisticUseCase) recordSymbol(
 	ctx context.Context,
 	contractSymbol tradingsymbol.ContractTradingSymbol,

@@ -10,7 +10,8 @@ type ContractSymbolListingVo struct {
 	Specification  ContractTradingSpecificationVo
 }
 
-// ContractTradingSpecificationVo is one contract's normalized specification, rates as proportions; an absent funding interval is interpreted by the domain.
+// ContractTradingSpecificationVo is one contract's normalized specification, rates as proportions; an absent funding
+// interval is interpreted by the domain.
 type ContractTradingSpecificationVo struct {
 	Symbol                string
 	TickSize              decimal.Decimal

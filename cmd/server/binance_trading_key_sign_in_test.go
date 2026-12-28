@@ -7,7 +7,8 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// A trading key must never pass through an AI conversation, so a connector's sign-in counts for nothing on these routes.
+// A trading key must never pass through an AI conversation, so a connector's sign-in counts for nothing on these
+// routes.
 func TestBinanceTradingKeyWritesAndKeyTailRefuseConnectors(t *testing.T) {
 	engine := newMountedEngine(t)
 	connectorProof := connectorAccessToken(t)

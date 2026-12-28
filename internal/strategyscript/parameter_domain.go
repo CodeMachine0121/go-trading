@@ -11,7 +11,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
-// declarableStrategyScriptParameterKinds is every declarable kind, in the order offered back on an unrecognised declaration.
+// declarableStrategyScriptParameterKinds is every declarable kind, in the order offered back on an unrecognised
+// declaration.
 var declarableStrategyScriptParameterKinds = []StrategyScriptParameterKindVo{
 	StrategyScriptParameterKindLookbackCount,
 	StrategyScriptParameterKindNumber,
@@ -24,7 +25,8 @@ type StrategyScriptParameterKindDomain struct {
 	value StrategyScriptParameterKindVo
 }
 
-// NewStrategyScriptParameterKindDomain matches case- and blank-insensitively and refuses an empty declaration rather than defaulting, since a wrong kind reads the wrong number of candles.
+// NewStrategyScriptParameterKindDomain matches case- and blank-insensitively and refuses an empty declaration rather
+// than defaulting, since a wrong kind reads the wrong number of candles.
 func NewStrategyScriptParameterKindDomain(declared string) (StrategyScriptParameterKindDomain, error) {
 	normalizedDeclaration := strings.TrimSpace(declared)
 
@@ -50,7 +52,8 @@ func (s StrategyScriptParameterKindDomain) Value() StrategyScriptParameterKindVo
 
 var ErrStrategyScriptParameterValidation = errors.New("strategy script parameter validation failed")
 
-// maximumStrategyScriptParameterNameLength keeps names screen-readable; the number of parameters is deliberately unbounded.
+// maximumStrategyScriptParameterNameLength keeps names screen-readable; the number of parameters is deliberately
+// unbounded.
 const maximumStrategyScriptParameterNameLength = 64
 
 // StrategyScriptParameterDomain is one knob of a strategy script; its value always fits its kind.
@@ -83,7 +86,8 @@ func NewStrategyScriptParameterDomain(
 	return StrategyScriptParameterDomain{name: name, kind: kind}.Taking(declaredParameter.DefaultValue)
 }
 
-// Taking gives the knob another value: look-back counts must be positive integers and order flow price steps positive, booleans become exactly zero or one instead of being refused, and plain numbers are never judged.
+// Taking gives the knob another value: look-back counts must be positive integers and order flow price steps positive,
+// booleans become exactly zero or one instead of being refused, and plain numbers are never judged.
 func (s StrategyScriptParameterDomain) Taking(value float64) (StrategyScriptParameterDomain, error) {
 	switch s.kind.Value() {
 	case StrategyScriptParameterKindOrderFlowPriceStep:
@@ -150,7 +154,8 @@ func (s StrategyScriptParameterDomain) ToDto() StrategyScriptParameterDto {
 	}
 }
 
-// StrategyScriptParametersDomain is a validated whole set of parameters, since uniqueness and the maximum look-back are set-level rules.
+// StrategyScriptParametersDomain is a validated whole set of parameters, since uniqueness and the maximum look-back are
+// set-level rules.
 type StrategyScriptParametersDomain struct {
 	parameters []StrategyScriptParameterDomain
 }
@@ -176,7 +181,8 @@ func NewStrategyScriptParametersDomain(
 		}
 		takenNames[parameter.Name()] = struct{}{}
 
-		// One width per script: two would ask for two different footprints on the same bar, and the bar has room for one.
+		// One width per script: two would ask for two different footprints on the same bar, and the bar has room for
+		// one.
 		if parameter.IsOrderFlowPriceStep() && declaresOrderFlowPriceStep {
 			return StrategyScriptParametersDomain{}, fmt.Errorf(
 				"%w: 訂單流價位寬度至多宣告一個", ErrStrategyScriptParameterValidation)
@@ -189,7 +195,8 @@ func NewStrategyScriptParametersDomain(
 	return StrategyScriptParametersDomain{parameters: parameters}, nil
 }
 
-// Applying rejects undeclared names and values their kind does not take, and keeps the default of every knob not supplied.
+// Applying rejects undeclared names and values their kind does not take, and keeps the default of every knob not
+// supplied.
 func (s StrategyScriptParametersDomain) Applying(
 	suppliedValues []StrategyScriptParameterValueDto,
 ) (StrategyScriptParametersDomain, error) {
@@ -234,7 +241,8 @@ func (s StrategyScriptParametersDomain) MaximumLookbackCount() int {
 	return maximumLookbackCount
 }
 
-// ReplayWindowStart bounds a replayed run to the declared look-back, as a live round reads; without one it sees all history.
+// ReplayWindowStart bounds a replayed run to the declared look-back, as a live round reads; without one it sees all
+// history.
 func (s StrategyScriptParametersDomain) ReplayWindowStart(barCount int) int {
 	lookbackCount := s.MaximumLookbackCount()
 	if lookbackCount == 0 {
@@ -258,7 +266,8 @@ func (s StrategyScriptParametersDomain) OrderFlowPriceStep() (contractorderflow.
 	return contractorderflow.OrderFlowPriceStepDomain{}, false
 }
 
-// CheckMarketDataKind refuses order flow on K candle scripts: spot bars have no footprint to give, and ignoring the declaration would let the author believe it did something.
+// CheckMarketDataKind refuses order flow on K candle scripts: spot bars have no footprint to give, and ignoring the
+// declaration would let the author believe it did something.
 func (s StrategyScriptParametersDomain) CheckMarketDataKind(
 	marketDataKind market.MarketDataKindDomain,
 ) error {

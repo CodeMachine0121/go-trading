@@ -7,7 +7,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 )
 
-// watchedSymbolRoundWriter keeps what one round leaves behind for one watched symbol. It is always called inside the transaction that books the round.
+// watchedSymbolRoundWriter keeps what one round leaves behind for one watched symbol. It is always called inside the
+// transaction that books the round.
 type watchedSymbolRoundWriter struct {
 	strategyBotRunRecordRepository IStrategyBotRunRecordRepository
 	pendingMessageRepository       pendingmessage.IPendingMessageRepository

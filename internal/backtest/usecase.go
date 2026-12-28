@@ -28,7 +28,8 @@ func NewBacktestSubmissionUseCase(
 	}
 }
 
-// Submit queues a spot replay of the named strategy script or the caller's own algorithm; the value kind is ignored because a replay always reads signals.
+// Submit queues a spot replay of the named strategy script or the caller's own algorithm; the value kind is ignored
+// because a replay always reads signals.
 func (u *BacktestSubmissionUseCase) Submit(
 	ctx context.Context, viewerID uint, submissionDto BacktestSubmissionDto,
 ) (BacktestRunDto, error) {
@@ -63,7 +64,8 @@ func (u *BacktestSubmissionUseCase) SubmitContract(
 		BacktestRunContractScript, submissionDto.ToRunRequestDto(runnableStrategyScriptDto))
 }
 
-// submit names the run after the script it replays only once the request is accepted; an unsaved algorithm or a script the viewer cannot read by name has no name to give.
+// submit names the run after the script it replays only once the request is accepted; an unsaved algorithm or a script
+// the viewer cannot read by name has no name to give.
 func (u *BacktestSubmissionUseCase) submit(
 	ctx context.Context,
 	viewerID uint,
@@ -88,7 +90,8 @@ func (u *BacktestSubmissionUseCase) submit(
 	return u.backtestRunUseCase.Submit(ctx, viewerID, submission)
 }
 
-// resolveReplayable returns the written script or the visible named one, refusing a named script built for the other market kind rather than reporting it as malformed.
+// resolveReplayable returns the written script or the visible named one, refusing a named script built for the other
+// market kind rather than reporting it as malformed.
 func (u *BacktestSubmissionUseCase) resolveReplayable(
 	ctx context.Context,
 	viewerID uint,
@@ -126,7 +129,8 @@ func (u *BacktestSubmissionUseCase) resolveReplayable(
 	return resolved, nil
 }
 
-// BacktestUseCase is the application layer's only entry point for replaying strategy scripts over past market data; it only sequences the domain steps.
+// BacktestUseCase is the application layer's only entry point for replaying strategy scripts over past market data; it
+// only sequences the domain steps.
 type BacktestUseCase struct {
 	kCandleRepository    kcandle.IKCandleRepository
 	indicatorScriptProxy indicator.IIndicatorScriptProxy
@@ -178,7 +182,8 @@ func (u *BacktestUseCase) ValidateTradingStrategy(
 	return err
 }
 
-// Run replays the script over every finished candle, oldest first, each run seeing the candles up to its own within the declared look-back; progress, when a sink is given, is reported per candle.
+// Run replays the script over every finished candle, oldest first, each run seeing the candles up to its own within the
+// declared look-back; progress, when a sink is given, is reported per candle.
 func (u *BacktestUseCase) Run(
 	ctx context.Context,
 	requestDto BacktestRequestDto,
@@ -214,7 +219,8 @@ func (u *BacktestUseCase) RunSleeve(
 	return sleeveOf(u.replayTradingStrategy(ctx, *sleeveRequest.SpotTradingStrategy, progress))
 }
 
-// RunTradingStrategy replays a whole trading strategy; candles are read once so every source sees the identical stretch, and progress counts every source's bars.
+// RunTradingStrategy replays a whole trading strategy; candles are read once so every source sees the identical
+// stretch, and progress counts every source's bars.
 func (u *BacktestUseCase) RunTradingStrategy(
 	ctx context.Context,
 	requestDto TradingStrategyBacktestRequestDto,

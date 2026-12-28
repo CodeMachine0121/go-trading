@@ -38,7 +38,8 @@ func (r *TelegramDeliveryRepository) FindByUser(
 	return delivery, nil
 }
 
-// Upsert relies on the unique user index (named in the conflict clause) so concurrent writes cannot create two rows and other constraint violations still surface.
+// Upsert relies on the unique user index (named in the conflict clause) so concurrent writes cannot create two rows and
+// other constraint violations still surface.
 func (r *TelegramDeliveryRepository) Upsert(
 	ctx context.Context, delivery telegramdelivery.TelegramDelivery,
 ) (telegramdelivery.TelegramDelivery, error) {

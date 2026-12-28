@@ -88,7 +88,8 @@ func (h *TradingStrategyBacktestHandler) readID(ginContext *gin.Context) (uint, 
 	return uint(id), true
 }
 
-// respondWithError answers exactly as a single strategy script submit does, so the same refusal reads the same on both routes.
+// respondWithError answers exactly as a single strategy script submit does, so the same refusal reads the same on both
+// routes.
 func (h *TradingStrategyBacktestHandler) respondWithError(
 	ginContext *gin.Context, err error,
 ) {
@@ -125,7 +126,8 @@ func (h *TradingStrategyBacktestHandler) respondWithError(
 	ginContext.JSON(http.StatusBadGateway, gin.H{"message": err.Error()})
 }
 
-// ContractTradingStrategyBacktestRequest takes the strategy from the path; its sources, conditions and trading mode come from the strategy itself.
+// ContractTradingStrategyBacktestRequest takes the strategy from the path; its sources, conditions and trading mode
+// come from the strategy itself.
 type ContractTradingStrategyBacktestRequest struct {
 	Symbol               string                              `json:"symbol"`
 	StartTime            time.Time                           `json:"startTime"`
@@ -139,7 +141,8 @@ type ContractTradingStrategyBacktestRequest struct {
 	ExitCostPercentage   submitteddecimal.SubmittedDecimalVo `json:"exitCostPercentage"`
 	// FillTiming is close (default, the signalling bar's close) or nextOpen (the next bar's open).
 	FillTiming string `json:"fillTiming"`
-	// ValidationStartTime, when given, splits the replay into in-sample and validation parts, each starting from the initial capital.
+	// ValidationStartTime, when given, splits the replay into in-sample and validation parts, each starting from the
+	// initial capital.
 	ValidationStartTime time.Time                           `json:"validationStartTime"`
 	Leverage            submitteddecimal.SubmittedDecimalVo `json:"leverage"`
 	SlippagePercentage  submitteddecimal.SubmittedDecimalVo `json:"slippagePercentage"`
@@ -188,7 +191,8 @@ func (c ContractTradingStrategyBacktestRequest) ToRequestDto() ContractTradingSt
 	}
 }
 
-// TradingStrategyBacktestRequest takes the strategy from the path and carries no interval or script, since the strategy already defines both.
+// TradingStrategyBacktestRequest takes the strategy from the path and carries no interval or script, since the strategy
+// already defines both.
 type TradingStrategyBacktestRequest struct {
 	Symbol string `json:"symbol"`
 	// Carried only to be refused; an undeclared field would be silently dropped and yield a spot report.
@@ -213,7 +217,8 @@ type TradingStrategyBacktestRequest struct {
 	SlippagePercentage submitteddecimal.SubmittedDecimalVo `json:"slippagePercentage"`
 	// FillTiming is close (default, the signalling bar's close) or nextOpen (the next bar's open).
 	FillTiming string `json:"fillTiming"`
-	// ValidationStartTime, when given, splits the replay into in-sample and validation parts, each starting from the initial capital.
+	// ValidationStartTime, when given, splits the replay into in-sample and validation parts, each starting from the
+	// initial capital.
 	ValidationStartTime time.Time `json:"validationStartTime"`
 	// ParameterSweep, when given, replays this request once per combination of its axes.
 	ParameterSweep *ParameterSweepRequest `json:"parameterSweep"`

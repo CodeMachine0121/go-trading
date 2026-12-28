@@ -33,7 +33,8 @@ func (r *SessionRepository) Save(
 	return session, nil
 }
 
-// FindByDigest does not filter revoked or expired sessions, because presenting a revoked token is the only signal of theft.
+// FindByDigest does not filter revoked or expired sessions, because presenting a revoked token is the only signal of
+// theft.
 func (r *SessionRepository) FindByDigest(
 	ctx context.Context, refreshTokenDigest string,
 ) (user.Session, error) {
@@ -61,7 +62,8 @@ func (r *SessionRepository) Rotate(
 
 	err := r.database.WithContext(ctx).Transaction(
 		func(transaction *gorm.DB) error {
-			// The revocation time comes from the database clock, and the not-yet-revoked condition sits on the update itself, so a concurrent renewal or sign-out makes this update zero rows.
+			// The revocation time comes from the database clock, and the not-yet-revoked condition sits on the update
+			// itself, so a concurrent renewal or sign-out makes this update zero rows.
 			revoked := transaction.
 				Model(&user.Session{}).
 				Where(clause.Eq{Column: "id", Value: previousSessionID}).
@@ -90,7 +92,8 @@ func (r *SessionRepository) Rotate(
 	return rotatedSession, nil
 }
 
-// RevokeChain ends every session of one sign-in, keeping existing revocation times; revoking a missing or already-revoked chain is not an error.
+// RevokeChain ends every session of one sign-in, keeping existing revocation times; revoking a missing or
+// already-revoked chain is not an error.
 func (r *SessionRepository) RevokeChain(
 	ctx context.Context, chainID string,
 ) error {

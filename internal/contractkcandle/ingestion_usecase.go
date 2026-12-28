@@ -13,7 +13,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-// ContractKCandleIngestionUseCase keeps stored contract K candles current, reusing KCandleIngestionDomain's window logic; contracts never close, so there are no holidays or sessions.
+// ContractKCandleIngestionUseCase keeps stored contract K candles current, reusing KCandleIngestionDomain's window
+// logic; contracts never close, so there are no holidays or sessions.
 type ContractKCandleIngestionUseCase struct {
 	ingester                    kcandle.KCandleIngester[ContractMarketKCandleVo, ContractKCandle]
 	historySyncs                *kcandle.KCandleHistorySyncs[ContractKCandleHistorySyncRun]
@@ -58,7 +59,8 @@ func NewContractKCandleIngestionUseCase(
 	}
 }
 
-// RunScheduledRound fetches and upserts the newest closed candles for every watched contract, reporting per-contract failures instead of returning an error.
+// RunScheduledRound fetches and upserts the newest closed candles for every watched contract, reporting per-contract
+// failures instead of returning an error.
 func (u *ContractKCandleIngestionUseCase) RunScheduledRound(
 	ctx context.Context,
 ) (kcandle.KCandleIngestionReportDto, error) {
@@ -88,7 +90,8 @@ func (u *ContractKCandleIngestionUseCase) RunBackfill(
 		u.backfillWindowOf(ctx, ingestionDomain)), nil
 }
 
-// CatchUpSymbol closes one contract's gap on demand; it looks the contract up by name because charts can open unwatched contracts.
+// CatchUpSymbol closes one contract's gap on demand; it looks the contract up by name because charts can open unwatched
+// contracts.
 func (u *ContractKCandleIngestionUseCase) CatchUpSymbol(
 	ctx context.Context, symbol string,
 ) (kcandle.KCandleIngestionReportDto, error) {
@@ -106,7 +109,8 @@ func (u *ContractKCandleIngestionUseCase) CatchUpSymbol(
 	), nil
 }
 
-// StartSymbolHistorySync validates and records a history sync (candles, then position statistics) and returns the run before fetching starts, since years of paced requests cannot hold a connection.
+// StartSymbolHistorySync validates and records a history sync (candles, then position statistics) and returns the run
+// before fetching starts, since years of paced requests cannot hold a connection.
 func (u *ContractKCandleIngestionUseCase) StartSymbolHistorySync(
 	ctx context.Context, syncDto kcandle.KCandleHistorySyncDto, ceilingDays int,
 ) (ContractKCandleHistorySyncRunDto, error) {

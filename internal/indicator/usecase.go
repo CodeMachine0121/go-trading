@@ -7,7 +7,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
-// IndicatorCalculationUseCase joins script resolution and calculation, so another person's published script can run without its source leaving the server.
+// IndicatorCalculationUseCase joins script resolution and calculation, so another person's published script can run
+// without its source leaving the server.
 type IndicatorCalculationUseCase struct {
 	strategyScriptAccessUseCase         *strategyscript.StrategyScriptAccessUseCase
 	spotIndicatorCalculationUseCase     *SpotIndicatorCalculationUseCase
@@ -26,7 +27,8 @@ func NewIndicatorCalculationUseCase(
 	}
 }
 
-// Calculate runs either the named strategy script (through the visibility gates) or the caller's own algorithm over spot K candles.
+// Calculate runs either the named strategy script (through the visibility gates) or the caller's own algorithm over
+// spot K candles.
 func (u *IndicatorCalculationUseCase) Calculate(
 	ctx context.Context,
 	viewerID uint,
@@ -64,8 +66,8 @@ func (u *IndicatorCalculationUseCase) CalculateContract(
 	return resultDto, authorship.AttributeFailure(err)
 }
 
-// resolveRunnable refuses a named script built for the other market kind so it isn't misreported as broken; the caller's own algorithm is assumed to target this market.
-// It also says whose words a failure of this run can carry.
+// resolveRunnable refuses a named script built for the other market kind so it isn't misreported as broken; the
+// caller's own algorithm is assumed to target this market. It also says whose words a failure of this run can carry.
 func (u *IndicatorCalculationUseCase) resolveRunnable(
 	ctx context.Context,
 	viewerID uint,

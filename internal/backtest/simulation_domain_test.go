@@ -593,7 +593,8 @@ func TestBacktestAccountDomainTradingSpot(t *testing.T) {
 	})
 }
 
-// bar carries a real high and low because exit levels are judged against them; an open left at zero falls back to the close.
+// bar carries a real high and low because exit levels are judged against them; an open left at zero falls back to the
+// close.
 type bar struct {
 	open  float64
 	high  float64
@@ -601,7 +602,8 @@ type bar struct {
 	close float64
 }
 
-// replayWithExitsOf stakes everything from 10,000, so a first close of 100 buys exactly 100 units and prices read as percentages.
+// replayWithExitsOf stakes everything from 10,000, so a first close of 100 buys exactly 100 units and prices read as
+// percentages.
 func replayWithExitsOf(
 	t *testing.T,
 	stopLossPercentage int64,
@@ -643,7 +645,8 @@ func replayWithExitsOf(
 		inputKCandles, signalDomainsSaying(signals...), 0).ToDto()
 }
 
-// aDippingBar dips to 97 and closes at 101: a 2% stop under 100 triggers inside it, which a close-only reading would miss.
+// aDippingBar dips to 97 and closes at 101: a 2% stop under 100 triggers inside it, which a close-only reading would
+// miss.
 func aDippingBar() bar {
 	return bar{high: 103, low: 97, close: 101}
 }
@@ -1117,7 +1120,8 @@ func TestContractOpenGappingPastTheStopAndTheLiquidationPrice(t *testing.T) {
 	})
 }
 
-// slippedSpotRequest stakes everything from 10100 at one percent of slippage, so a first close of 100 buys 100 units at 101.
+// slippedSpotRequest stakes everything from 10100 at one percent of slippage, so a first close of 100 buys 100 units at
+// 101.
 func slippedSpotRequest(slippagePercentage string) BacktestRequestDto {
 	requestDto := backtestRequest()
 	requestDto.EndTime = submittedBacktestStart.Add(24 * time.Hour)
@@ -1393,7 +1397,8 @@ func TestSpotReplayOfATradingStrategyRefusesItsSlippageOnTheSameField(t *testing
 	assert.Equal(t, BacktestSlippageField, fieldName)
 }
 
-// costedReplaySpec names a replay's inputs; most cases start from 10100 all-in at 1% rates, making the ceiling exactly 10000 so a first close of 100 buys 100 units.
+// costedReplaySpec names a replay's inputs; most cases start from 10100 all-in at 1% rates, making the ceiling exactly
+// 10000 so a first close of 100 buys 100 units.
 type costedReplaySpec struct {
 	initialCapital      string
 	sizingMode          string
@@ -1860,7 +1865,8 @@ func TestContractReplayFillTiming(t *testing.T) {
 		requestDto.EndTime = contractReplayStart.Add(5 * 24 * time.Hour)
 		secondDay := contractReplayStart.Add(24 * time.Hour)
 
-		// Opened at the second day's open with 500 units: the midnight settlement precedes the fill, the 08:00 one follows it.
+		// Opened at the second day's open with 500 units: the midnight settlement precedes the fill, the 08:00 one
+		// follows it.
 		resultDto := replayContract(t, requestDto, contractReplayRules(t, contractReplaySpecification()),
 			[]contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 100}},
 			contractSettlementAt(secondDay, "0.0001", "100"),

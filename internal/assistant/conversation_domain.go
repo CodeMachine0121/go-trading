@@ -2,7 +2,8 @@ package assistant
 
 import "time"
 
-// ConversationDomain decides what the assistant remembers (only recent messages, to bound cost) versus what a person can read (everything), unfolding each stored exchange row into messages.
+// ConversationDomain decides what the assistant remembers (only recent messages, to bound cost) versus what a person
+// can read (everything), unfolding each stored exchange row into messages.
 type ConversationDomain struct {
 	conversation Conversation
 }
@@ -26,7 +27,8 @@ func (c ConversationDomain) StartedWith(turn AssistantTurn) Conversation {
 	}
 }
 
-// RequireOwnership returns the same not-found error for non-owners so identifiers cannot be probed; a zero viewer owns nothing.
+// RequireOwnership returns the same not-found error for non-owners so identifiers cannot be probed; a zero viewer owns
+// nothing.
 func (c ConversationDomain) RequireOwnership(viewerID uint) error {
 	if viewerID == 0 || c.conversation.OwnerID != viewerID {
 		return ConversationNotFound(c.conversation.ID)
@@ -35,7 +37,8 @@ func (c ConversationDomain) RequireOwnership(viewerID uint) error {
 	return nil
 }
 
-// HasAnswerInFlight reports whether an answer is still being written, which refuses a new question; failed exchanges do not block.
+// HasAnswerInFlight reports whether an answer is still being written, which refuses a new question; failed exchanges do
+// not block.
 func (c ConversationDomain) HasAnswerInFlight() bool {
 	for _, turn := range c.conversation.Turns {
 		if NewAssistantTurnStatusVo(turn.Status) == AssistantTurnRunning {
@@ -46,7 +49,8 @@ func (c ConversationDomain) HasAnswerInFlight() bool {
 	return false
 }
 
-// RecentMessages returns the last limit answered messages, earliest first, excluding tool lookups and unanswered exchanges so the assistant does not think it declined them.
+// RecentMessages returns the last limit answered messages, earliest first, excluding tool lookups and unanswered
+// exchanges so the assistant does not think it declined them.
 func (c ConversationDomain) RecentMessages(limit int) []AssistantMessageVo {
 	answeredMessages := make([]conversationMessage, 0, len(c.conversation.Turns)*2)
 	for _, message := range c.messages() {
@@ -73,7 +77,8 @@ func (c ConversationDomain) RecentMessages(limit int) []AssistantMessageVo {
 	return recentMessages
 }
 
-// ToDto includes running and failed exchanges with their status so a returning reader can tell "still going" from "broke" instead of re-asking.
+// ToDto includes running and failed exchanges with their status so a returning reader can tell "still going" from
+// "broke" instead of re-asking.
 func (c ConversationDomain) ToDto() ConversationDto {
 	messages := c.messages()
 
@@ -108,7 +113,8 @@ func (c ConversationDomain) ToSummaryDto() ConversationSummaryDto {
 	}
 }
 
-// conversationMessage is one unfolded message, shared by every view so the assistant's memory and the readable record never diverge.
+// conversationMessage is one unfolded message, shared by every view so the assistant's memory and the readable record
+// never diverge.
 type conversationMessage struct {
 	Role          AssistantMessageRole
 	Content       string
@@ -123,7 +129,8 @@ type conversationMessage struct {
 	PendingRevisions []AssistantPendingRevisionDto
 }
 
-// messages unfolds exchanges earliest first; an unanswered exchange yields only its question, carrying the status instead of a blank reply.
+// messages unfolds exchanges earliest first; an unanswered exchange yields only its question, carrying the status
+// instead of a blank reply.
 func (c ConversationDomain) messages() []conversationMessage {
 	messages := make([]conversationMessage, 0, len(c.conversation.Turns)*2)
 	for _, turn := range c.conversation.Turns {

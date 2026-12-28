@@ -42,7 +42,8 @@ func newRelayTestBedGoingQuietAfter(t *testing.T, quietTimeout time.Duration) *r
 	return newRelayTestBedWith(t, quietTimeout, nil, "2330")
 }
 
-// newRelayTestBedWithSnapshotGate holds every snapshot write, after reporting it, until the gate opens; the gate opens before the use case stops.
+// newRelayTestBedWithSnapshotGate holds every snapshot write, after reporting it, until the gate opens; the gate opens
+// before the use case stops.
 func newRelayTestBedWithSnapshotGate(t *testing.T, symbols ...string) (*relayTestBed, func()) {
 	t.Helper()
 
@@ -59,7 +60,8 @@ func newRelayTestBedWithSnapshotGate(t *testing.T, symbols ...string) (*relayTes
 	return testBed, openGate
 }
 
-// newRelayTestBedWith watches the given Taiwan symbols, earliest registered first, and holds snapshot writes on snapshotGate when it is set.
+// newRelayTestBedWith watches the given Taiwan symbols, earliest registered first, and holds snapshot writes on
+// snapshotGate when it is set.
 func newRelayTestBedWith(
 	t *testing.T, quietTimeout time.Duration, snapshotGate chan struct{}, symbols ...string,
 ) *relayTestBed {
@@ -152,7 +154,8 @@ func (r *relayTestBed) theReplicaOnDutySaw(closePrice string, observedAt time.Ti
 	r.theReplicaOnDutySawMinute(time.Date(2026, 9, 8, 1, 59, 0, 0, time.UTC), closePrice, false, observedAt)
 }
 
-// theReplicaOnDutySawMinute stores what the replica on duty saw of one minute, replacing that minute's earlier sighting as the table does.
+// theReplicaOnDutySawMinute stores what the replica on duty saw of one minute, replacing that minute's earlier sighting
+// as the table does.
 func (r *relayTestBed) theReplicaOnDutySawMinute(
 	openTime time.Time, closePrice string, closed bool, observedAt time.Time,
 ) {
@@ -369,7 +372,8 @@ func taiwanLiveKCandleOf(openTime time.Time, closePrice string, closed bool) Liv
 	return liveKCandle
 }
 
-// A relay must still see a minute close, even if a forming sighting of that minute arrives while the closing one waits to be stored.
+// A relay must still see a minute close, even if a forming sighting of that minute arrives while the closing one waits
+// to be stored.
 func TestAFormingMinuteNeverReplacesTheClosedMinuteBeforeIt(t *testing.T) {
 	testBed, openGate := newRelayTestBedWithSnapshotGate(t)
 	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
@@ -443,7 +447,8 @@ func TestRosteredViewersSeeCandlesWhileSnapshotsAreSlow(t *testing.T) {
 	}
 }
 
-// theReplicaOnDutyCommitted adds one written snapshot to the table, replacing that symbol's earlier sighting of the same minute.
+// theReplicaOnDutyCommitted adds one written snapshot to the table, replacing that symbol's earlier sighting of the
+// same minute.
 func (r *relayTestBed) theReplicaOnDutyCommitted(committed LiveKCandleSnapshot) {
 	r.mutex.Lock()
 	defer r.mutex.Unlock()
@@ -454,8 +459,8 @@ func (r *relayTestBed) theReplicaOnDutyCommitted(committed LiveKCandleSnapshot) 
 	r.snapshots = append(r.snapshots, committed)
 }
 
-// A relay reads past the newest sighting it passed on, so the replica on duty must write sightings in the order it saw them,
-// or a minute that closed while another symbol's minute was re-sighted is skipped for good.
+// A relay reads past the newest sighting it passed on, so the replica on duty must write sightings in the order it saw
+// them, or a minute that closed while another symbol's minute was re-sighted is skipped for good.
 func TestSnapshotsAreWrittenInTheOrderTheyWereSeenSoARelayMissesNoClose(t *testing.T) {
 	onDuty, openGate := newRelayTestBedWithSnapshotGate(t, "2330", "2317")
 	require.NoError(t, onDuty.useCase.RefreshFixedFollows(t.Context()))

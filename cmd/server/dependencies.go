@@ -61,8 +61,8 @@ type registeredFeatures struct {
 	jobLeadership *replica.JobLeadershipUseCase
 }
 
-// registerFeatures is the composition root: it builds every feature once, from the lowest to the highest, each after the
-// ones it is built on, and registers its routes. An error means the program must not start.
+// registerFeatures is the composition root: it builds every feature once, from the lowest to the highest, each after
+// the ones it is built on, and registers its routes. An error means the program must not start.
 func registerFeatures(
 	engine *gin.Engine, database *gorm.DB, settings config.ApplicationConfig,
 ) (registeredFeatures, error) {
@@ -146,8 +146,8 @@ func registerFeatures(
 		CredentialRequest: requestRateLimitMiddleware.HandleCredentialRequest,
 	})
 
-	// One of these stands before every route except health, sign-in and connector authorization: each needs an activated
-	// sign-in, reading market data included.
+	// One of these stands before every route except health, sign-in and connector authorization: each needs an
+	// activated sign-in, reading market data included.
 	requiresSignIn := authenticationMiddleware.Handle
 	requiresWebSignIn := authenticationMiddleware.HandleWebSignIn
 	requiresAdministrator := authenticationMiddleware.HandleAdministrator
@@ -263,7 +263,8 @@ func registerFeatures(
 		RequiresSignIn:     requiresSignIn,
 	})
 
-	// One memory for every contract calculation, replay and bot round, so a day gathered by one is there for the others.
+	// One memory for every contract calculation, replay and bot round, so a day gathered by one is there for the
+	// others.
 	contractOrderFlowUseCase := contractorderflow.NewContractOrderFlowUseCase(
 		outside.contractTradeHistory,
 		currentTime,

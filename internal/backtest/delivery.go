@@ -36,7 +36,8 @@ type Deps struct {
 	ContractMaintenanceMarginTiers contractmarketdata.IContractMaintenanceMarginTierRepository
 	ContractOrderFlow              *contractorderflow.ContractOrderFlowUseCase
 
-	// SpotScripts and ContractScripts run in the compartments of the background work, apart from what a person waits for.
+	// SpotScripts and ContractScripts run in the compartments of the background work, apart from what a person waits
+	// for.
 	SpotScripts     indicator.IIndicatorScriptProxy
 	ContractScripts indicator.IContractIndicatorScriptProxy
 
@@ -212,7 +213,8 @@ func (h *BacktestHandler) respondWithError(ginContext *gin.Context, err error) {
 	ginContext.JSON(http.StatusBadGateway, gin.H{"message": err.Error()})
 }
 
-// BacktestExecutionRequest is embedded in every backtest submit so all four read the same fields; contract submits bind them only to have them refused.
+// BacktestExecutionRequest is embedded in every backtest submit so all four read the same fields; contract submits bind
+// them only to have them refused.
 type BacktestExecutionRequest struct {
 	// ExecutionMode is singlePosition (default) or dcaAccumulation.
 	ExecutionMode string `json:"executionMode"`
@@ -233,7 +235,8 @@ func (b BacktestExecutionRequest) ToExecutionDto() BacktestExecutionDto {
 	}
 }
 
-// BacktestRequest either names a strategy script or carries an unsaved one, never both; it declares no value kind since a replay reads signals.
+// BacktestRequest either names a strategy script or carries an unsaved one, never both; it declares no value kind since
+// a replay reads signals.
 type BacktestRequest struct {
 	StrategyScriptID uint   `json:"strategyScriptId"`
 	Symbol           string `json:"symbol"`
@@ -265,7 +268,8 @@ type BacktestRequest struct {
 	SlippagePercentage submitteddecimal.SubmittedDecimalVo `json:"slippagePercentage"`
 	// FillTiming is close (default, the signalling bar's close) or nextOpen (the next bar's open).
 	FillTiming string `json:"fillTiming"`
-	// ValidationStartTime, when given, splits the replay into in-sample and validation parts, each starting from the initial capital.
+	// ValidationStartTime, when given, splits the replay into in-sample and validation parts, each starting from the
+	// initial capital.
 	ValidationStartTime time.Time `json:"validationStartTime"`
 	// ParameterSweep, when given, replays this request once per combination of its axes.
 	ParameterSweep *ParameterSweepRequest `json:"parameterSweep"`

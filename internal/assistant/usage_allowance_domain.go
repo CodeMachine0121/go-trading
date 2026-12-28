@@ -2,7 +2,8 @@ package assistant
 
 import "time"
 
-// DailyUsageAllowanceDomain is the assistant's per-UTC-day usage ceiling; usage is passed in because the day it is summed over is named here.
+// DailyUsageAllowanceDomain is the assistant's per-UTC-day usage ceiling; usage is passed in because the day it is
+// summed over is named here.
 type DailyUsageAllowanceDomain struct {
 	allowance int
 	now       time.Time

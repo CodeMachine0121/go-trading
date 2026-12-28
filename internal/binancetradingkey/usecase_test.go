@@ -24,7 +24,8 @@ type binanceTradingKeyUseCaseUnderTest struct {
 	tradingKeyVerificationProxy *MockTradingKeyVerificationProxy
 }
 
-// newBinanceTradingKeyUseCaseUnderTest wires the real domain service and models, mocking only the store, the lock and Binance.
+// newBinanceTradingKeyUseCaseUnderTest wires the real domain service and models, mocking only the store, the lock and
+// Binance.
 func newBinanceTradingKeyUseCaseUnderTest(t *testing.T) binanceTradingKeyUseCaseUnderTest {
 	binanceTradingKeyRepository := NewMockBinanceTradingKeyRepository(t)
 	secretSealProxy := NewMockSecretSealProxy(t)
@@ -196,7 +197,8 @@ func TestBinanceTradingKeyUseCaseSaveTradingKey(t *testing.T) {
 		assert.NotErrorIs(t, err, ErrBinanceTradingKeySealUnavailable)
 	})
 
-	// The store is not set up to be written, so any write fails the test: the old key and every switch stay as they were.
+	// The store is not set up to be written, so any write fails the test: the old key and every switch stay as they
+	// were.
 	t.Run("every Binance refusal stores nothing and names its reason", func(t *testing.T) {
 		testCases := []struct {
 			name           string

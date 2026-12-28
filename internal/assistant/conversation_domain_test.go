@@ -133,7 +133,8 @@ func TestConversationDomainToSummaryDtoCountsNothingAsNothing(t *testing.T) {
 	assert.Equal(t, 0, summaryDto.MessageCount)
 }
 
-// conversationEndingWith precedes the case's turn with one answered exchange, so tests also check finished ones are untouched.
+// conversationEndingWith precedes the case's turn with one answered exchange, so tests also check finished ones are
+// untouched.
 func conversationEndingWith(turn AssistantTurn) Conversation {
 	conversation := conversationOf(1)
 	conversation.Turns[0].Status = string(AssistantTurnAnswered)
@@ -456,7 +457,8 @@ func TestAssistantExchangeToStartedTurnReservesThePlaceTheAnswerWillGo(t *testin
 }
 
 func TestAssistantExchangeToFailedTurnChargesNobodyForAnAnswerTheyNeverGot(t *testing.T) {
-	// A failed exchange records zero usage so repeated failures can't spend someone's daily allowance without an answer.
+	// A failed exchange records zero usage so repeated failures can't spend someone's daily allowance without an
+	// answer.
 	exchange := anExchange(8).RecordUsage(120).RecordRound("", aRound(
 		anOutcome("list_trading_symbols", "{}", false)))
 

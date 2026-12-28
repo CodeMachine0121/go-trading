@@ -32,7 +32,8 @@ func (p *IndicatorScriptProxy) Execute(
 	return p.compartment.execute(ctx, script, resultType, kCandles, parameters)
 }
 
-// ExecuteForEachCandle replays the script once per K candle over the candles up to it, no more than the declared look-back, reading it once.
+// ExecuteForEachCandle replays the script once per K candle over the candles up to it, no more than the declared
+// look-back, reading it once.
 func (p *IndicatorScriptProxy) ExecuteForEachCandle(
 	ctx context.Context,
 	script string,

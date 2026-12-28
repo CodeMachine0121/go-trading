@@ -17,8 +17,8 @@ func NewFollowedStrategyUseCase(tradingStrategyRepository tradingstrategy.ITradi
 	return &FollowedStrategyUseCase{tradingStrategyRepository: tradingStrategyRepository}
 }
 
-// ReadsContracts tells a contract strategy from a spot one. It reads only the viewer's strategies, so a missing one and a
-// foreign one are the same not found.
+// ReadsContracts tells a contract strategy from a spot one. It reads only the viewer's strategies, so a missing one and
+// a foreign one are the same not found.
 func (u *FollowedStrategyUseCase) ReadsContracts(
 	ctx context.Context, viewerID uint, tradingStrategyID uint,
 ) (bool, error) {
@@ -35,8 +35,8 @@ func (u *FollowedStrategyUseCase) ReadsContracts(
 	return marketDataKind.IsContract(), nil
 }
 
-// NamesOf takes nil for a trade that followed no strategy, and reads nothing when none did. Names that cannot be read mark
-// nothing deleted, so no trade is wrongly shown as orphaned.
+// NamesOf takes nil for a trade that followed no strategy, and reads nothing when none did. Names that cannot be read
+// mark nothing deleted, so no trade is wrongly shown as orphaned.
 func (u *FollowedStrategyUseCase) NamesOf(
 	ctx context.Context, ownerID uint, tradingStrategyIDs []*uint,
 ) tradingstrategy.TradingStrategyNamesDomain {

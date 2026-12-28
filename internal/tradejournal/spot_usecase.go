@@ -222,7 +222,8 @@ func (u *SpotTradeJournalUseCase) GetStatistics(
 		Statistics(), nil
 }
 
-// PlanLiveComparison groups the person's closed spot trades that followed a strategy by symbol, each with the replay to set beside it.
+// PlanLiveComparison groups the person's closed spot trades that followed a strategy by symbol, each with the replay to
+// set beside it.
 func (u *SpotTradeJournalUseCase) PlanLiveComparison(
 	ctx context.Context, viewerID uint, tradingStrategyID uint,
 ) (SpotTradeComparisonPlanDto, error) {
@@ -261,7 +262,8 @@ func (u *SpotTradeJournalUseCase) PrepareJournalLink(
 	return NewSpotTradePrefillDomain(linkRound, tradingSymbol.Market).Prefill(openTrade, hasOpenTrade), nil
 }
 
-// changeTrade is the one path every edit takes: read as the owner, change through the domain, save, and answer with the fresh detail.
+// changeTrade is the one path every edit takes: read as the owner, change through the domain, save, and answer with the
+// fresh detail.
 func (u *SpotTradeJournalUseCase) changeTrade(
 	ctx context.Context, viewerID uint, id uint,
 	change func(recordDomain *SpotTradeRecordDomain, now time.Time) error,

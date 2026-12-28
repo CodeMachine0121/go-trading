@@ -30,7 +30,8 @@ type ChartDrawingBoardDto struct {
 	Drawings []ChartDrawingDto `json:"drawings"`
 }
 
-// ChartDrawingBoardReplaceDto carries the revision the drawings were based on, so a board changed since is never overwritten.
+// ChartDrawingBoardReplaceDto carries the revision the drawings were based on, so a board changed since is never
+// overwritten.
 type ChartDrawingBoardReplaceDto struct {
 	Place    ChartDrawingBoardPlaceDto
 	Revision int64
@@ -48,7 +49,8 @@ type ChartDrawingDto struct {
 	Locked    bool                    `json:"locked"`
 	Visible   bool                    `json:"visible"`
 	Source    string                  `json:"source"`
-	// AssistantConversationID and AssistantTurnID name the in-app answer that drew it; both are null for hand drawings and connector drawings.
+	// AssistantConversationID and AssistantTurnID name the in-app answer that drew it; both are null for hand drawings
+	// and connector drawings.
 	AssistantConversationID *uint `json:"assistantConversationId"`
 	AssistantTurnID         *uint `json:"assistantTurnId"`
 }

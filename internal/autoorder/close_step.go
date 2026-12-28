@@ -5,8 +5,9 @@ import (
 	"log"
 )
 
-// closeStep closes what the bot opened, unless the venue already has it closed under this order's id, and only then takes down the orders that guarded it.
-// The guards stay up until the position is gone: a close that is refused, waits or runs out of time never leaves an open position unguarded.
+// closeStep closes what the bot opened, unless the venue already has it closed under this order's id, and only then
+// takes down the orders that guarded it. The guards stay up until the position is gone: a close that is refused, waits
+// or runs out of time never leaves an open position unguarded.
 type closeStep struct {
 	run *orderRun
 }
@@ -52,8 +53,9 @@ func (c closeStep) take(ctx context.Context) (contractAutoOrderStepOutcome, erro
 }
 
 // takeDownGuards cancels the orders that guarded a position already gone at the venue, then records the close.
-// A cancel that may not have gone through is retried: the close is found again by its id, and a guard left behind could later close a new position on the same side.
-// A cancel the venue refuses outright is left to the owner, since the close itself went through and must be recorded.
+// A cancel that may not have gone through is retried: the close is found again by its id, and a guard left behind could
+// later close a new position on the same side. A cancel the venue refuses outright is left to the owner, since the
+// close itself went through and must be recorded.
 func (c closeStep) takeDownGuards(
 	ctx context.Context, closedOrder ContractAutoOrderDomain, closedPosition AutoOrderPositionVo,
 ) (contractAutoOrderStepOutcome, error) {

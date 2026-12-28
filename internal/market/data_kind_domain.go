@@ -11,12 +11,14 @@ var declarableMarketDataKinds = []MarketDataKindVo{
 	MarketDataKindContractKCandle,
 }
 
-// MarketDataKindDomain is the market shape a strategy script's entry point takes, fixed at creation because a script switched to the other kind no longer fits its own entry point; its zero value is unusable.
+// MarketDataKindDomain is the market shape a strategy script's entry point takes, fixed at creation because a script
+// switched to the other kind no longer fits its own entry point; its zero value is unusable.
 type MarketDataKindDomain struct {
 	value MarketDataKindVo
 }
 
-// NewMarketDataKindDomain defaults a blank declaration to spot K candles for backward compatibility and matches case-insensitively; the refusal carries no sentinel because the caller decides its category.
+// NewMarketDataKindDomain defaults a blank declaration to spot K candles for backward compatibility and matches
+// case-insensitively; the refusal carries no sentinel because the caller decides its category.
 func NewMarketDataKindDomain(declared string) (MarketDataKindDomain, error) {
 	normalizedDeclaration := strings.TrimSpace(declared)
 	if normalizedDeclaration == "" {
@@ -47,7 +49,8 @@ func (m MarketDataKindDomain) Value() MarketDataKindVo {
 	return m.value
 }
 
-// Retaining keeps the kind when a rewrite omits or restates it and refuses a switch. The refusal carries no sentinel; subject and anotherOne word it, e.g. "這支策略腳本" and "一支".
+// Retaining keeps the kind when a rewrite omits or restates it and refuses a switch. The refusal carries no sentinel;
+// subject and anotherOne word it, e.g. "這支策略腳本" and "一支".
 func (m MarketDataKindDomain) Retaining(
 	requested string, subject string, anotherOne string,
 ) (MarketDataKindDomain, error) {

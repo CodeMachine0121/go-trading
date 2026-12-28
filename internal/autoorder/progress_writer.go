@@ -8,11 +8,13 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 )
 
-// errContractAutoOrderClaimLost ends a write when another replica has since taken the order, so nothing of this replica's lands.
+// errContractAutoOrderClaimLost ends a write when another replica has since taken the order, so nothing of this
+// replica's lands.
 var errContractAutoOrderClaimLost = errors.New("contract auto order is no longer held by this replica")
 
-// contractAutoOrderProgressWriter writes down how far an order has come, always as the replica that claimed it: once the claim is lost, nothing of it lands.
-// Every write has its own deadline, not the venue calls': what the venue has carried out must be written even when the calls ran out of time.
+// contractAutoOrderProgressWriter writes down how far an order has come, always as the replica that claimed it: once
+// the claim is lost, nothing of it lands. Every write has its own deadline, not the venue calls': what the venue has
+// carried out must be written even when the calls ran out of time.
 type contractAutoOrderProgressWriter struct {
 	contractAutoOrderRepository  IContractAutoOrderRepository
 	strategyBotPositionRecorder  IStrategyBotPositionRecorder
@@ -49,7 +51,8 @@ func (c contractAutoOrderProgressWriter) saveWithPosition(
 	})
 }
 
-// settle ends the order, switches off what the owner's key can no longer back, and tells the owner what happened, all in one transaction.
+// settle ends the order, switches off what the owner's key can no longer back, and tells the owner what happened, all
+// in one transaction.
 func (c contractAutoOrderProgressWriter) settle(
 	ctx context.Context, settledOrder ContractAutoOrderDomain, botName string, switchOff AutoOrderSwitchOffVo,
 ) error {

@@ -9,8 +9,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 )
 
-// symbolScreeningKCandleStore keeps the candles screening needs apart from the followed minute candles, and asks the venue
-// only for what it lacks.
+// symbolScreeningKCandleStore keeps the candles screening needs apart from the followed minute candles, and asks the
+// venue only for what it lacks.
 type symbolScreeningKCandleStore struct {
 	kCandleRepository       ISymbolScreeningKCandleRepository
 	contractMarketDataProxy contractkcandle.IContractMarketDataProxy
@@ -45,13 +45,15 @@ func (s symbolScreeningKCandleStore) covering(
 	return kept.CompletedWith(fetched), nil
 }
 
-// symbolScreeningSettlementStore keeps the funding settlements screening needs, and asks the venue only for what it lacks.
+// symbolScreeningSettlementStore keeps the funding settlements screening needs, and asks the venue only for what it
+// lacks.
 type symbolScreeningSettlementStore struct {
 	settlementRepository     ISymbolScreeningFundingRateSettlementRepository
 	contractFundingRateProxy contractmarketdata.IContractFundingRateProxy
 }
 
-// covering answers the symbol's settlements from the period's lead-in to its end, stamping what it had to fetch with now.
+// covering answers the symbol's settlements from the period's lead-in to its end, stamping what it had to fetch with
+// now.
 func (s symbolScreeningSettlementStore) covering(
 	ctx context.Context, symbol string, period SymbolScreeningPeriodDomain, now time.Time,
 ) ([]contractmarketdata.ContractFundingRateSettlement, error) {

@@ -17,7 +17,8 @@ func NewIndicatorScriptWorker() *IndicatorScriptWorker {
 	return &IndicatorScriptWorker{}
 }
 
-// Serve returns exit code zero whenever an answer was written, regardless of script outcome; a failure to write exits non-zero.
+// Serve returns exit code zero whenever an answer was written, regardless of script outcome; a failure to write exits
+// non-zero.
 func (i *IndicatorScriptWorker) Serve(input io.Reader, output io.Writer) int {
 	decoder := gob.NewDecoder(input)
 	encoder := gob.NewEncoder(output)
@@ -25,7 +26,8 @@ func (i *IndicatorScriptWorker) Serve(input io.Reader, output io.Writer) int {
 	var header indicatorScriptRequestHeader
 	err := decoder.Decode(&header)
 
-	// Element messages of a replay are written as they are computed; the closing message is the one answer every request ends with.
+	// Element messages of a replay are written as they are computed; the closing message is the one answer every
+	// request ends with.
 	closing := header.answer(err, decoder, func(element indicatorScriptResponse) error {
 		return encoder.Encode(element)
 	})

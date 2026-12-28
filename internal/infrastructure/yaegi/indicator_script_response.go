@@ -20,7 +20,8 @@ var scriptTypes = []reflect.Type{
 	reflect.TypeFor[contractkcandle.OrderFlowFootprintVo](), reflect.TypeFor[contractkcandle.OrderFlowPriceLevelVo](), reflect.TypeFor[position.SignalVo](),
 }
 
-// indicatorScriptResponse is one message from the compartment: a replay sends one element message per bar as it goes, then a closing message that holds single-run values, nothing, or a failure.
+// indicatorScriptResponse is one message from the compartment: a replay sends one element message per bar as it goes,
+// then a closing message that holds single-run values, nothing, or a failure.
 type indicatorScriptResponse struct {
 	Values         indicatorValuesWire
 	ElementValues  indicatorValuesWire

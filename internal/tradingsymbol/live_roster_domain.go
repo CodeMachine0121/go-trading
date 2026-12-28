@@ -8,8 +8,9 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
-// LiveFollowRosterDomain is the single answer to which symbols of rostered markets are followed live, used by both the follower and the console so they never disagree.
-// On-demand markets hold nothing here, capped markets give places to the earliest watched symbols, and uncapped ones roster every watched symbol.
+// LiveFollowRosterDomain is the single answer to which symbols of rostered markets are followed live, used by both the
+// follower and the console so they never disagree. On-demand markets hold nothing here, capped markets give places to
+// the earliest watched symbols, and uncapped ones roster every watched symbol.
 type LiveFollowRosterDomain struct {
 	// Kept so acting on a place needs no second, possibly different, lookup.
 	marketsBySymbol map[string]market.MarketVo
@@ -17,7 +18,8 @@ type LiveFollowRosterDomain struct {
 	symbolsPerChannelByMarket map[market.MarketVo]int
 }
 
-// NewLiveFollowRosterDomain rosters watched symbols of open rostered markets in watchlist order up to each market's cap; shut markets hold none so the cap is left for the morning.
+// NewLiveFollowRosterDomain rosters watched symbols of open rostered markets in watchlist order up to each market's
+// cap; shut markets hold none so the cap is left for the morning.
 func NewLiveFollowRosterDomain(
 	watchedSymbols []TradingSymbol,
 	marketCatalogDomain market.MarketCatalogDomain,
@@ -80,7 +82,8 @@ func (l LiveFollowRosterDomain) Symbols() []string {
 	return symbols
 }
 
-// Channels cuts each market's holders into channels of its allowed size, in a deterministic order so a channel can be recognised by what it carries.
+// Channels cuts each market's holders into channels of its allowed size, in a deterministic order so a channel can be
+// recognised by what it carries.
 func (l LiveFollowRosterDomain) Channels() []LiveFollowChannelVo {
 	symbolsByMarket := make(map[market.MarketVo][]string)
 	for symbol, market := range l.marketsBySymbol {
@@ -102,7 +105,8 @@ func (l LiveFollowRosterDomain) Channels() []LiveFollowChannelVo {
 	return channels
 }
 
-// HasLiveUpdates is always true for on-demand markets and otherwise true only for rostered symbols; it checks rostering rather than the cap, since uncapped rostered markets still follow only watched symbols.
+// HasLiveUpdates is always true for on-demand markets and otherwise true only for rostered symbols; it checks rostering
+// rather than the cap, since uncapped rostered markets still follow only watched symbols.
 func (l LiveFollowRosterDomain) HasLiveUpdates(
 	symbol string, marketDomain market.MarketDomain,
 ) bool {

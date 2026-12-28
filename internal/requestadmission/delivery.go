@@ -76,7 +76,8 @@ func NewRequestRateLimitMiddleware(
 	}
 }
 
-// Handle spends the general allowance and runs for every route except the dedicated introspection route, which is metered by HandleIntrospectionRequest.
+// Handle spends the general allowance and runs for every route except the dedicated introspection route, which is
+// metered by HandleIntrospectionRequest.
 func (r *RequestRateLimitMiddleware) Handle(ginContext *gin.Context) {
 	if r.introspectionPath != "" &&
 		ginContext.Request.Method == http.MethodPost &&
@@ -89,7 +90,8 @@ func (r *RequestRateLimitMiddleware) Handle(ginContext *gin.Context) {
 		r.requestAdmissionUseCase.AdmitRequest(requesterOf(ginContext)))
 }
 
-// HandleCredentialRequest spends the stricter allowance and is mounted only on the routes that check a password or session.
+// HandleCredentialRequest spends the stricter allowance and is mounted only on the routes that check a password or
+// session.
 func (r *RequestRateLimitMiddleware) HandleCredentialRequest(ginContext *gin.Context) {
 	r.admitOrRefuse(ginContext,
 		r.requestAdmissionUseCase.AdmitCredentialRequest(requesterOf(ginContext)))
@@ -101,7 +103,8 @@ func (r *RequestRateLimitMiddleware) HandleConnectorTokenRequest(ginContext *gin
 		r.requestAdmissionUseCase.AdmitConnectorTokenRequest(requesterOf(ginContext)))
 }
 
-// HandleIntrospectionRequest spends the isolated introspection allowance, reading the inspected token from Authorization Bearer or a form-encoded "token" field.
+// HandleIntrospectionRequest spends the isolated introspection allowance, reading the inspected token from
+// Authorization Bearer or a form-encoded "token" field.
 func (r *RequestRateLimitMiddleware) HandleIntrospectionRequest(ginContext *gin.Context) {
 	requester := requesterOf(ginContext)
 	if requester.AccessToken == "" && ginContext.ContentType() == "application/x-www-form-urlencoded" {

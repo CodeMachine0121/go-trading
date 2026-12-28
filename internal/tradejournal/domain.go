@@ -32,7 +32,8 @@ func (c ContractTradeOpenPositionExistsError) Unwrap() error {
 	return ErrContractTradeOpenPositionExists
 }
 
-// ContractTradeOpenPositionExists leaves OpenTradeID zero when the database refused a racing second trade before its identifier was known.
+// ContractTradeOpenPositionExists leaves OpenTradeID zero when the database refused a racing second trade before its
+// identifier was known.
 func ContractTradeOpenPositionExists(symbol string, directionInWords string, openTradeID uint) error {
 	if openTradeID == 0 {
 		return ContractTradeOpenPositionExistsError{message: fmt.Sprintf("%s: %s %s 已有一筆持倉中的交易，請在那一筆加倉",
@@ -44,13 +45,15 @@ func ContractTradeOpenPositionExists(symbol string, directionInWords string, ope
 		ErrContractTradeOpenPositionExists, symbol, directionInWords, openTradeID)}
 }
 
-// ErrContractTradeLocked refuses changes to a closed trade's plan and positions so it keeps showing what the person meant then.
+// ErrContractTradeLocked refuses changes to a closed trade's plan and positions so it keeps showing what the person
+// meant then.
 var ErrContractTradeLocked = errors.New("contract trade locked")
 
 // ErrJournalLinkNotFound covers rounds the bot has forgotten and rounds of somebody else's bot alike.
 var ErrJournalLinkNotFound = errors.New("journal link not found")
 
-// ErrSpotTradeValidation is the single sentinel for every spot trade rule violation; the wrapped message names the rule.
+// ErrSpotTradeValidation is the single sentinel for every spot trade rule violation; the wrapped message names the
+// rule.
 var ErrSpotTradeValidation = errors.New("spot trade validation failed")
 
 // ErrSpotTradeNotFound also covers trades owned by someone else so identifiers can't be probed for existence.
@@ -77,7 +80,8 @@ func (s SpotTradeOpenHoldingExistsError) Unwrap() error {
 	return ErrSpotTradeOpenHoldingExists
 }
 
-// SpotTradeOpenHoldingExists leaves OpenTradeID zero when the database refused a racing second trade before its identifier was known.
+// SpotTradeOpenHoldingExists leaves OpenTradeID zero when the database refused a racing second trade before its
+// identifier was known.
 func SpotTradeOpenHoldingExists(symbol string, openTradeID uint) error {
 	if openTradeID == 0 {
 		return SpotTradeOpenHoldingExistsError{message: fmt.Sprintf("%s: %s 已有一筆持有中的交易，請在那一筆加買進",

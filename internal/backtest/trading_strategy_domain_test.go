@@ -354,7 +354,8 @@ func TestContractTradingStrategyBacktest(t *testing.T) {
 	})
 
 	t.Run("the replay faces the directions it was sent, long and short when none", func(t *testing.T) {
-		// A sell then a buy: short only opens the short and closes it; long-short opens the short, then reverses into a long.
+		// A sell then a buy: short only opens the short and closes it; long-short opens the short, then reverses into a
+		// long.
 		testCases := []struct {
 			declaredMode  string
 			wantMode      string

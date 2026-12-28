@@ -6,7 +6,8 @@ const (
 	missingReferenceRoundPredatesReferencePrices = "roundPredatesReferencePrices"
 )
 
-// ContractTradePrefillDomain turns one remembered bot round into a form to confirm; it reads the round as it was, never the bot's settings today.
+// ContractTradePrefillDomain turns one remembered bot round into a form to confirm; it reads the round as it was, never
+// the bot's settings today.
 type ContractTradePrefillDomain struct {
 	round JournalLinkRoundDto
 }
@@ -19,7 +20,8 @@ func (c ContractTradePrefillDomain) Direction() string {
 	return c.round.SuggestedDirection
 }
 
-// Prefill switches to adding an entry fill when the person already holds the symbol that way, since a second open trade would be refused.
+// Prefill switches to adding an entry fill when the person already holds the symbol that way, since a second open trade
+// would be refused.
 func (c ContractTradePrefillDomain) Prefill(
 	openTrade ContractTradeRecord, hasOpenTrade bool,
 ) ContractTradePrefillDto {

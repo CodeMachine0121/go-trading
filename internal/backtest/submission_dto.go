@@ -5,7 +5,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
-// BacktestSubmissionDto asks for a spot replay of one strategy script, a sweep over it when one is given, or a walk-forward validation of that sweep.
+// BacktestSubmissionDto asks for a spot replay of one strategy script, a sweep over it when one is given, or a
+// walk-forward validation of that sweep.
 type BacktestSubmissionDto struct {
 	RunSubject            strategyscript.RunSubjectDto
 	Request               BacktestRequestDto
@@ -76,7 +77,8 @@ func (t TradingStrategyBacktestSubmissionDto) ToRunRequestDto(
 	}
 }
 
-// ContractTradingStrategyBacktestSubmissionDto is a TradingStrategyBacktestSubmissionDto on a contract, which has no portfolio.
+// ContractTradingStrategyBacktestSubmissionDto is a TradingStrategyBacktestSubmissionDto on a contract, which has no
+// portfolio.
 type ContractTradingStrategyBacktestSubmissionDto struct {
 	TradingStrategyID     uint
 	Request               ContractTradingStrategyBacktestRequestDto

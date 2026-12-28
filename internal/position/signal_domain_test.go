@@ -34,7 +34,8 @@ func TestSignalDomainInWords(t *testing.T) {
 	}
 }
 
-// Cash and no opinion are distinct targets; reading a sell as "leave it" would carry a position the signal asked to exit.
+// Cash and no opinion are distinct targets; reading a sell as "leave it" would carry a position the signal asked to
+// exit.
 func TestSignalDomainTargetPosition(t *testing.T) {
 	testCases := []struct {
 		signal         SignalVo

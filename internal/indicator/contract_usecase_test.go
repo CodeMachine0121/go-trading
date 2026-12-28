@@ -139,7 +139,8 @@ func (c contractCalculationUnderTest) barsHandedToTheScript(
 	return handedBars
 }
 
-// holdContractCandles stubs storage holding exactly these minutes and no summarized day yet, so every read path answers from them.
+// holdContractCandles stubs storage holding exactly these minutes and no summarized day yet, so every read path answers
+// from them.
 func (c contractCalculationUnderTest) holdContractCandles(contractKCandles []contractkcandle.ContractKCandle) {
 	c.contractKCandleRepository.EXPECT().
 		ListLatestBefore(mock.Anything, "BTCUSDT", mock.Anything, mock.Anything).
@@ -202,7 +203,8 @@ func (c contractCalculationUnderTest) holdStatistics(statistics []contractmarket
 		}).Maybe()
 }
 
-// holdSettlements stubs the range read with the settlements inside the stretch and the lead-in read with the latest one before the cut-off.
+// holdSettlements stubs the range read with the settlements inside the stretch and the lead-in read with the latest one
+// before the cut-off.
 func (c contractCalculationUnderTest) holdSettlements(settlements []contractmarketdata.ContractFundingRateSettlement) {
 	c.contractFundingRateSettlementRepository.EXPECT().
 		ListInRange(mock.Anything, mock.Anything, mock.Anything).
@@ -1122,7 +1124,8 @@ func TestContractIndicatorCalculationRefusesToGuessAStoredKindOfMarketItDoesNotK
 	assert.Contains(t, err.Error(), "行情種類只能是")
 }
 
-// orderFlowToday is just past 09:15 on 2026-10-14, after the 09:14 minute's trades have settled on the live venue; the day before has ended, and its archive may or may not be out.
+// orderFlowToday is just past 09:15 on 2026-10-14, after the 09:14 minute's trades have settled on the live venue; the
+// day before has ended, and its archive may or may not be out.
 var orderFlowToday = time.Date(2026, 10, 14, 9, 15, 5, 0, time.UTC)
 
 func orderFlowDay(month time.Month, day int) time.Time {
@@ -1141,7 +1144,8 @@ type orderFlowUnderTest struct {
 	footprintsSeen *[][]contractkcandle.OrderFlowFootprintVo
 }
 
-// newOrderFlowUnderTest wires the real contract calculation and order flow services; only storage, the clock, the script runner and the trade history are mocked.
+// newOrderFlowUnderTest wires the real contract calculation and order flow services; only storage, the clock, the
+// script runner and the trade history are mocked.
 func newOrderFlowUnderTest(t *testing.T, memoryBudgetBytes int64) orderFlowUnderTest {
 	now := orderFlowToday
 	fixture := orderFlowUnderTest{

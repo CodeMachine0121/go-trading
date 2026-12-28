@@ -69,7 +69,8 @@ func Register(router gin.IRouter, deps Deps) Feature {
 	return feature
 }
 
-// IndicatorCalculationRequest either names a strategy script (whose declared result type and parameters win) or carries an unsaved one, never both; EndTime defaults to now and AggregationInterval to one minute.
+// IndicatorCalculationRequest either names a strategy script (whose declared result type and parameters win) or carries
+// an unsaved one, never both; EndTime defaults to now and AggregationInterval to one minute.
 type IndicatorCalculationRequest struct {
 	StrategyScriptID    uint      `json:"strategyScriptId"`
 	Symbol              string    `json:"symbol"`
@@ -132,7 +133,8 @@ func (h *IndicatorCalculationHandler) Calculate(
 	h.calculate(ginContext, h.indicatorCalculationUseCase.Calculate)
 }
 
-// CalculateContract handles POST /contract-indicator-calculations with the same body and answers as the spot route, over contract bars.
+// CalculateContract handles POST /contract-indicator-calculations with the same body and answers as the spot route,
+// over contract bars.
 func (h *IndicatorCalculationHandler) CalculateContract(
 	ginContext *gin.Context,
 ) {
@@ -167,8 +169,8 @@ func (h *IndicatorCalculationHandler) calculate(
 	refusal := gin.H{"message": err.Error()}
 	availableCandleCount, minimumCandleCount, isTooThin := CandleCoverageShortfall(err)
 	parameterName, isUndeclared := UndeclaredParameterName(err)
-	// Each specific failure is asked before the general validation one, since they all wrap it and would otherwise lose the
-	// value the caller can act on.
+	// Each specific failure is asked before the general validation one, since they all wrap it and would otherwise lose
+	// the value the caller can act on.
 	switch {
 	// Missing, foreign and unpublished scripts all answer 404 so callers cannot probe which identifiers exist.
 	case errors.Is(err, strategyscript.ErrStrategyScriptNotFound):
@@ -180,11 +182,13 @@ func (h *IndicatorCalculationHandler) calculate(
 	case errors.Is(err, ErrIndicatorCalculationCandleCountExceeded):
 		refusal["field"] = "startTime"
 		ginContext.JSON(http.StatusBadRequest, refusal)
-	// No finer or coarser interval puts trading into a closed market, so this is flagged as a value to send the person to pick an open time.
+	// No finer or coarser interval puts trading into a closed market, so this is flagged as a value to send the person
+	// to pick an open time.
 	case errors.Is(err, ErrObservationWindowHoldsNoTrading):
 		refusal["observationWindowHoldsNoTrading"] = true
 		ginContext.JSON(http.StatusBadRequest, refusal)
-	// The opposite remedy from the above (finer interval or more history); both counts travel as values so callers can act on them.
+	// The opposite remedy from the above (finer interval or more history); both counts travel as values so callers can
+	// act on them.
 	case isTooThin:
 		refusal["availableCandleCount"] = availableCandleCount
 		refusal["minimumCandleCount"] = minimumCandleCount

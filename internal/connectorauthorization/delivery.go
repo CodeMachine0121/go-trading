@@ -76,12 +76,14 @@ func Register(router gin.IRouter, deps Deps) {
 		connectorAuthorizationHandler.Deny)
 	router.POST("/oauth/token", deps.ConnectorTokenRequest,
 		connectorAuthorizationHandler.IssueConnectorTokens)
-	// Dedicated ledger keyed by verified token subject so the connector server introspecting for many users from one IP never collides.
+	// Dedicated ledger keyed by verified token subject so the connector server introspecting for many users from one IP
+	// never collides.
 	router.POST(IntrospectionPath, deps.IntrospectionRequest,
 		connectorAuthorizationHandler.IntrospectAccessToken)
 }
 
-// ConnectorAuthorizationHandler speaks OAuth (snake_case, {"error","error_description"}) to connectors, and the project's usual JSON to the web front end.
+// ConnectorAuthorizationHandler speaks OAuth (snake_case, {"error","error_description"}) to connectors, and the
+// project's usual JSON to the web front end.
 type ConnectorAuthorizationHandler struct {
 	connectorAuthorizationUseCase *ConnectorAuthorizationUseCase
 }

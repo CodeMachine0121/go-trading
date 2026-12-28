@@ -98,8 +98,8 @@ type TradingStrategySignalSourceDomain struct {
 	source TradingStrategySignalSourceWriteDto
 }
 
-// NewTradingStrategySignalSourceDomain reports the first rule the source breaks; the labels are those of the sources before
-// it, which it may not repeat.
+// NewTradingStrategySignalSourceDomain reports the first rule the source breaks; the labels are those of the sources
+// before it, which it may not repeat.
 func NewTradingStrategySignalSourceDomain(
 	source TradingStrategySignalSourceWriteDto, takenLabels []string,
 ) (TradingStrategySignalSourceDomain, error) {

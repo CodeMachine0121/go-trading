@@ -7,7 +7,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 )
 
-// StrategyBotRoundBookingDomain is one round being written onto its bot: the state the bot ends in, and what each watched symbol leaves behind.
+// StrategyBotRoundBookingDomain is one round being written onto its bot: the state the bot ends in, and what each
+// watched symbol leaves behind.
 type StrategyBotRoundBookingDomain struct {
 	storedBot      StrategyBot
 	endedBot       StrategyBot
@@ -107,8 +108,9 @@ func (s StrategyBotWatchedSymbolRoundBookingDomain) RoundMessage(
 	}, s.round.ranAt).ToEntity(), true
 }
 
-// AutoOrder is judged on the bot as stored now, not the round's snapshot: a bot stopped, or switched off, while the round ran sends nothing.
-// Only a round that decided a new contract signal carries an intent, whether or not its message is wanted.
+// AutoOrder is judged on the bot as stored now, not the round's snapshot: a bot stopped, or switched off, while the
+// round ran sends nothing. Only a round that decided a new contract signal carries an intent, whether or not its
+// message is wanted.
 func (s StrategyBotWatchedSymbolRoundBookingDomain) AutoOrder(
 	runNumber int,
 ) (autoorder.ContractAutoOrder, bool) {
@@ -123,7 +125,8 @@ func (s StrategyBotWatchedSymbolRoundBookingDomain) AutoOrder(
 		s.outcomeDto.AutoOrderIntent, s.round.ranAt).ToEntity(), true
 }
 
-// HaltedMessage tells a symbol's own halt only while the other symbols carry on: a halted bot says it once for all, and a stopped bot has nothing carrying on.
+// HaltedMessage tells a symbol's own halt only while the other symbols carry on: a halted bot says it once for all, and
+// a stopped bot has nothing carrying on.
 func (s StrategyBotWatchedSymbolRoundBookingDomain) HaltedMessage() (pendingmessage.PendingMessage, bool) {
 	storedBot := s.round.storedBot
 	if !s.outcome.HaltsTheWatchedSymbol() || s.round.botHaltReason != StrategyBotHaltNone ||

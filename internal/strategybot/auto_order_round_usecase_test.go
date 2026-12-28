@@ -317,7 +317,8 @@ func assertFigure(t *testing.T, expected string, figure decimal.NullDecimal) {
 	assert.True(t, figure.Decimal.Equal(decimal.RequireFromString(expected)), "expected %s, got %s", expected, figure.Decimal)
 }
 
-// A round whose auto order cannot be queued is not booked at all, so the order is never silently lost while the round looks done.
+// A round whose auto order cannot be queued is not booked at all, so the order is never silently lost while the round
+// looks done.
 func TestStrategyBotRoundBookingUseCaseRecordRoundFailsWhenItsAutoOrderCannotBeQueued(t *testing.T) {
 	dueAt := time.Date(2026, 10, 4, 6, 30, 0, 0, time.UTC)
 	runningBot := strategybot.StrategyBot{

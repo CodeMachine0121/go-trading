@@ -17,7 +17,9 @@ type ParameterSweepDomain struct {
 	axes    []ParameterSweepAxisDomain
 }
 
-// NewParameterSweepDomain judges the axes; with a maximumCellCount above zero it also refuses an axis that alone holds more values than that, since such a sweep can never fit and listing its values would be wasted. Zero checks no count, for a sweep already accepted.
+// NewParameterSweepDomain judges the axes; with a maximumCellCount above zero it also refuses an axis that alone holds
+// more values than that, since such a sweep can never fit and listing its values would be wasted. Zero checks no count,
+// for a sweep already accepted.
 func NewParameterSweepDomain(
 	kind BacktestRunKindVo, request BacktestRunRequestDto, sweepDto ParameterSweepDto, maximumCellCount int,
 ) (ParameterSweepDomain, error) {
@@ -54,7 +56,8 @@ func NewParameterSweepDomain(
 	return sweepDomain, nil
 }
 
-// CheckCellCount refuses more cells than maximumCellCount, naming both; it is judged after every value, so a sweep with a bad value hears about the value first.
+// CheckCellCount refuses more cells than maximumCellCount, naming both; it is judged after every value, so a sweep with
+// a bad value hears about the value first.
 func (p ParameterSweepDomain) CheckCellCount(maximumCellCount int) error {
 	cellCount := decimal.NewFromInt(1)
 	for _, axis := range p.axes {
@@ -106,7 +109,9 @@ func (p ParameterSweepDomain) CellRequest(values []decimal.Decimal) BacktestRunR
 	return cellRequest
 }
 
-// AxisValueCells are, axis by axis and value by value, the cell holding that value beside every other axis' first value. Each is a real cell, never the submitted number of a swept field, so a value refused in one is refused in a combination that will run.
+// AxisValueCells are, axis by axis and value by value, the cell holding that value beside every other axis' first
+// value. Each is a real cell, never the submitted number of a swept field, so a value refused in one is refused in a
+// combination that will run.
 func (p ParameterSweepDomain) AxisValueCells() [][]decimal.Decimal {
 	firstValues := make([]decimal.Decimal, 0, len(p.axes))
 	for _, axis := range p.axes {
@@ -146,7 +151,8 @@ func (p ParameterSweepDomain) AxisValueTrials() []ParameterSweepTrialDomain {
 	return trials
 }
 
-// CombinationTrials is every whole cell of two axes; a single axis' cells are exactly its values, so it has none left to judge.
+// CombinationTrials is every whole cell of two axes; a single axis' cells are exactly its values, so it has none left
+// to judge.
 func (p ParameterSweepDomain) CombinationTrials() []ParameterSweepTrialDomain {
 	if len(p.axes) < maximumParameterSweepAxisCount {
 		return nil
@@ -201,5 +207,6 @@ var parameterSweepFieldLabels = map[ParameterSweepFieldVo]string{
 	ParameterSweepSlippagePercentage:      "滑價",
 }
 
-// ErrParameterSweepInvalid marks a sweep refused at submit, before any run is recorded; the message says which axis and why.
+// ErrParameterSweepInvalid marks a sweep refused at submit, before any run is recorded; the message says which axis and
+// why.
 var ErrParameterSweepInvalid = errors.New("parameter sweep invalid")

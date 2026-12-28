@@ -6,7 +6,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
-// ConnectorAuthorizationCode stores only the code's digest; SessionChainID is empty until the code is exchanged, then names the chain torn down if the code is replayed.
+// ConnectorAuthorizationCode stores only the code's digest; SessionChainID is empty until the code is exchanged, then
+// names the chain torn down if the code is replayed.
 type ConnectorAuthorizationCode struct {
 	ID                        uint      `gorm:"column:id;primaryKey"`
 	CodeDigest                string    `gorm:"column:code_digest;size:64;not null;uniqueIndex:idx_connector_authorization_codes_code_digest"`

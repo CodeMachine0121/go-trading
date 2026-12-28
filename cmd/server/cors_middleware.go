@@ -8,7 +8,8 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// CorsMiddleware adds permission headers only for the configured origins, so browsers refuse responses to any other origin.
+// CorsMiddleware adds permission headers only for the configured origins, so browsers refuse responses to any other
+// origin.
 type CorsMiddleware struct {
 	allowedOrigins []string
 }

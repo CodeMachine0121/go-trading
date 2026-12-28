@@ -16,7 +16,8 @@ var ErrStrategyScriptNameConflict = errors.New("strategy script name already in 
 
 var ErrStrategyScriptNotFound = errors.New("strategy script not found")
 
-// ErrStrategyScriptFromMarketplace refuses changing a copy adopted from the marketplace, whose algorithm is its author's.
+// ErrStrategyScriptFromMarketplace refuses changing a copy adopted from the marketplace, whose algorithm is its
+// author's.
 var ErrStrategyScriptFromMarketplace = errors.New("strategy script was adopted from the marketplace")
 
 func StrategyScriptFromMarketplaceNotRewritable() error {
@@ -35,7 +36,8 @@ func StrategyScriptNotYours(id uint) error {
 	return fmt.Errorf("%w: 識別碼為 %d 的策略腳本不是你的，請先把它加入你的策略腳本", ErrStrategyScriptNotYours, id)
 }
 
-// ErrStrategyScriptBotRunning refuses a rewrite while the owner's running bots use the script, since a round must not straddle two versions of it.
+// ErrStrategyScriptBotRunning refuses a rewrite while the owner's running bots use the script, since a round must not
+// straddle two versions of it.
 var ErrStrategyScriptBotRunning = errors.New("strategy script is used by a running bot")
 
 func StrategyScriptBotRunning(runningBotNames []string) error {
@@ -49,7 +51,8 @@ func StrategyScriptNotFound(id uint) error {
 	return fmt.Errorf("%w: 找不到識別碼為 %d 的策略腳本", ErrStrategyScriptNotFound, id)
 }
 
-// ErrStrategyScriptNotPublished is internal only: callers convert it to not-found so a private script's existence isn't revealed.
+// ErrStrategyScriptNotPublished is internal only: callers convert it to not-found so a private script's existence isn't
+// revealed.
 var ErrStrategyScriptNotPublished = errors.New("strategy script not published")
 
 // ErrRunSubjectAmbiguous marks a run that both named a strategy script and supplied an algorithm, or neither.
@@ -58,10 +61,12 @@ var ErrRunSubjectAmbiguous = errors.New("run subject ambiguous")
 // ErrStrategyScriptMarketDataKindMismatch marks a well-formed script written for the other market data kind.
 var ErrStrategyScriptMarketDataKindMismatch = errors.New("strategy script market data kind mismatch")
 
-// ErrIndicatorScriptFailed marks a well-formed request whose script could not compile, failed at runtime, or used something forbidden.
+// ErrIndicatorScriptFailed marks a well-formed request whose script could not compile, failed at runtime, or used
+// something forbidden.
 var ErrIndicatorScriptFailed = errors.New("indicator script failed")
 
-// ErrIndicatorParameterNotDeclared is separate from a script failure so a renamed-but-not-updated knob is reported as a name mismatch, not a broken algorithm.
+// ErrIndicatorParameterNotDeclared is separate from a script failure so a renamed-but-not-updated knob is reported as a
+// name mismatch, not a broken algorithm.
 var ErrIndicatorParameterNotDeclared = errors.New("indicator parameter not declared")
 
 // ErrForeignStrategyScriptFailed marks a script failure whose wording came out of someone else's script, so
@@ -84,14 +89,16 @@ func (f *foreignStrategyScriptFailureError) Unwrap() []error {
 // ErrStrategyScriptUsageNotCalculation refuses a chart script where something has to be computed from it.
 var ErrStrategyScriptUsageNotCalculation = errors.New("strategy script is for the chart")
 
-// ErrStrategyScriptUsageNotRewritable refuses a usage carried by a rewrite; switching usage is its own action because marketplace copies cannot be rewritten.
+// ErrStrategyScriptUsageNotRewritable refuses a usage carried by a rewrite; switching usage is its own action because
+// marketplace copies cannot be rewritten.
 var ErrStrategyScriptUsageNotRewritable = errors.New("strategy script usage is switched, not rewritten")
 
 func StrategyScriptUsageNotRewritable() error {
 	return fmt.Errorf("%w: 改寫策略腳本時不能一併改用途，請改用切換用途", ErrStrategyScriptUsageNotRewritable)
 }
 
-// ErrStrategyScriptUsageInUse refuses switching a script to the chart while trading strategies or screening profiles compute with it.
+// ErrStrategyScriptUsageInUse refuses switching a script to the chart while trading strategies or screening profiles
+// compute with it.
 var ErrStrategyScriptUsageInUse = errors.New("strategy script usage is in use")
 
 func StrategyScriptUsageInUse(tradingStrategyNames []string, screeningProfileNames []string) error {
@@ -107,7 +114,8 @@ func StrategyScriptUsageInUse(tradingStrategyNames []string, screeningProfileNam
 		ErrStrategyScriptUsageInUse, strings.Join(users, "、"))
 }
 
-// declarableIndicatorResultTypes is in the order offered back on an unrecognised declaration; adding a kind only requires answering the predicates below.
+// declarableIndicatorResultTypes is in the order offered back on an unrecognised declaration; adding a kind only
+// requires answering the predicates below.
 var declarableIndicatorResultTypes = []IndicatorResultTypeVo{
 	IndicatorResultTypeFloat,
 	IndicatorResultTypeFloatList,
@@ -116,12 +124,14 @@ var declarableIndicatorResultTypes = []IndicatorResultTypeVo{
 	IndicatorResultTypeSignal,
 }
 
-// IndicatorResultTypeDomain describes every kind via IsList, HoldsNumbers and IsSignal, so nothing downstream branches per kind; its zero value is unusable.
+// IndicatorResultTypeDomain describes every kind via IsList, HoldsNumbers and IsSignal, so nothing downstream branches
+// per kind; its zero value is unusable.
 type IndicatorResultTypeDomain struct {
 	value IndicatorResultTypeVo
 }
 
-// NewIndicatorResultTypeDomain defaults a blank declaration to float for backward compatibility and matches case-insensitively; the refusal carries no sentinel because the caller decides its category.
+// NewIndicatorResultTypeDomain defaults a blank declaration to float for backward compatibility and matches
+// case-insensitively; the refusal carries no sentinel because the caller decides its category.
 func NewIndicatorResultTypeDomain(declared string) (IndicatorResultTypeDomain, error) {
 	normalizedDeclaration := strings.TrimSpace(declared)
 	if normalizedDeclaration == "" {
@@ -190,10 +200,12 @@ func (i IndicatorResultTypeDomain) ScriptResultShape() string {
 // strategyScriptNameMaxLength is counted in runes after trimming.
 const strategyScriptNameMaxLength = 128
 
-// strategyScriptDescriptionMaxLength is generous because the description is all a marketplace reader sees (the script is never shared).
+// strategyScriptDescriptionMaxLength is generous because the description is all a marketplace reader sees (the script
+// is never shared).
 const strategyScriptDescriptionMaxLength = 512
 
-// StrategyScriptDomain is a validated strategy script: an algorithm with no feeding plan (interval, count and range are the runner's), and the script body is only checked for presence so half-finished work can still be saved.
+// StrategyScriptDomain is a validated strategy script: an algorithm with no feeding plan (interval, count and range are
+// the runner's), and the script body is only checked for presence so half-finished work can still be saved.
 type StrategyScriptDomain struct {
 	id          uint
 	ownerID     uint
@@ -311,12 +323,14 @@ var declarableStrategyScriptUsages = []StrategyScriptUsageVo{
 	StrategyScriptUsageCalculation,
 }
 
-// StrategyScriptUsageDomain is where a strategy script may be used; every consumer that computes asks CheckCalculation, so the rule lives here alone.
+// StrategyScriptUsageDomain is where a strategy script may be used; every consumer that computes asks CheckCalculation,
+// so the rule lives here alone.
 type StrategyScriptUsageDomain struct {
 	value StrategyScriptUsageVo
 }
 
-// NewStrategyScriptUsageDomain defaults a blank declaration to calculation, the usage every script had before the choice existed, and matches case-insensitively.
+// NewStrategyScriptUsageDomain defaults a blank declaration to calculation, the usage every script had before the
+// choice existed, and matches case-insensitively.
 func NewStrategyScriptUsageDomain(declared string) (StrategyScriptUsageDomain, error) {
 	normalizedDeclaration := strings.TrimSpace(declared)
 	if normalizedDeclaration == "" {
@@ -347,7 +361,8 @@ func (s StrategyScriptUsageDomain) IsChart() bool {
 	return s.value == StrategyScriptUsageChart
 }
 
-// CheckCalculation refuses a chart script for a consumer that computes; consumerPhrase finishes "不能…", e.g. "當信號來源".
+// CheckCalculation refuses a chart script for a consumer that computes; consumerPhrase finishes "不能…", e.g.
+// "當信號來源".
 func (s StrategyScriptUsageDomain) CheckCalculation(consumerPhrase string) error {
 	if s.IsChart() {
 		return fmt.Errorf("%w: 這支策略腳本是圖表用，不能%s——要用請先把它切換成計算用",
@@ -357,7 +372,8 @@ func (s StrategyScriptUsageDomain) CheckCalculation(consumerPhrase string) error
 	return nil
 }
 
-// StrategyScriptMarketDataKindDomain is the kind of market data a stored strategy script reads, refusing in the script's own words.
+// StrategyScriptMarketDataKindDomain is the kind of market data a stored strategy script reads, refusing in the
+// script's own words.
 type StrategyScriptMarketDataKindDomain struct {
 	marketDataKind market.MarketDataKindDomain
 }

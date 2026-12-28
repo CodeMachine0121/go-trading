@@ -36,7 +36,8 @@ type ContractTradeRecordDomain struct {
 	record ContractTradeRecord
 }
 
-// NewOpeningContractTradeRecordDomain opens a trade from its first entry fill; a further fill that is refused refuses the whole trade.
+// NewOpeningContractTradeRecordDomain opens a trade from its first entry fill; a further fill that is refused refuses
+// the whole trade.
 func NewOpeningContractTradeRecordDomain(
 	openingDto ContractTradeOpeningDto, now time.Time,
 ) (ContractTradeRecordDomain, error) {
@@ -133,7 +134,8 @@ func (c ContractTradeRecordDomain) IsOpen() bool {
 }
 
 // WithSource copies the bot round's suggestion onto the trade, since the bot forgets old rounds.
-// WithSource keeps a round only when it suggested this very symbol and direction, so its reference price never skews another trade's slippage.
+// WithSource keeps a round only when it suggested this very symbol and direction, so its reference price never skews
+// another trade's slippage.
 func (c *ContractTradeRecordDomain) WithSource(round JournalLinkRoundDto) {
 	if round.Symbol != c.record.Symbol || round.SuggestedDirection != c.record.Direction {
 		return
@@ -203,7 +205,8 @@ func (c *ContractTradeRecordDomain) RemoveFill(fillID uint, now time.Time) error
 	return c.settle(remainingFills, now)
 }
 
-// settle takes the fills only when they still make one trade, and closes it the moment its position reaches exactly zero, dated by the last fill rather than by when it was typed in.
+// settle takes the fills only when they still make one trade, and closes it the moment its position reaches exactly
+// zero, dated by the last fill rather than by when it was typed in.
 func (c *ContractTradeRecordDomain) settle(fills []ContractTradeFill, now time.Time) error {
 	for _, fill := range fills {
 		if fill.Liquidity != string(TradeFillLiquidityMaker) && fill.Liquidity != string(TradeFillLiquidityTaker) {

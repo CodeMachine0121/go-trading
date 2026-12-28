@@ -421,7 +421,8 @@ func TestAddToWatchlist(t *testing.T) {
 	})
 
 	t.Run("adding back one that was removed keeps its place in the queue", func(t *testing.T) {
-		// Registration order decides live-follow places, so briefly unwatching must not send a symbol to the back of the queue.
+		// Registration order decides live-follow places, so briefly unwatching must not send a symbol to the back of
+		// the queue.
 		fixture := newTradingSymbolUseCaseUnderTest(t)
 		originallyRegisteredAt := time.Date(2026, 8, 1, 1, 0, 0, 0, time.UTC)
 		fixture.symbolLookupProxy.EXPECT().
@@ -585,7 +586,8 @@ func TestAListingCarriesWhatEachVenueCallsItsSymbols(t *testing.T) {
 }
 
 func TestAListingSaysWhichMarketsKeepHoursAndThereforeShut(t *testing.T) {
-	// "Trading now" and "keeps hours" coincide during a session, but only the latter tells a closed market from a quiet one.
+	// "Trading now" and "keeps hours" coincide during a session, but only the latter tells a closed market from a quiet
+	// one.
 	fixture := newTradingSymbolUseCaseUnderTest(t)
 	fixture.tradingSymbolRepository.EXPECT().List(mock.Anything).Return([]TradingSymbol{
 		{Symbol: "2330", Market: string(market.MarketTaiwanStock)},

@@ -18,7 +18,8 @@ func NewStrategyBotRewriteDomain(storedBot StrategyBot) StrategyBotRewriteDomain
 	return StrategyBotRewriteDomain{storedBot: storedBot, runState: NewStrategyBotRunStateDomain(storedBot)}
 }
 
-// Retaining fills in what a rewrite may not change or leaves out, so renaming a bot never turns it around or silences it; it refuses a running bot and a switch of market data kind.
+// Retaining fills in what a rewrite may not change or leaves out, so renaming a bot never turns it around or silences
+// it; it refuses a running bot and a switch of market data kind.
 func (s StrategyBotRewriteDomain) Retaining(writeDto StrategyBotWriteDto) (StrategyBotWriteDto, error) {
 	if err := s.runState.CheckEditable(); err != nil {
 		return StrategyBotWriteDto{}, err
@@ -50,7 +51,8 @@ func (s StrategyBotRewriteDomain) Retaining(writeDto StrategyBotWriteDto) (Strat
 	return writeDto, nil
 }
 
-// CheckAllowing refuses to rewrite a running bot, or to turn one around while its auto orders are on. Asked on the locked bot, since either may have been switched on meanwhile.
+// CheckAllowing refuses to rewrite a running bot, or to turn one around while its auto orders are on. Asked on the
+// locked bot, since either may have been switched on meanwhile.
 func (s StrategyBotRewriteDomain) CheckAllowing(rewrittenBot StrategyBotDomain) error {
 	if err := s.runState.CheckEditable(); err != nil {
 		return err
@@ -64,7 +66,8 @@ func (s StrategyBotRewriteDomain) CheckAllowing(rewrittenBot StrategyBotDomain) 
 	return nil
 }
 
-// WatchedSymbolRewrites are the watched symbols the rewrite could leave with something nobody closes: every one when the bot turns around, then those it drops.
+// WatchedSymbolRewrites are the watched symbols the rewrite could leave with something nobody closes: every one when
+// the bot turns around, then those it drops.
 func (s StrategyBotRewriteDomain) WatchedSymbolRewrites(
 	rewrittenBot StrategyBotDomain,
 ) []StrategyBotWatchedSymbolRewriteDomain {

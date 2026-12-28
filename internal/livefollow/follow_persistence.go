@@ -10,7 +10,8 @@ import (
 )
 
 const (
-	// closedKCandleQueueSize is how many closed candles may wait on a slow database before new ones are dropped to the scheduled round.
+	// closedKCandleQueueSize is how many closed candles may wait on a slow database before new ones are dropped to the
+	// scheduled round.
 	closedKCandleQueueSize = 256
 	// persistenceWriteTimeout bounds one write, so a hung database cannot hold the worker forever.
 	persistenceWriteTimeout = 5 * time.Second
@@ -18,8 +19,9 @@ const (
 	liveKCandleSnapshotTrimSpacing = time.Minute
 )
 
-// kCandleFollowPersistence stores what the live follow saw on its own goroutine, so a slow database delays storage, never a chart.
-// It is execution machinery beside KCandleFollowUseCase, not a domain model; the scheduled ingestion round stays the authoritative store.
+// kCandleFollowPersistence stores what the live follow saw on its own goroutine, so a slow database delays storage,
+// never a chart. It is execution machinery beside KCandleFollowUseCase, not a domain model; the scheduled ingestion
+// round stays the authoritative store.
 type kCandleFollowPersistence struct {
 	kCandles                      IKCandleSaver
 	liveKCandleSnapshotRepository ILiveKCandleSnapshotRepository
@@ -59,7 +61,8 @@ func newKCandleFollowPersistence(
 	return persistence
 }
 
-// enqueueClosedCandle queues a closed candle for storing, dropping it with a log line when the queue is full or the worker has stopped.
+// enqueueClosedCandle queues a closed candle for storing, dropping it with a log line when the queue is full or the
+// worker has stopped.
 func (k *kCandleFollowPersistence) enqueueClosedCandle(kCandle kcandle.KCandle) {
 	select {
 	case <-k.stopping:
@@ -91,7 +94,8 @@ func (k *kCandleFollowPersistence) enqueueSnapshot(snapshot LiveKCandleSnapshot)
 	}
 }
 
-// stop has the worker store everything already queued, waits for it at most grace, then abandons any write still running.
+// stop has the worker store everything already queued, waits for it at most grace, then abandons any write still
+// running.
 func (k *kCandleFollowPersistence) stop(grace time.Duration) {
 	k.stopOnce.Do(func() { close(k.stopping) })
 
@@ -132,7 +136,8 @@ func (k *kCandleFollowPersistence) run() {
 	}
 }
 
-// saveClosedCandle exists to scope the write's timeout with defer; both the normal path and the shutdown drain store through it.
+// saveClosedCandle exists to scope the write's timeout with defer; both the normal path and the shutdown drain store
+// through it.
 func (k *kCandleFollowPersistence) saveClosedCandle(kCandle kcandle.KCandle) {
 	ctx, cancelWrite := context.WithTimeout(k.workContext, persistenceWriteTimeout)
 	defer cancelWrite()
@@ -143,7 +148,8 @@ func (k *kCandleFollowPersistence) saveClosedCandle(kCandle kcandle.KCandle) {
 	}
 }
 
-// saveSnapshots takes every pending sighting and writes them in arrival order, trimming old ones at most once a minute as minutes close.
+// saveSnapshots takes every pending sighting and writes them in arrival order, trimming old ones at most once a minute
+// as minutes close.
 func (k *kCandleFollowPersistence) saveSnapshots() {
 	for _, snapshot := range k.pendingSnapshots.takeAll() {
 		ctx, cancelWrite := context.WithTimeout(k.workContext, persistenceWriteTimeout)
@@ -154,7 +160,8 @@ func (k *kCandleFollowPersistence) saveSnapshots() {
 				snapshot.Symbol, err)
 		}
 
-		// Trimmed as minutes close, so the table holds only what a relay could still be reading; ObservedAt keeps the spacing off the wall clock.
+		// Trimmed as minutes close, so the table holds only what a relay could still be reading; ObservedAt keeps the
+		// spacing off the wall clock.
 		isTrimDue := k.lastTrimmedAt.IsZero() ||
 			snapshot.ObservedAt.Sub(k.lastTrimmedAt) >= liveKCandleSnapshotTrimSpacing
 		if !snapshot.Closed || !isTrimDue {

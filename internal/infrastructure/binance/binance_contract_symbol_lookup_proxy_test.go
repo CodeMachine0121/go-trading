@@ -18,7 +18,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
 )
 
-// wholeContractCatalogue is returned for any query, covering a perpetual, a traditional-finance perpetual, a delisted contract and a dated future.
+// wholeContractCatalogue is returned for any query, covering a perpetual, a traditional-finance perpetual, a delisted
+// contract and a dated future.
 const wholeContractCatalogue = `{"symbols":[
   {"symbol":"BTCUSDT","status":"TRADING","contractType":"PERPETUAL"},
   {"symbol":"1000PEPEUSDT","status":"TRADING","contractType":"PERPETUAL"},
@@ -242,7 +243,8 @@ func TestContractSymbolLookupStillFollowsAContractWhoseSpecificationCannotBeRead
 }
 
 func TestContractSymbolLookupStillFollowsAContractWhenTheFundingIntervalsCannotBeRead(t *testing.T) {
-	// Without the interval list no specification is returned rather than guessing eight hours, but the add still succeeds.
+	// Without the interval list no specification is returned rather than guessing eight hours, but the add still
+	// succeeds.
 	for _, fundingIntervalsUrl := range []string{servedBy(t, "not json"), "http://127.0.0.1:1"} {
 		lookupProxy := NewBinanceContractSymbolLookupProxy(
 			servedBy(t, catalogueWithSpecifications), fundingIntervalsUrl, requestTimeout, unpaced(), 0, nil)
@@ -519,7 +521,8 @@ func TestContractSymbolLookupNeverCachesUpstreamErrors(t *testing.T) {
 	_, err := lookupProxy.LookUpSymbol(t.Context(), "LPTUSDT")
 	require.Error(t, err)
 
-	// Second call succeeds on exchangeInfo (cached now), fails on fundingInfo 429 -> fundingInfo error must not be cached.
+	// Second call succeeds on exchangeInfo (cached now), fails on fundingInfo 429 -> fundingInfo error must not be
+	// cached.
 	listingWithoutSpec, err := lookupProxy.LookUpSymbol(t.Context(), "LPTUSDT")
 	require.NoError(t, err)
 	assert.True(t, listingWithoutSpec.IsListed)

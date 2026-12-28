@@ -91,7 +91,8 @@ func Register(router gin.IRouter, deps Deps) Feature {
 }
 
 // queriesOffered is the complete list of what the assistant may do; deleting scripts and strategies and bot
-// control are absent by design (removing chart drawings reaches only the assistant's own), and each query calls the same use case a person does.
+// control are absent by design (removing chart drawings reaches only the assistant's own), and each query calls the
+// same use case a person does.
 func (d Deps) queriesOffered(assistantRevisionUseCase *AssistantRevisionUseCase) []IAssistantQuery {
 	return []IAssistantQuery{
 		NewTradingSymbolListAssistantQuery(d.TradingSymbols),

@@ -230,7 +230,8 @@ func newAutoOrderExecutionUnderTest(t *testing.T) autoOrderExecutionUnderTest {
 	}
 }
 
-// anAutoOrder is queued by a round that ran at autoOrderRoundRanAt with a reference price of 85000, a 0.1% entry tolerance and a 15-minute trigger interval; an empty openQuantity opens nothing.
+// anAutoOrder is queued by a round that ran at autoOrderRoundRanAt with a reference price of 85000, a 0.1% entry
+// tolerance and a 15-minute trigger interval; an empty openQuantity opens nothing.
 func anAutoOrder(target string, openQuantity string, stopLoss string, takeProfit string) autoorder.ContractAutoOrder {
 	entryFillDeadline := autoOrderRoundRanAt.Add(15 * time.Minute)
 	order := autoorder.ContractAutoOrder{
@@ -949,7 +950,8 @@ func TestAFractionalLeverageIsNeverSentToTheVenue(t *testing.T) {
 	assert.Equal(t, "交易所不收這一筆：幣安只接受整數槓桿", settled.Reason)
 }
 
-// Another symbol's position is none of this order's business: opening BTC while ETH holds a long neither closes ETH nor adds to it.
+// Another symbol's position is none of this order's business: opening BTC while ETH holds a long neither closes ETH nor
+// adds to it.
 func TestAnAutoOrderActsOnlyOnItsOwnSymbolsPosition(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.bot.WatchedSymbols = []strategybot.StrategyBotWatchedSymbol{

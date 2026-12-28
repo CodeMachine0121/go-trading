@@ -38,7 +38,8 @@ func (r *ConversationRepository) Save(
 	return conversation, nil
 }
 
-// AppendTurn bumps the conversation's last-active time first, treating zero affected rows as not found to avoid a race with deletion, and returns the created row by its own ID rather than re-reading the last turn.
+// AppendTurn bumps the conversation's last-active time first, treating zero affected rows as not found to avoid a race
+// with deletion, and returns the created row by its own ID rather than re-reading the last turn.
 func (r *ConversationRepository) AppendTurn(
 	ctx context.Context, conversationId uint, turn assistant.AssistantTurn,
 ) (assistant.AssistantTurn, error) {
@@ -83,7 +84,8 @@ func (r *ConversationRepository) AppendTurn(
 	return appendedTurn, nil
 }
 
-// CompleteTurn updates only the settling columns, so the question and its timestamp are not blanked, and creates the query records in the same transaction.
+// CompleteTurn updates only the settling columns, so the question and its timestamp are not blanked, and creates the
+// query records in the same transaction.
 func (r *ConversationRepository) CompleteTurn(
 	ctx context.Context, turn assistant.AssistantTurn,
 ) error {
@@ -183,7 +185,8 @@ func (r *ConversationRepository) FindByID(
 	return conversation, nil
 }
 
-// ListByOwner returns conversations most recently active first, preloading turns for message counts but not their queries.
+// ListByOwner returns conversations most recently active first, preloading turns for message counts but not their
+// queries.
 func (r *ConversationRepository) ListByOwner(
 	ctx context.Context, ownerID uint,
 ) ([]assistant.Conversation, error) {
@@ -201,7 +204,8 @@ func (r *ConversationRepository) ListByOwner(
 	return conversations, nil
 }
 
-// SumUsageBetween sums usage in [start, end) in code rather than SQL, which keeps to the typed API and is bounded by the daily allowance.
+// SumUsageBetween sums usage in [start, end) in code rather than SQL, which keeps to the typed API and is bounded by
+// the daily allowance.
 func (r *ConversationRepository) SumUsageBetween(
 	ctx context.Context, from time.Time, to time.Time,
 ) (int, error) {

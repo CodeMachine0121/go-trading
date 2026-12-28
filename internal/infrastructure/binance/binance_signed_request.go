@@ -17,7 +17,8 @@ import (
 // signedRequestWindow is Binance's default recvWindow, stated explicitly.
 const signedRequestWindow = 5 * time.Second
 
-// binanceSignedRequest is one request made as an account. The address carries no query, and neither key string ever appears in an error.
+// binanceSignedRequest is one request made as an account. The address carries no query, and neither key string ever
+// appears in an error.
 type binanceSignedRequest struct {
 	method     string
 	address    string
@@ -25,7 +26,8 @@ type binanceSignedRequest struct {
 	credential binancetradingkey.TradingKeyCredentialVo
 }
 
-// binanceUnbuildableRequestError says the request never left, so nothing it asked for can have happened; it reads as its cause.
+// binanceUnbuildableRequestError says the request never left, so nothing it asked for can have happened; it reads as
+// its cause.
 type binanceUnbuildableRequestError struct {
 	cause error
 }
@@ -38,7 +40,8 @@ func (b binanceUnbuildableRequestError) Unwrap() error {
 	return b.cause
 }
 
-// sendThrough stamps the request, signs its parameters into the query string, which the venue accepts for every method, and sends it once; the caller closes the body of the answer.
+// sendThrough stamps the request, signs its parameters into the query string, which the venue accepts for every method,
+// and sends it once; the caller closes the body of the answer.
 func (b binanceSignedRequest) sendThrough(
 	ctx context.Context, httpClient *http.Client, stampedAt time.Time,
 ) (*http.Response, error) {

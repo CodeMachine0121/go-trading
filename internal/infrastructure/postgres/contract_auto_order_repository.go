@@ -36,7 +36,8 @@ func (r *ContractAutoOrderRepository) Enqueue(
 	return nil
 }
 
-// ListDispatchCandidates reads the head of each bot's queue per symbol in its own step, so a symbol whose order is still running holds back its later ones while other symbols go ahead.
+// ListDispatchCandidates reads the head of each bot's queue per symbol in its own step, so a symbol whose order is
+// still running holds back its later ones while other symbols go ahead.
 func (r *ContractAutoOrderRepository) ListDispatchCandidates(
 	ctx context.Context, limit int,
 ) ([]autoorder.ContractAutoOrder, error) {
@@ -45,7 +46,8 @@ func (r *ContractAutoOrderRepository) ListDispatchCandidates(
 		clause.Eq{Column: "status", Value: string(autoorder.ContractAutoOrderExecuting)},
 	)
 
-	// MIN(id) per bot and symbol is an aggregate GORM has no typed form for; the fragment names columns only and takes no input, as in the pending message queue.
+	// MIN(id) per bot and symbol is an aggregate GORM has no typed form for; the fragment names columns only and takes
+	// no input, as in the pending message queue.
 	headIDs := []uint{}
 	if headError := r.database.within(ctx).
 		Model(&autoorder.ContractAutoOrder{}).
@@ -108,7 +110,8 @@ func (r *ContractAutoOrderRepository) Claim(
 	return result.RowsAffected == 1, nil
 }
 
-// SaveProgress names every column that moves after queuing, so empty values are written rather than skipped; only the holder of the claim it was taken under can write.
+// SaveProgress names every column that moves after queuing, so empty values are written rather than skipped; only the
+// holder of the claim it was taken under can write.
 func (r *ContractAutoOrderRepository) SaveProgress(
 	ctx context.Context, contractAutoOrder autoorder.ContractAutoOrder, claimant string,
 ) (bool, error) {

@@ -6,7 +6,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
-// ContractKCandleSummaryDayDomain is KCandleSummaryDayDomain for contracts, merging through the contract series so missing index and premium lines stay missing.
+// ContractKCandleSummaryDayDomain is KCandleSummaryDayDomain for contracts, merging through the contract series so
+// missing index and premium lines stay missing.
 type ContractKCandleSummaryDayDomain struct {
 	symbol   string
 	day      time.Time

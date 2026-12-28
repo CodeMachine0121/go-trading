@@ -5,8 +5,8 @@ import (
 	"time"
 )
 
-// ContractPositionStatisticIngestionJob records position statistics on start and every interval; the venue keeps only thirty days, so missed days are lost for good.
-// It works only while this replica is on duty.
+// ContractPositionStatisticIngestionJob records position statistics on start and every interval; the venue keeps only
+// thirty days, so missed days are lost for good. It works only while this replica is on duty.
 type ContractPositionStatisticIngestionJob struct {
 	*repeatingRound
 }

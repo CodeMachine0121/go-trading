@@ -19,7 +19,8 @@ type ITradingSymbolRepository interface {
 	RegisterAll(ctx context.Context, tradingSymbols []TradingSymbol) error
 }
 
-// IContractTradingSymbolRepository is separate from ITradingSymbolRepository because the same name (e.g. BTCUSDT) is a different instrument on each venue.
+// IContractTradingSymbolRepository is separate from ITradingSymbolRepository because the same name (e.g. BTCUSDT) is a
+// different instrument on each venue.
 type IContractTradingSymbolRepository interface {
 	List(ctx context.Context) ([]ContractTradingSymbol, error)
 	// ListWatched is re-read every round so watch changes take effect without a restart.
@@ -29,22 +30,26 @@ type IContractTradingSymbolRepository interface {
 	) (ContractTradingSymbol, bool, error)
 	// Save leaves the stored trading specification unchanged when the contract carries none.
 	Save(ctx context.Context, contractTradingSymbol ContractTradingSymbol) error
-	// SaveTradingSpecifications writes only specifications, leaving watch state alone, and never creates unregistered contracts.
+	// SaveTradingSpecifications writes only specifications, leaving watch state alone, and never creates unregistered
+	// contracts.
 	SaveTradingSpecifications(
 		ctx context.Context, contractTradingSymbols []ContractTradingSymbol,
 	) error
-	// RegisterAll inserts unregistered contracts and skips existing rows without altering watch state or specifications.
+	// RegisterAll inserts unregistered contracts and skips existing rows without altering watch state or
+	// specifications.
 	RegisterAll(
 		ctx context.Context, contractTradingSymbols []ContractTradingSymbol,
 	) error
-	// ListBySymbols reads several contracts in one call; unregistered symbols are simply absent and an empty list reads nothing.
+	// ListBySymbols reads several contracts in one call; unregistered symbols are simply absent and an empty list reads
+	// nothing.
 	ListBySymbols(
 		ctx context.Context, symbols []string,
 	) ([]ContractTradingSymbol, error)
 }
 
-// ISymbolLookupProxy validates a symbol against the market so typos are refused up front, returning the venue's listing (including its display name).
-// An unknown symbol is an unlisted result, not an error; an error means the market could not be reached.
+// ISymbolLookupProxy validates a symbol against the market so typos are refused up front, returning the venue's listing
+// (including its display name). An unknown symbol is an unlisted result, not an error; an error means the market could
+// not be reached.
 type ISymbolLookupProxy interface {
 	LookUpSymbol(
 		ctx context.Context, market market.MarketVo, symbol string,

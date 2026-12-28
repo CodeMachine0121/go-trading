@@ -13,7 +13,8 @@ type StrategyBotDto struct {
 	// OwnerID is never serialized; rounds use it to act as the owner since no user is signed in.
 	OwnerID uint   `json:"-"`
 	Name    string `json:"name"`
-	// WatchedSymbols are the symbols the bot applies its trading strategy to, in the order they were added, each with its own state.
+	// WatchedSymbols are the symbols the bot applies its trading strategy to, in the order they were added, each with
+	// its own state.
 	WatchedSymbols []StrategyBotWatchedSymbolDto `json:"watchedSymbols"`
 	// MarketDataKind is kCandle or contractKCandle and never changes after creation.
 	MarketDataKind         string `json:"marketDataKind"`
@@ -30,9 +31,11 @@ type StrategyBotDto struct {
 	RunState            string `json:"runState"`
 	// HaltReason is empty when running or stopped by the owner; a single symbol's halt is on that watched symbol.
 	HaltReason string `json:"haltReason,omitempty"`
-	// AutoOrderEnabled lets a running contract bot open and close positions with its owner's Binance trading key; on spot bots it has no effect yet.
+	// AutoOrderEnabled lets a running contract bot open and close positions with its owner's Binance trading key; on
+	// spot bots it has no effect yet.
 	AutoOrderEnabled bool `json:"autoOrderEnabled"`
-	// AutoOrderEntrySlippageTolerancePercentage is in percent: 0.1 lets an auto order's entry limit sit up to 0.1% from the reference price.
+	// AutoOrderEntrySlippageTolerancePercentage is in percent: 0.1 lets an auto order's entry limit sit up to 0.1% from
+	// the reference price.
 	AutoOrderEntrySlippageTolerancePercentage decimal.Decimal `json:"autoOrderEntrySlippageTolerancePercentage"`
 	// TradingDirections are long and/or short; omitted for spot bots, which only go long.
 	TradingDirections []string `json:"tradingDirections,omitempty"`
@@ -68,7 +71,8 @@ type StrategyBotWriteDto struct {
 	TriggerIntervalMinutes int
 	// PositionPlan counts as unset when capital is empty.
 	PositionPlan PositionPlanSettingsDto
-	// CapitalAllocations empty means none given: the stored shares are kept when the symbols are unchanged, otherwise the capital is split equally.
+	// CapitalAllocations empty means none given: the stored shares are kept when the symbols are unchanged, otherwise
+	// the capital is split equally.
 	CapitalAllocations []StrategyBotCapitalAllocationDto
 	// RetainedCapitalAllocations are the stored bot's shares, filled in on rewrite.
 	RetainedCapitalAllocations []StrategyBotCapitalAllocationDto
@@ -77,7 +81,8 @@ type StrategyBotWriteDto struct {
 	DeclaredLeverage decimal.Decimal
 	// AutoOrderEntrySlippageTolerancePercentage left out means the default on create and the stored value on rewrite.
 	AutoOrderEntrySlippageTolerancePercentage decimal.NullDecimal
-	// TradingDirections nil means not said: long and short on create, the retained ones on rewrite; spot bots must leave it out.
+	// TradingDirections nil means not said: long and short on create, the retained ones on rewrite; spot bots must
+	// leave it out.
 	TradingDirections *[]string
 	// RetainedContractTradingMode is the stored bot's mode, filled in on rewrite.
 	RetainedContractTradingMode string

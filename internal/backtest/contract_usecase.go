@@ -14,7 +14,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
-// ContractBacktestUseCase is the application layer's only entry point for contract replays on an isolated account; it only sequences the domain steps.
+// ContractBacktestUseCase is the application layer's only entry point for contract replays on an isolated account; it
+// only sequences the domain steps.
 type ContractBacktestUseCase struct {
 	contractKCandleRepository               contractkcandle.IContractKCandleRepository
 	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository
@@ -54,7 +55,9 @@ func NewContractBacktestUseCase(
 	}
 }
 
-// Validate judges one or more requests for the same symbol exactly as a replay would, venue rules included, before reading any bar; it answers the index of the first request refused, or -1 when none was or the venue rules cannot be read.
+// Validate judges one or more requests for the same symbol exactly as a replay would, venue rules included, before
+// reading any bar; it answers the index of the first request refused, or -1 when none was or the venue rules cannot be
+// read.
 func (u *ContractBacktestUseCase) Validate(
 	ctx context.Context, requestDtos []ContractBacktestRequestDto,
 ) (int, error) {
@@ -110,7 +113,8 @@ func (u *ContractBacktestUseCase) ValidateTradingStrategies(
 	return -1, nil
 }
 
-// Run replays one contract script once per finished bar, each run seeing the bars up to its own within the declared look-back; nothing is stored.
+// Run replays one contract script once per finished bar, each run seeing the bars up to its own within the declared
+// look-back; nothing is stored.
 func (u *ContractBacktestUseCase) Run(
 	ctx context.Context,
 	requestDto ContractBacktestRequestDto,
@@ -146,7 +150,8 @@ func (u *ContractBacktestUseCase) Run(
 	return contractBacktestDomain.ReplayOver(bars.Alignment, signals, bars.Settlements, nil), nil
 }
 
-// RunOn replays one contract script on market data prepared by the caller instead of the stored minute candles; position statistics read as absent.
+// RunOn replays one contract script on market data prepared by the caller instead of the stored minute candles;
+// position statistics read as absent.
 func (u *ContractBacktestUseCase) RunOn(
 	ctx context.Context,
 	requestDto ContractBacktestRequestDto,
@@ -193,7 +198,8 @@ func (u *ContractBacktestUseCase) RunOn(
 	return contractBacktestDomain.ReplayOver(alignment, signals, settlements, nil), nil
 }
 
-// RunTradingStrategy replays a contract trading strategy by its trading mode; bars are read once so every source sees the identical stretch.
+// RunTradingStrategy replays a contract trading strategy by its trading mode; bars are read once so every source sees
+// the identical stretch.
 func (u *ContractBacktestUseCase) RunTradingStrategy(
 	ctx context.Context,
 	requestDto ContractTradingStrategyBacktestRequestDto,
@@ -275,7 +281,8 @@ func (u *ContractBacktestUseCase) signalsOver(
 	return signalsOf(perBarIndicatorValues), nil
 }
 
-// readTradingRules reads the symbol's specification and margin ladder first, since the allowed leverage depends on them.
+// readTradingRules reads the symbol's specification and margin ladder first, since the allowed leverage depends on
+// them.
 func (u *ContractBacktestUseCase) readTradingRules(
 	ctx context.Context, declaredSymbol string,
 ) (position.ContractTradingRulesDomain, error) {
@@ -300,7 +307,8 @@ func (u *ContractBacktestUseCase) readTradingRules(
 	return NewReplayContractTradingRulesDomain(contractTradingSymbol, isRegistered, maintenanceMarginTiers)
 }
 
-// readReplayBars merges stored contract K candles into bars with funding and positioning aligned, exactly as indicator calculation does.
+// readReplayBars merges stored contract K candles into bars with funding and positioning aligned, exactly as indicator
+// calculation does.
 func (u *ContractBacktestUseCase) readReplayBars(
 	ctx context.Context, contractBacktestDomain ContractBacktestDomain,
 ) (ContractReplayBarsVo, error) {

@@ -91,8 +91,8 @@ func (t TradeOutcomeDomain) Excursion() TradeExcursionDto {
 		ExcursionFor(t.facts.ExtremesRequested, t.facts.PriceExtremes)
 }
 
-// ProfitCaptureRate is the share of the best the market offered that the trade kept. Only a finished trade has one; while
-// held, the realised part is not the trade's result.
+// ProfitCaptureRate is the share of the best the market offered that the trade kept. Only a finished trade has one;
+// while held, the realised part is not the trade's result.
 func (t TradeOutcomeDomain) ProfitCaptureRate() *float64 {
 	excursion := t.Excursion()
 	if t.isHeld || !excursion.Available || !excursion.FavorableProfit.IsPositive() {

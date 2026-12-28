@@ -76,7 +76,8 @@ func newContractServiceUnderTest(t *testing.T) contractServiceUnderTest {
 	now := func() time.Time { return ingestionAt(9, 7, 30) }
 
 	return contractServiceUnderTest{
-		// A closing market sits beside the round-the-clock one, so a contract series using the wrong calendar would lose closed hours.
+		// A closing market sits beside the round-the-clock one, so a contract series using the wrong calendar would
+		// lose closed hours.
 		useCase: NewContractKCandleUseCase(
 			repository,
 			NewMockContractKCandleSummaryDayRepository(t),

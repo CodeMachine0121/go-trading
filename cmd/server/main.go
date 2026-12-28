@@ -49,7 +49,8 @@ func main() {
 	}
 
 	// Said alive before sweeping, then whatever is still running without a live replica behind it is marked failed:
-	// a crash never reaches a shutdown hook, and other replicas' work in flight is left alone. A failure is logged, not fatal.
+	// a crash never reaches a shutdown hook, and other replicas' work in flight is left alone. A failure is logged, not
+	// fatal.
 	if beatError := features.interruptedWork.BeatHeartbeat(context.Background()); beatError != nil {
 		log.Printf("failed to record this replica's heartbeat at startup: %v", beatError)
 	}

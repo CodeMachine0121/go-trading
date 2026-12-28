@@ -9,7 +9,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
-// DcaAccountDomain starts empty, takes deposits and only ever buys; the first-day baseline is another of these that spends each deposit at once, so both pay by the same rules.
+// DcaAccountDomain starts empty, takes deposits and only ever buys; the first-day baseline is another of these that
+// spends each deposit at once, so both pay by the same rules.
 type DcaAccountDomain struct {
 	symbol        string
 	plan          DcaPlanDomain
@@ -144,7 +145,8 @@ func (d *DcaAccountDomain) ComparedWith(baseline *DcaAccountDomain) DcaBaselineC
 	return comparisonDto
 }
 
-// DcaSimulationDomain replays an accumulating account candle by candle, with its first-day baseline and buy-and-hold beside it, as pure arithmetic.
+// DcaSimulationDomain replays an accumulating account candle by candle, with its first-day baseline and buy-and-hold
+// beside it, as pure arithmetic.
 type DcaSimulationDomain struct {
 	backtest      BacktestDomain
 	calendar      DepositPeriodCalendarDomain
@@ -170,7 +172,8 @@ func NewDcaSimulationDomain(
 	}
 }
 
-// ToDto walks once in the order that keeps a report honest: a deposit lands, then what was decided is bought, then the account is valued.
+// ToDto walks once in the order that keeps a report honest: a deposit lands, then what was decided is bought, then the
+// account is valued.
 func (d DcaSimulationDomain) ToDto() BacktestResultDto {
 	backtest := d.backtest
 	strategy := NewDcaAccountDomain(backtest.symbol, backtest.dcaPlan, backtest.positionTerms)
@@ -197,7 +200,8 @@ func (d DcaSimulationDomain) ToDto() BacktestResultDto {
 			baseline.SpendRemainingBudget(candleTime, fillPrice)
 		}
 
-		// decidingIndex is the candle whose decision fills now; the first candle has none before it to fill at its open.
+		// decidingIndex is the candle whose decision fills now; the first candle has none before it to fill at its
+		// open.
 		decidingIndex := candleIndex
 		if fillsAtNextOpen {
 			decidingIndex = candleIndex - 1

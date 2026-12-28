@@ -6,7 +6,8 @@ import (
 	"time"
 )
 
-// replicaHeartbeatsBeforeVanished is how many beats a replica may miss before its work counts as interrupted; one late beat is not a death.
+// replicaHeartbeatsBeforeVanished is how many beats a replica may miss before its work counts as interrupted; one late
+// beat is not a death.
 const replicaHeartbeatsBeforeVanished = 3
 
 // ReplicaPresenceUseCase says this replica is alive and which others are.
@@ -36,7 +37,8 @@ func (u *ReplicaPresenceUseCase) Beat(ctx context.Context) error {
 		ctx, u.replicaName, u.now())
 }
 
-// OtherLiveReplicaNames is every other replica still beating; this one is left out, so whatever it left behind under its own name before restarting counts as interrupted.
+// OtherLiveReplicaNames is every other replica still beating; this one is left out, so whatever it left behind under
+// its own name before restarting counts as interrupted.
 func (u *ReplicaPresenceUseCase) OtherLiveReplicaNames(
 	ctx context.Context,
 ) ([]string, error) {

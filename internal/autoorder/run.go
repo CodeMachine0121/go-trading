@@ -9,7 +9,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 )
 
-// orderRun is one replica's hold on one order while it carries it out: the order, what it reads to decide, and what it has learnt along the way. It holds no business rule; those stay on ContractAutoOrderDomain.
+// orderRun is one replica's hold on one order while it carries it out: the order, what it reads to decide, and what it
+// has learnt along the way. It holds no business rule; those stay on ContractAutoOrderDomain.
 type orderRun struct {
 	useCase       *ContractAutoOrderUseCase
 	order         ContractAutoOrderDomain
@@ -23,7 +24,8 @@ type orderRun struct {
 	accountChecked bool
 }
 
-// carryOut claims the order and walks it through its steps until it settles or has to wait; it reports whether it settled.
+// carryOut claims the order and walks it through its steps until it settles or has to wait; it reports whether it
+// settled.
 func (o *orderRun) carryOut(ctx context.Context) (bool, error) {
 	claimedAt := o.useCase.now()
 	claimedUntil := claimedAt.Add(o.useCase.executionTimeout)
@@ -58,7 +60,8 @@ func (o *orderRun) carryOut(ctx context.Context) (bool, error) {
 	}
 }
 
-// refuseToSend is asked right before a new order the venue has no record of; it settles the order when none may go out, and checks once that the account holds one net position.
+// refuseToSend is asked right before a new order the venue has no record of; it settles the order when none may go out,
+// and checks once that the account holds one net position.
 func (o *orderRun) refuseToSend(ctx context.Context) (contractAutoOrderStepOutcome, error) {
 	now := o.useCase.now()
 	if o.unsealable {
@@ -85,7 +88,8 @@ func (o *orderRun) refuseToSend(ctx context.Context) (contractAutoOrderStepOutco
 	return stepContinues, nil
 }
 
-// fail waits on an answer that may come right and settles on a refusal; a rejected key is asked about once more to tell a dead key from a missing contract permission.
+// fail waits on an answer that may come right and settles on a refusal; a rejected key is asked about once more to tell
+// a dead key from a missing contract permission.
 func (o *orderRun) fail(ctx context.Context, call ContractOrderCallVo) (contractAutoOrderStepOutcome, error) {
 	if call.Failure == ContractOrderFailureUncertain {
 		return o.reschedule(ctx)
@@ -101,7 +105,8 @@ func (o *orderRun) fail(ctx context.Context, call ContractOrderCallVo) (contract
 		case verification.FailureReason == binancetradingkey.TradingKeyVerificationFailureNone && !verification.ContractTradingEnabled:
 			call.Failure = ContractOrderFailureNoContractPermission
 		case verification.FailureReason == binancetradingkey.TradingKeyVerificationFailureNone:
-			// The key works and may trade contracts, so this refusal says nothing about the key; switching every bot off on it would punish a good key.
+			// The key works and may trade contracts, so this refusal says nothing about the key; switching every bot
+			// off on it would punish a good key.
 			call.Failure = ContractOrderFailureOtherRefusal
 		}
 	}
@@ -111,7 +116,8 @@ func (o *orderRun) fail(ctx context.Context, call ContractOrderCallVo) (contract
 	return stepSettled, o.useCase.progressWriter.settle(ctx, settledOrder, o.bot.Name, switchOff)
 }
 
-// reschedule hands the order back to wait, so the next look asks the venue under the same ids before sending anything again.
+// reschedule hands the order back to wait, so the next look asks the venue under the same ids before sending anything
+// again.
 func (o *orderRun) reschedule(ctx context.Context) (contractAutoOrderStepOutcome, error) {
 	return stepWaits, o.useCase.progressWriter.save(ctx, o.order.Rescheduled(o.useCase.now()))
 }

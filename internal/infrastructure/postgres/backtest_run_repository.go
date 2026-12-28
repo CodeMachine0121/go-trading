@@ -12,7 +12,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 )
 
-// BacktestRunRepository reads through ambientTransactionDatabase so a run's ending can land in one transaction with its report.
+// BacktestRunRepository reads through ambientTransactionDatabase so a run's ending can land in one transaction with its
+// report.
 type BacktestRunRepository struct {
 	database ambientTransactionDatabase
 }
@@ -140,7 +141,8 @@ func (r *BacktestRunRepository) SaveClaim(
 	return nil
 }
 
-// UpdateIfRunning only touches a row still running under the same replica, so a cancel or a sweep is never overwritten by a late write.
+// UpdateIfRunning only touches a row still running under the same replica, so a cancel or a sweep is never overwritten
+// by a late write.
 func (r *BacktestRunRepository) UpdateIfRunning(
 	ctx context.Context, backtestRun backtest.BacktestRun,
 ) (bool, error) {
@@ -190,7 +192,8 @@ func (r *BacktestRunRepository) CancelIfActive(
 	return cancelled.RowsAffected == 1, nil
 }
 
-// FailRunningOutside fails, in one statement, every running run left by a replica no longer alive; queued runs are left for the living.
+// FailRunningOutside fails, in one statement, every running run left by a replica no longer alive; queued runs are left
+// for the living.
 func (r *BacktestRunRepository) FailRunningOutside(
 	ctx context.Context, liveReplicaNames []string, reason string, finishedAt time.Time,
 ) (int, error) {

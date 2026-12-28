@@ -10,7 +10,8 @@ const (
 	BacktestExecutionModeDcaAccumulation BacktestExecutionModeVo = "dcaAccumulation"
 )
 
-// BacktestSummaryFiguresVo holds the four figures a spot and a contract summary share, which is all walk-forward selection reads.
+// BacktestSummaryFiguresVo holds the four figures a spot and a contract summary share, which is all walk-forward
+// selection reads.
 type BacktestSummaryFiguresVo struct {
 	TotalReturnRate float64
 	MaximumDrawdown float64

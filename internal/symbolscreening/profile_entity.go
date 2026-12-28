@@ -9,7 +9,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
-// SymbolScreeningProfile keeps the script by id without a cascade, so deleting the script leaves the profile to be refused at the next submission.
+// SymbolScreeningProfile keeps the script by id without a cascade, so deleting the script leaves the profile to be
+// refused at the next submission.
 type SymbolScreeningProfile struct {
 	ID                             uint                                             `gorm:"column:id;primaryKey"`
 	OwnerID                        uint                                             `gorm:"column:owner_id;not null;uniqueIndex:idx_symbol_screening_profiles_owner_id_name,priority:1"`

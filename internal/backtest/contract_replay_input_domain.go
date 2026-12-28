@@ -11,7 +11,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-// ContractReplayInputDomain is market data prepared outside the stored minute candles, so a replay can run on candles the venue already aggregated.
+// ContractReplayInputDomain is market data prepared outside the stored minute candles, so a replay can run on candles
+// the venue already aggregated.
 type ContractReplayInputDomain struct {
 	symbol        string
 	specification tradingsymbol.ContractTradingSpecificationVo
@@ -39,7 +40,8 @@ func NewContractReplayInputDomain(
 	}
 }
 
-// NewReplayContractTradingRulesDomain is NewContractTradingRulesDomain for a replay, which is refused when the contract has no trading rules.
+// NewReplayContractTradingRulesDomain is NewContractTradingRulesDomain for a replay, which is refused when the contract
+// has no trading rules.
 func NewReplayContractTradingRulesDomain(
 	contractTradingSymbol tradingsymbol.ContractTradingSymbol,
 	isRegistered bool,
@@ -53,7 +55,8 @@ func NewReplayContractTradingRulesDomain(
 	return tradingRules, nil
 }
 
-// TradingRules falls back to the specification's base rate when the margin ladder is missing or unreadable, as a replay of a followed contract does.
+// TradingRules falls back to the specification's base rate when the margin ladder is missing or unreadable, as a replay
+// of a followed contract does.
 func (c ContractReplayInputDomain) TradingRules() (position.ContractTradingRulesDomain, error) {
 	specificationDomain, err := tradingsymbol.NewContractTradingSpecificationDomain(c.specification)
 	if err != nil {

@@ -24,14 +24,16 @@ type MonthlyStatDto struct {
 	Deposited decimal.Decimal `json:"deposited"`
 	// Deployed includes trading costs.
 	Deployed decimal.Decimal `json:"deployed"`
-	// AverageEntryPrice covers this month's purchases only, and is null without any and in a portfolio's combined report.
+	// AverageEntryPrice covers this month's purchases only, and is null without any and in a portfolio's combined
+	// report.
 	AverageEntryPrice decimal.NullDecimal `json:"avgEntryPrice"`
 	MonthEndEquity    decimal.Decimal     `json:"monthEndEquity"`
 	// MonthlyReturnRate is the month's time-weighted return.
 	MonthlyReturnRate float64 `json:"monthlyReturnPct"`
 }
 
-// PortfolioReportDto is what only a portfolio replay reports; it is embedded as a pointer so any other report gains no key.
+// PortfolioReportDto is what only a portfolio replay reports; it is embedded as a pointer so any other report gains no
+// key.
 type PortfolioReportDto struct {
 	// TotalTradeCount counts positions opened, or purchases when accumulating, over every symbol.
 	TotalTradeCount int                  `json:"totalTradeCount"`

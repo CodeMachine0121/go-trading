@@ -12,18 +12,21 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
-// binanceLiveStreamSocket is one physical websocket behind a logical connection; rotation swaps it, so frames it reads are tagged with its generation.
+// binanceLiveStreamSocket is one physical websocket behind a logical connection; rotation swaps it, so frames it reads
+// are tagged with its generation.
 type binanceLiveStreamSocket struct {
 	connection *websocket.Conn
 	generation int64
 	pacer      venuehttp.RequestPacer
 
-	// socketContext is the socket's own, never a follow's: the websocket library closes the connection when a Read context is cancelled.
+	// socketContext is the socket's own, never a follow's: the websocket library closes the connection when a Read
+	// context is cancelled.
 	socketContext context.Context
 	cancel        context.CancelFunc
 	closeOnce     sync.Once
 
-	// The outbox keeps control requests in the order the registry changed, so an UNSUBSCRIBE can never overtake the SUBSCRIBE after it.
+	// The outbox keeps control requests in the order the registry changed, so an UNSUBSCRIBE can never overtake the
+	// SUBSCRIBE after it.
 	outboxMutex  sync.Mutex
 	outbox       []binanceStreamControlRequest
 	outboxSignal chan struct{}
@@ -44,7 +47,8 @@ func (b *binanceLiveStreamSocket) send(request binanceStreamControlRequest) {
 	}
 }
 
-// write drains the outbox in order, paced under the venue's per-connection message limit; a failed write ends the socket.
+// write drains the outbox in order, paced under the venue's per-connection message limit; a failed write ends the
+// socket.
 func (b *binanceLiveStreamSocket) write() {
 	for {
 		select {
@@ -85,7 +89,8 @@ func (b *binanceLiveStreamSocket) write() {
 	}
 }
 
-// read hands every frame to its connection until the socket fails or a frame cannot be understood; one bad frame ends the socket rather than passing on half a candle.
+// read hands every frame to its connection until the socket fails or a frame cannot be understood; one bad frame ends
+// the socket rather than passing on half a candle.
 func (b *binanceLiveStreamSocket) read(owner *binanceLiveStreamConnection) {
 	defer owner.reportSocketEnded(b)
 	defer close(b.ended)
@@ -131,7 +136,8 @@ func (b *binanceLiveStreamSocket) read(owner *binanceLiveStreamConnection) {
 	}
 }
 
-// close is safe to call from any goroutine, any number of times; the close error is ignored since the peer is usually already gone.
+// close is safe to call from any goroutine, any number of times; the close error is ignored since the peer is usually
+// already gone.
 func (b *binanceLiveStreamSocket) close() {
 	b.closeOnce.Do(func() {
 		b.cancel()

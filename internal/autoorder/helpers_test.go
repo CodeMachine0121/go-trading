@@ -2,7 +2,8 @@ package autoorder_test
 
 import "context"
 
-// insideTransaction marks the context the mocked transaction hands its work, so a write made outside the transaction shows.
+// insideTransaction marks the context the mocked transaction hands its work, so a write made outside the transaction
+// shows.
 type insideTransaction struct{}
 
 func isInsideTransaction(ctx context.Context) bool {

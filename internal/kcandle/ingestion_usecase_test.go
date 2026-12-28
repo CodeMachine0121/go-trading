@@ -118,7 +118,8 @@ func (i ingestionUnderTest) watchingInMarket(market market.MarketVo, symbols ...
 }
 
 // syncingFromEmptyStorage makes every chunk empty and writes every absent batch whole.
-// It is separate from acceptEverySave because several cases are about which path, replacing or insert-if-absent, a run reaches.
+// It is separate from acceptEverySave because several cases are about which path, replacing or insert-if-absent, a run
+// reaches.
 func (i ingestionUnderTest) syncingFromEmptyStorage() *savedOpenTimes {
 	i.kCandleRepository.EXPECT().
 		CountInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
@@ -597,7 +598,8 @@ func TestTheNextRoundRefillsWhatAFailedRoundMissed(t *testing.T) {
 	assert.Equal(t, 5, reportFor(t, recoveredReport, "BTCUSDT").StoredCount)
 }
 
-// TestEveryWatchedSymbolIsUnderwayAtOnce proves concurrency: the source answers neither symbol until both arrive, so sequential processing deadlocks and fails on the deadline.
+// TestEveryWatchedSymbolIsUnderwayAtOnce proves concurrency: the source answers neither symbol until both arrive, so
+// sequential processing deadlocks and fails on the deadline.
 func TestEveryWatchedSymbolIsUnderwayAtOnce(t *testing.T) {
 	arrived := make(chan string, 2)
 	release := make(chan struct{})
@@ -749,7 +751,8 @@ func TestAClosedMarketDoesNotStopAnotherOneBeingFetched(t *testing.T) {
 }
 
 func TestAMarketThatAnswersWithNothingIsPresumedShutForItsOwnDay(t *testing.T) {
-	// A holiday looks like this: the source answers fine with no candles for the whole market, so no calendar needs maintaining.
+	// A holiday looks like this: the source answers fine with no candles for the whole market, so no calendar needs
+	// maintaining.
 	underTest := newIngestionUnderTest(t, taipeiIngestionAt(t, "2026-09-08T10:07:00+08:00"))
 	underTest.watchingInMarket(market.MarketTaiwanStock, "2330")
 	// Asked exactly once; later rounds must not reach the source again.
@@ -890,8 +893,9 @@ func TestBackfillAsksForNothingWhenNothingInReachCouldTrade(t *testing.T) {
 }
 
 func TestCatchingOneSymbolUpAsksForItsOwnGapAfterTheCloseHasPassed(t *testing.T) {
-	// On a trading-day evening the scheduled round has nothing left, so the on-demand catch-up must still reach the session.
-	// Reaching back a day from 20:00 lands mid-day and starts at that day's edge, so the previous session is included rather than left as a hole.
+	// On a trading-day evening the scheduled round has nothing left, so the on-demand catch-up must still reach the
+	// session. Reaching back a day from 20:00 lands mid-day and starts at that day's edge, so the previous session is
+	// included rather than left as a hole.
 	underTest := newIngestionUnderTest(t, taipeiIngestionAt(t, "2026-09-11T20:00:00+08:00"))
 	underTest.acceptEverySave()
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "2330").Return(
@@ -912,7 +916,8 @@ func TestCatchingOneSymbolUpAsksForItsOwnGapAfterTheCloseHasPassed(t *testing.T)
 }
 
 func TestCatchingOneSymbolUpReachesASymbolNobodyIsWatching(t *testing.T) {
-	// A chart can be opened for an unwatched symbol, so the catch-up must reach it by name rather than via the watchlist.
+	// A chart can be opened for an unwatched symbol, so the catch-up must reach it by name rather than via the
+	// watchlist.
 	underTest := newIngestionUnderTest(t, taipeiIngestionAt(t, "2026-09-11T20:00:00+08:00"))
 	underTest.acceptEverySave()
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "2330").Return(
@@ -977,7 +982,8 @@ func TestCatchingOneSymbolUpNeverDecidesItsWholeMarketIsShut(t *testing.T) {
 }
 
 func TestCatchingOneSymbolUpAsksEvenWhenItsMarketWasDecidedShut(t *testing.T) {
-	// A presumed closure is an inference (a late source looks like a holiday), so a manual request must clear it rather than report nothing collected.
+	// A presumed closure is an inference (a late source looks like a holiday), so a manual request must clear it rather
+	// than report nothing collected.
 	underTest := newIngestionUnderTest(t, taipeiIngestionAt(t, "2026-09-08T12:00:00+08:00"))
 	underTest.watchingInMarket(market.MarketTaiwanStock, "2330")
 	underTest.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
@@ -1005,7 +1011,8 @@ func TestCatchingOneSymbolUpAsksEvenWhenItsMarketWasDecidedShut(t *testing.T) {
 }
 
 func TestAMarketIsNotDecidedShutBeforeItsSilenceMeansAnything(t *testing.T) {
-	// Three minutes after the bell a late source empties every symbol, so silence only latches a holiday once the session has run as long as the round covers.
+	// Three minutes after the bell a late source empties every symbol, so silence only latches a holiday once the
+	// session has run as long as the round covers.
 	underTest := newIngestionUnderTest(t, taipeiIngestionAt(t, "2026-09-08T09:03:00+08:00"))
 	underTest.watchingInMarket(market.MarketTaiwanStock, "2330")
 	underTest.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
@@ -1061,7 +1068,8 @@ func historySyncOf(symbol string, lookbackDays int) KCandleHistorySyncDto {
 	return KCandleHistorySyncDto{Symbol: symbol, LookbackDays: lookbackDays}
 }
 
-// historySyncRuns collects the run rows a sync writes, since the fetch outlives the request and a case can only watch the run until it stops running.
+// historySyncRuns collects the run rows a sync writes, since the fetch outlives the request and a case can only watch
+// the run until it stops running.
 type historySyncRuns struct {
 	mutex      sync.Mutex
 	written    []KCandleHistorySyncRun
@@ -1247,7 +1255,8 @@ func TestSyncingHistoryMovesItsProgressAlongAsItGoes(t *testing.T) {
 }
 
 func TestSyncingHistoryAsksAboutTheWholeStretchEvenWhereItAlreadyHasData(t *testing.T) {
-	// A backfill never revisits a hole in the middle, so the whole stretch is asked about without narrowing by stored data.
+	// A backfill never revisits a hole in the middle, so the whole stretch is asked about without narrowing by stored
+	// data.
 	underTest := newIngestionUnderTest(t, ingestionAt(9, 7, 30))
 	underTest.syncingFromEmptyStorage()
 	runs := underTest.recordsEveryHistorySyncRun()
@@ -1268,7 +1277,8 @@ func TestSyncingHistoryAsksAboutTheWholeStretchEvenWhereItAlreadyHasData(t *test
 }
 
 func TestSyncingHistorySkipsAStretchItAlreadyHoldsEveryCandleOf(t *testing.T) {
-	// Complete chunks are skipped after a cheap count; stored data decides whether to ask, never where to start, so middle holes stay reachable.
+	// Complete chunks are skipped after a cheap count; stored data decides whether to ask, never where to start, so
+	// middle holes stay reachable.
 	underTest := newIngestionUnderTest(t, ingestionAt(9, 7, 30))
 	runs := underTest.recordsEveryHistorySyncRun()
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
@@ -1344,7 +1354,8 @@ func TestSyncingHistoryStillAsksAboutAStretchItIsOneCandleShortOf(t *testing.T) 
 }
 
 func TestSyncingHistorySkipsACompleteStretchOnAMarketThatCloses(t *testing.T) {
-	// On a sessioned market "complete" means the session's minutes, not the whole day, or it would never skip or would skip a morning-only day.
+	// On a sessioned market "complete" means the session's minutes, not the whole day, or it would never skip or would
+	// skip a morning-only day.
 	underTest := newIngestionUnderTest(t, taipeiIngestionAt(t, "2026-09-11T14:00:00+08:00"))
 	runs := underTest.recordsEveryHistorySyncRun()
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "2330").Return(
@@ -1371,7 +1382,8 @@ func TestSyncingHistorySkipsACompleteStretchOnAMarketThatCloses(t *testing.T) {
 }
 
 func TestSyncingHistoryKeepsWhatItAlreadyStoredWhenTheSourceGivesUpPartWay(t *testing.T) {
-	// Storing per chunk means a source failing halfway leaves the first half stored, and the rest is abandoned since the source would keep refusing.
+	// Storing per chunk means a source failing halfway leaves the first half stored, and the rest is abandoned since
+	// the source would keep refusing.
 	underTest := newIngestionUnderTest(t, ingestionAt(9, 7, 30))
 	runs := underTest.recordsEveryHistorySyncRun()
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
@@ -1512,7 +1524,8 @@ func TestAHistorySyncSaysWhenItFinished(t *testing.T) {
 }
 
 func TestAHistorySyncTriesAgainWhenTheClosingWriteWillNotLand(t *testing.T) {
-	// A lost progress write costs one stale number, but a lost closing write leaves the row running until restart, so the closing write is retried.
+	// A lost progress write costs one stale number, but a lost closing write leaves the row running until restart, so
+	// the closing write is retried.
 	underTest := newIngestionUnderTest(t, ingestionAt(9, 7, 30))
 	underTest.historySyncRunRepository.EXPECT().CountRunning(mock.Anything).Return(0, nil).Maybe()
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
@@ -1556,7 +1569,8 @@ func TestAHistorySyncTriesAgainWhenTheClosingWriteWillNotLand(t *testing.T) {
 }
 
 func TestSyncingHistoryEndsAsFailedWhenStorageBreaks(t *testing.T) {
-	// A storage failure is the system's fault, so it ends the run rather than counting as a skipped candle, and is distinct from a source refusal.
+	// A storage failure is the system's fault, so it ends the run rather than counting as a skipped candle, and is
+	// distinct from a source refusal.
 	underTest := newIngestionUnderTest(t, ingestionAt(9, 7, 30))
 	runs := underTest.recordsEveryHistorySyncRun()
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
@@ -1611,7 +1625,8 @@ func TestSyncingHistoryRefusesToStartWhenTheRunCannotBeRecorded(t *testing.T) {
 }
 
 func TestSyncingHistoryLeavesAlreadyStoredKCandlesAlone(t *testing.T) {
-	// It fills only missing candles, unlike the scheduled round, which legitimately overwrites candles collected while forming.
+	// It fills only missing candles, unlike the scheduled round, which legitimately overwrites candles collected while
+	// forming.
 	underTest := newIngestionUnderTest(t, ingestionAt(9, 7, 30))
 	runs := underTest.recordsEveryHistorySyncRun()
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
@@ -1651,7 +1666,8 @@ func TestSyncingHistoryLeavesAlreadyStoredKCandlesAlone(t *testing.T) {
 }
 
 func TestTheOtherIngestionPathsStillOverwriteWhatTheyCollected(t *testing.T) {
-	// The next round refetches a just-closed candle once the source settles it; refusing to overwrite would freeze the roughest version.
+	// The next round refetches a just-closed candle once the source settles it; refusing to overwrite would freeze the
+	// roughest version.
 	underTest := newIngestionUnderTest(t, ingestionAt(9, 7, 30))
 	underTest.watchingInMarket(market.MarketCrypto, "BTCUSDT")
 	underTest.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
@@ -1751,7 +1767,8 @@ func TestSyncingHistoryReportsASourceThatWouldNotAnswer(t *testing.T) {
 }
 
 func TestSyncingHistoryDropsAStandingDecisionThatTheMarketIsShut(t *testing.T) {
-	// A manual request must clear a presumed holiday rather than report nothing collected; this pins that the history sync path reaches the same code.
+	// A manual request must clear a presumed holiday rather than report nothing collected; this pins that the history
+	// sync path reaches the same code.
 	underTest := newIngestionUnderTest(t, taipeiIngestionAt(t, "2026-09-11T10:00:00+08:00"))
 	underTest.syncingFromEmptyStorage()
 	runs := underTest.recordsEveryHistorySyncRun()
@@ -1791,7 +1808,8 @@ func TestSyncingHistoryDropsAStandingDecisionThatTheMarketIsShut(t *testing.T) {
 }
 
 func TestSyncingHistoryOverAClosedMarketIsNotAFailure(t *testing.T) {
-	// A stretch entirely outside the session holds no candle, which is normal and distinct from a source that would not answer.
+	// A stretch entirely outside the session holds no candle, which is normal and distinct from a source that would not
+	// answer.
 	underTest := newIngestionUnderTest(t, taipeiIngestionAt(t, "2026-09-13T10:00:00+08:00"))
 	runs := underTest.recordsEveryHistorySyncRun()
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "2330").Return(
@@ -2051,7 +2069,8 @@ func (i ingestionUnderTest) registersCryptoForHistory(symbol string) {
 // errNotHeld is how a source says it holds nothing for a day; it is wrapped, as every real source wraps it.
 var errNotHeld = fmt.Errorf("%w: market source answered 404 for BTCUSDT", ErrMarketDataNotHeld)
 
-// sourceAnswersDayByDay answers each asked chunk in turn and counts the asking; a nil error with no candles given is one valid candle.
+// sourceAnswersDayByDay answers each asked chunk in turn and counts the asking; a nil error with no candles given is
+// one valid candle.
 type sourceAnswersDayByDay struct {
 	mutex     sync.Mutex
 	answers   []error
@@ -2368,7 +2387,8 @@ func TestSyncingHistoryEndsAsFailedWhenStorageBreaksAfterAClosedDay(t *testing.T
 }
 
 func TestSyncingHistorySkipsAWeekdayHolidayBetweenTradingDays(t *testing.T) {
-	// 2023/10/10 is National Day, a Tuesday the trading calendar does not know; the weekend before it is never asked about.
+	// 2023/10/10 is National Day, a Tuesday the trading calendar does not know; the weekend before it is never asked
+	// about.
 	underTest := newIngestionUnderTest(t, taipeiIngestionAt(t, "2023-10-11T14:00:00+08:00"))
 	runs := underTest.recordsEveryHistorySyncRun()
 	saved := underTest.syncingFromEmptyStorage()
@@ -2429,7 +2449,8 @@ func repeated(answer error, times int) []error {
 }
 
 func TestSyncingHistoryGivesUpOnASourceThatHoldsNothingForLongerThanAnyClosure(t *testing.T) {
-	// Fifteen trading days in a row is past any real closure: the source does not know the symbol, or the address is wrong.
+	// Fifteen trading days in a row is past any real closure: the source does not know the symbol, or the address is
+	// wrong.
 	underTest := newIngestionUnderTest(t, ingestionAt(9, 7, 30))
 	underTest.syncingBTCUSDT()
 	saved := underTest.syncingFromEmptyStorage()
@@ -2454,7 +2475,8 @@ func TestSyncingHistoryGivesUpOnASourceThatHoldsNothingForLongerThanAnyClosure(t
 }
 
 func TestSyncingHistoryKeepsGoingThroughClosuresShorterThanTheLimit(t *testing.T) {
-	// Two runs of fourteen, broken by a day the source answers: each is a closure, and their total past fifteen does not matter.
+	// Two runs of fourteen, broken by a day the source answers: each is a closure, and their total past fifteen does
+	// not matter.
 	underTest := newIngestionUnderTest(t, ingestionAt(9, 7, 30))
 	underTest.syncingBTCUSDT()
 	saved := underTest.syncingFromEmptyStorage()
@@ -2476,7 +2498,8 @@ func TestSyncingHistoryKeepsGoingThroughClosuresShorterThanTheLimit(t *testing.T
 }
 
 func TestSyncingHistoryCountsADayItAlreadyHoldsAsBreakingARunOfClosedDays(t *testing.T) {
-	// Re-syncing mostly stored years: only the scattered holidays reach the source, and a stored day between them proves the market traded.
+	// Re-syncing mostly stored years: only the scattered holidays reach the source, and a stored day between them
+	// proves the market traded.
 	underTest := newIngestionUnderTest(t, ingestionAt(9, 7, 30))
 	underTest.syncingBTCUSDT()
 	runs := underTest.recordsEveryHistorySyncRun()

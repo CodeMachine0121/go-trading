@@ -12,10 +12,12 @@ func (s SpotTradeRecordDomain) MarketDomain() SpotTradeMarketDomain {
 	return NewSpotTradeMarketDomain(s.record.Market)
 }
 
-// cryptoPrefillQuantityDecimals is how finely a prefilled crypto quantity is floored; the person corrects it to the venue's step.
+// cryptoPrefillQuantityDecimals is how finely a prefilled crypto quantity is floored; the person corrects it to the
+// venue's step.
 const cryptoPrefillQuantityDecimals = 8
 
-// SpotTradeMarketDomain is what a spot trade's market decides: the money it counts in and how its quantities are written.
+// SpotTradeMarketDomain is what a spot trade's market decides: the money it counts in and how its quantities are
+// written.
 type SpotTradeMarketDomain struct {
 	market market.MarketVo
 }

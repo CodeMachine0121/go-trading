@@ -488,7 +488,8 @@ func wholeFeatureJSON(value any) string {
 	return string(encoded)
 }
 
-// submitted sends one request and, when it is queued, waits for its run; the text is everything that could be seen of both.
+// submitted sends one request and, when it is queued, waits for its run; the text is everything that could be seen of
+// both.
 func (w *wholeFeatureUnderTest) submitted(t *testing.T, path string, body string) string {
 	t.Helper()
 	request := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))

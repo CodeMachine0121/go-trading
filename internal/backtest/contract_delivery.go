@@ -7,7 +7,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
 )
 
-// ContractBacktestRequest is a spot replay request plus leverage, contract trading mode and slippage; it names a strategy script or carries one, never both.
+// ContractBacktestRequest is a spot replay request plus leverage, contract trading mode and slippage; it names a
+// strategy script or carries one, never both.
 type ContractBacktestRequest struct {
 	StrategyScriptID     uint                                                 `json:"strategyScriptId"`
 	Script               string                                               `json:"script"`
@@ -26,7 +27,8 @@ type ContractBacktestRequest struct {
 	ExitCostPercentage   submitteddecimal.SubmittedDecimalVo                  `json:"exitCostPercentage"`
 	// FillTiming is close (default, the signalling bar's close) or nextOpen (the next bar's open).
 	FillTiming string `json:"fillTiming"`
-	// ValidationStartTime, when given, splits the replay into in-sample and validation parts, each starting from the initial capital.
+	// ValidationStartTime, when given, splits the replay into in-sample and validation parts, each starting from the
+	// initial capital.
 	ValidationStartTime time.Time `json:"validationStartTime"`
 	// Leverage blank or zero is one.
 	Leverage submitteddecimal.SubmittedDecimalVo `json:"leverage"`

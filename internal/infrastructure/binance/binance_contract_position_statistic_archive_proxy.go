@@ -21,7 +21,8 @@ const (
 	archiveDayLayout = "2006-01-02"
 	// archiveStatisticTimeLayout is UTC, though the file does not say so.
 	archiveStatisticTimeLayout = "2006-01-02 15:04:05"
-	// archiveDayFileSizeCeiling guards against reading a non-archive response into memory; real files are tens of kilobytes.
+	// archiveDayFileSizeCeiling guards against reading a non-archive response into memory; real files are tens of
+	// kilobytes.
 	archiveDayFileSizeCeiling = 16 << 20
 )
 
@@ -34,7 +35,9 @@ const (
 	archiveTopTraderPositionRatioColumn = "sum_toptrader_long_short_ratio"
 )
 
-// BinanceContractPositionStatisticArchiveProxy reads the public archive's daily zipped CSVs of five-minute statistics, which go back years unlike the live endpoint's thirty days; columns are located by header, and it has its own pacer because the archive is a separate host.
+// BinanceContractPositionStatisticArchiveProxy reads the public archive's daily zipped CSVs of five-minute statistics,
+// which go back years unlike the live endpoint's thirty days; columns are located by header, and it has its own pacer
+// because the archive is a separate host.
 type BinanceContractPositionStatisticArchiveProxy struct {
 	archiveBaseUrl string
 	httpClient     *http.Client
@@ -51,7 +54,8 @@ func NewBinanceContractPositionStatisticArchiveProxy(
 	}
 }
 
-// FetchDailyPositionStatistics returns one UTC day's statistics in file order; a day with no file yet (or before listing) returns found = false.
+// FetchDailyPositionStatistics returns one UTC day's statistics in file order; a day with no file yet (or before
+// listing) returns found = false.
 func (p *BinanceContractPositionStatisticArchiveProxy) FetchDailyPositionStatistics(
 	ctx context.Context, symbol string, day time.Time,
 ) ([]contractmarketdata.ContractPositionStatisticArchiveVo, bool, error) {

@@ -37,8 +37,8 @@ func newRepeatingRound(
 	}
 }
 
-// newRepeatingRoundFromStart counts the first interval from the start instead, so a first round that outlasts it is followed
-// by the next one at once.
+// newRepeatingRoundFromStart counts the first interval from the start instead, so a first round that outlasts it is
+// followed by the next one at once.
 func newRepeatingRoundFromStart(
 	interval time.Duration, runRound func(ctx context.Context),
 ) *repeatingRound {

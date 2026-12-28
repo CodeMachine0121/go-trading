@@ -32,7 +32,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
-// persistedEntities are all the entities the migrator syncs. No test compares the two lists, so an entity added there has to be added here as well.
+// persistedEntities are all the entities the migrator syncs. No test compares the two lists, so an entity added there
+// has to be added here as well.
 var persistedEntities = []schema.Tabler{
 	&kcandle.KCandle{},
 	&kcandle.KCandleSummaryDay{},
@@ -101,7 +102,8 @@ func parsedEntity(t *testing.T, entity schema.Tabler) *schema.Schema {
 	return entitySchema
 }
 
-// pinnedName is a name written at the start of a tag setting; options such as priority:1 or OnDelete:CASCADE are not one.
+// pinnedName is a name written at the start of a tag setting; options such as priority:1 or OnDelete:CASCADE are not
+// one.
 var pinnedName = regexp.MustCompile(`^[A-Za-z0-9_]+(,|$)`)
 
 // Without a pin the database name follows the Go name, so renaming a field would silently add an empty column, a second

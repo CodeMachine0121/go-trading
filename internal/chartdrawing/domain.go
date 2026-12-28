@@ -19,7 +19,8 @@ var ErrChartDrawingHandDrawn = errors.New("chart drawing drawn by hand")
 
 var ErrChartDrawingBoardRevisionConflict = errors.New("chart drawing board revision conflict")
 
-// ChartDrawingBoardRevisionConflictError carries the board as it is now, so the caller can reread and reapply without another request.
+// ChartDrawingBoardRevisionConflictError carries the board as it is now, so the caller can reread and reapply without
+// another request.
 type ChartDrawingBoardRevisionConflictError struct {
 	CurrentBoard ChartDrawingBoardDto
 }
@@ -33,7 +34,8 @@ func (c ChartDrawingBoardRevisionConflictError) Unwrap() error {
 	return ErrChartDrawingBoardRevisionConflict
 }
 
-// ChartDrawingBoardDomain is one person's drawings on one market and symbol; it alone decides who may change which drawing.
+// ChartDrawingBoardDomain is one person's drawings on one market and symbol; it alone decides who may change which
+// drawing.
 type ChartDrawingBoardDomain struct {
 	place         ChartDrawingPlaceDomain
 	boardID       uint
@@ -61,7 +63,8 @@ func (c ChartDrawingBoardDomain) Revision() int64 {
 	return c.revision
 }
 
-// Replace takes the whole board the person saved; a drawing keeping a known number keeps who drew it, and every other one is newly hand drawn.
+// Replace takes the whole board the person saved; a drawing keeping a known number keeps who drew it, and every other
+// one is newly hand drawn.
 func (c ChartDrawingBoardDomain) Replace(
 	basedOnRevision int64, writeDtos []ChartDrawingWriteDto,
 ) (ChartDrawingBoardDomain, error) {
@@ -155,8 +158,8 @@ func (c ChartDrawingBoardDomain) AppendAssistantDrawings(
 	return appended, addedDrawings, nil
 }
 
-// RemoveAssistantDrawings removes every assistant drawing when none are named; naming a hand drawing or an unknown one removes nothing.
-// Nothing removed leaves the revision where it was.
+// RemoveAssistantDrawings removes every assistant drawing when none are named; naming a hand drawing or an unknown one
+// removes nothing. Nothing removed leaves the revision where it was.
 func (c ChartDrawingBoardDomain) RemoveAssistantDrawings(
 	drawingIDs []uint,
 ) (ChartDrawingBoardDomain, []uint, error) {
@@ -227,7 +230,8 @@ func (c ChartDrawingBoardDomain) ToEntity() ChartDrawingBoard {
 	}
 }
 
-// ChartDrawingDomain is one drawing that can be drawn: a known kind, the right number of anchors with positive prices, and a valid look.
+// ChartDrawingDomain is one drawing that can be drawn: a known kind, the right number of anchors with positive prices,
+// and a valid look.
 type ChartDrawingDomain struct {
 	kind       ChartDrawingKindDomain
 	anchors    []ChartDrawingAnchorDto
@@ -235,7 +239,8 @@ type ChartDrawingDomain struct {
 	provenance ChartDrawingProvenanceVo
 }
 
-// NewChartDrawingDomain checks the drawing alone; anchors are never compared with candles here, since a person draws wherever they mean to.
+// NewChartDrawingDomain checks the drawing alone; anchors are never compared with candles here, since a person draws
+// wherever they mean to.
 func NewChartDrawingDomain(
 	kindValue string, anchorDtos []ChartDrawingAnchorDto, styleDto ChartDrawingStyleWriteDto,
 	provenance ChartDrawingProvenanceVo,
@@ -289,7 +294,8 @@ func (c ChartDrawingDomain) ToDto(id uint) ChartDrawingDto {
 	}
 }
 
-// chartDrawingKindEntry keeps a kind's name, anchor counts, default look and who may draw it together; adding a kind is adding one entry.
+// chartDrawingKindEntry keeps a kind's name, anchor counts, default look and who may draw it together; adding a kind is
+// adding one entry.
 type chartDrawingKindEntry struct {
 	value              ChartDrawingKindVo
 	label              string
@@ -310,7 +316,8 @@ var chartDrawingKinds = []chartDrawingKindEntry{
 	{value: ChartDrawingKindFibonacciRetracement, label: "斐波那契回撤", minimumAnchorCount: 2, maximumAnchorCount: 2, defaultColor: ChartDrawingColorGray, defaultLineWidth: 1},
 	{value: ChartDrawingKindRectangle, label: "矩形", minimumAnchorCount: 2, maximumAnchorCount: 2, defaultColor: ChartDrawingColorPurple, defaultLineWidth: 1},
 	{value: ChartDrawingKindDateAndPriceRange, label: "日期與價格範圍", minimumAnchorCount: 2, maximumAnchorCount: 2, defaultColor: ChartDrawingColorBlue, defaultLineWidth: 1},
-	// A brush stroke follows the hand, so its anchors are as many points as the stroke kept and the assistant, which pins to candles, cannot draw one.
+	// A brush stroke follows the hand, so its anchors are as many points as the stroke kept and the assistant, which
+	// pins to candles, cannot draw one.
 	{value: ChartDrawingKindBrush, label: "奇異筆", minimumAnchorCount: 2, maximumAnchorCount: 200, drawnByHandOnly: true, defaultColor: ChartDrawingColorOrange, defaultLineWidth: 2},
 }
 

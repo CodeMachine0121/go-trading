@@ -96,7 +96,8 @@ func TestCredentialRoutesHaveTheStricterAllowance(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	// One engine for every case, each from its own address, because building the routes is slow.
 	engine := gin.New()
-	// Admitted requests that reach storage meet no database; recovery turns that into a 500 so only the allowance is judged.
+	// Admitted requests that reach storage meet no database; recovery turns that into a 500 so only the allowance is
+	// judged.
 	engine.Use(gin.RecoveryWithWriter(io.Discard))
 	mountProgram(t, engine)
 
@@ -155,7 +156,8 @@ func TestConnectorTokenRouteHasDedicatedAllowanceIsolatedFromSessions(t *testing
 	assert.NotEqual(t, http.StatusTooManyRequests, sessionRecorder.Code)
 }
 
-// Introspection keys valid tokens by verified user ID on an isolated ledger and contains invalid-token floods under the caller IP without affecting valid users or general routes.
+// Introspection keys valid tokens by verified user ID on an isolated ledger and contains invalid-token floods under the
+// caller IP without affecting valid users or general routes.
 func TestIntrospectionIsolatesUsersAndInvalidTokensBehindOneAddress(t *testing.T) {
 	const signingKey = "introspection-rate-limit-test-key"
 	t.Setenv("AUTH_ACCESS_TOKEN_SIGNING_KEY", signingKey)

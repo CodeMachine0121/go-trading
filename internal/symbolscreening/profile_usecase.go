@@ -106,7 +106,8 @@ func (u *SymbolScreeningProfileUseCase) Delete(
 	return u.profileRepository.DeleteOwned(ctx, ownerID, id)
 }
 
-// SnapshotFor freezes the profile and its script as they are now, re-checking the script since it may have changed since the profile was saved.
+// SnapshotFor freezes the profile and its script as they are now, re-checking the script since it may have changed
+// since the profile was saved.
 func (u *SymbolScreeningProfileUseCase) SnapshotFor(
 	ctx context.Context, ownerID uint, id uint,
 ) (SymbolScreeningSnapshotDto, error) {
@@ -139,7 +140,8 @@ func (u *SymbolScreeningProfileUseCase) findOwned(
 	return profile, nil
 }
 
-// acceptedProfile validates the figures, the script and the name together, since saving and snapshotting must refuse the same things.
+// acceptedProfile validates the figures, the script and the name together, since saving and snapshotting must refuse
+// the same things.
 func (u *SymbolScreeningProfileUseCase) acceptedProfile(
 	ctx context.Context, ownerID uint, writeDto SymbolScreeningProfileWriteDto, exceptID uint,
 ) (SymbolScreeningProfileDomain, strategyscript.RunnableStrategyScriptDto, error) {

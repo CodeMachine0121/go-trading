@@ -10,7 +10,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
-// TradeJournalLinkUseCase mints the link a bot message carries and reads its round back; both journals open links through it.
+// TradeJournalLinkUseCase mints the link a bot message carries and reads its round back; both journals open links
+// through it.
 type TradeJournalLinkUseCase struct {
 	opaqueIdentifierProxy          user.IOpaqueIdentifierProxy
 	strategyBotRunRecordRepository strategybot.IStrategyBotRunRecordRepository
@@ -32,7 +33,8 @@ func NewTradeJournalLinkUseCase(
 	}
 }
 
-// OfferJournalLink leaves the round unchanged when no identifier can be minted, since a missing link must never cost the person the signal.
+// OfferJournalLink leaves the round unchanged when no identifier can be minted, since a missing link must never cost
+// the person the signal.
 func (u *TradeJournalLinkUseCase) OfferJournalLink(round strategybot.StrategyBotRoundDto) strategybot.StrategyBotRoundDto {
 	linkDomain := NewTradeJournalLinkDomain(round)
 	if !linkDomain.IsOffered() {
@@ -52,7 +54,8 @@ func (u *TradeJournalLinkUseCase) OfferJournalLink(round strategybot.StrategyBot
 	return round
 }
 
-// GetOwnedRound answers the same not-found for a forgotten round and for somebody else's bot, so links cannot be probed.
+// GetOwnedRound answers the same not-found for a forgotten round and for somebody else's bot, so links cannot be
+// probed.
 func (u *TradeJournalLinkUseCase) GetOwnedRound(
 	ctx context.Context, viewerID uint, journalLinkIdentifier string,
 ) (JournalLinkRoundDto, error) {
@@ -92,7 +95,8 @@ func (u *TradeJournalLinkUseCase) GetOwnedRound(
 	}, nil
 }
 
-// GetOwnedRoundIfRemembered is nil for a blank identifier or a round that can no longer be read, so a trade can still be recorded without its source.
+// GetOwnedRoundIfRemembered is nil for a blank identifier or a round that can no longer be read, so a trade can still
+// be recorded without its source.
 func (u *TradeJournalLinkUseCase) GetOwnedRoundIfRemembered(
 	ctx context.Context, viewerID uint, journalLinkIdentifier string,
 ) *JournalLinkRoundDto {

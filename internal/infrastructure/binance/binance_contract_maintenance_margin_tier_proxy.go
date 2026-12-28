@@ -28,7 +28,8 @@ type binanceLeverageBracket struct {
 	} `json:"brackets"`
 }
 
-// BinanceContractMaintenanceMarginTierProxy fetches every contract's maintenance margin ladder with a signed request; the key and secret are never written into errors.
+// BinanceContractMaintenanceMarginTierProxy fetches every contract's maintenance margin ladder with a signed request;
+// the key and secret are never written into errors.
 type BinanceContractMaintenanceMarginTierProxy struct {
 	leverageBracketUrl string
 	apiKey             string
@@ -103,7 +104,8 @@ func (p *BinanceContractMaintenanceMarginTierProxy) FetchMaintenanceMarginLadder
 	return ladders, nil
 }
 
-// toContractMaintenanceMarginLadderVo maps the venue's "cum" to the tier's fixed deduction and "initialLeverage" to its maximum leverage.
+// toContractMaintenanceMarginLadderVo maps the venue's "cum" to the tier's fixed deduction and "initialLeverage" to its
+// maximum leverage.
 func (b binanceLeverageBracket) toContractMaintenanceMarginLadderVo() (
 	contractmarketdata.ContractMaintenanceMarginLadderVo, error,
 ) {

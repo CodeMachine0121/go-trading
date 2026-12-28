@@ -2,7 +2,8 @@ package contractkcandle
 
 import "github.com/CodeMachine0121/go-trading/internal/kcandle"
 
-// ContractKCandleVo is one contract bar with its funding rate and position statistics aligned; it embeds KCandleVo so spot scripts keep working, and missing figures read as zero (e.g. zero open interest likely means "not recorded").
+// ContractKCandleVo is one contract bar with its funding rate and position statistics aligned; it embeds KCandleVo so
+// spot scripts keep working, and missing figures read as zero (e.g. zero open interest likely means "not recorded").
 type ContractKCandleVo struct {
 	kcandle.KCandleVo
 	TradeCount int64
@@ -27,7 +28,8 @@ type ContractKCandleVo struct {
 	Footprint OrderFlowFootprintVo
 }
 
-// OrderFlowFootprintVo is one bar's trades tallied by price level, as a script reads it (named Footprint there); it is the zero value when the script declared no order flow price step.
+// OrderFlowFootprintVo is one bar's trades tallied by price level, as a script reads it (named Footprint there); it is
+// the zero value when the script declared no order flow price step.
 type OrderFlowFootprintVo struct {
 	// PriceStep is the width this run tallied at; zero means no order flow was asked for.
 	PriceStep float64
@@ -39,7 +41,8 @@ type OrderFlowFootprintVo struct {
 	PointOfControl float64
 }
 
-// OrderFlowPriceLevelVo is one footprint price level (named PriceLevel in a script): the lower edge of the level and what traded there.
+// OrderFlowPriceLevelVo is one footprint price level (named PriceLevel in a script): the lower edge of the level and
+// what traded there.
 type OrderFlowPriceLevelVo struct {
 	Price float64
 	// BuyVolume traded when a buyer took the offer; SellVolume when a seller hit the bid.
@@ -48,7 +51,8 @@ type OrderFlowPriceLevelVo struct {
 	TradeCount int64
 }
 
-// PriceLineVo is one OHLC line; a perpetual contract has three besides its traded prices: mark, index and premium index.
+// PriceLineVo is one OHLC line; a perpetual contract has three besides its traded prices: mark, index and premium
+// index.
 type PriceLineVo struct {
 	Open  float64
 	High  float64

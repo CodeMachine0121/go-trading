@@ -24,7 +24,8 @@ type chatRouterUnderTest struct {
 	engine                 *gin.Engine
 	conversationRepository *MockConversationRepository
 	assistantProxy         *MockAssistantProxy
-	// completedTurns receives the turn written back asynchronously; cases that let the answer start must wait for it before teardown.
+	// completedTurns receives the turn written back asynchronously; cases that let the answer start must wait for it
+	// before teardown.
 	completedTurns chan AssistantTurn
 }
 

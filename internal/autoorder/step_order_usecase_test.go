@@ -37,7 +37,8 @@ var (
 	errJournalStorage = errors.New("the database went away")
 )
 
-// journalledExecution carries out one order against a venue and a storage that write down everything they are asked, in order.
+// journalledExecution carries out one order against a venue and a storage that write down everything they are asked, in
+// order.
 type journalledExecution struct {
 	t       *testing.T
 	entries []string
@@ -55,7 +56,8 @@ type journalledExecution struct {
 	isHedgeMode  bool
 	verification binancetradingkey.TradingKeyVerificationVo
 	laterQueued  bool
-	// failures are the storage steps that fail, by name; lostClaim is a write that finds the order held by another replica.
+	// failures are the storage steps that fail, by name; lostClaim is a write that finds the order held by another
+	// replica.
 	failures  map[string]error
 	lostClaim bool
 	// onVenueCall runs inside every call to the venue.
@@ -94,8 +96,8 @@ func (j *journalledExecution) store(ctx context.Context, step string, details st
 	return j.failures[step]
 }
 
-// newJournalledExecution has an order for the target queued by a round at 85000 with a 0.1% tolerance, a bot holding nothing, and a venue that
-// has never heard of any order of this one.
+// newJournalledExecution has an order for the target queued by a round at 85000 with a 0.1% tolerance, a bot holding
+// nothing, and a venue that has never heard of any order of this one.
 func newJournalledExecution(t *testing.T, target string, openQuantity string, stopLoss string, takeProfit string) *journalledExecution {
 	entryFillDeadline := journalRoundRanAt.Add(15 * time.Minute)
 	order := ContractAutoOrder{
@@ -524,7 +526,8 @@ func TestEveryStepOfAnAutoOrderActsAndWritesInItsOrder(t *testing.T) {
 	}
 }
 
-// Whatever the venue call that fails, nothing more is sent: no answer waits under the same id, and a refusal ends the order.
+// Whatever the venue call that fails, nothing more is sent: no answer waits under the same id, and a refusal ends the
+// order.
 func TestAVenueCallThatFailsIsTheLastOneOfItsLook(t *testing.T) {
 	opening := func(t *testing.T) *journalledExecution {
 		return newJournalledExecution(t, "long", "0.002", "0", "0")
@@ -605,7 +608,8 @@ func TestAGuardWithoutAClearAnswerHoldsBackTheNextOne(t *testing.T) {
 	assert.Empty(t, recorded)
 }
 
-// Every write that fails undoes what stands with it, ends the look and is logged, so the claim runs out and the order is resumed.
+// Every write that fails undoes what stands with it, ends the look and is logged, so the claim runs out and the order
+// is resumed.
 func TestAnAutoOrderThatCannotBeWrittenStopsThereAndSaysWhy(t *testing.T) {
 	testCases := []struct {
 		name           string
@@ -722,7 +726,8 @@ func TestAnAutoOrderLogsWhatTheVenueRefusedWithoutStopping(t *testing.T) {
 	})
 }
 
-// A tick size that cannot be read counts as none, so nothing is sent; only the bot and the key are needed to go on at all.
+// A tick size that cannot be read counts as none, so nothing is sent; only the bot and the key are needed to go on at
+// all.
 func TestATickSizeThatCannotBeReadSendsNothing(t *testing.T) {
 	journal := newJournalledExecution(t, "long", "0.002", "0", "0")
 	journal.failures["read tick size"] = errJournalStorage
@@ -736,7 +741,8 @@ func TestATickSizeThatCannotBeReadSendsNothing(t *testing.T) {
 	}, journal.entries[len(readsFirst):])
 }
 
-// The venue is asked under a deadline a second short of the claim; what it did is written down even after the caller has gone.
+// The venue is asked under a deadline a second short of the claim; what it did is written down even after the caller
+// has gone.
 func TestWhatTheVenueDidIsWrittenDownAfterTheCallerHasGone(t *testing.T) {
 	claimedAt := time.Now().Add(time.Hour)
 	journal := newJournalledExecution(t, "long", "0.002", "1.5", "0")
@@ -771,7 +777,8 @@ func TestWhatTheVenueDidIsWrittenDownAfterTheCallerHasGone(t *testing.T) {
 	assert.Error(t, ctx.Err())
 }
 
-// As many orders as allowed are carried out at once, the next one starts when a place is free, and one that fails takes nothing from the others.
+// As many orders as allowed are carried out at once, the next one starts when a place is free, and one that fails takes
+// nothing from the others.
 func TestAutoOrdersAreCarriedOutSideBySideUpToTheLimit(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		orders := NewMockContractAutoOrderRepository(t)

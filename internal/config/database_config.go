@@ -33,7 +33,8 @@ func newDatabaseConfig() DatabaseConfig {
 	}.consistent()
 }
 
-// consistent caps idle connections at the open limit so the pool never tries to keep more idle connections than it may open.
+// consistent caps idle connections at the open limit so the pool never tries to keep more idle connections than it may
+// open.
 func (d DatabaseConfig) consistent() DatabaseConfig {
 	if d.MaxIdleConns > d.MaxOpenConns {
 		d.MaxIdleConns = d.MaxOpenConns

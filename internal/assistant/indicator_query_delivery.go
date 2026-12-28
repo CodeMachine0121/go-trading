@@ -130,8 +130,8 @@ func (i *IndicatorCalculationAssistantQuery) Run(
 		return "", err
 	}
 
-	// Naming a script and carrying an algorithm are told apart by the calculation, so the assistant cannot read "one or the
-	// other" differently from everybody else.
+	// Naming a script and carrying an algorithm are told apart by the calculation, so the assistant cannot read "one or
+	// the other" differently from everybody else.
 	resultDto, err := i.indicatorCalculationUseCase.Calculate(
 		ctx, origin.ViewerID,
 		calculationArguments.ToRunSubjectDto(), requestDto)

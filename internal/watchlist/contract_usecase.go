@@ -34,8 +34,9 @@ func NewContractWatchlistUseCase(
 	}
 }
 
-// AddToWatchlist also catches the contract up at once, sequentially since the series share a venue allowance; position statistics can't wait because the venue forgets them after thirty days.
-// A failed catch-up does not fail the add, since the add itself succeeded and regular rounds will catch up.
+// AddToWatchlist also catches the contract up at once, sequentially since the series share a venue allowance; position
+// statistics can't wait because the venue forgets them after thirty days. A failed catch-up does not fail the add,
+// since the add itself succeeded and regular rounds will catch up.
 func (u *ContractWatchlistUseCase) AddToWatchlist(
 	ctx context.Context, symbol string,
 ) error {
@@ -59,7 +60,8 @@ func (u *ContractWatchlistUseCase) AddToWatchlist(
 	u.noteCatchUpFailure(
 		symbol, "position statistics", positionStatisticReport, err)
 
-	// The venue returns every contract's ladder at once, so refresh them all; without an account there is nothing to ask.
+	// The venue returns every contract's ladder at once, so refresh them all; without an account there is nothing to
+	// ask.
 	marginReport, err := u.maintenanceMarginTierUseCase.
 		RefreshLadders(ctx)
 	switch {
@@ -85,7 +87,8 @@ func (u *ContractWatchlistUseCase) RemoveFromWatchlist(
 		ctx, symbol)
 }
 
-// noteCatchUpFailure logs both an outright error and a report of venue/storage failures, since a round reports per-contract failures instead of erroring.
+// noteCatchUpFailure logs both an outright error and a report of venue/storage failures, since a round reports
+// per-contract failures instead of erroring.
 func (u *ContractWatchlistUseCase) noteCatchUpFailure(
 	symbol string, seriesName string, symbolReport contractmarketdata.ContractSeriesSymbolReportDto, err error,
 ) {

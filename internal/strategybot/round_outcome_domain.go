@@ -9,7 +9,9 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
-// StrategyBotRoundFailureDomain decides whether a failed round on one watched symbol skips (retrying could succeed), halts that symbol alone (it can't, and the cause may lie in that symbol's market) or halts the whole bot (it can't on any symbol); unrecognised failures skip because halting is the destructive answer.
+// StrategyBotRoundFailureDomain decides whether a failed round on one watched symbol skips (retrying could succeed),
+// halts that symbol alone (it can't, and the cause may lie in that symbol's market) or halts the whole bot (it can't on
+// any symbol); unrecognised failures skip because halting is the destructive answer.
 type StrategyBotRoundFailureDomain struct {
 	haltReason StrategyBotHaltReasonVo
 	// haltsOnlyTheWatchedSymbol marks a failure that a script can meet on one market's data and not another's.
@@ -23,7 +25,8 @@ func NewStrategyBotRoundFailureDomain(err error) StrategyBotRoundFailureDomain {
 	case errors.Is(err, strategyscript.ErrStrategyScriptNotFound),
 		errors.Is(err, strategyscript.ErrStrategyScriptNotPublished),
 		errors.Is(err, strategyscript.ErrStrategyScriptNotYours),
-		// A script switched to the chart, or holding a usage no one can read, is as unusable as a missing one until its owner switches it back.
+		// A script switched to the chart, or holding a usage no one can read, is as unusable as a missing one until its
+		// owner switches it back.
 		errors.Is(err, strategyscript.ErrStrategyScriptUsageNotCalculation),
 		errors.Is(err, strategyscript.ErrStrategyScriptValidation):
 		return StrategyBotRoundFailureDomain{haltReason: StrategyBotHaltStrategyScriptUnavailable}
@@ -36,7 +39,9 @@ func NewStrategyBotRoundFailureDomain(err error) StrategyBotRoundFailureDomain {
 		errors.Is(err, strategyscript.ErrIndicatorParameterNotDeclared):
 		return StrategyBotRoundFailureDomain{haltReason: StrategyBotHaltScriptFailed, haltsOnlyTheWatchedSymbol: true}
 
-	// Halted rather than skipped, both for reaching past 31 days and for too many price levels: a price step too fine for the symbol would otherwise skip every round without the owner ever hearing why. A source not answering or not ready in time skips.
+	// Halted rather than skipped, both for reaching past 31 days and for too many price levels: a price step too fine
+	// for the symbol would otherwise skip every round without the owner ever hearing why. A source not answering or not
+	// ready in time skips.
 	case errors.Is(err, contractorderflow.ErrContractOrderFlowRefused):
 		return StrategyBotRoundFailureDomain{haltReason: StrategyBotHaltOrderFlowRefused, haltsOnlyTheWatchedSymbol: true}
 
@@ -70,7 +75,8 @@ func (s StrategyBotRoundFailureDomain) HaltReason() StrategyBotHaltReasonVo {
 	return s.haltReason
 }
 
-// StrategyBotRoundOutcomeDomain is one whole round across the bot's watched symbols, booked in one call so no exit path can forget to reschedule the bot.
+// StrategyBotRoundOutcomeDomain is one whole round across the bot's watched symbols, booked in one call so no exit path
+// can forget to reschedule the bot.
 type StrategyBotRoundOutcomeDomain struct {
 	watchedSymbolOutcomes []StrategyBotWatchedSymbolRoundOutcomeDomain
 }
@@ -85,8 +91,10 @@ func NewStrategyBotRoundOutcomeDomain(outcomeDto StrategyBotRoundOutcomeDto) Str
 	return StrategyBotRoundOutcomeDomain{watchedSymbolOutcomes: watchedSymbolOutcomes}
 }
 
-// ApplyTo writes every symbol's outcome onto the bot and returns the record to store with the reason this round halted the whole bot, empty when it did not.
-// A failure every symbol would meet halts the bot at once; otherwise the bot halts only once no watched symbol is left, for the last reason a symbol halted this round, so a one-symbol bot halts exactly as before.
+// ApplyTo writes every symbol's outcome onto the bot and returns the record to store with the reason this round halted
+// the whole bot, empty when it did not. A failure every symbol would meet halts the bot at once; otherwise the bot
+// halts only once no watched symbol is left, for the last reason a symbol halted this round, so a one-symbol bot halts
+// exactly as before.
 func (s StrategyBotRoundOutcomeDomain) ApplyTo(
 	runStateDomain StrategyBotRunStateDomain, dueAt time.Time, now time.Time,
 ) (StrategyBot, StrategyBotHaltReasonVo) {

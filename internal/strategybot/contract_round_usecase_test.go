@@ -74,7 +74,8 @@ func (s strategyBotRunUnderTest) expectContractSources(
 		}).Maybe()
 }
 
-// expectContractScriptsResolvable makes both scripts resolvable as the owner's contract scripts, for rounds that never get as far as running them.
+// expectContractScriptsResolvable makes both scripts resolvable as the owner's contract scripts, for rounds that never
+// get as far as running them.
 func (s strategyBotRunUnderTest) expectContractScriptsResolvable() {
 	s.strategyScriptRepository.EXPECT().FindByID(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
@@ -406,7 +407,8 @@ func TestStrategyBotRoundUseCaseReadsTheContractMarketOncePerSource(t *testing.T
 	require.NoError(t, err)
 }
 
-// expectOrderFlowSources makes both scripts contract scripts declaring an order flow price step, read over the given stored bars at the given coarseness.
+// expectOrderFlowSources makes both scripts contract scripts declaring an order flow price step, read over the given
+// stored bars at the given coarseness.
 func (s strategyBotRunUnderTest) expectOrderFlowSources(
 	interval string, storedOpenTimes []time.Time, extraParameters ...strategyscript.StrategyScriptParameter,
 ) {

@@ -8,7 +8,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
-// KCandleSummaryDay is one spot symbol's UTC day of summaries; Revision moves on every minute write so a merge read before that write is never stored.
+// KCandleSummaryDay is one spot symbol's UTC day of summaries; Revision moves on every minute write so a merge read
+// before that write is never stored.
 type KCandleSummaryDay struct {
 	ID         uint      `gorm:"column:id;primaryKey"`
 	Symbol     string    `gorm:"column:symbol;size:64;not null;uniqueIndex:idx_k_candle_summary_days_symbol_day,priority:1"`
@@ -35,7 +36,8 @@ func (k KCandleSummaryDay) ToDomain() SummarizedDayDomain[KCandle] {
 		k.Day, k.Revision, k.Summarized, summaries)
 }
 
-// KCandleSummary is one finished hour or day of spot candles merged ahead of time, in the same shape as a stored minute so the series merge reads both alike.
+// KCandleSummary is one finished hour or day of spot candles merged ahead of time, in the same shape as a stored minute
+// so the series merge reads both alike.
 type KCandleSummary struct {
 	ID                  uint                `gorm:"column:id;primaryKey"`
 	Symbol              string              `gorm:"column:symbol;size:64;not null;uniqueIndex:idx_k_candle_summaries_symbol_interval_open_time,priority:1"`

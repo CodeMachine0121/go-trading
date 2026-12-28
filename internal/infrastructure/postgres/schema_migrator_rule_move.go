@@ -72,7 +72,8 @@ type movedRuleColumn struct {
 	newName string
 }
 
-// The first two columns still hold bot IDs until the rows are moved and corrects them; renaming rather than adding avoids a leftover NOT NULL column that would fail every write.
+// The first two columns still hold bot IDs until the rows are moved and corrects them; renaming rather than adding
+// avoids a leftover NOT NULL column that would fail every write.
 var movedRuleColumns = []movedRuleColumn{
 	{
 		entity:  &tradingstrategy.TradingStrategySignalSource{},
@@ -91,12 +92,14 @@ var movedRuleColumns = []movedRuleColumn{
 	},
 }
 
-// tradingStrategyRuleMove takes the rules off the bots that held them and gives each bot a trading strategy holding them instead. Its steps run in the order they are written, all before the sync.
+// tradingStrategyRuleMove takes the rules off the bots that held them and gives each bot a trading strategy holding
+// them instead. Its steps run in the order they are written, all before the sync.
 type tradingStrategyRuleMove struct {
 	database *gorm.DB
 }
 
-// renameTables renames tables, indexes and columns in place rather than copying rows, so there is no interruptible half-way state.
+// renameTables renames tables, indexes and columns in place rather than copying rows, so there is no interruptible
+// half-way state.
 func (t tradingStrategyRuleMove) renameTables() error {
 	migrator := t.database.Migrator()
 
@@ -126,7 +129,8 @@ func (t tradingStrategyRuleMove) renameTables() error {
 			continue
 		}
 
-		// Raw SQL because GORM's RenameIndex has the same invalid qualification as DropIndex; both names are constants passed through identifier quoting.
+		// Raw SQL because GORM's RenameIndex has the same invalid qualification as DropIndex; both names are constants
+		// passed through identifier quoting.
 		renamed := t.database.Exec("ALTER INDEX IF EXISTS ? RENAME TO ?",
 			clause.Column{Name: index.oldName}, clause.Column{Name: index.newName})
 		if renamed.Error != nil {
@@ -137,7 +141,8 @@ func (t tradingStrategyRuleMove) renameTables() error {
 	return nil
 }
 
-// prepare creates the trading strategy table and the bot's reference column without the child foreign keys that cannot hold until the move has run.
+// prepare creates the trading strategy table and the bot's reference column without the child foreign keys that cannot
+// hold until the move has run.
 func (t tradingStrategyRuleMove) prepare() error {
 	// Only the table's own owner key is declared here; child-table keys come with the later sync.
 	migrator := t.database.Migrator()
@@ -164,7 +169,8 @@ func (t tradingStrategyRuleMove) prepare() error {
 	return retiredConstraints.dropFrom(t.database)
 }
 
-// moveRows gives each unmigrated bot a same-named trading strategy with its rules, repointing child rows by their own IDs (gathered up front) because bot and strategy ID ranges overlap; already-migrated bots are skipped.
+// moveRows gives each unmigrated bot a same-named trading strategy with its rules, repointing child rows by their own
+// IDs (gathered up front) because bot and strategy ID ranges overlap; already-migrated bots are skipped.
 func (t tradingStrategyRuleMove) moveRows() error {
 	if !t.database.Migrator().HasTable(&strategybot.StrategyBot{}) {
 		return nil
@@ -172,7 +178,8 @@ func (t tradingStrategyRuleMove) moveRows() error {
 
 	return t.database.Transaction(func(transaction *gorm.DB) error {
 		unmovedBots := []strategybot.StrategyBot{}
-		// Select only three columns: the table was just altered, and a cached plan whose result type changed is refused.
+		// Select only three columns: the table was just altered, and a cached plan whose result type changed is
+		// refused.
 		if findError := transaction.Model(&strategybot.StrategyBot{}).
 			Select("id", "owner_id", "name").
 			Where(clause.Eq{Column: "trading_strategy_id", Value: 0}).
@@ -187,7 +194,9 @@ func (t tradingStrategyRuleMove) moveRows() error {
 			return fmt.Errorf("read the highest bot identifier: %w", readError)
 		}
 
-		// Push strategy IDs past every bot ID first, or a new strategy could collide with an unmoved bot's rows on the unique (trading_strategy_id, label), which the default label makes common. No bots means nothing to move, so no ID is burnt.
+		// Push strategy IDs past every bot ID first, or a new strategy could collide with an unmoved bot's rows on the
+		// unique (trading_strategy_id, label), which the default label makes common. No bots means nothing to move, so
+		// no ID is burnt.
 		if highestBotID > 0 {
 			// Raw SQL because GORM cannot set a sequence; the value is bound.
 			pushed := transaction.Exec(

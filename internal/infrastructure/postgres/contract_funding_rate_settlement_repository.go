@@ -25,7 +25,8 @@ func NewContractFundingRateSettlementRepository(database *gorm.DB) *ContractFund
 // fundingRateSettlementSaveBatchSize keeps each insert under PostgreSQL's 65,535-parameter limit.
 const fundingRateSettlementSaveBatchSize = 1000
 
-// SaveAllIfAbsent inserts new settlements in batches and returns the count stored; an empty input skips the store because the driver rejects empty inserts.
+// SaveAllIfAbsent inserts new settlements in batches and returns the count stored; an empty input skips the store
+// because the driver rejects empty inserts.
 func (r *ContractFundingRateSettlementRepository) SaveAllIfAbsent(
 	ctx context.Context, settlements []contractmarketdata.ContractFundingRateSettlement,
 ) (int, error) {

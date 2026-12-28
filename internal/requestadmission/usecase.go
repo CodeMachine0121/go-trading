@@ -45,7 +45,8 @@ func (u *RequestAdmissionUseCase) AdmitCredentialRequest(requesterDto RequesterD
 		NewRequesterDomain(0, requesterDto.ClientAddress).Key(), u.now())
 }
 
-// AdmitConnectorTokenRequest keys OAuth token exchanges and renewals strictly by client address on a ledger separate from password endpoints.
+// AdmitConnectorTokenRequest keys OAuth token exchanges and renewals strictly by client address on a ledger separate
+// from password endpoints.
 func (u *RequestAdmissionUseCase) AdmitConnectorTokenRequest(
 	requesterDto RequesterDto,
 ) error {
@@ -53,7 +54,8 @@ func (u *RequestAdmissionUseCase) AdmitConnectorTokenRequest(
 		NewRequesterDomain(0, requesterDto.ClientAddress).Key(), u.now())
 }
 
-// AdmitIntrospectionRequest keys verified tokens by their user ID on an isolated ledger, while invalid or missing tokens fall back to the caller address without touching valid users or general routes.
+// AdmitIntrospectionRequest keys verified tokens by their user ID on an isolated ledger, while invalid or missing
+// tokens fall back to the caller address without touching valid users or general routes.
 func (u *RequestAdmissionUseCase) AdmitIntrospectionRequest(
 	requesterDto RequesterDto,
 ) error {

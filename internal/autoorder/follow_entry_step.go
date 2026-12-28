@@ -26,8 +26,9 @@ func (f followEntryStep) take(ctx context.Context) (contractAutoOrderStepOutcome
 	return f.actOn(ctx, state)
 }
 
-// actOn resolves an entry order that will execute no more; a working one either waits for the next look or, once it must come down, is cancelled and resolved by what it filled.
-// A cancel the venue cannot place means the order is no longer open, so it is looked up again; a cancel with no clear answer waits and is tried again.
+// actOn resolves an entry order that will execute no more; a working one either waits for the next look or, once it
+// must come down, is cancelled and resolved by what it filled. A cancel the venue cannot place means the order is no
+// longer open, so it is looked up again; a cancel with no clear answer waits and is tried again.
 func (f followEntryStep) actOn(
 	ctx context.Context, state ContractOrderStateVo,
 ) (contractAutoOrderStepOutcome, error) {
@@ -62,7 +63,8 @@ func (f followEntryStep) actOn(
 	return f.resolve(ctx, cancelledState)
 }
 
-// resolve records what an entry order that will execute no more filled as the bot's position, or settles the order as unfilled.
+// resolve records what an entry order that will execute no more filled as the bot's position, or settles the order as
+// unfilled.
 func (f followEntryStep) resolve(
 	ctx context.Context, state ContractOrderStateVo,
 ) (contractAutoOrderStepOutcome, error) {

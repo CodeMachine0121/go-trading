@@ -6,8 +6,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
-// ContractTradeHoldingsDomain is several contract trades grouped by symbol, so the market is asked once per symbol rather
-// than once per trade.
+// ContractTradeHoldingsDomain is several contract trades grouped by symbol, so the market is asked once per symbol
+// rather than once per trade.
 type ContractTradeHoldingsDomain struct {
 	// symbols keeps the order in which the trades name them.
 	symbols        []string
@@ -58,8 +58,8 @@ func (c ContractTradeHoldingsDomain) Trades() []ContractTradeRecordDomain {
 	return trades
 }
 
-// Windows run from each symbol's earliest opening to its latest holding end, so a trade opened before a statistics period
-// still gets its whole holding.
+// Windows run from each symbol's earliest opening to its latest holding end, so a trade opened before a statistics
+// period still gets its whole holding.
 func (c ContractTradeHoldingsDomain) Windows(now func() time.Time) []kcandle.SymbolTimeWindowVo {
 	windows := make([]kcandle.SymbolTimeWindowVo, 0, len(c.symbols))
 	for _, symbol := range c.symbols {

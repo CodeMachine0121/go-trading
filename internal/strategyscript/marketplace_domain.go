@@ -5,7 +5,8 @@ import (
 	"time"
 )
 
-// marketplaceCopyNameMark tells an adopter's copy apart from their own script of the same name when a copy has to be renamed.
+// marketplaceCopyNameMark tells an adopter's copy apart from their own script of the same name when a copy has to be
+// renamed.
 const marketplaceCopyNameMark = "市集"
 
 // StrategyScriptMarketplaceCopyDomain builds the snapshot an adopter receives: everything the original is at that

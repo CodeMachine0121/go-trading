@@ -44,12 +44,14 @@ var ErrAdministratorRequired = errors.New("這是管理員功能")
 const emailMaxLength = 320
 
 // EmailDomain is the single place an address is normalised, so registration and sign-in can never disagree on spelling.
-// The whole address, local part included, is lowercased by convention even though the standard allows case-sensitive local parts.
+// The whole address, local part included, is lowercased by convention even though the standard allows case-sensitive
+// local parts.
 type EmailDomain struct {
 	value string
 }
 
-// NewEmailDomain trims and lowercases before judging, so an all-blank address is reported as missing rather than malformed.
+// NewEmailDomain trims and lowercases before judging, so an all-blank address is reported as missing rather than
+// malformed.
 func NewEmailDomain(email string) (EmailDomain, error) {
 	normalizedEmail := strings.ToLower(strings.TrimSpace(email))
 	if normalizedEmail == "" {
@@ -66,7 +68,8 @@ func NewEmailDomain(email string) (EmailDomain, error) {
 			"%w: 電子郵件長度上限為 %d 個位元組", ErrUserValidation, emailMaxLength)
 	}
 
-	// Use the standard parser, but require the parsed address to equal the input so display-name forms like `Name <a@b>` are refused.
+	// Use the standard parser, but require the parsed address to equal the input so display-name forms like `Name
+	// <a@b>` are refused.
 	parsedAddress, err := mail.ParseAddress(normalizedEmail)
 	if err != nil || parsedAddress.Address != normalizedEmail {
 		return EmailDomain{}, fmt.Errorf(

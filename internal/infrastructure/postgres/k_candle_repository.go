@@ -15,7 +15,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
-// preallocationCeiling caps upfront slice capacity, since aggregated read limits can reach hundreds of thousands even over an empty table.
+// preallocationCeiling caps upfront slice capacity, since aggregated read limits can reach hundreds of thousands even
+// over an empty table.
 const preallocationCeiling = 1000
 
 // figureColumns are named explicitly so zero figures are written rather than skipped.
@@ -58,7 +59,8 @@ func (r *KCandleRepository) Save(
 	return kCandle, nil
 }
 
-// SaveAllIfAbsent inserts new candles in one statement (per-row round trips dominate multi-year backfills) and returns the count stored; an empty input skips the store because the driver rejects empty inserts.
+// SaveAllIfAbsent inserts new candles in one statement (per-row round trips dominate multi-year backfills) and returns
+// the count stored; an empty input skips the store because the driver rejects empty inserts.
 func (r *KCandleRepository) SaveAllIfAbsent(
 	ctx context.Context, kCandles []kcandle.KCandle,
 ) (int, error) {
@@ -223,7 +225,8 @@ func (r *KCandleRepository) ListLatest(
 	return kCandles, nil
 }
 
-// ListLatestBefore returns at most limit candles strictly before the cut-off, newest first, so a cut-off on a bucket edge reads the bucket ending there.
+// ListLatestBefore returns at most limit candles strictly before the cut-off, newest first, so a cut-off on a bucket
+// edge reads the bucket ending there.
 func (r *KCandleRepository) ListLatestBefore(
 	ctx context.Context, symbol string, cutoffTime time.Time, limit int,
 ) ([]kcandle.KCandle, error) {
@@ -263,7 +266,8 @@ func (r *KCandleRepository) Delete(
 		})
 }
 
-// FindPriceExtremesInRange aggregates in the database because a week's holding is ten thousand one-minute candles, as on the contract side.
+// FindPriceExtremesInRange aggregates in the database because a week's holding is ten thousand one-minute candles, as
+// on the contract side.
 func (r *KCandleRepository) FindPriceExtremesInRange(
 	ctx context.Context, symbol string, startTime time.Time, endTime time.Time,
 ) (kcandle.PriceExtremesVo, error) {
@@ -305,14 +309,16 @@ func (r *KCandleRepository) ListLatestBySymbols(
 		return latestKCandles, nil
 	}
 
-	// GORM expands a Go slice into a parenthesised list, which cannot become one array parameter, so the symbols travel as one JSON array.
+	// GORM expands a Go slice into a parenthesised list, which cannot become one array parameter, so the symbols travel
+	// as one JSON array.
 	encodedSymbols, err := json.Marshal(requestedSymbols)
 	if err != nil {
 		return nil, fmt.Errorf("encode symbols: %w", err)
 	}
 
-	// Raw SQL because GORM cannot express a lateral join: DISTINCT ON or GROUP BY would read every candle of each symbol,
-	// as PostgreSQL has no index skip-scan, while one backward probe of the symbol/open-time index per symbol reads one row each.
+	// Raw SQL because GORM cannot express a lateral join: DISTINCT ON or GROUP BY would read every candle of each
+	// symbol, as PostgreSQL has no index skip-scan, while one backward probe of the symbol/open-time index per symbol
+	// reads one row each.
 	result := r.database.WithContext(ctx).
 		Raw("SELECT latest.* FROM jsonb_array_elements_text(?::jsonb) AS requested(symbol) "+
 			"CROSS JOIN LATERAL (SELECT * FROM ? WHERE symbol = requested.symbol ORDER BY open_time DESC LIMIT 1) AS latest "+

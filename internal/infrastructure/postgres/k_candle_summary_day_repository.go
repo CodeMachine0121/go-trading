@@ -13,7 +13,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
-// KCandleSummaryDayRepository stores spot summaries as one aggregate per UTC day; invalidation is done by the minute repository inside its own writes.
+// KCandleSummaryDayRepository stores spot summaries as one aggregate per UTC day; invalidation is done by the minute
+// repository inside its own writes.
 type KCandleSummaryDayRepository struct {
 	database *gorm.DB
 }
@@ -32,7 +33,8 @@ func (r *KCandleSummaryDayRepository) ListDaysInRange(
 	summaryDays := make([]kcandle.KCandleSummaryDay, 0)
 	summaries := make([]kcandle.KCandleSummary, 0)
 
-	// One snapshot for both reads, or an invalidation landing between them would show a summarized day with its summaries already gone.
+	// One snapshot for both reads, or an invalidation landing between them would show a summarized day with its
+	// summaries already gone.
 	err := r.database.WithContext(ctx).Transaction(
 		func(transaction *gorm.DB) error {
 			dayResult := transaction.
@@ -84,7 +86,8 @@ func (r *KCandleSummaryDayRepository) SaveSummarized(
 
 	err := r.database.WithContext(ctx).Transaction(
 		func(transaction *gorm.DB) error {
-			// One statement claims the day both when it has no state row yet and when its row is still at the revision the merge read.
+			// One statement claims the day both when it has no state row yet and when its row is still at the revision
+			// the merge read.
 			stateResult := transaction.
 				Clauses(clause.OnConflict{
 					Columns:   []clause.Column{{Name: "symbol"}, {Name: "day"}},

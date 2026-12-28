@@ -32,7 +32,8 @@ func (r RequestRateExceededError) Is(target error) bool {
 	return target == ErrRequestRateExceeded
 }
 
-// ipv6NeighbourhoodBits is the block one household is usually given; counting finer would hand out a fresh allowance per address.
+// ipv6NeighbourhoodBits is the block one household is usually given; counting finer would hand out a fresh allowance
+// per address.
 const ipv6NeighbourhoodBits = 64
 
 // RequesterDomain decides whom a request counts against: the identified user, otherwise the source address.

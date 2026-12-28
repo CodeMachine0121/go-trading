@@ -70,8 +70,9 @@ func (u *StrategyScriptUseCase) ListAvailable(
 }
 
 // Update rewrites a script under the create rules; a published script is rewritten too, since publishing
-// shares the algorithm rather than a frozen copy. It refuses while any of the owner's running bots uses the script, naming
-// them, for the same reason a followed trading strategy is refused; stopped bots pick up the new version on next start.
+// shares the algorithm rather than a frozen copy. It refuses while any of the owner's running bots uses the script,
+// naming them, for the same reason a followed trading strategy is refused; stopped bots pick up the new version on next
+// start.
 func (u *StrategyScriptUseCase) Update(
 	ctx context.Context, writeDto StrategyScriptWriteDto,
 ) (StrategyScriptDto, error) {
@@ -214,8 +215,8 @@ func (u *StrategyScriptUseCase) Delete(
 	return u.strategyScriptRepository.Delete(ctx, id)
 }
 
-// requireOwnership answers a stranger exactly as for a missing script and skips the publication gate, since publishing never grants the right to alter.
-// It returns the script so a switch can check the usage it has.
+// requireOwnership answers a stranger exactly as for a missing script and skips the publication gate, since publishing
+// never grants the right to alter. It returns the script so a switch can check the usage it has.
 func (u *StrategyScriptUseCase) requireOwnership(
 	ctx context.Context, viewerID uint, id uint,
 ) (StrategyScript, error) {

@@ -15,7 +15,8 @@ import (
 // contractAutoOrderReadLimit bounds one look at the queue; each bot contributes only its oldest order.
 const contractAutoOrderReadLimit = 200
 
-// ContractAutoOrderUseCase carries out queued auto orders, each step at most once at the venue; every replica runs it, and the queue makes sure each order is held by one at a time.
+// ContractAutoOrderUseCase carries out queued auto orders, each step at most once at the venue; every replica runs it,
+// and the queue makes sure each order is held by one at a time.
 type ContractAutoOrderUseCase struct {
 	contractAutoOrderRepository IContractAutoOrderRepository
 	contractOrderProxy          IContractOrderProxy

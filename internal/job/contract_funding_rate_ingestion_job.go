@@ -5,8 +5,8 @@ import (
 	"time"
 )
 
-// ContractFundingRateIngestionJob syncs funding rate settlements on start and every interval, separate from the candle job because settlements happen only a few times a day.
-// It works only while this replica is on duty.
+// ContractFundingRateIngestionJob syncs funding rate settlements on start and every interval, separate from the candle
+// job because settlements happen only a few times a day. It works only while this replica is on duty.
 type ContractFundingRateIngestionJob struct {
 	*repeatingRound
 }

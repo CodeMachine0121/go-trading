@@ -25,7 +25,8 @@ func Register(router gin.IRouter, deps Deps) *BinanceTradingKeyUseCase {
 	binanceTradingKeyUseCase := NewBinanceTradingKeyUseCase(deps.TradingKeys, deps.SecretSeal, deps.Verifications)
 	binanceTradingKeyHandler := NewBinanceTradingKeyHandler(binanceTradingKeyUseCase)
 
-	// Only the user in the browser may see the key tail or change anything: a trading key must never pass through an AI conversation.
+	// Only the user in the browser may see the key tail or change anything: a trading key must never pass through an AI
+	// conversation.
 	router.GET("/users/me/binance-trading-key",
 		deps.RequiresWebSignIn, binanceTradingKeyHandler.Get)
 	router.GET("/users/me/binance-trading-key/status",
@@ -48,7 +49,8 @@ func NewBinanceTradingKeyHandler(
 	return &BinanceTradingKeyHandler{binanceTradingKeyUseCase: binanceTradingKeyUseCase}
 }
 
-// Get handles GET /users/me/binance-trading-key; no key answers 200 saying so, since that is the resource's ordinary state.
+// Get handles GET /users/me/binance-trading-key; no key answers 200 saying so, since that is the resource's ordinary
+// state.
 func (h *BinanceTradingKeyHandler) Get(ginContext *gin.Context) {
 	binanceTradingKeyDto, err := h.binanceTradingKeyUseCase.Get(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext))
@@ -93,7 +95,8 @@ func (h *BinanceTradingKeyHandler) Save(ginContext *gin.Context) {
 	ginContext.JSON(http.StatusOK, binanceTradingKeyDto)
 }
 
-// Remove handles DELETE /users/me/binance-trading-key; 204 whether or not a key existed, since the requested state holds either way.
+// Remove handles DELETE /users/me/binance-trading-key; 204 whether or not a key existed, since the requested state
+// holds either way.
 func (h *BinanceTradingKeyHandler) Remove(ginContext *gin.Context) {
 	if err := h.binanceTradingKeyUseCase.Remove(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext)); err != nil {

@@ -12,16 +12,19 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-// liveKCandleSnapshotRetention keeps snapshots long enough for a relay that reconnected after a short outage, and no longer.
+// liveKCandleSnapshotRetention keeps snapshots long enough for a relay that reconnected after a short outage, and no
+// longer.
 const liveKCandleSnapshotRetention = 10 * time.Minute
 
-// kCandleFollowPersistenceDrainGrace is how long Stop waits for queued storage; it fits inside the server's shutdown grace.
+// kCandleFollowPersistenceDrainGrace is how long Stop waits for queued storage; it fits inside the server's shutdown
+// grace.
 const kCandleFollowPersistenceDrainGrace = 5 * time.Second
 
 // ErrKCandleFollowStopped lets callers tell "shutting down" apart from "this market cannot be followed".
 var ErrKCandleFollowStopped = errors.New("k candle follow stopped")
 
-// KCandleFollowUseCase keeps one live follow per spot trading symbol, started by the first viewer and ended by the last, so many viewers share one source connection.
+// KCandleFollowUseCase keeps one live follow per spot trading symbol, started by the first viewer and ended by the
+// last, so many viewers share one source connection.
 type KCandleFollowUseCase struct {
 	tradingSymbols      ITradingSymbolReader
 	now                 func() time.Time
@@ -63,7 +66,8 @@ func NewKCandleFollowUseCase(
 	return kCandleFollowUseCase
 }
 
-// WatchKCandles joins the viewer to the symbol's follow, starting it if needed; the viewer leaves when their context ends, and the returned channel closes then or when the live follow stops.
+// WatchKCandles joins the viewer to the symbol's follow, starting it if needed; the viewer leaves when their context
+// ends, and the returned channel closes then or when the live follow stops.
 func (u *KCandleFollowUseCase) WatchKCandles(
 	ctx context.Context, symbol string,
 ) (<-chan KCandleFollowUpdateDto, error) {
@@ -90,8 +94,8 @@ func (u *KCandleFollowUseCase) WatchKCandles(
 		return rosteredUpdates, err
 	}
 
-	// A symbol off the roster is told so rather than given a live-looking follow the roster never asked for. Its channel
-	// stays open until the viewer leaves, since a closed one means the feed ended.
+	// A symbol off the roster is told so rather than given a live-looking follow the roster never asked for. Its
+	// channel stays open until the viewer leaves, since a closed one means the feed ended.
 	updates := make(chan KCandleFollowUpdateDto, 1)
 	updates <- KCandleFollowUpdateDto{
 		Symbol: symbol,
@@ -105,15 +109,17 @@ func (u *KCandleFollowUseCase) WatchKCandles(
 	return updates, nil
 }
 
-// RefreshFixedFollows gives the live places of ceiling-limited markets to the earliest-registered watched symbols, followed from the source; only the replica on duty does this.
-// Places are released before new ones are taken, because exceeding the source's limit even briefly drops every place.
+// RefreshFixedFollows gives the live places of ceiling-limited markets to the earliest-registered watched symbols,
+// followed from the source; only the replica on duty does this. Places are released before new ones are taken, because
+// exceeding the source's limit even briefly drops every place.
 func (u *KCandleFollowUseCase) RefreshFixedFollows(
 	ctx context.Context,
 ) error {
 	return u.followRoster(ctx, u.feed)
 }
 
-// RefreshRelayedFollows follows the same roster from what the replica on duty saw, for a replica off duty, so its viewers see live updates without spending a place.
+// RefreshRelayedFollows follows the same roster from what the replica on duty saw, for a replica off duty, so its
+// viewers see live updates without spending a place.
 func (u *KCandleFollowUseCase) RefreshRelayedFollows(
 	ctx context.Context,
 ) error {
@@ -137,7 +143,8 @@ func (u *KCandleFollowUseCase) followRoster(
 	wantedChannels := tradingsymbol.NewLiveFollowRosterDomain(
 		watchedSymbols, u.marketCatalogDomain, currentTime).Channels()
 
-	// Lines and symbols are retired separately: a roster change replaces a line, but symbols on both old and new lines must not be told they lost their place.
+	// Lines and symbols are retired separately: a roster change replaces a line, but symbols on both old and new lines
+	// must not be told they lost their place.
 	departing, retired := u.registry.takeUnwanted(wantedChannels, feed)
 	isRetired := make(map[string]bool, len(retired))
 	for _, retiredFollow := range retired {
@@ -171,7 +178,8 @@ func (u *KCandleFollowUseCase) statusWithoutPlace(
 	return KCandleFollowStatusMarketClosed
 }
 
-// Stop ends every follow and closes all viewers' updates, then stores what is still queued; viewers arriving afterwards are turned away.
+// Stop ends every follow and closes all viewers' updates, then stores what is still queued; viewers arriving afterwards
+// are turned away.
 func (u *KCandleFollowUseCase) Stop() {
 	if !u.registry.stop() {
 		return
@@ -186,7 +194,8 @@ func (u *KCandleFollowUseCase) FollowedSymbolCount() int {
 	return u.registry.followedSymbolCount()
 }
 
-// report passes the candle on to viewers first, then hands storage to the persistence worker: the snapshot for the replicas off duty when rostered, and the candle itself once closed.
+// report passes the candle on to viewers first, then hands storage to the persistence worker: the snapshot for the
+// replicas off duty when rostered, and the candle itself once closed.
 func (u *KCandleFollowUseCase) report(
 	follow *kCandleFollowSymbol, liveKCandle LiveKCandleVo,
 ) {

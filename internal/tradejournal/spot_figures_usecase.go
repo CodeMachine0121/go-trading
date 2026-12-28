@@ -67,7 +67,8 @@ func (u *SpotTradeFiguresUseCase) SummariesOf(
 	return summaries
 }
 
-// latestPricesOf reads every held symbol's latest price in one call; a failed read leaves each held symbol without one, never at zero.
+// latestPricesOf reads every held symbol's latest price in one call; a failed read leaves each held symbol without one,
+// never at zero.
 func (u *SpotTradeFiguresUseCase) latestPricesOf(
 	ctx context.Context, records []SpotTradeRecord,
 ) map[string]TradePriceFactsVo {

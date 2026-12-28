@@ -17,7 +17,8 @@ import (
 // fugleTimeframe is derived from the domain interval.
 var fugleTimeframe = strconv.Itoa(kcandle.KCandleIntervalMinutes)
 
-// FugleMarketDataProxy fetches Taiwan stock K candles one Taipei-local day at a time (intraday address for today, historical for earlier days); it asks the market domain which days trade so non-trading days cost no request.
+// FugleMarketDataProxy fetches Taiwan stock K candles one Taipei-local day at a time (intraday address for today,
+// historical for earlier days); it asks the market domain which days trade so non-trading days cost no request.
 type FugleMarketDataProxy struct {
 	intradayBaseUrl   string
 	historicalBaseUrl string
@@ -75,7 +76,9 @@ func (p *FugleMarketDataProxy) FetchKCandles(
 
 		reportedCandles, err := p.source.readCandles(
 			ctx, baseUrl, queryValues, window.Symbol)
-		// The source answers a day it holds nothing for (a holiday the calendar does not know) with not found; only that answer is marked, so every other failure stays a refusal. The day is named, since a run of them is read day by day.
+		// The source answers a day it holds nothing for (a holiday the calendar does not know) with not found; only
+		// that answer is marked, so every other failure stays a refusal. The day is named, since a run of them is read
+		// day by day.
 		if refusal, isRefused := errors.AsType[fugleRefusalError](err); isRefused &&
 			refusal.statusCode == http.StatusNotFound {
 			return nil, fmt.Errorf("%w: %w on %s", kcandle.ErrMarketDataNotHeld, refusal, requestedDate)

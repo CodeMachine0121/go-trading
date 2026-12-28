@@ -2,7 +2,8 @@ package market
 
 import "time"
 
-// AggregationIntervalVo is how long one aggregated K candle covers; parsing and alignment live in AggregationIntervalDomain.
+// AggregationIntervalVo is how long one aggregated K candle covers; parsing and alignment live in
+// AggregationIntervalDomain.
 type AggregationIntervalVo string
 
 const (
@@ -15,7 +16,8 @@ const (
 	AggregationIntervalOneDay         AggregationIntervalVo = "1d"
 )
 
-// KCandleFetchWindowVo is one stretch of time to fetch K candles for; its Market field lets a routing source pick the right venue.
+// KCandleFetchWindowVo is one stretch of time to fetch K candles for; its Market field lets a routing source pick the
+// right venue.
 type KCandleFetchWindowVo struct {
 	Symbol    string
 	Market    MarketVo

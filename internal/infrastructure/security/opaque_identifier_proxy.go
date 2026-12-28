@@ -6,7 +6,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
-// OpaqueIdentifierProxy mints 256 random bits and digests them like refresh tokens, since there is nothing to brute-force.
+// OpaqueIdentifierProxy mints 256 random bits and digests them like refresh tokens, since there is nothing to
+// brute-force.
 type OpaqueIdentifierProxy struct{}
 
 func NewOpaqueIdentifierProxy() *OpaqueIdentifierProxy {

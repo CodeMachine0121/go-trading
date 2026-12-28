@@ -8,7 +8,8 @@ import (
 )
 
 const (
-	// BacktestRunInterruptedReason is written on a run whose replica is gone; the request is kept, so it can simply be submitted again.
+	// BacktestRunInterruptedReason is written on a run whose replica is gone; the request is kept, so it can simply be
+	// submitted again.
 	BacktestRunInterruptedReason   = "被重新啟動打斷"
 	backtestRunBrokeDownReason     = "回測服務壞掉了，這筆沒有跑完"
 	backtestRunOverAllowanceReason = "超過時間上限"
@@ -68,7 +69,8 @@ func (b BacktestRunDomain) Claimed(replicaName string, startedAt time.Time) Back
 	return b
 }
 
-// Advanced records how far the replay has got; the total is given each time because a strategy with several sources counts every source's bars.
+// Advanced records how far the replay has got; the total is given each time because a strategy with several sources
+// counts every source's bars.
 func (b BacktestRunDomain) Advanced(completedBarCount int, totalBarCount int) BacktestRunDomain {
 	b.backtestRun.CompletedBarCount = completedBarCount
 	b.backtestRun.TotalBarCount = totalBarCount
@@ -93,7 +95,8 @@ func (b BacktestRunDomain) Succeeded(
 	return b
 }
 
-// FailedFor closes the run with why it did not finish, in the words the person reads; a stop for a restart says so whatever the replay reported.
+// FailedFor closes the run with why it did not finish, in the words the person reads; a stop for a restart says so
+// whatever the replay reported.
 func (b BacktestRunDomain) FailedFor(
 	err error, interrupted bool, finishedAt time.Time,
 ) BacktestRunDomain {

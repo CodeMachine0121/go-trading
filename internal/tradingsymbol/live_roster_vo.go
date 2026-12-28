@@ -7,7 +7,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
-// LiveFollowChannelVo is one live channel for a market and a set of symbols (plans limit channels and symbols per channel); Key is the sorted set, so a changed set is a different channel.
+// LiveFollowChannelVo is one live channel for a market and a set of symbols (plans limit channels and symbols per
+// channel); Key is the sorted set, so a changed set is a different channel.
 type LiveFollowChannelVo struct {
 	Market  market.MarketVo
 	Symbols []string

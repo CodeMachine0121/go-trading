@@ -6,8 +6,9 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-// LiveKCandleSnapshot is the latest the replica on duty saw of one rostered symbol's minute, one row per symbol and minute,
-// so replicas off duty can show the same live updates, closing candles included, without spending the source's limited places.
+// LiveKCandleSnapshot is the latest the replica on duty saw of one rostered symbol's minute, one row per symbol and
+// minute, so replicas off duty can show the same live updates, closing candles included, without spending the source's
+// limited places.
 type LiveKCandleSnapshot struct {
 	Symbol              string              `gorm:"column:symbol;primaryKey;size:64"`
 	OpenTime            time.Time           `gorm:"column:open_time;primaryKey;type:timestamptz"`
@@ -20,7 +21,8 @@ type LiveKCandleSnapshot struct {
 	TakerBuyBaseVolume  decimal.NullDecimal `gorm:"column:taker_buy_base_volume;type:numeric(38,18)"`
 	TakerBuyQuoteVolume decimal.NullDecimal `gorm:"column:taker_buy_quote_volume;type:numeric(38,18)"`
 	Closed              bool                `gorm:"column:closed;not null"`
-	// ObservedAt is when the replica on duty last heard from the source, so a relay can tell a fresh report of the same candle from silence.
+	// ObservedAt is when the replica on duty last heard from the source, so a relay can tell a fresh report of the same
+	// candle from silence.
 	ObservedAt time.Time `gorm:"column:observed_at;type:timestamptz;not null;index:idx_live_k_candle_snapshots_observed_at"`
 }
 

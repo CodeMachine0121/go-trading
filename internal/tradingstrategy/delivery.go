@@ -30,7 +30,8 @@ func Register(router gin.IRouter, deps Deps) {
 	router.DELETE("/trading-strategies/:id", deps.RequiresSignIn, tradingStrategyHandler.Delete)
 }
 
-// TradingStrategyRequest serves create and full rewrite; the ID and owner never come from the body, and it holds rules only, no bot settings.
+// TradingStrategyRequest serves create and full rewrite; the ID and owner never come from the body, and it holds rules
+// only, no bot settings.
 type TradingStrategyRequest struct {
 	Name string `json:"name"`
 	// MarketDataKind is kCandle (default) or contractKCandle, fixed at creation.
@@ -54,7 +55,8 @@ type StrategyBotParameterValueRequest struct {
 	Value float64 `json:"value"`
 }
 
-// TradingStrategyConditionRequest arrives nested (a comparison or an operator-joined group), matching how conditions are built.
+// TradingStrategyConditionRequest arrives nested (a comparison or an operator-joined group), matching how conditions
+// are built.
 type TradingStrategyConditionRequest struct {
 	Operator    string                            `json:"operator"`
 	Conditions  []TradingStrategyConditionRequest `json:"conditions"`
@@ -238,7 +240,8 @@ func (h *TradingStrategyHandler) readID(
 }
 
 // respondWithError maps a domain error onto the status code that reports it.
-// An invisible strategy script answers as this feature's own not-found so its existence is not revealed; rewrites blocked by a running bot and deletes blocked by any bot are 409 conflicts.
+// An invisible strategy script answers as this feature's own not-found so its existence is not revealed; rewrites
+// blocked by a running bot and deletes blocked by any bot are 409 conflicts.
 func (h *TradingStrategyHandler) respondWithError(
 	ginContext *gin.Context, err error,
 ) {

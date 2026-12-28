@@ -13,28 +13,34 @@ type IConnectorClientRepository interface {
 	FindByClientIdentifier(ctx context.Context, clientIdentifier string) (ConnectorClient, error)
 }
 
-// IConnectorAuthorizationRequestRepository decides a request at write time, so two concurrent decisions cannot both succeed.
+// IConnectorAuthorizationRequestRepository decides a request at write time, so two concurrent decisions cannot both
+// succeed.
 type IConnectorAuthorizationRequestRepository interface {
 	Save(
 		ctx context.Context, authorizationRequest ConnectorAuthorizationRequest,
 	) (ConnectorAuthorizationRequest, error)
-	// FindByRequestIdentifier returns decided and expired requests too; ErrConnectorAuthorizationRequestNotFound when absent.
+	// FindByRequestIdentifier returns decided and expired requests too; ErrConnectorAuthorizationRequestNotFound when
+	// absent.
 	FindByRequestIdentifier(
 		ctx context.Context, requestIdentifier string,
 	) (ConnectorAuthorizationRequest, error)
-	// Approve marks the request decided at decidedAt and stores the code in one transaction, only if still undecided; otherwise ErrConnectorAuthorizationRequestNotFound.
+	// Approve marks the request decided at decidedAt and stores the code in one transaction, only if still undecided;
+	// otherwise ErrConnectorAuthorizationRequestNotFound.
 	Approve(
 		ctx context.Context, requestID uint, decidedAt time.Time,
 		authorizationCode ConnectorAuthorizationCode,
 	) error
-	// Deny marks the request decided at decidedAt only if still undecided; otherwise ErrConnectorAuthorizationRequestNotFound.
+	// Deny marks the request decided at decidedAt only if still undecided; otherwise
+	// ErrConnectorAuthorizationRequestNotFound.
 	Deny(ctx context.Context, requestID uint, decidedAt time.Time) error
 }
 
 type IConnectorAuthorizationCodeRepository interface {
-	// FindByDigest returns redeemed codes too, because presenting one is the signal of a leaked code; ErrConnectorAuthorizationCodeNotFound when absent.
+	// FindByDigest returns redeemed codes too, because presenting one is the signal of a leaked code;
+	// ErrConnectorAuthorizationCodeNotFound when absent.
 	FindByDigest(ctx context.Context, codeDigest string) (ConnectorAuthorizationCode, error)
-	// Redeem records the new session's chain on the code and stores the session in one transaction, only if not yet redeemed; otherwise ErrConnectorAuthorizationCodeAlreadyRedeemed.
+	// Redeem records the new session's chain on the code and stores the session in one transaction, only if not yet
+	// redeemed; otherwise ErrConnectorAuthorizationCodeAlreadyRedeemed.
 	Redeem(
 		ctx context.Context, codeID uint, session user.Session,
 	) (user.Session, error)
@@ -46,7 +52,8 @@ type IUserReader interface {
 	FindByID(ctx context.Context, id uint) (user.User, error)
 }
 
-// IUserIdentityRecaller shares what the sign-in guard remembers about a user, so an introspection and the request after it read the user once.
+// IUserIdentityRecaller shares what the sign-in guard remembers about a user, so an introspection and the request after
+// it read the user once.
 type IUserIdentityRecaller interface {
 	RecallOrFetch(
 		executionContext context.Context, userID uint, fetch func(context.Context) (user.User, error),

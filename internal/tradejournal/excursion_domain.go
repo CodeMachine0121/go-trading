@@ -10,7 +10,8 @@ const (
 	excursionUnavailableNotComputed  = "notComputed"
 )
 
-// TradeExcursionDomain measures how far the market ran against and for the trade while it was held, on the whole entered quantity.
+// TradeExcursionDomain measures how far the market ran against and for the trade while it was held, on the whole
+// entered quantity.
 type TradeExcursionDomain struct {
 	ledger      TradeLedgerDomain
 	direction   position.PositionDirectionVo
@@ -23,7 +24,8 @@ func NewTradeExcursionDomain(
 	return TradeExcursionDomain{ledger: ledger, direction: direction, plannedRisk: plannedRisk}
 }
 
-// ExcursionFor is not computed where only a summary was asked for, and unavailable when the market left no candles for the holding.
+// ExcursionFor is not computed where only a summary was asked for, and unavailable when the market left no candles for
+// the holding.
 func (t TradeExcursionDomain) ExcursionFor(
 	extremesRequested bool, priceExtremes kcandle.PriceExtremesVo,
 ) TradeExcursionDto {

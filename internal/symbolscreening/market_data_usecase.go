@@ -12,7 +12,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-// SymbolScreeningMarketDataUseCase gets screening data straight from the venue and keeps it apart from the followed minute candles, reusing what is already kept.
+// SymbolScreeningMarketDataUseCase gets screening data straight from the venue and keeps it apart from the followed
+// minute candles, reusing what is already kept.
 type SymbolScreeningMarketDataUseCase struct {
 	kCandleStore               symbolScreeningKCandleStore
 	settlementStore            symbolScreeningSettlementStore
@@ -43,7 +44,8 @@ func NewSymbolScreeningMarketDataUseCase(
 	}
 }
 
-// MarginTiersBySymbol reads every contract's ladder once per run; without account credentials it is empty, and replays fall back to the base rate.
+// MarginTiersBySymbol reads every contract's ladder once per run; without account credentials it is empty, and replays
+// fall back to the base rate.
 func (u *SymbolScreeningMarketDataUseCase) MarginTiersBySymbol(
 	ctx context.Context,
 ) (map[string][]contractmarketdata.ContractMaintenanceMarginTierVo, error) {
@@ -63,7 +65,8 @@ func (u *SymbolScreeningMarketDataUseCase) MarginTiersBySymbol(
 	return tiersBySymbol, nil
 }
 
-// Prepare answers what the venue says about a symbol: a contract not trading comes back without candles, not as an error.
+// Prepare answers what the venue says about a symbol: a contract not trading comes back without candles, not as an
+// error.
 func (u *SymbolScreeningMarketDataUseCase) Prepare(
 	ctx context.Context,
 	symbol string,

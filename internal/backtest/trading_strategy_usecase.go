@@ -103,7 +103,8 @@ func (u *TradingStrategyBacktestUseCase) Run(
 	return resultDto, authorship.AttributeFailure(err)
 }
 
-// resolveTradingStrategy reads the viewer's strategy with every source's script; a strategy or script the viewer may not read fails like a missing one.
+// resolveTradingStrategy reads the viewer's strategy with every source's script; a strategy or script the viewer may
+// not read fails like a missing one.
 func (u *TradingStrategyBacktestUseCase) resolveTradingStrategy(
 	ctx context.Context, viewerID uint, tradingStrategyID uint,
 ) (ResolvedTradingStrategyDto, strategyscript.StrategyScriptAuthorshipDomain, error) {

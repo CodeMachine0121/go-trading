@@ -6,7 +6,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
-// TelegramDelivery is one person's Telegram bot and chat; the token is stored sealed with its tail kept separately so reads never unseal it.
+// TelegramDelivery is one person's Telegram bot and chat; the token is stored sealed with its tail kept separately so
+// reads never unseal it.
 type TelegramDelivery struct {
 	ID uint `gorm:"column:id;primaryKey"`
 	// UserID is uniquely indexed (one delivery per person) and cascades on delete.

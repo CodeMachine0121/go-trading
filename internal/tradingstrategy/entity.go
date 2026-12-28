@@ -9,7 +9,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
-// TradingStrategy is a set of rules (signal sources and buy/sell conditions); it holds no symbol or schedule so several bots can share it.
+// TradingStrategy is a set of rules (signal sources and buy/sell conditions); it holds no symbol or schedule so several
+// bots can share it.
 type TradingStrategy struct {
 	ID uint `gorm:"column:id;primaryKey"`
 	// OwnerID is never on the rewrite column list, so a trading strategy cannot change hands.

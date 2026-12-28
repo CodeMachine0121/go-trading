@@ -66,8 +66,8 @@ type strategyBotQuestions interface {
 
 type journalTransaction struct{}
 
-// botJournal is the whole feature with everything around it writing down, in order, what it is asked. The stored bot changes as
-// the feature writes it, and only when its transaction is kept.
+// botJournal is the whole feature with everything around it writing down, in order, what it is asked. The stored bot
+// changes as the feature writes it, and only when its transaction is kept.
 type botJournal struct {
 	t      *testing.T
 	mutex  sync.Mutex
@@ -777,7 +777,8 @@ func (b *botJournal) send(method string, path string, body string) {
 	b.sideBySide = false
 }
 
-// keptJournal plays one case in a bubble whose clock moves only when everything waits, and gives everything written down.
+// keptJournal plays one case in a bubble whose clock moves only when everything waits, and gives everything written
+// down.
 func keptJournal(t *testing.T, arrange func(journal *botJournal), act func(journal *botJournal)) string {
 	t.Helper()
 	written := ""

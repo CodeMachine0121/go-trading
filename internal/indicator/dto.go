@@ -23,7 +23,8 @@ type IndicatorCalculationRequestDto struct {
 	Parameters []strategyscript.StrategyScriptParameterWriteDto
 	// ParameterValues override declared defaults; omitted ones keep their declared value.
 	ParameterValues []strategyscript.StrategyScriptParameterValueDto
-	// OrderFlowPreparationAllowance bounds gathering order flow for a contract script; zero means no bound. Only bot rounds set it, since they would rather skip a round than run late.
+	// OrderFlowPreparationAllowance bounds gathering order flow for a contract script; zero means no bound. Only bot
+	// rounds set it, since they would rather skip a round than run late.
 	OrderFlowPreparationAllowance time.Duration
 }
 

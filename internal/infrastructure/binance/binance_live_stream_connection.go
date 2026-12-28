@@ -17,7 +17,8 @@ import (
 )
 
 const (
-	// maxStreamsPerConnection stays well under the venue's 1024 so one dropped socket stalls a bounded number of follows.
+	// maxStreamsPerConnection stays well under the venue's 1024 so one dropped socket stalls a bounded number of
+	// follows.
 	maxStreamsPerConnection = 200
 
 	// controlMessagesPerSecond leaves room under the venue's 5 per second, which also counts pong frames.
@@ -25,7 +26,8 @@ const (
 
 	subscribeAckTimeout = 10 * time.Second
 
-	// connectionRotationAge is under the venue's 24-hour cut, so the connection moves to a new socket before it is dropped.
+	// connectionRotationAge is under the venue's 24-hour cut, so the connection moves to a new socket before it is
+	// dropped.
 	connectionRotationAge = 23 * time.Hour
 
 	// rotationRetryDelay spaces attempts after a failed rotation; the old socket keeps serving meanwhile.
@@ -35,10 +37,12 @@ const (
 	idleConnectionGrace = time.Minute
 )
 
-// errBinanceLiveConnectionEnded tells the proxy the connection it picked ended before the follow joined, so a fresh one should be tried.
+// errBinanceLiveConnectionEnded tells the proxy the connection it picked ended before the follow joined, so a fresh one
+// should be tried.
 var errBinanceLiveConnectionEnded = errors.New("follow k candles: the shared live connection ended")
 
-// binanceLiveStreamConnection is one logical connection to the venue: it keeps the stream registry and pending replies, and outlives the sockets swapped beneath it.
+// binanceLiveStreamConnection is one logical connection to the venue: it keeps the stream registry and pending replies,
+// and outlives the sockets swapped beneath it.
 type binanceLiveStreamConnection struct {
 	baseUrl     string
 	idleGrace   time.Duration
@@ -67,7 +71,8 @@ type binanceLiveStreamConnection struct {
 	rotationAnswer    chan error
 }
 
-// newBinanceLiveStreamConnection dials with the caller's context, which bounds the handshake only; the connection itself lives until it is idle or its socket fails.
+// newBinanceLiveStreamConnection dials with the caller's context, which bounds the handshake only; the connection
+// itself lives until it is idle or its socket fails.
 func newBinanceLiveStreamConnection(
 	ctx context.Context, baseUrl string, idleGrace time.Duration, rotationAge time.Duration,
 ) (*binanceLiveStreamConnection, error) {
@@ -98,7 +103,8 @@ func newBinanceLiveStreamConnection(
 	return connection, nil
 }
 
-// dial opens a socket that is not yet serving; the caller installs it before starting it, so it never reports to a connection that does not know it.
+// dial opens a socket that is not yet serving; the caller installs it before starting it, so it never reports to a
+// connection that does not know it.
 func (b *binanceLiveStreamConnection) dial(
 	ctx context.Context,
 ) (*binanceLiveStreamSocket, error) {
@@ -144,7 +150,8 @@ func (b *binanceLiveStreamConnection) isEnded() bool {
 	}
 }
 
-// subscribe returns a follow only once the venue has acknowledged its stream, so a channel handed to the domain is a channel that will carry candles; a refusal, a silent venue or a cancelled follow fails this follow alone.
+// subscribe returns a follow only once the venue has acknowledged its stream, so a channel handed to the domain is a
+// channel that will carry candles; a refusal, a silent venue or a cancelled follow fails this follow alone.
 func (b *binanceLiveStreamConnection) subscribe(
 	ctx context.Context, streamName string,
 ) (*binanceLiveStreamSubscriber, error) {
@@ -195,7 +202,8 @@ func (b *binanceLiveStreamConnection) subscribe(
 	defer b.mutex.Unlock()
 
 	subscription.waiters--
-	// Checked under the mutex because end collects subscribers under it: joining after that would leave a channel nobody closes.
+	// Checked under the mutex because end collects subscribers under it: joining after that would leave a channel
+	// nobody closes.
 	if err == nil && b.isEnded() {
 		err = errBinanceLiveConnectionEnded
 	}
@@ -236,7 +244,8 @@ func (b *binanceLiveStreamConnection) subscribe(
 	return subscriber, nil
 }
 
-// remove forgets a stream, unsubscribing it unless the venue refused it — also after a timeout, so a late yes cannot leave an orphan stream — and starts the idle grace once nothing is left. Callers hold the mutex.
+// remove forgets a stream, unsubscribing it unless the venue refused it — also after a timeout, so a late yes cannot
+// leave an orphan stream — and starts the idle grace once nothing is left. Callers hold the mutex.
 func (b *binanceLiveStreamConnection) remove(subscription *binanceLiveStreamSubscription) {
 	// An ended connection has nothing to tell the venue and nothing to keep idle.
 	if b.isEnded() || b.streams[subscription.streamName] != subscription {
@@ -305,7 +314,9 @@ func (b *binanceLiveStreamConnection) reportReply(message binanceLiveStreamMessa
 	b.remove(subscription)
 }
 
-// reportKLine fans a candle out to the stream's follows; a candle from a socket already rotated out is dropped, since its replacement carries the same stream. Delivery happens outside the mutex because a closed candle may wait for a slow follow.
+// reportKLine fans a candle out to the stream's follows; a candle from a socket already rotated out is dropped, since
+// its replacement carries the same stream. Delivery happens outside the mutex because a closed candle may wait for a
+// slow follow.
 func (b *binanceLiveStreamConnection) reportKLine(
 	liveKCandle livefollow.LiveKCandleVo, streamName string, generation int64,
 ) {
@@ -327,7 +338,8 @@ func (b *binanceLiveStreamConnection) reportKLine(
 	}
 }
 
-// reportSocketEnded ends the connection only when the socket serving it fails; a rotated-out socket ending changes nothing.
+// reportSocketEnded ends the connection only when the socket serving it fails; a rotated-out socket ending changes
+// nothing.
 func (b *binanceLiveStreamConnection) reportSocketEnded(socket *binanceLiveStreamSocket) {
 	b.mutex.Lock()
 	isServing := b.current == socket
@@ -338,7 +350,8 @@ func (b *binanceLiveStreamConnection) reportSocketEnded(socket *binanceLiveStrea
 	}
 }
 
-// end closes every follow on the connection so the domain reports them stalled and re-follows through a fresh connection.
+// end closes every follow on the connection so the domain reports them stalled and re-follows through a fresh
+// connection.
 func (b *binanceLiveStreamConnection) end() {
 	b.endOnce.Do(func() {
 		b.mutex.Lock()
@@ -364,7 +377,9 @@ func (b *binanceLiveStreamConnection) end() {
 	})
 }
 
-// rotate moves every stream to a new socket before the venue's daily cut, make-before-break: the old socket keeps serving until the replacement has acknowledged every stream, so no follow ends. A failed attempt keeps the old socket and is retried.
+// rotate moves every stream to a new socket before the venue's daily cut, make-before-break: the old socket keeps
+// serving until the replacement has acknowledged every stream, so no follow ends. A failed attempt keeps the old socket
+// and is retried.
 func (b *binanceLiveStreamConnection) rotate() {
 	if b.isEnded() {
 		return
@@ -425,7 +440,8 @@ func (b *binanceLiveStreamConnection) rotate() {
 		return
 	}
 
-	// Streams added or dropped while the replacement was being answered are caught up on it; one still waiting for its first answer is asked again there, since the old socket is about to go.
+	// Streams added or dropped while the replacement was being answered are caught up on it; one still waiting for its
+	// first answer is asked again there, since the old socket is about to go.
 	isRotated := map[string]bool{}
 	for _, streamName := range rotatedStreams {
 		isRotated[streamName] = true
@@ -471,7 +487,8 @@ func (b *binanceLiveStreamConnection) rotate() {
 	retired.close()
 }
 
-// retryRotation keeps the old socket serving; at worst the venue cuts it at 24 hours, which ends its follows and the domain re-follows them.
+// retryRotation keeps the old socket serving; at worst the venue cuts it at 24 hours, which ends its follows and the
+// domain re-follows them.
 func (b *binanceLiveStreamConnection) retryRotation(err error) {
 	if b.isEnded() {
 		return

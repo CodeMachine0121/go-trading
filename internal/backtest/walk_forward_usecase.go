@@ -7,7 +7,9 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 )
 
-// BacktestWalkForwardValidationUseCase rolls a sweep through windows: each window sweeps its tuning stretch, chooses a cell, and replays only that cell over its validation stretch. Every replay goes through the sweep; this service only cuts, chooses and adds up.
+// BacktestWalkForwardValidationUseCase rolls a sweep through windows: each window sweeps its tuning stretch, chooses a
+// cell, and replays only that cell over its validation stretch. Every replay goes through the sweep; this service only
+// cuts, chooses and adds up.
 type BacktestWalkForwardValidationUseCase struct {
 	parameterSweepUseCase *BacktestParameterSweepUseCase
 	now                   func() time.Time
@@ -27,7 +29,8 @@ func NewBacktestWalkForwardValidationUseCase(
 	}
 }
 
-// Validate judges the walk-forward validation the request carries, after its sweep has been judged: the two lengths, the selection metric, no validation start, at least one window, the window cap and the trial cap.
+// Validate judges the walk-forward validation the request carries, after its sweep has been judged: the two lengths,
+// the selection metric, no validation start, at least one window, the window cap and the trial cap.
 func (u *BacktestWalkForwardValidationUseCase) Validate(
 	kind string, request BacktestRunRequestDto,
 ) error {
@@ -46,7 +49,9 @@ func (u *BacktestWalkForwardValidationUseCase) Validate(
 	return err
 }
 
-// Run runs the windows one after another and reports one step of progress per finished window. A window whose tuning stretch has nothing to choose skips its validation stretch; a failing validation replay is recorded on its window. A cancel or the allowance running out ends it with no result.
+// Run runs the windows one after another and reports one step of progress per finished window. A window whose tuning
+// stretch has nothing to choose skips its validation stretch; a failing validation replay is recorded on its window. A
+// cancel or the allowance running out ends it with no result.
 func (u *BacktestWalkForwardValidationUseCase) Run(
 	ctx context.Context,
 	requestDto WalkForwardValidationRequestDto,
@@ -57,7 +62,9 @@ func (u *BacktestWalkForwardValidationUseCase) Run(
 	defer stopValidating()
 
 	runKind := NewBacktestRunKindVo(requestDto.Kind)
-	// Judged against the caps when submitted, so the trial count is not read again: one already queued runs even if a cap is lowered meanwhile. The walk-forward validation is judged first, since it refuses a request without a sweep.
+	// Judged against the caps when submitted, so the trial count is not read again: one already queued runs even if a
+	// cap is lowered meanwhile. The walk-forward validation is judged first, since it refuses a request without a
+	// sweep.
 	walkForwardDomain, err := NewWalkForwardValidationDomain(
 		runKind, requestDto.Request, 0, 0, requestDto.SubmittedAt)
 	if err != nil {

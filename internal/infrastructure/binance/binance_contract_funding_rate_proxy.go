@@ -17,7 +17,8 @@ import (
 
 const fundingRatePageLimit = 1000
 
-// earliestFundingRateSettlement stands in for "from the start" because the venue treats a zero start time as absent and returns the latest page.
+// earliestFundingRateSettlement stands in for "from the start" because the venue treats a zero start time as absent and
+// returns the latest page.
 var earliestFundingRateSettlement = time.Date(2019, 1, 1, 0, 0, 0, 0, time.UTC)
 
 // binanceFundingRateSettlement's mark price is empty on the oldest settlements.
@@ -28,7 +29,8 @@ type binanceFundingRateSettlement struct {
 	MarkPrice   string `json:"markPrice"`
 }
 
-// BinanceContractFundingRateProxy fetches funding rate settlements; it shares the contract K candles' pacer because the venue counts both against one budget.
+// BinanceContractFundingRateProxy fetches funding rate settlements; it shares the contract K candles' pacer because the
+// venue counts both against one budget.
 type BinanceContractFundingRateProxy struct {
 	fundingRateUrl string
 	source         binancePublicSource
@@ -45,7 +47,8 @@ func NewBinanceContractFundingRateProxy(
 	}
 }
 
-// FetchFundingRateSettlements returns every settlement strictly after the given moment, oldest first, across as many pages as needed.
+// FetchFundingRateSettlements returns every settlement strictly after the given moment, oldest first, across as many
+// pages as needed.
 func (p *BinanceContractFundingRateProxy) FetchFundingRateSettlements(
 	ctx context.Context, symbol string, after time.Time,
 ) ([]contractmarketdata.ContractFundingRateSettlementVo, error) {

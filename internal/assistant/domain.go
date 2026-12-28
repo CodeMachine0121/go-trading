@@ -9,7 +9,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
-// AssistantAskDomain is a non-empty question, validated apart from any conversation because a new question has none yet.
+// AssistantAskDomain is a non-empty question, validated apart from any conversation because a new question has none
+// yet.
 type AssistantAskDomain struct {
 	question string
 }
@@ -33,7 +34,8 @@ var ErrAssistantAskEmpty = errors.New("assistant ask is empty")
 
 var ErrConversationNotFound = errors.New("conversation not found")
 
-// ErrDailyUsageAllowanceExhausted is distinct from validation failures because the question was fine; the reader must wait, not rewrite.
+// ErrDailyUsageAllowanceExhausted is distinct from validation failures because the question was fine; the reader must
+// wait, not rewrite.
 var ErrDailyUsageAllowanceExhausted = errors.New("daily usage allowance exhausted")
 
 // ErrAssistantUnavailable covers an unreachable, too slow or silent assistant, all answered by retrying later.
@@ -80,7 +82,8 @@ func AssistantAnsweredNothing() error {
 	return fmt.Errorf("%w: 助手回了空白的答案，請稍後再試", ErrAssistantUnavailable)
 }
 
-// AssistantTurnNotFound means the conversation was deleted while the answer was being written, so it reuses ErrConversationNotFound.
+// AssistantTurnNotFound means the conversation was deleted while the answer was being written, so it reuses
+// ErrConversationNotFound.
 func AssistantTurnNotFound(turnID uint) error {
 	return fmt.Errorf("%w: 找不到識別碼為 %d 的問答", ErrConversationNotFound, turnID)
 }
@@ -96,7 +99,8 @@ func AssistantAnswerInProgress() error {
 		ErrAssistantAnswerInProgress)
 }
 
-// AssistantAnswerInterruptedByRestart is written at startup, since shutdown cannot be relied on to clean up running answers.
+// AssistantAnswerInterruptedByRestart is written at startup, since shutdown cannot be relied on to clean up running
+// answers.
 func AssistantAnswerInterruptedByRestart() string {
 	return "系統重新啟動時中斷了這則回答，請再問一次"
 }

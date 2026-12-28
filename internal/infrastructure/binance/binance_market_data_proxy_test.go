@@ -152,7 +152,8 @@ func TestFetchKCandlesHoldsItselfToTheRateTheSourceAllows(t *testing.T) {
 
 	require.NoError(t, err)
 	require.Greater(t, len(requestTimes), 2)
-	// Timestamps are taken in the handler, so gaps include round-trip jitter; the slack is far below the wait being tested.
+	// Timestamps are taken in the handler, so gaps include round-trip jitter; the slack is far below the wait being
+	// tested.
 	const timerSlack = 15 * time.Millisecond
 	shortestGapAllowed := time.Minute/requestsPerMinute - timerSlack
 	for index := 1; index < len(requestTimes); index++ {

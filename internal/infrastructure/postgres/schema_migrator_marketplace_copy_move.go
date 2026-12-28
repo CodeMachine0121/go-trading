@@ -113,7 +113,8 @@ func (m *marketplaceCopyMove) run() error {
 	return nil
 }
 
-// copyFor returns the copy this owner holds, making it the first time it is asked for; false means there is nothing to hand out.
+// copyFor returns the copy this owner holds, making it the first time it is asked for; false means there is nothing to
+// hand out.
 func (m *marketplaceCopyMove) copyFor(key marketplaceCopyKey) (uint, bool, error) {
 	if copiedStrategyScriptID, alreadyCopied := m.copiedStrategyScriptIDs[key]; alreadyCopied {
 		return copiedStrategyScriptID, true, nil

@@ -33,7 +33,8 @@ func (r *ContractMaintenanceMarginTierRepository) ReplaceLadders(
 				if len(tiers) == 0 {
 					continue
 				}
-				// Two concurrent refreshes can collide on uncommitted rows, so upsert instead of failing; both carry the same venue answer.
+				// Two concurrent refreshes can collide on uncommitted rows, so upsert instead of failing; both carry
+				// the same venue answer.
 				if createError := transaction.Clauses(clause.OnConflict{
 					Columns: []clause.Column{{Name: "symbol"}, {Name: "tier"}},
 					DoUpdates: clause.AssignmentColumns([]string{

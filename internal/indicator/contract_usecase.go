@@ -11,7 +11,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
-// ContractIndicatorCalculationUseCase is the only entry point for running an already resolved script over contract bars; request rules are the spot calculation's, with a round-the-clock calendar.
+// ContractIndicatorCalculationUseCase is the only entry point for running an already resolved script over contract
+// bars; request rules are the spot calculation's, with a round-the-clock calendar.
 type ContractIndicatorCalculationUseCase struct {
 	summarizedSeriesReader       contractkcandle.ContractKCandleSummarizedSeriesReader
 	alignmentRecordReader        contractAlignmentRecordReader
@@ -47,7 +48,9 @@ func NewContractIndicatorCalculationUseCase(
 	}
 }
 
-// Calculate runs the script over the requested number of finished contract bars, reading stored summaries where they exist and the funding and positioning it needs at once; nothing is fetched to fill gaps, except order flow, which is never stored.
+// Calculate runs the script over the requested number of finished contract bars, reading stored summaries where they
+// exist and the funding and positioning it needs at once; nothing is fetched to fill gaps, except order flow, which is
+// never stored.
 func (u *ContractIndicatorCalculationUseCase) Calculate(
 	ctx context.Context, requestDto IndicatorCalculationRequestDto,
 ) (IndicatorCalculationResultDto, error) {

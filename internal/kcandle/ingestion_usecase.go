@@ -11,8 +11,9 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-// KCandleIngestionUseCase keeps stored K candles current via a startup backfill and a periodic round, both funnelled through one path.
-// The watchlist is read once at the start of each run, so changes apply on the next round and a running round keeps its list.
+// KCandleIngestionUseCase keeps stored K candles current via a startup backfill and a periodic round, both funnelled
+// through one path. The watchlist is read once at the start of each run, so changes apply on the next round and a
+// running round keeps its list.
 type KCandleIngestionUseCase struct {
 	ingester            KCandleIngester[MarketKCandleVo, KCandle]
 	historySyncs        *KCandleHistorySyncs[KCandleHistorySyncRun]
@@ -53,7 +54,8 @@ func NewKCandleIngestionUseCase(
 	}
 }
 
-// RunScheduledRound fetches and upserts the newest closed candles for every watched symbol, reporting per-symbol failures rather than failing the round.
+// RunScheduledRound fetches and upserts the newest closed candles for every watched symbol, reporting per-symbol
+// failures rather than failing the round.
 func (u *KCandleIngestionUseCase) RunScheduledRound(
 	ctx context.Context,
 ) (KCandleIngestionReportDto, error) {
@@ -87,8 +89,9 @@ func (u *KCandleIngestionUseCase) RunBackfill(
 	return report, nil
 }
 
-// CatchUpSymbol closes one symbol's gap on demand, by name rather than via the watchlist, so a chart opened after the close still gets the day's candles.
-// It never presumes a market shut, since one symbol's silence is not evidence about the whole market.
+// CatchUpSymbol closes one symbol's gap on demand, by name rather than via the watchlist, so a chart opened after the
+// close still gets the day's candles. It never presumes a market shut, since one symbol's silence is not evidence about
+// the whole market.
 func (u *KCandleIngestionUseCase) CatchUpSymbol(
 	ctx context.Context, symbol string,
 ) (KCandleIngestionReportDto, error) {
@@ -106,8 +109,9 @@ func (u *KCandleIngestionUseCase) CatchUpSymbol(
 	), nil
 }
 
-// StartSymbolHistorySync records a run and fetches the whole stretch in the background, filling holes a backfill (which starts after the latest stored candle) can never reach.
-// It writes only absent candles, validates everything before recording the run, and returns immediately because a multi-year fetch outlives any request.
+// StartSymbolHistorySync records a run and fetches the whole stretch in the background, filling holes a backfill (which
+// starts after the latest stored candle) can never reach. It writes only absent candles, validates everything before
+// recording the run, and returns immediately because a multi-year fetch outlives any request.
 func (u *KCandleIngestionUseCase) StartSymbolHistorySync(
 	ctx context.Context, syncDto KCandleHistorySyncDto, ceilingDays int,
 ) (KCandleHistorySyncRunDto, error) {
@@ -172,7 +176,8 @@ func (u *KCandleIngestionUseCase) FailInterruptedWork(
 	return u.historySyncs.FailInterrupted(ctx, liveReplicaNames)
 }
 
-// reachSymbolOnDemand validates and finds the symbol for the manual fetches and drops any presumed closure, since a manual request means the source should really be asked.
+// reachSymbolOnDemand validates and finds the symbol for the manual fetches and drops any presumed closure, since a
+// manual request means the source should really be asked.
 func (u *KCandleIngestionUseCase) reachSymbolOnDemand(
 	ctx context.Context, symbol string,
 ) (tradingsymbol.TradingSymbol, KCandleIngestionDomain, error) {
@@ -205,7 +210,8 @@ func (u *KCandleIngestionUseCase) reachSymbolOnDemand(
 	return registeredSymbol, ingestionDomain, nil
 }
 
-// prepareRun reads the clock and watchlist once so the whole run shares one list and one "now"; rules are validated before storage is touched.
+// prepareRun reads the clock and watchlist once so the whole run shares one list and one "now"; rules are validated
+// before storage is touched.
 func (u *KCandleIngestionUseCase) prepareRun(
 	ctx context.Context,
 ) ([]tradingsymbol.TradingSymbol, KCandleIngestionDomain, error) {
@@ -243,8 +249,9 @@ func (u *KCandleIngestionUseCase) backfillWindowOf(
 	}
 }
 
-// ingestSymbols runs every symbol concurrently with a plain WaitGroup, since an errgroup would cancel the others on one failure; each goroutine writes only its own result slot.
-// A symbol whose market is presumed closed for the day is reported without being asked about.
+// ingestSymbols runs every symbol concurrently with a plain WaitGroup, since an errgroup would cancel the others on one
+// failure; each goroutine writes only its own result slot. A symbol whose market is presumed closed for the day is
+// reported without being asked about.
 func (u *KCandleIngestionUseCase) ingestSymbols(
 	ctx context.Context,
 	symbols []tradingsymbol.TradingSymbol,

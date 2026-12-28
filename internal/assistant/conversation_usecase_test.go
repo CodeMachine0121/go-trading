@@ -36,7 +36,8 @@ type assistantConversationUseCaseUnderTest struct {
 	completedTurns chan AssistantTurn
 }
 
-// newAssistantConversationUseCaseUnderTest takes the two ceilings tests vary and defaults the rest, so each test isolates one ceiling.
+// newAssistantConversationUseCaseUnderTest takes the two ceilings tests vary and defaults the rest, so each test
+// isolates one ceiling.
 func newAssistantConversationUseCaseUnderTest(
 	t *testing.T, queryLimit int, dailyUsageAllowance int,
 ) assistantConversationUseCaseUnderTest {
@@ -113,7 +114,8 @@ func (a assistantConversationUseCaseUnderTest) expectAppendedTurn(
 	return startedTurn
 }
 
-// awaitCompletedTurn waits up to two seconds for the answer written by the background goroutine, failing rather than hanging.
+// awaitCompletedTurn waits up to two seconds for the answer written by the background goroutine, failing rather than
+// hanging.
 func (a assistantConversationUseCaseUnderTest) awaitCompletedTurn(
 	t *testing.T,
 ) AssistantTurn {
@@ -618,7 +620,8 @@ func TestAskRecordsAFailureWhenTheAssistantDoesNotAnswer(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			// Answers can take minutes with nobody watching, so a failed row is the only way to tell this apart from one still running or never sent.
+			// Answers can take minutes with nobody watching, so a failed row is the only way to tell this apart from
+			// one still running or never sent.
 			fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
 			fixture.expectUsageToday(0)
 			fixture.conversationRepository.EXPECT().FindByID(mock.Anything, uint(7)).
@@ -691,7 +694,8 @@ func TestAskAcceptsTheNextQuestionOnceTheExchangeBeforeItHasEnded(t *testing.T) 
 }
 
 func TestAskDoesNotShowTheAssistantAQuestionThatWasNeverAnswered(t *testing.T) {
-	// An unanswered question would read to the assistant as one it declined, and it would explain a refusal that never happened.
+	// An unanswered question would read to the assistant as one it declined, and it would explain a refusal that never
+	// happened.
 	fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
 	fixture.expectUsageToday(0)
 	fixture.conversationRepository.EXPECT().FindByID(mock.Anything, uint(7)).
@@ -876,7 +880,8 @@ func TestGetConversationReportsOneThatIsNotThere(t *testing.T) {
 }
 
 func TestAskRecordsAFailureWhenWritingTheAnswerBreaksDown(t *testing.T) {
-	// Off the request path nothing contains a panic, so the loop must recover and close the turn as failed rather than leave it running.
+	// Off the request path nothing contains a panic, so the loop must recover and close the turn as failed rather than
+	// leave it running.
 	fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
 	fixture.expectUsageToday(0)
 	fixture.assistantProxy.EXPECT().Reply(mock.Anything, mock.Anything).

@@ -24,7 +24,8 @@ type doorUnderTest struct {
 	handlerRunCount *int
 }
 
-// newGuard builds the real middleware, mocking only the user store and the token reader. Only a good "a-proof" names storedUser.
+// newGuard builds the real middleware, mocking only the user store and the token reader. Only a good "a-proof" names
+// storedUser.
 func newGuard(t *testing.T, storedUser User, proofIsGood bool) *AuthenticationMiddleware {
 
 	userRepository := NewMockUserRepository(t)
@@ -244,7 +245,8 @@ func TestTheWebOnlyDoorTurnsAwayAConnectorsSignIn(t *testing.T) {
 	}
 }
 
-// administratorDoorFor mounts the real administrator guard; connector and browser tokens resolve alike through the token reader.
+// administratorDoorFor mounts the real administrator guard; connector and browser tokens resolve alike through the
+// token reader.
 func administratorDoorFor(t *testing.T, storedUser User) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	userRepository := NewMockUserRepository(t)

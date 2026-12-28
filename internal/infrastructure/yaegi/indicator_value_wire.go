@@ -5,7 +5,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
-// indicatorValueWire carries explicit presence flags because the encoding cannot tell an empty series from a missing one.
+// indicatorValueWire carries explicit presence flags because the encoding cannot tell an empty series from a missing
+// one.
 type indicatorValueWire struct {
 	IsList      bool
 	Numbers     []float64

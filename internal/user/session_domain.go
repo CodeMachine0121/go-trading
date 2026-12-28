@@ -5,13 +5,16 @@ import (
 	"time"
 )
 
-// ErrSessionNotFound never reaches a caller: renewing maps it to ErrAuthenticationRequired and sign-out treats it as success.
+// ErrSessionNotFound never reaches a caller: renewing maps it to ErrAuthenticationRequired and sign-out treats it as
+// success.
 var ErrSessionNotFound = errors.New("session not found")
 
-// ErrSessionAlreadyRotated reports the write-time check that a renewal proof works once, since two concurrent renewals can both read a valid session; callers treat it as proof reuse.
+// ErrSessionAlreadyRotated reports the write-time check that a renewal proof works once, since two concurrent renewals
+// can both read a valid session; callers treat it as proof reuse.
 var ErrSessionAlreadyRotated = errors.New("session already rotated")
 
-// SessionDomain keeps "revoked" and "expired" separate because presenting a revoked session means a copied renewal proof and the whole chain must be torn down.
+// SessionDomain keeps "revoked" and "expired" separate because presenting a revoked session means a copied renewal
+// proof and the whole chain must be torn down.
 type SessionDomain struct {
 	session Session
 }
@@ -39,7 +42,8 @@ func (s SessionDomain) ChainID() string {
 	return s.session.ChainID
 }
 
-// Renewed restarts the expiry from now rather than carrying it forward, so an active session never needs re-sign-in but an idle one does.
+// Renewed restarts the expiry from now rather than carrying it forward, so an active session never needs re-sign-in but
+// an idle one does.
 func (s SessionDomain) Renewed(
 	refreshTokenDigest string, now time.Time, lifetime time.Duration,
 ) Session {
@@ -58,7 +62,8 @@ func (s SessionDomain) IsHeldBy(connectorClientIdentifier string) bool {
 	return s.session.ConnectorClientIdentifier == connectorClientIdentifier
 }
 
-// IsConnectorWithoutAudience is a connector chain opened before a resource was required; renewing it would mint a token indistinguishable from a web one.
+// IsConnectorWithoutAudience is a connector chain opened before a resource was required; renewing it would mint a token
+// indistinguishable from a web one.
 func (s SessionDomain) IsConnectorWithoutAudience() bool {
 	return s.session.ConnectorClientIdentifier != "" && s.session.Audience == ""
 }

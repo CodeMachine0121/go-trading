@@ -44,7 +44,8 @@ type proxies struct {
 
 	// interactiveScripts runs what a person waits for.
 	interactiveScripts indicatorScriptProxies
-	// backgroundBatchScripts runs replays (backtests, screening, comparisons), which cannot exhaust the interactive reserve.
+	// backgroundBatchScripts runs replays (backtests, screening, comparisons), which cannot exhaust the interactive
+	// reserve.
 	backgroundBatchScripts indicatorScriptProxies
 	// strategyBotScripts shares the non-interactive allowance and waits ahead of on-demand and background calculations.
 	strategyBotScripts indicatorScriptProxies

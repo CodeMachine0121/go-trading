@@ -8,8 +8,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
-// NoOrderFlow is for tests whose scripts declare no order flow price step: its trade history expects no call and nothing
-// may read its time, so any attempt to gather order flow fails the test.
+// NoOrderFlow is for tests whose scripts declare no order flow price step: its trade history expects no call and
+// nothing may read its time, so any attempt to gather order flow fails the test.
 func NoOrderFlow(t *testing.T) *contractorderflow.ContractOrderFlowUseCase {
 	t.Helper()
 

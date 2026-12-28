@@ -13,7 +13,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 )
 
-// TelegramMessageDeliveryProxy never logs or returns the request address, because Telegram puts the bot token in the path.
+// TelegramMessageDeliveryProxy never logs or returns the request address, because Telegram puts the bot token in the
+// path.
 type TelegramMessageDeliveryProxy struct {
 	apiBaseUrl string
 	httpClient *http.Client
@@ -65,7 +66,8 @@ func (p *TelegramMessageDeliveryProxy) Deliver(
 	sendMessageResponse := telegramSendMessageResponse{}
 	err = json.NewDecoder(response.Body).Decode(&sendMessageResponse)
 
-	// Being told to slow down is a temporary refusal, so it reads as unreachable and carries the wait Telegram asked for.
+	// Being told to slow down is a temporary refusal, so it reads as unreachable and carries the wait Telegram asked
+	// for.
 	if response.StatusCode == http.StatusTooManyRequests {
 		return telegramdelivery.DeliveryResultVo{
 			FailureReason: telegramdelivery.DeliveryFailureUnreachable,

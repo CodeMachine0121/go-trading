@@ -11,7 +11,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 )
 
-// strategyBotRememberedRunCount caps each watched symbol's run history, trimmed on write so no separate cleanup job is needed; a bot-wide cap would leave a ten-symbol bot five rounds per symbol.
+// strategyBotRememberedRunCount caps each watched symbol's run history, trimmed on write so no separate cleanup job is
+// needed; a bot-wide cap would leave a ten-symbol bot five rounds per symbol.
 const strategyBotRememberedRunCount = 50
 
 // It reads through ambientTransactionDatabase so a booked round can land in one transaction with what it caused.
@@ -23,7 +24,8 @@ func NewStrategyBotRunRecordRepository(database *gorm.DB) *StrategyBotRunRecordR
 	return &StrategyBotRunRecordRepository{database: ambientTransactionDatabase{root: database}}
 }
 
-// Append inserts the run and trims its symbol's history in one transaction, so a failed trim cannot let one symbol's history grow unbounded.
+// Append inserts the run and trims its symbol's history in one transaction, so a failed trim cannot let one symbol's
+// history grow unbounded.
 func (r *StrategyBotRunRecordRepository) Append(
 	ctx context.Context, writeDto strategybot.StrategyBotRunRecordWriteDto,
 ) (int, error) {
@@ -34,7 +36,8 @@ func (r *StrategyBotRunRecordRepository) Append(
 		Transaction(func(transaction *gorm.DB) error {
 			latestNumber := 0
 
-			// The next run number is read from the bot's latest rather than counted, so trimming never renumbers runs and numbers stay unique across symbols; safe because a bot books one round at a time.
+			// The next run number is read from the bot's latest rather than counted, so trimming never renumbers runs
+			// and numbers stay unique across symbols; safe because a bot books one round at a time.
 			if selectError := transaction.
 				Model(&strategybot.StrategyBotRunRecord{}).
 				Where(clause.Eq{Column: "strategy_bot_id", Value: strategyBotID}).
@@ -53,7 +56,8 @@ func (r *StrategyBotRunRecordRepository) Append(
 				JournalLinkIdentifier: writeDto.JournalLinkIdentifier,
 			}
 
-			// Plan figures are stored only for an affordable suggestion, leaving them null otherwise, since zero is a valid stop price.
+			// Plan figures are stored only for an affordable suggestion, leaving them null otherwise, since zero is a
+			// valid stop price.
 			if writeDto.HasPositionPlan && writeDto.PositionPlan.Affordable &&
 				!writeDto.PositionPlan.HasVenueRefusal {
 				runRecord.SuggestedStake = storedFigure(writeDto.PositionPlan.Stake)
@@ -84,7 +88,8 @@ func (r *StrategyBotRunRecordRepository) Append(
 			}
 			runNumber = runRecord.RunNumber
 
-			// The symbol's oldest remembered number marks the cut, since the bot's other symbols take numbers in between.
+			// The symbol's oldest remembered number marks the cut, since the bot's other symbols take numbers in
+			// between.
 			oldestRememberedNumbers := []int{}
 			if pluckError := transaction.
 				Model(&strategybot.StrategyBotRunRecord{}).
@@ -118,7 +123,8 @@ func storedFigure(figure decimal.Decimal) decimal.NullDecimal {
 	return decimal.NullDecimal{Decimal: figure, Valid: true}
 }
 
-// ListLatestByBot returns the bot's remembered runs, newest first, narrowed to one symbol when one is given; the read is capped at what a full bot remembers, since symbols removed from a bot keep their last rounds.
+// ListLatestByBot returns the bot's remembered runs, newest first, narrowed to one symbol when one is given; the read
+// is capped at what a full bot remembers, since symbols removed from a bot keep their last rounds.
 func (r *StrategyBotRunRecordRepository) ListLatestByBot(
 	ctx context.Context, strategyBotID uint, symbol string,
 ) ([]strategybot.StrategyBotRunRecord, error) {

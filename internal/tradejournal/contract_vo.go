@@ -15,7 +15,8 @@ const (
 	ContractTradeFillKindExit  ContractTradeFillKindVo = "exit"
 )
 
-// ContractTradeMarketFactsVo is what the market said while a trade was held; each part may be missing and is then reported as such, never as zero.
+// ContractTradeMarketFactsVo is what the market said while a trade was held; each part may be missing and is then
+// reported as such, never as zero.
 type ContractTradeMarketFactsVo struct {
 	// FundingSettlements are the settlements inside the holding window, earliest first.
 	FundingSettlements []FundingSettlementVo

@@ -6,8 +6,10 @@ import (
 	"time"
 )
 
-// ContractOrderFlowMemory keeps recently gathered order flow days in this process only, least recently used dropped first once the budget is spent; it also lets one gatherer at a time work on a given day so the same archive is never downloaded twice at once.
-// It holds no business rule: what a day holds and how it grows is ContractOrderFlowDayDomain's.
+// ContractOrderFlowMemory keeps recently gathered order flow days in this process only, least recently used dropped
+// first once the budget is spent; it also lets one gatherer at a time work on a given day so the same archive is never
+// downloaded twice at once. It holds no business rule: what a day holds and how it grows is
+// ContractOrderFlowDayDomain's.
 type ContractOrderFlowMemory struct {
 	lock        sync.Mutex
 	budgetBytes int64
@@ -32,7 +34,8 @@ type contractOrderFlowMemoryEntry struct {
 	lastUsed uint64
 }
 
-// contractOrderFlowGatherer's token is held by whoever gathers the day; a channel rather than a mutex so a waiter can give up when its own time runs out.
+// contractOrderFlowGatherer's token is held by whoever gathers the day; a channel rather than a mutex so a waiter can
+// give up when its own time runs out.
 type contractOrderFlowGatherer struct {
 	token   chan struct{}
 	holders int
@@ -64,7 +67,8 @@ func (c *ContractOrderFlowMemory) Recall(
 	return entry.day, true
 }
 
-// Keep remembers the day in place of any earlier version of it, dropping the least recently used days until it fits; a day larger than the whole budget is not kept.
+// Keep remembers the day in place of any earlier version of it, dropping the least recently used days until it fits; a
+// day larger than the whole budget is not kept.
 func (c *ContractOrderFlowMemory) Keep(symbol string, day ContractOrderFlowDayDomain) {
 	key := contractOrderFlowMemoryKey{
 		symbol: symbol, dayStart: day.DayStart().Unix(), priceStep: day.PriceStep().Key()}
@@ -99,7 +103,8 @@ func (c *ContractOrderFlowMemory) Keep(symbol string, day ContractOrderFlowDayDo
 	c.usedBytes += dayBytes
 }
 
-// Gathering waits until no one else gathers that day, or until the caller's own time runs out, and returns the release; hold it from the recall that found the day missing to the keep that fills it.
+// Gathering waits until no one else gathers that day, or until the caller's own time runs out, and returns the release;
+// hold it from the recall that found the day missing to the keep that fills it.
 func (c *ContractOrderFlowMemory) Gathering(
 	ctx context.Context, symbol string, day time.Time, priceStep OrderFlowPriceStepDomain,
 ) (func(), error) {

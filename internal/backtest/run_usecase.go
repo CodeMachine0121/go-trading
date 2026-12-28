@@ -10,7 +10,8 @@ import (
 const (
 	backtestRunListDefaultLimit = 20
 	backtestRunListMaximumLimit = 200
-	// backtestRunWaitMaximum caps how long one read may hang on; the poll is one second so a finish is seen about that late at most.
+	// backtestRunWaitMaximum caps how long one read may hang on; the poll is one second so a finish is seen about that
+	// late at most.
 	backtestRunWaitMaximum = 60 * time.Second
 	backtestRunWaitPoll    = time.Second
 )
@@ -70,7 +71,8 @@ func NewBacktestRunUseCase(
 	}
 }
 
-// ValidateRequest judges everything a run would replay before it is queued: first whether its parts can be replayed together, so a clash is named as a clash, then each part.
+// ValidateRequest judges everything a run would replay before it is queued: first whether its parts can be replayed
+// together, so a clash is named as a clash, then each part.
 func (u *BacktestRunUseCase) ValidateRequest(
 	ctx context.Context, kind BacktestRunKindVo, request BacktestRunRequestDto,
 ) error {
@@ -157,7 +159,8 @@ func (u *BacktestRunUseCase) List(
 	return BacktestRunPageDto{Runs: runDtos, TotalCount: totalCount}, nil
 }
 
-// Get answers at once, or, given a wait, keeps looking once a second until the run ends or the wait is spent; a report is attached only to a succeeded run.
+// Get answers at once, or, given a wait, keeps looking once a second until the run ends or the wait is spent; a report
+// is attached only to a succeeded run.
 func (u *BacktestRunUseCase) Get(
 	ctx context.Context, ownerID uint, id uint, wait time.Duration,
 ) (BacktestRunDetailDto, error) {
@@ -198,7 +201,8 @@ func (u *BacktestRunUseCase) Get(
 	}
 }
 
-// Cancel ends a queued or running run of this owner; a runner on this replica is stopped at once, one elsewhere at its next status check.
+// Cancel ends a queued or running run of this owner; a runner on this replica is stopped at once, one elsewhere at its
+// next status check.
 func (u *BacktestRunUseCase) Cancel(
 	ctx context.Context, ownerID uint, id uint,
 ) (BacktestRunDto, error) {
@@ -233,7 +237,8 @@ func (u *BacktestRunUseCase) Cancel(
 	return cancelled.ToDto(), nil
 }
 
-// RunClaimedBacktests takes queued runs until every worker place is filled or the queue is empty, and returns how many it started.
+// RunClaimedBacktests takes queued runs until every worker place is filled or the queue is empty, and returns how many
+// it started.
 func (u *BacktestRunUseCase) RunClaimedBacktests(ctx context.Context) (int, error) {
 	startedCount := 0
 	for u.RunningCount() < u.settings.WorkerCount {
@@ -283,7 +288,8 @@ func (u *BacktestRunUseCase) RunningCount() int {
 	return u.runners.Count()
 }
 
-// StopRunners cuts off every run this replica is replaying and returns once each is marked interrupted, so a graceful stop leaves nothing looking in flight; it must not race a claim.
+// StopRunners cuts off every run this replica is replaying and returns once each is marked interrupted, so a graceful
+// stop leaves nothing looking in flight; it must not race a claim.
 func (u *BacktestRunUseCase) StopRunners() {
 	for _, runner := range u.runners.List() {
 		runner.interrupt()
@@ -291,7 +297,8 @@ func (u *BacktestRunUseCase) StopRunners() {
 	u.runners.WaitUntilEnded()
 }
 
-// FailInterruptedWork fails runs left running by replicas no longer alive; queued runs are untouched, since any replica can still take them.
+// FailInterruptedWork fails runs left running by replicas no longer alive; queued runs are untouched, since any replica
+// can still take them.
 func (u *BacktestRunUseCase) FailInterruptedWork(
 	ctx context.Context, liveReplicaNames []string,
 ) (int, error) {
@@ -305,7 +312,8 @@ func (u *BacktestRunUseCase) DeleteExpiredRuns(ctx context.Context) (int, error)
 		ctx, u.now().Add(-u.settings.Retention))
 }
 
-// replayClaimed is the one report a run ends with: a walk-forward validation's windows, a sweep's matrix, a portfolio's shared report or a single replay's.
+// replayClaimed is the one report a run ends with: a walk-forward validation's windows, a sweep's matrix, a portfolio's
+// shared report or a single replay's.
 func (u *BacktestRunUseCase) replayClaimed(
 	ctx context.Context, claimedRun BacktestRunDomain, progress indicator.IReplayProgressSink,
 ) (BacktestRunResultDto, error) {

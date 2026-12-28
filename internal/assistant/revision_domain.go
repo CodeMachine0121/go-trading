@@ -12,7 +12,8 @@ type AssistantPendingRevisionDomain struct {
 	assistantPendingRevision AssistantPendingRevision
 }
 
-// CheckActionableBy checks ownership before state, so probing someone else's proposal reads as not found rather than handled.
+// CheckActionableBy checks ownership before state, so probing someone else's proposal reads as not found rather than
+// handled.
 func (a AssistantPendingRevisionDomain) CheckActionableBy(viewerID uint) error {
 	if viewerID == 0 || a.assistantPendingRevision.OwnerID != viewerID {
 		return AssistantPendingRevisionNotFound(a.assistantPendingRevision.ID)

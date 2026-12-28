@@ -20,7 +20,8 @@ func NewPublishedStrategyScriptRepository(database *gorm.DB) *PublishedStrategyS
 	return &PublishedStrategyScriptRepository{database: database}
 }
 
-// Publish inserts with ON CONFLICT DO NOTHING, so concurrent publishes yield one row and the original publish time is preserved.
+// Publish inserts with ON CONFLICT DO NOTHING, so concurrent publishes yield one row and the original publish time is
+// preserved.
 func (r *PublishedStrategyScriptRepository) Publish(
 	ctx context.Context, strategyScriptID uint, publishedAt time.Time,
 ) error {
@@ -36,7 +37,8 @@ func (r *PublishedStrategyScriptRepository) Publish(
 	return nil
 }
 
-// Withdraw deletes the listing; copies already adopted are their adopters' own and stay. Withdrawing an unpublished script is not an error.
+// Withdraw deletes the listing; copies already adopted are their adopters' own and stay. Withdrawing an unpublished
+// script is not an error.
 func (r *PublishedStrategyScriptRepository) Withdraw(
 	ctx context.Context, strategyScriptID uint,
 ) error {

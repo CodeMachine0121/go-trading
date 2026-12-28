@@ -20,7 +20,8 @@ func NewKCandleHistorySyncRunRepository(database *gorm.DB) *KCandleHistorySyncRu
 	return &KCandleHistorySyncRunRepository{database: database}
 }
 
-// Save writes the whole row; a run has a single writer goroutine, and a column list would go stale when fields are added.
+// Save writes the whole row; a run has a single writer goroutine, and a column list would go stale when fields are
+// added.
 func (r *KCandleHistorySyncRunRepository) Save(
 	ctx context.Context, syncRun kcandle.KCandleHistorySyncRun,
 ) (kcandle.KCandleHistorySyncRun, error) {

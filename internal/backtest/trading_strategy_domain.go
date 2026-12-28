@@ -59,7 +59,8 @@ func (t TradingStrategyBacktestDomain) Backtest() BacktestDomain {
 	return t.backtest
 }
 
-// SourceCandles is what a source reads: the pace's bars, or for a coarser source its own finished bars from the same candles, empty when none has finished.
+// SourceCandles is what a source reads: the pace's bars, or for a coarser source its own finished bars from the same
+// candles, empty when none has finished.
 func (t TradingStrategyBacktestDomain) SourceCandles(
 	index int, candles SpotReplayCandlesVo,
 ) []kcandle.KCandleVo {
@@ -71,7 +72,8 @@ func (t TradingStrategyBacktestDomain) SourceCandles(
 		t.sources.SourceInterval(index), candles.KCandles)
 }
 
-// SignalsAtPace lets a coarser source speak on each pace candle with its last finished bar only; a source at the pace already does.
+// SignalsAtPace lets a coarser source speak on each pace candle with its last finished bar only; a source at the pace
+// already does.
 func (t TradingStrategyBacktestDomain) SignalsAtPace(
 	index int, sourceKCandles []kcandle.KCandleVo, sourceSignals []position.SignalDomain, paceKCandles []kcandle.KCandleVo,
 ) []position.SignalDomain {
@@ -104,7 +106,8 @@ func (t TradingStrategyBacktestDomain) ReadyToReplay(
 	return t.backtest.ReadyToReplay(inputKCandles, verdicts, conflictedFlags, market)
 }
 
-// ContractTradingStrategyBacktestDomain combines TradingStrategyReplaySourcesDomain for signals with ContractBacktestDomain for the account, requiring contract-bar sources and the strategy's own trading mode.
+// ContractTradingStrategyBacktestDomain combines TradingStrategyReplaySourcesDomain for signals with
+// ContractBacktestDomain for the account, requiring contract-bar sources and the strategy's own trading mode.
 type ContractTradingStrategyBacktestDomain struct {
 	contractBacktest ContractBacktestDomain
 	sources          TradingStrategyReplaySourcesDomain
@@ -186,7 +189,8 @@ func (c ContractTradingStrategyBacktestDomain) SourceBars(
 	return bars, hasFinishedBar
 }
 
-// SignalsAtPace lets a coarser source speak on each pace bar with its last finished bar only; a source at the pace already does.
+// SignalsAtPace lets a coarser source speak on each pace bar with its last finished bar only; a source at the pace
+// already does.
 func (c ContractTradingStrategyBacktestDomain) SignalsAtPace(
 	index int,
 	sourceAlignment indicator.ContractKCandleAlignmentDomain,
@@ -204,7 +208,8 @@ func (c ContractTradingStrategyBacktestDomain) SignalsAtPace(
 		paceAlignment.OpenTimes())
 }
 
-// ReplayOver combines each bar's source signals into one verdict and replays the contract account over them, recording conflicted bars.
+// ReplayOver combines each bar's source signals into one verdict and replays the contract account over them, recording
+// conflicted bars.
 func (c ContractTradingStrategyBacktestDomain) ReplayOver(
 	alignment indicator.ContractKCandleAlignmentDomain,
 	signalsBySource [][]position.SignalDomain,

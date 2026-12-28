@@ -32,7 +32,8 @@ func (r *ContractKCandleSummaryDayRepository) ListDaysInRange(
 	summaryDays := make([]contractkcandle.ContractKCandleSummaryDay, 0)
 	summaries := make([]contractkcandle.ContractKCandleSummary, 0)
 
-	// One snapshot for both reads, or an invalidation landing between them would show a summarized day with its summaries already gone.
+	// One snapshot for both reads, or an invalidation landing between them would show a summarized day with its
+	// summaries already gone.
 	err := r.database.WithContext(ctx).Transaction(
 		func(transaction *gorm.DB) error {
 			dayResult := transaction.
@@ -84,7 +85,8 @@ func (r *ContractKCandleSummaryDayRepository) SaveSummarized(
 
 	err := r.database.WithContext(ctx).Transaction(
 		func(transaction *gorm.DB) error {
-			// One statement claims the day both when it has no state row yet and when its row is still at the revision the merge read.
+			// One statement claims the day both when it has no state row yet and when its row is still at the revision
+			// the merge read.
 			stateResult := transaction.
 				Clauses(clause.OnConflict{
 					Columns:   []clause.Column{{Name: "symbol"}, {Name: "day"}},

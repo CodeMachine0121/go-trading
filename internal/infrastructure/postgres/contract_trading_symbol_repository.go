@@ -11,7 +11,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-// ContractTradingSymbolRepository uses a table separate from spot symbols, since the same name (e.g. BTCUSDT) is a different instrument on each venue.
+// ContractTradingSymbolRepository uses a table separate from spot symbols, since the same name (e.g. BTCUSDT) is a
+// different instrument on each venue.
 type ContractTradingSymbolRepository struct {
 	database *gorm.DB
 }
@@ -126,7 +127,8 @@ func (r *ContractTradingSymbolRepository) SaveTradingSpecifications(
 	return nil
 }
 
-// RegisterAll skips conflicts so manual candle saves and migration backfills never overwrite existing watch state or specifications.
+// RegisterAll skips conflicts so manual candle saves and migration backfills never overwrite existing watch state or
+// specifications.
 func (r *ContractTradingSymbolRepository) RegisterAll(
 	ctx context.Context, contractTradingSymbols []tradingsymbol.ContractTradingSymbol,
 ) error {

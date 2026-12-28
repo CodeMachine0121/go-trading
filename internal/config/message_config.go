@@ -14,7 +14,8 @@ func newTelegramConfig() TelegramConfig {
 	}
 }
 
-// PendingMessageConfig tunes how queued bot messages are sent; SendTimeout must outlast one Telegram request, or a slow send is sent twice.
+// PendingMessageConfig tunes how queued bot messages are sent; SendTimeout must outlast one Telegram request, or a slow
+// send is sent twice.
 type PendingMessageConfig struct {
 	DispatchInterval        time.Duration
 	SendTimeout             time.Duration
@@ -29,7 +30,8 @@ func newPendingMessageConfig(telegramRequestTimeout time.Duration) PendingMessag
 	}.outlasting(telegramRequestTimeout)
 }
 
-// outlasting keeps a send's claim longer than one Telegram request, or a slow send would be sent again by another replica while still in flight.
+// outlasting keeps a send's claim longer than one Telegram request, or a slow send would be sent again by another
+// replica while still in flight.
 func (p PendingMessageConfig) outlasting(telegramRequestTimeout time.Duration) PendingMessageConfig {
 	if p.SendTimeout <= 2*telegramRequestTimeout {
 		p.SendTimeout = 2*telegramRequestTimeout + 10*time.Second

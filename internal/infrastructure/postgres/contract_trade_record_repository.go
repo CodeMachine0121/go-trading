@@ -19,7 +19,8 @@ var contractTradeRecordColumns = []string{
 	"reviewed_at", "opened_at", "closed_at", "updated_at",
 }
 
-// contractTradeFillColumns are every fill column but the key, so rewriting a surviving fill in place keeps nothing stale.
+// contractTradeFillColumns are every fill column but the key, so rewriting a surviving fill in place keeps nothing
+// stale.
 var contractTradeFillColumns = []string{
 	"contract_trade_record_id", "kind", "filled_at", "price", "quantity", "liquidity", "fee", "fee_rate_missing",
 }
@@ -108,7 +109,8 @@ func (r *ContractTradeRecordRepository) Save(
 	return r.FindByID(ctx, record.ID)
 }
 
-// writeChildren upserts surviving fills in one statement, inserts new fills and new notes in one statement each, and replaces the tag links.
+// writeChildren upserts surviving fills in one statement, inserts new fills and new notes in one statement each, and
+// replaces the tag links.
 func (r *ContractTradeRecordRepository) writeChildren(
 	transaction *gorm.DB, recordID uint, record tradejournal.ContractTradeRecord,
 ) error {

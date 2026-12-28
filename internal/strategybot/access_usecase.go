@@ -11,8 +11,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
-// StrategyBotAccessUseCase answers what the other features ask of the stored bots, and finds a viewer's own. It needs nothing
-// but storage, so it can be built before the features that ask it.
+// StrategyBotAccessUseCase answers what the other features ask of the stored bots, and finds a viewer's own. It needs
+// nothing but storage, so it can be built before the features that ask it.
 type StrategyBotAccessUseCase struct {
 	strategyBotRepository IStrategyBotRepository
 	transactionRepository ITransactionRepository
@@ -37,8 +37,8 @@ func (u *StrategyBotAccessUseCase) Get(
 	return bot.ToDto(), nil
 }
 
-// GetReferencesTo counts the bots following a trading strategy and names the running ones, from one read so both refusals see the same moment.
-// The caller has already established ownership of the strategy.
+// GetReferencesTo counts the bots following a trading strategy and names the running ones, from one read so both
+// refusals see the same moment. The caller has already established ownership of the strategy.
 func (u *StrategyBotAccessUseCase) GetReferencesTo(
 	ctx context.Context, tradingStrategyID uint,
 ) (tradingstrategy.TradingStrategyReferencesDto, error) {
@@ -61,7 +61,8 @@ func (u *StrategyBotAccessUseCase) GetReferencesTo(
 	}, nil
 }
 
-// GetReferencesToStrategyScript names only the owner's running bots, since those are the ones the owner can stop; bots only ever run their owner's scripts.
+// GetReferencesToStrategyScript names only the owner's running bots, since those are the ones the owner can stop; bots
+// only ever run their owner's scripts.
 func (u *StrategyBotAccessUseCase) GetReferencesToStrategyScript(
 	ctx context.Context, ownerID uint, strategyScriptID uint,
 ) (strategyscript.StrategyScriptReferencesDto, error) {
@@ -84,7 +85,8 @@ func (u *StrategyBotAccessUseCase) GetReferencesToStrategyScript(
 	}, nil
 }
 
-// GetAutoOrderBot answers for any owner's bot, since auto orders are carried out by the system rather than for a viewer.
+// GetAutoOrderBot answers for any owner's bot, since auto orders are carried out by the system rather than for a
+// viewer.
 func (u *StrategyBotAccessUseCase) GetAutoOrderBot(
 	ctx context.Context, strategyBotID uint, symbol string,
 ) (autoorder.AutoOrderBotVo, error) {
@@ -96,7 +98,8 @@ func (u *StrategyBotAccessUseCase) GetAutoOrderBot(
 	return bot.ToAutoOrderBotVo(symbol), nil
 }
 
-// HaltForRefusedMessage halts under the row lock a round being booked also takes, so neither overwrites the other; a bot already stopped or gone is left as it is.
+// HaltForRefusedMessage halts under the row lock a round being booked also takes, so neither overwrites the other; a
+// bot already stopped or gone is left as it is.
 func (u *StrategyBotAccessUseCase) HaltForRefusedMessage(
 	ctx context.Context, strategyBotID uint, refusal pendingmessage.PendingMessageAbandonReasonVo, refusedAt time.Time,
 ) error {

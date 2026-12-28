@@ -9,7 +9,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
-// ContractKCandleSummary is one finished hour or day of contract candles merged ahead of time, in the same shape as a stored contract minute.
+// ContractKCandleSummary is one finished hour or day of contract candles merged ahead of time, in the same shape as a
+// stored contract minute.
 type ContractKCandleSummary struct {
 	ID       uint      `gorm:"column:id;primaryKey"`
 	Symbol   string    `gorm:"column:symbol;size:64;not null;uniqueIndex:idx_k_candle_contract_summaries_symbol_interval_open_time,priority:1"`
@@ -74,7 +75,8 @@ func (c ContractKCandleSummary) ToContractKCandle() ContractKCandle {
 	}
 }
 
-// ContractKCandleSummaryDay is KCandleSummaryDay for contracts, kept apart because a contract and a spot market can share a symbol.
+// ContractKCandleSummaryDay is KCandleSummaryDay for contracts, kept apart because a contract and a spot market can
+// share a symbol.
 type ContractKCandleSummaryDay struct {
 	ID         uint      `gorm:"column:id;primaryKey"`
 	Symbol     string    `gorm:"column:symbol;size:64;not null;uniqueIndex:idx_k_candle_contract_summary_days_symbol_day,priority:1"`

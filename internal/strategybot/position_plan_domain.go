@@ -14,7 +14,8 @@ var strategyBotHundredPercent = decimal.NewFromInt(100)
 // smallestStrategyBotLeverage borrows nothing, which is also what a spot bot trades at.
 var smallestStrategyBotLeverage = decimal.NewFromInt(1)
 
-// PositionPlanDomain computes a bot's suggested stake and exits each round; its zero value is a bot with no plan, for which PlanFor simply suggests nothing.
+// PositionPlanDomain computes a bot's suggested stake and exits each round; its zero value is a bot with no plan, for
+// which PlanFor simply suggests nothing.
 type PositionPlanDomain struct {
 	// A zero capital is what makes this the zero value, so no separate flag can contradict it.
 	capital    decimal.Decimal
@@ -25,12 +26,14 @@ type PositionPlanDomain struct {
 	exitLevels position.ExitLevelsDomain
 	// leverage zero means a spot plan whose notional is the stake; allowed values were settled at save time.
 	leverage decimal.Decimal
-	// allocationPercentage is non-zero once the capital has been narrowed to one watched symbol's share of totalCapital.
+	// allocationPercentage is non-zero once the capital has been narrowed to one watched symbol's share of
+	// totalCapital.
 	allocationPercentage decimal.Decimal
 	totalCapital         decimal.Decimal
 }
 
-// NewPositionPlanDomain only enforces rules on stored figures, since it reruns every round on old settings; no capital yields the zero value rather than an error.
+// NewPositionPlanDomain only enforces rules on stored figures, since it reruns every round on old settings; no capital
+// yields the zero value rather than an error.
 func NewPositionPlanDomain(
 	settings PositionPlanSettingsDto,
 ) (PositionPlanDomain, error) {
@@ -59,7 +62,8 @@ func NewPositionPlanDomain(
 	}, nil
 }
 
-// AllocatedTo narrows the capital to a watched symbol's share, so sizing, exits and leverage all work within that share; a share that is not positive leaves the plan whole.
+// AllocatedTo narrows the capital to a watched symbol's share, so sizing, exits and leverage all work within that
+// share; a share that is not positive leaves the plan whole.
 func (p PositionPlanDomain) AllocatedTo(allocationPercentage decimal.Decimal) PositionPlanDomain {
 	if !allocationPercentage.IsPositive() {
 		return p
@@ -73,7 +77,8 @@ func (p PositionPlanDomain) AllocatedTo(allocationPercentage decimal.Decimal) Po
 	return allocatedPlan
 }
 
-// allocated marks a suggestion sized within a share smaller than the whole capital, so the reader is told which share it came from.
+// allocated marks a suggestion sized within a share smaller than the whole capital, so the reader is told which share
+// it came from.
 func (p PositionPlanDomain) allocated(positionPlanDto PositionPlanDto) PositionPlanDto {
 	if !p.allocationPercentage.IsPositive() ||
 		p.allocationPercentage.GreaterThanOrEqual(strategyBotHundredPercent) {
@@ -104,7 +109,8 @@ func (p PositionPlanDomain) ToSettingsDto() PositionPlanSettingsDto {
 	}
 }
 
-// PlanFor suggests nothing when there is no capital, no reference price, or a target that is not long or short; short targets swap both exits.
+// PlanFor suggests nothing when there is no capital, no reference price, or a target that is not long or short; short
+// targets swap both exits.
 func (p PositionPlanDomain) PlanFor(
 	target position.TargetPositionVo, referencePrice decimal.Decimal, hasReference bool,
 ) (PositionPlanDto, bool) {
@@ -161,7 +167,8 @@ func (p PositionPlanDomain) PlanFor(
 	return p.allocated(positionPlanDto), true
 }
 
-// NeedsVenue reports whether a suggestion needs the venue's rules at all, so a round with nothing affordable to place reads nothing from the venue.
+// NeedsVenue reports whether a suggestion needs the venue's rules at all, so a round with nothing affordable to place
+// reads nothing from the venue.
 func (p PositionPlanDomain) NeedsVenue(target position.TargetPositionVo, hasReference bool) bool {
 	if !p.capital.IsPositive() || !hasReference ||
 		(target != position.TargetPositionLong && target != position.TargetPositionShort) {
@@ -174,8 +181,9 @@ func (p PositionPlanDomain) NeedsVenue(target position.TargetPositionVo, hasRefe
 	return affordable
 }
 
-// PlanOnContractVenue opens the suggestion with the contract replay's own opening model (no costs or slippage), so quantity, margin, ticks, refusals and liquidation match a replay.
-// Without known trading rules it falls back to PlanFor and says so; the funding estimate is added either way.
+// PlanOnContractVenue opens the suggestion with the contract replay's own opening model (no costs or slippage), so
+// quantity, margin, ticks, refusals and liquidation match a replay. Without known trading rules it falls back to
+// PlanFor and says so; the funding estimate is added either way.
 func (p PositionPlanDomain) PlanOnContractVenue(
 	target position.TargetPositionVo,
 	referencePrice decimal.Decimal,
@@ -231,7 +239,8 @@ func (p PositionPlanDomain) PlanOnContractVenue(
 		contractPosition, direction, tradingRules, p.exitLevels).ToPositionPlanDto(leverage))), true
 }
 
-// StrategyBotPositionSuggestionDomain is the position one round suggests, worked out once so the message, the history and the auto order show the same figures.
+// StrategyBotPositionSuggestionDomain is the position one round suggests, worked out once so the message, the history
+// and the auto order show the same figures.
 type StrategyBotPositionSuggestionDomain struct {
 	round        StrategyBotRoundDto
 	positionPlan PositionPlanDomain

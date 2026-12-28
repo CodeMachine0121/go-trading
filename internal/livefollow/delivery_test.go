@@ -27,7 +27,8 @@ import (
 
 var followingOpenTime = time.Date(2026, 9, 3, 9, 5, 0, 0, time.UTC)
 
-// streamRecorder guards its body so it can be read while the handler is still writing, which httptest.ResponseRecorder cannot do race-free.
+// streamRecorder guards its body so it can be read while the handler is still writing, which httptest.ResponseRecorder
+// cannot do race-free.
 type streamRecorder struct {
 	responseHeader http.Header
 	mutex          sync.Mutex
@@ -192,7 +193,8 @@ func TestEachUpdateIsWrittenAsOneEvent(t *testing.T) {
 	assert.True(t, strings.HasSuffix(body, "\n\n"), "每一則更新自成一個事件")
 }
 
-// serveFollow serves one live request in the background and returns its recorder and a way to end it that waits for the handler to return.
+// serveFollow serves one live request in the background and returns its recorder and a way to end it that waits for the
+// handler to return.
 func serveFollow(t *testing.T, router followRouterUnderTest) (*streamRecorder, func()) {
 	t.Helper()
 

@@ -16,7 +16,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
-// These cases send the worker malformed input to pin that it always answers; the local wire types match the worker's by field name.
+// These cases send the worker malformed input to pin that it always answers; the local wire types match the worker's by
+// field name.
 
 type workerRequestHeader struct {
 	MarketKind         string

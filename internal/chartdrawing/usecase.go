@@ -11,7 +11,8 @@ import (
 // assistantBoardWriteAttempts bounds the rereads when the person saves the same board while the assistant writes it.
 const assistantBoardWriteAttempts = 3
 
-// ChartDrawingUseCase keeps each person's chart drawing boards and gives the assistant a pen that only reaches its own drawings.
+// ChartDrawingUseCase keeps each person's chart drawing boards and gives the assistant a pen that only reaches its own
+// drawings.
 type ChartDrawingUseCase struct {
 	chartDrawingBoardRepository IChartDrawingBoardRepository
 	kCandleUseCase              *kcandle.KCandleUseCase
@@ -50,7 +51,8 @@ func (u *ChartDrawingUseCase) GetBoard(
 	return board.ToDto(), nil
 }
 
-// ReplaceBoard never compares hand drawings with candles; a board changed since the given revision is refused with the board as it is now.
+// ReplaceBoard never compares hand drawings with candles; a board changed since the given revision is refused with the
+// board as it is now.
 func (u *ChartDrawingUseCase) ReplaceBoard(
 	ctx context.Context, replaceDto ChartDrawingBoardReplaceDto,
 ) (ChartDrawingBoardDto, error) {
@@ -77,7 +79,8 @@ func (u *ChartDrawingUseCase) ReplaceBoard(
 	return replacedBoard.ToDto(), nil
 }
 
-// AddAssistantDrawings reads each anchor's candle once, outside the rereads, since the market does not change when the board does.
+// AddAssistantDrawings reads each anchor's candle once, outside the rereads, since the market does not change when the
+// board does.
 func (u *ChartDrawingUseCase) AddAssistantDrawings(
 	ctx context.Context, batchDto AssistantChartDrawingBatchDto,
 ) (AssistantChartDrawingAdditionDto, error) {
@@ -184,7 +187,8 @@ func (u *ChartDrawingUseCase) loadBoard(
 	return NewChartDrawingBoardDomain(place, storedBoard, u.limits), nil
 }
 
-// rewriteBoardForAssistant rereads and reapplies the assistant's relative change when someone wrote the board in between.
+// rewriteBoardForAssistant rereads and reapplies the assistant's relative change when someone wrote the board in
+// between.
 func (u *ChartDrawingUseCase) rewriteBoardForAssistant(
 	ctx context.Context,
 	place ChartDrawingPlaceDomain,
@@ -213,7 +217,8 @@ func (u *ChartDrawingUseCase) rewriteBoardForAssistant(
 	}
 }
 
-// revisionConflictOr rereads the board for a revision conflict so the caller sees what it is now; other failures pass through.
+// revisionConflictOr rereads the board for a revision conflict so the caller sees what it is now; other failures pass
+// through.
 func (u *ChartDrawingUseCase) revisionConflictOr(
 	ctx context.Context, place ChartDrawingPlaceDomain, err error,
 ) error {

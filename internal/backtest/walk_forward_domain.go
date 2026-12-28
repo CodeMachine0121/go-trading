@@ -16,7 +16,8 @@ const (
 	maximumWalkForwardWindowCount = 24
 	walkForwardDay                = 24 * time.Hour
 	walkForwardDaysPerYear        = 365
-	// walkForwardNegligibleReturn is how close to zero a tuning mean counts as zero: annualised returns that cancel out leave a floating-point crumb, which would otherwise divide into a huge efficiency.
+	// walkForwardNegligibleReturn is how close to zero a tuning mean counts as zero: annualised returns that cancel out
+	// leave a floating-point crumb, which would otherwise divide into a huge efficiency.
 	walkForwardNegligibleReturn = 1e-12
 )
 
@@ -27,7 +28,8 @@ var walkForwardSelectionMetrics = []WalkForwardSelectionMetricVo{
 	WalkForwardSelectionWinRate,
 }
 
-// WalkForwardValidationDomain is a validated walk-forward validation over one request: the windows it rolls through and how their results add up.
+// WalkForwardValidationDomain is a validated walk-forward validation over one request: the windows it rolls through and
+// how their results add up.
 type WalkForwardValidationDomain struct {
 	kind            BacktestRunKindVo
 	request         BacktestRunRequestDto
@@ -37,7 +39,9 @@ type WalkForwardValidationDomain struct {
 	windows         []WalkForwardWindowVo
 }
 
-// NewWalkForwardValidationDomain judges the walk-forward validation in the request in the order a person fixes it, then cuts its windows by UTC day. cellCount is the cells of each window's sweep; a maximumTrialCount of zero checks no trial count, for a run already accepted. A stretch ending in the future is cut as if it ended at cutAt.
+// NewWalkForwardValidationDomain judges the walk-forward validation in the request in the order a person fixes it, then
+// cuts its windows by UTC day. cellCount is the cells of each window's sweep; a maximumTrialCount of zero checks no
+// trial count, for a run already accepted. A stretch ending in the future is cut as if it ended at cutAt.
 func NewWalkForwardValidationDomain(
 	kind BacktestRunKindVo, request BacktestRunRequestDto, cellCount int, maximumTrialCount int, cutAt time.Time,
 ) (WalkForwardValidationDomain, error) {
@@ -102,7 +106,8 @@ func NewWalkForwardValidationDomain(
 	}, nil
 }
 
-// WalkForwardCalendarDomain lays the windows over a stretch in whole UTC days, so a window never starts or stops inside a day.
+// WalkForwardCalendarDomain lays the windows over a stretch in whole UTC days, so a window never starts or stops inside
+// a day.
 type WalkForwardCalendarDomain struct {
 	validation  WalkForwardValidationDto
 	firstDay    time.Time
@@ -159,7 +164,9 @@ func (w WalkForwardValidationDomain) SelectionMetric() WalkForwardSelectionMetri
 	return w.selectionMetric
 }
 
-// TuningSweepRequest is the submitted sweep over the window's tuning stretch, bounded only by the walk-forward validation's own allowance. A replay leaves out the bar its end falls in, so the stretch is handed over ending at the next midnight, which keeps its last bar.
+// TuningSweepRequest is the submitted sweep over the window's tuning stretch, bounded only by the walk-forward
+// validation's own allowance. A replay leaves out the bar its end falls in, so the stretch is handed over ending at the
+// next midnight, which keeps its last bar.
 func (w WalkForwardValidationDomain) TuningSweepRequest(
 	window WalkForwardWindowVo,
 ) ParameterSweepRequestDto {
@@ -171,7 +178,9 @@ func (w WalkForwardValidationDomain) TuningSweepRequest(
 	}
 }
 
-// ValidationSweepRequest is a one-cell sweep over the window's validation stretch, ending at the next midnight as the tuning sweep does: every axis lists only the value the tuning stretch chose, so the replay is an ordinary one from the initial capital with no position.
+// ValidationSweepRequest is a one-cell sweep over the window's validation stretch, ending at the next midnight as the
+// tuning sweep does: every axis lists only the value the tuning stretch chose, so the replay is an ordinary one from
+// the initial capital with no position.
 func (w WalkForwardValidationDomain) ValidationSweepRequest(
 	window WalkForwardWindowVo, chosenValues []decimal.Decimal,
 ) ParameterSweepRequestDto {
@@ -190,11 +199,15 @@ func (w WalkForwardValidationDomain) ValidationSweepRequest(
 	}
 }
 
-// ToResultDto adds up only the windows that chose a cell and have a validation summary: their validation returns compounded in order, and the mean annualised validation return over the mean annualised tuning return of the chosen cells. Either figure is nil when no window counts; the efficiency is also nil when the tuning mean is not above zero. A figure too large for a float64 cannot be worked out either, so it is nil and the result can always be stored.
+// ToResultDto adds up only the windows that chose a cell and have a validation summary: their validation returns
+// compounded in order, and the mean annualised validation return over the mean annualised tuning return of the chosen
+// cells. Either figure is nil when no window counts; the efficiency is also nil when the tuning mean is not above zero.
+// A figure too large for a float64 cannot be worked out either, so it is nil and the result can always be stored.
 func (w WalkForwardValidationDomain) ToResultDto(
 	axes []ParameterSweepAxisResultDto, windowDtos []WalkForwardWindowDto,
 ) WalkForwardValidationResultDto {
-	// annualised compounds a return over a stretch of so many days to a year; a loss beyond everything reads as losing everything.
+	// annualised compounds a return over a stretch of so many days to a year; a loss beyond everything reads as losing
+	// everything.
 	annualised := func(returnRate float64, stretchDays int) float64 {
 		return math.Pow(math.Max(1+returnRate, 0), float64(walkForwardDaysPerYear)/float64(stretchDays)) - 1
 	}
@@ -229,7 +242,8 @@ func (w WalkForwardValidationDomain) ToResultDto(
 	if combinedValidationReturnRate := compounded - 1; isFinite(combinedValidationReturnRate) {
 		resultDto.CombinedValidationReturnRate = &combinedValidationReturnRate
 	}
-	// Both means divide by the same count, so the sums give the same ratio. The tuning sum is checked on its own, since dividing by infinity gives a plausible zero.
+	// Both means divide by the same count, so the sums give the same ratio. The tuning sum is checked on its own, since
+	// dividing by infinity gives a plausible zero.
 	if isFinite(tuningAnnualisedSum) && tuningAnnualisedSum/float64(countedCount) > walkForwardNegligibleReturn {
 		if walkForwardEfficiency := validationAnnualisedSum / tuningAnnualisedSum; isFinite(walkForwardEfficiency) {
 			resultDto.WalkForwardEfficiency = &walkForwardEfficiency
@@ -253,7 +267,8 @@ func (w WalkForwardValidationDomain) ToDescriptionDto(
 	}
 }
 
-// WalkForwardTuningDomain is one window's tuning sweep and the cell it chooses: the best by the selection metric among cells that replayed and opened at least once.
+// WalkForwardTuningDomain is one window's tuning sweep and the cell it chooses: the best by the selection metric among
+// cells that replayed and opened at least once.
 type WalkForwardTuningDomain struct {
 	metric       WalkForwardSelectionMetricVo
 	chosen       ParameterSweepCellDto
@@ -261,7 +276,9 @@ type WalkForwardTuningDomain struct {
 	chosenFigure float64
 }
 
-// NewWalkForwardTuningDomain walks the cells in matrix order and changes its choice only for a strictly better figure, so a tie keeps the earlier cell. A failed cell, one that opened nothing, and, when choosing by win rate, one that closed nothing take no part.
+// NewWalkForwardTuningDomain walks the cells in matrix order and changes its choice only for a strictly better figure,
+// so a tie keeps the earlier cell. A failed cell, one that opened nothing, and, when choosing by win rate, one that
+// closed nothing take no part.
 func NewWalkForwardTuningDomain(
 	sweepResult ParameterSweepResultDto, metric WalkForwardSelectionMetricVo,
 ) WalkForwardTuningDomain {
@@ -299,7 +316,8 @@ func (w WalkForwardTuningDomain) ChosenCell() (ParameterSweepCellDto, bool) {
 	return w.chosen, w.isChosen
 }
 
-// ToWindowDto is the window's row; validationCell is the one cell of the validation sweep, and is not read when nothing was chosen.
+// ToWindowDto is the window's row; validationCell is the one cell of the validation sweep, and is not read when nothing
+// was chosen.
 func (w WalkForwardTuningDomain) ToWindowDto(
 	window WalkForwardWindowVo, validationCell ParameterSweepCellDto,
 ) WalkForwardWindowDto {
@@ -324,5 +342,6 @@ func (w WalkForwardTuningDomain) ToWindowDto(
 	return windowDto
 }
 
-// ErrWalkForwardValidationInvalid marks a walk-forward validation refused at submit, before any run is recorded; the message says why.
+// ErrWalkForwardValidationInvalid marks a walk-forward validation refused at submit, before any run is recorded; the
+// message says why.
 var ErrWalkForwardValidationInvalid = errors.New("walk-forward validation invalid")

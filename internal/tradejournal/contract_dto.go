@@ -66,7 +66,8 @@ type ContractTradeRecordPageDto struct {
 	TotalCount int64                    `json:"totalCount"`
 }
 
-// ContractTradeOutcomeDto pairs every figure with whether it could be worked out and why not, so a missing figure is never shown as zero.
+// ContractTradeOutcomeDto pairs every figure with whether it could be worked out and why not, so a missing figure is
+// never shown as zero.
 type ContractTradeOutcomeDto struct {
 	GrossProfit decimal.Decimal `json:"grossProfit"`
 	TotalFee    decimal.Decimal `json:"totalFee"`
@@ -90,11 +91,13 @@ type ContractTradeOutcomeDto struct {
 	EntryNotional decimal.Decimal `json:"entryNotional"`
 	EntryMargin   decimal.Decimal `json:"entryMargin"`
 	// EntryMargin is the entered value over leverage, so a trade that scaled out and back in counts both entries.
-	// ReturnOnMarginPercentage is net profit over margin; 24.13 is 24.13%. It leaves funding out whenever NetProfitExcludesFunding does.
+	// ReturnOnMarginPercentage is net profit over margin; 24.13 is 24.13%. It leaves funding out whenever
+	// NetProfitExcludesFunding does.
 	ReturnOnMarginPercentage *float64 `json:"returnOnMarginPercentage"`
 	// ReturnOnMarginUnavailableReason is notClosed while the trade is held.
 	ReturnOnMarginUnavailableReason string `json:"returnOnMarginUnavailableReason"`
-	// ImplausibleFeeFillIDs are fills whose fee is under 0.001% or over 0.5% of their value, in the order they happened.
+	// ImplausibleFeeFillIDs are fills whose fee is under 0.001% or over 0.5% of their value, in the order they
+	// happened.
 	ImplausibleFeeFillIDs []uint `json:"implausibleFeeFillIds"`
 }
 
@@ -139,7 +142,8 @@ type ContractTradePrefillDto struct {
 	MissingReferenceReason string `json:"missingReferenceReason"`
 }
 
-// ContractTradeStatisticsDto counts closed trades only; R figures leave out trades without a planned stop and say how many.
+// ContractTradeStatisticsDto counts closed trades only; R figures leave out trades without a planned stop and say how
+// many.
 type ContractTradeStatisticsDto struct {
 	Period           string `json:"period"`
 	ClosedTradeCount int    `json:"closedTradeCount"`
@@ -208,8 +212,8 @@ type ContractTradeFillWriteDto struct {
 	Fee decimal.NullDecimal
 }
 
-// ContractTradeOpeningDto is a trade about to be opened; its symbol is already confirmed, and its fills start with the first
-// entry.
+// ContractTradeOpeningDto is a trade about to be opened; its symbol is already confirmed, and its fills start with the
+// first entry.
 type ContractTradeOpeningDto struct {
 	OwnerID   uint
 	Symbol    string

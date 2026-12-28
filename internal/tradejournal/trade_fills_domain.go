@@ -5,8 +5,8 @@ import (
 	"slices"
 )
 
-// TradeFillsDomain is the fills of one trade in the order they were written down; every change answers a new list, so the
-// trade keeps its own until the changed one is accepted.
+// TradeFillsDomain is the fills of one trade in the order they were written down; every change answers a new list, so
+// the trade keeps its own until the changed one is accepted.
 type TradeFillsDomain[Fill ITradeFill] struct {
 	fills   []Fill
 	wording TradeRulesWordingVo

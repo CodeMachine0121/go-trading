@@ -74,7 +74,8 @@ func (t tradingStrategyRouterUnderTest) send(
 	return recorder
 }
 
-// anUnknownIntervalTradingStrategyBody names an interval outside the six, the one otherwise valid shape that cannot be saved.
+// anUnknownIntervalTradingStrategyBody names an interval outside the six, the one otherwise valid shape that cannot be
+// saved.
 const anUnknownIntervalTradingStrategyBody = `{
 	"name": "黃金交叉",
 	"signalSources": [

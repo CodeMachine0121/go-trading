@@ -8,7 +8,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
-// StrategyBotWatchedSymbolDomain is one watched symbol's own state transitions; each method returns the whole record so a transition can't be half-applied.
+// StrategyBotWatchedSymbolDomain is one watched symbol's own state transitions; each method returns the whole record so
+// a transition can't be half-applied.
 type StrategyBotWatchedSymbolDomain struct {
 	watchedSymbol StrategyBotWatchedSymbol
 }
@@ -26,7 +27,8 @@ func (s StrategyBotWatchedSymbolDomain) IsHalted() bool {
 	return StrategyBotHaltReasonVo(s.watchedSymbol.HaltReason) != StrategyBotHaltNone
 }
 
-// CheckRemovable refuses dropping a symbol that still holds what auto orders opened, or has an auto order not yet done: once dropped, nothing would close or guard it.
+// CheckRemovable refuses dropping a symbol that still holds what auto orders opened, or has an auto order not yet done:
+// once dropped, nothing would close or guard it.
 func (s StrategyBotWatchedSymbolDomain) CheckRemovable(hasUnsettledAutoOrder bool) error {
 	direction := position.TargetPositionVo(s.watchedSymbol.AutoOrderPositionDirection)
 	if direction != "" && direction != position.TargetPositionFlat {
@@ -42,7 +44,8 @@ func (s StrategyBotWatchedSymbolDomain) CheckRemovable(hasUnsettledAutoOrder boo
 	return nil
 }
 
-// CheckFlatForDirectionChange refuses a new trading direction while this symbol holds what auto orders opened or has an auto order not yet done: the new direction could leave it with nothing that closes it.
+// CheckFlatForDirectionChange refuses a new trading direction while this symbol holds what auto orders opened or has an
+// auto order not yet done: the new direction could leave it with nothing that closes it.
 func (s StrategyBotWatchedSymbolDomain) CheckFlatForDirectionChange(hasUnsettledAutoOrder bool) error {
 	direction := position.TargetPositionVo(s.watchedSymbol.AutoOrderPositionDirection)
 	if direction != "" && direction != position.TargetPositionFlat {
@@ -58,7 +61,9 @@ func (s StrategyBotWatchedSymbolDomain) CheckFlatForDirectionChange(hasUnsettled
 	return nil
 }
 
-// Concluded moves the last sent signal, with the round that said it, only when the round queued a message; a symbol that concluded is no longer halted, which only a round pressed by hand on a stopped bot can show, since a running bot passes halted symbols by.
+// Concluded moves the last sent signal, with the round that said it, only when the round queued a message; a symbol
+// that concluded is no longer halted, which only a round pressed by hand on a stopped bot can show, since a running bot
+// passes halted symbols by.
 func (s StrategyBotWatchedSymbolDomain) Concluded(
 	dueAt time.Time, sentSignal position.SignalVo, opinion position.SignalVo, conflicting bool,
 ) StrategyBotWatchedSymbol {
@@ -89,7 +94,8 @@ func (s StrategyBotWatchedSymbolDomain) Halted(
 	return haltedSymbol
 }
 
-// ClearedForStart forgets what was said and why the symbol halted, so the first conclusion after a start is always sent; what auto orders opened stays.
+// ClearedForStart forgets what was said and why the symbol halted, so the first conclusion after a start is always
+// sent; what auto orders opened stays.
 func (s StrategyBotWatchedSymbolDomain) ClearedForStart() StrategyBotWatchedSymbol {
 	clearedSymbol := s.watchedSymbol
 	clearedSymbol.LastSentSignal = ""
@@ -109,7 +115,8 @@ const (
 	strategyBotRoundConcluded           = "concluded"
 )
 
-// StrategyBotWatchedSymbolRoundOutcomeDomain is what one round came to on one watched symbol: skipped, halting the whole bot, halting this symbol alone, or concluded.
+// StrategyBotWatchedSymbolRoundOutcomeDomain is what one round came to on one watched symbol: skipped, halting the
+// whole bot, halting this symbol alone, or concluded.
 type StrategyBotWatchedSymbolRoundOutcomeDomain struct {
 	symbol      string
 	kind        string
@@ -120,7 +127,8 @@ type StrategyBotWatchedSymbolRoundOutcomeDomain struct {
 	conflicting bool
 }
 
-// NewStrategyBotWatchedSymbolRoundOutcomeDomain reads unrecognised kinds, and halts without a reason, as skipped, the harmless reading.
+// NewStrategyBotWatchedSymbolRoundOutcomeDomain reads unrecognised kinds, and halts without a reason, as skipped, the
+// harmless reading.
 func NewStrategyBotWatchedSymbolRoundOutcomeDomain(
 	outcomeDto StrategyBotWatchedSymbolRoundOutcomeDto,
 ) StrategyBotWatchedSymbolRoundOutcomeDomain {
@@ -157,7 +165,8 @@ func (s StrategyBotWatchedSymbolRoundOutcomeDomain) HaltReason() StrategyBotHalt
 	return s.haltReason
 }
 
-// RecordedResult comes from the verdict, not the sent signal, and keeps conflict distinct from hold because a conflicted symbol needs its owner to change a condition.
+// RecordedResult comes from the verdict, not the sent signal, and keeps conflict distinct from hold because a
+// conflicted symbol needs its owner to change a condition.
 func (s StrategyBotWatchedSymbolRoundOutcomeDomain) RecordedResult() StrategyBotRoundResultVo {
 	switch s.verdict {
 	case tradingstrategy.StrategyBotVerdictBuy:
@@ -171,7 +180,8 @@ func (s StrategyBotWatchedSymbolRoundOutcomeDomain) RecordedResult() StrategyBot
 	}
 }
 
-// ApplyTo writes a concluded or symbol-halting outcome onto the bot's watched symbol; a skip, a bot-wide halt or a symbol the bot no longer watches changes nothing here.
+// ApplyTo writes a concluded or symbol-halting outcome onto the bot's watched symbol; a skip, a bot-wide halt or a
+// symbol the bot no longer watches changes nothing here.
 func (s StrategyBotWatchedSymbolRoundOutcomeDomain) ApplyTo(
 	runStateDomain StrategyBotRunStateDomain, dueAt time.Time,
 ) StrategyBotRunStateDomain {

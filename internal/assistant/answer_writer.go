@@ -6,7 +6,8 @@ import (
 	"runtime/debug"
 )
 
-// assistantAnswerWriter drives one answer to completion off the request, so a closed tab or refresh does not lose work in progress.
+// assistantAnswerWriter drives one answer to completion off the request, so a closed tab or refresh does not lose work
+// in progress.
 type assistantAnswerWriter struct {
 	conversationRepository IConversationRepository
 	assistantProxy         IAssistantProxy
@@ -16,11 +17,13 @@ type assistantAnswerWriter struct {
 }
 
 // write loops round trips until an answer, and records how the exchange ended. It deliberately ignores the caller's
-// context so a dropped connection cannot cancel the answer; per-round-trip timeouts bound it and the startup sweep cleans up after shutdowns.
+// context so a dropped connection cannot cancel the answer; per-round-trip timeouts bound it and the startup sweep
+// cleans up after shutdowns.
 func (a assistantAnswerWriter) write() {
 	ctx := context.Background()
 
-	// Off the request there is no HTTP recovery, so a panic here would crash the process; recover and close the exchange as failed.
+	// Off the request there is no HTTP recovery, so a panic here would crash the process; recover and close the
+	// exchange as failed.
 	defer func() {
 		panicValue := recover()
 		if panicValue == nil {
@@ -45,7 +48,8 @@ func (a assistantAnswerWriter) write() {
 
 		exchange = exchange.RecordUsage(reply.Usage)
 
-		// Lookups come before text: the assistant often narrates alongside one, and "let me look" must not end the answer.
+		// Lookups come before text: the assistant often narrates alongside one, and "let me look" must not end the
+		// answer.
 		if allowedCalls := exchange.AllowedCalls(reply.QueryCalls); len(allowedCalls) > 0 {
 			exchange = exchange.RecordRound(
 				reply.Answer, a.capabilities.answer(ctx, a.origin, allowedCalls))

@@ -23,7 +23,8 @@ func NewStrategyScriptMarketplaceUseCase(
 	}
 }
 
-// Publish puts the owner's script on the marketplace; republishing keeps its original publish time, and non-owners are told it does not exist.
+// Publish puts the owner's script on the marketplace; republishing keeps its original publish time, and non-owners are
+// told it does not exist.
 func (u *StrategyScriptMarketplaceUseCase) Publish(
 	ctx context.Context, ownerID uint, strategyScriptID uint,
 ) error {

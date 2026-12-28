@@ -7,7 +7,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
-// BinanceTradingKey is one person's Binance trading key; both strings are stored sealed and the API key tail kept separately so reads never unseal anything.
+// BinanceTradingKey is one person's Binance trading key; both strings are stored sealed and the API key tail kept
+// separately so reads never unseal anything.
 type BinanceTradingKey struct {
 	ID              uint   `gorm:"column:id;primaryKey"`
 	UserID          uint   `gorm:"column:user_id;not null;uniqueIndex:idx_binance_trading_keys_user_id"`
@@ -18,7 +19,8 @@ type BinanceTradingKey struct {
 	SpotTradingEnabled     bool      `gorm:"column:spot_trading_enabled;not null;default:false"`
 	ContractTradingEnabled bool      `gorm:"column:contract_trading_enabled;not null;default:false"`
 	CreatedAt              time.Time `gorm:"column:created_at;type:timestamptz;not null"`
-	// UpdatedAt is the configured time, and also the token that proves an auto-order switch was checked against this very key.
+	// UpdatedAt is the configured time, and also the token that proves an auto-order switch was checked against this
+	// very key.
 	UpdatedAt time.Time `gorm:"column:updated_at;type:timestamptz;not null"`
 
 	// Owner cascades so a trading key never outlives its owner; it is never filled.

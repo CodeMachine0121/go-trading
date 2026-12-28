@@ -60,7 +60,8 @@ func newIndicatorRouterUnderTest(t *testing.T) indicatorRouterUnderTest {
 	return newIndicatorRouterRunning(t, "")
 }
 
-// newIndicatorRouterRunning runs a script declaring this result type, since the kind is declared on the script, not the request.
+// newIndicatorRouterRunning runs a script declaring this result type, since the kind is declared on the script, not the
+// request.
 func newIndicatorRouterRunning(t *testing.T, declaredResultType string) indicatorRouterUnderTest {
 	gin.SetMode(gin.TestMode)
 	kCandleRepository := kcandle.NewMockKCandleRepository(t)
@@ -201,7 +202,8 @@ func TestCalculateIndicatorResponses(t *testing.T) {
 	})
 
 	t.Run("answers a short stretch with both counts rather than refusing", func(t *testing.T) {
-		// Two buckets asked for, one stored: a success carrying the shortfall so the caller can explain the shorter line.
+		// Two buckets asked for, one stored: a success carrying the shortfall so the caller can explain the shorter
+		// line.
 		fixture := newIndicatorRouterUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
 			ListLatestBefore(mock.Anything, "BTCUSDT", indicatorRouterNow, 3).
@@ -394,7 +396,8 @@ func TestCalculateIndicatorReportsTheDeclaredResultType(t *testing.T) {
 	})
 }
 
-// Calculating an indicator also names a symbol, so an unstorable one must be refused here rather than reported as a server failure.
+// Calculating an indicator also names a symbol, so an unstorable one must be refused here rather than reported as a
+// server failure.
 func TestIndicatorCalculationRouterRefusesAnUnstorableSymbol(t *testing.T) {
 	// No expectation is set on the repository: nothing may reach storage.
 	fixture := newIndicatorRouterUnderTest(t)

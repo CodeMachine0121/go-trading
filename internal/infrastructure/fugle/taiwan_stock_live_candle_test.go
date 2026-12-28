@@ -22,7 +22,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-// fugleIntradaySourceUnderTest serves the next set of candles per round, repeating the last once exhausted like the real venue between minutes.
+// fugleIntradaySourceUnderTest serves the next set of candles per round, repeating the last once exhausted like the
+// real venue between minutes.
 type fugleIntradaySourceUnderTest struct {
 	server     *httptest.Server
 	rounds     [][]string
@@ -142,7 +143,8 @@ func TestTheLatestMinuteIsReportedAsItStands(t *testing.T) {
 	assert.False(t, liveKCandle.Closed, "the latest minute is still forming")
 }
 
-// A later minute proves the earlier one finished, and the stored minute is the venue's complete version, not the part the follow witnessed.
+// A later minute proves the earlier one finished, and the stored minute is the venue's complete version, not the part
+// the follow witnessed.
 func TestAFinishedMinuteIsStoredWholeEvenIfTheFollowJoinedPartWayThroughIt(t *testing.T) {
 	source := newFugleIntradaySourceUnderTest(t,
 		[]string{fugleIntradayCandle("09:30", "112.9", "344")},
@@ -167,7 +169,8 @@ func TestAFinishedMinuteIsStoredWholeEvenIfTheFollowJoinedPartWayThroughIt(t *te
 	assert.Equal(t, "120", started.Volume.String())
 }
 
-// A venue that answers a rollover with only the new minute has no finished minute to hand over; the follow must carry on rather than fall over.
+// A venue that answers a rollover with only the new minute has no finished minute to hand over; the follow must carry
+// on rather than fall over.
 func TestARolloverAnsweredWithOnlyTheNewMinuteKeepsTheFeedGoing(t *testing.T) {
 	source := newFugleIntradaySourceUnderTest(t,
 		[]string{fugleIntradayCandle("09:30", "112.9", "344")},

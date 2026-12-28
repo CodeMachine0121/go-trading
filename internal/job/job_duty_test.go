@@ -16,7 +16,8 @@ import (
 type switchableDuty struct {
 	application *replica.JobLeadershipUseCase
 	held        *atomic.Bool
-	// clockReads ticks on every clock read, which every duty question makes, so a test can wait for real checks instead of sleeping.
+	// clockReads ticks on every clock read, which every duty question makes, so a test can wait for real checks instead
+	// of sleeping.
 	clockReads chan struct{}
 }
 

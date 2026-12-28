@@ -4,7 +4,8 @@ import (
 	"context"
 )
 
-// InterruptedWorkUseCase marks as failed what a vanished replica was in the middle of: assistant answers and history syncs live only in the replica that started them.
+// InterruptedWorkUseCase marks as failed what a vanished replica was in the middle of: assistant answers and history
+// syncs live only in the replica that started them.
 type InterruptedWorkUseCase struct {
 	replicaPresenceUseCase *ReplicaPresenceUseCase
 	answers                IInterruptedWorkFailer
@@ -37,8 +38,9 @@ func (u *InterruptedWorkUseCase) BeatHeartbeat(ctx context.Context) error {
 	return u.replicaPresenceUseCase.Beat(ctx)
 }
 
-// FailWorkLeftByLastRun runs at startup and spares only other live replicas: with a fixed REPLICA_NAME, anything under this replica's own name was left by its previous run.
-// With the default name, which changes on every start, the previous run looks like another replica until it misses three beats; the sweep on duty catches it then.
+// FailWorkLeftByLastRun runs at startup and spares only other live replicas: with a fixed REPLICA_NAME, anything under
+// this replica's own name was left by its previous run. With the default name, which changes on every start, the
+// previous run looks like another replica until it misses three beats; the sweep on duty catches it then.
 func (u *InterruptedWorkUseCase) FailWorkLeftByLastRun(
 	ctx context.Context,
 ) (InterruptedWorkDto, error) {
@@ -65,7 +67,8 @@ func (u *InterruptedWorkUseCase) FailWorkOfVanishedReplicas(
 		append(otherLiveReplicaNames, u.replicaPresenceUseCase.ThisReplicaName()))
 }
 
-// failWorkOutside is shared by both sweeps, which differ only in whether this replica's own work is spared; it stops at the first kind that cannot be swept.
+// failWorkOutside is shared by both sweeps, which differ only in whether this replica's own work is spared; it stops at
+// the first kind that cannot be swept.
 func (u *InterruptedWorkUseCase) failWorkOutside(
 	ctx context.Context, liveReplicaNames []string,
 ) (InterruptedWorkDto, error) {

@@ -267,7 +267,8 @@ func fundingRateJobWithASlowRound(t *testing.T) (startableJob, chan string, chan
 }
 
 func TestASeriesJobStoppedDuringALongRoundRunsNoRoundAfterIt(t *testing.T) {
-	// A tick piles up behind the running round, so on release the tick and stop race in select; repetition covers both outcomes.
+	// A tick piles up behind the running round, so on release the tick and stop race in select; repetition covers both
+	// outcomes.
 	stoppings := []struct {
 		name string
 		stop func(job startableJob, abandon context.CancelFunc)

@@ -11,7 +11,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
-// kCandleSummaryInvalidation voids the days a minute write touched inside that write's transaction; it sits with the minute repositories because every minute write path ends in them.
+// kCandleSummaryInvalidation voids the days a minute write touched inside that write's transaction; it sits with the
+// minute repositories because every minute write path ends in them.
 type kCandleSummaryInvalidation[TSummaryDay any, TSummary any] struct{}
 
 func (kCandleSummaryInvalidation[TSummaryDay, TSummary]) invalidate(

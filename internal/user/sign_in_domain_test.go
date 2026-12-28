@@ -83,7 +83,8 @@ func TestNewSignInDomainSaysTheSameSentenceWhicheverHalfIsWrong(t *testing.T) {
 	assert.Equal(t, missingAddressError.Error(), err.Error())
 }
 
-// Sign-in doesn't apply the password-setting length rules, which would mislabel a wrong password and lock accounts out if the minimum rose.
+// Sign-in doesn't apply the password-setting length rules, which would mislabel a wrong password and lock accounts out
+// if the minimum rose.
 func TestNewSignInDomainDoesNotJudgeThePasswordAgainstTheRulesForSettingOne(t *testing.T) {
 	signInDomain, err := NewSignInDomain(
 		SignInDto{Email: "james@example.com", Password: "1234567"})
@@ -98,7 +99,8 @@ var tiring = SignInLockoutPolicyVo{
 	LockoutDuration:  7 * 24 * time.Hour,
 }
 
-// attemptMoment and aWeekOn are written out rather than computed so assertions check the requirement, not the code's arithmetic.
+// attemptMoment and aWeekOn are written out rather than computed so assertions check the requirement, not the code's
+// arithmetic.
 var (
 	attemptMoment = time.Date(2026, 1, 1, 8, 0, 0, 0, time.UTC)
 	aWeekOn       = time.Date(2026, 1, 8, 8, 0, 0, 0, time.UTC)
@@ -159,7 +161,8 @@ func TestSignInLockoutRefusesAnAttemptOnlyWhileTheAccountIsStillShut(t *testing.
 			expectedRefused:   false,
 		},
 		{
-			// An unknown address arrives as a zero-valued row and must pass, so it isn't refused differently from a wrong password.
+			// An unknown address arrives as a zero-valued row and must pass, so it isn't refused differently from a
+			// wrong password.
 			name:              "an address that is nobody's account is let through",
 			failedSignInCount: 0,
 			lockedUntil:       nil,

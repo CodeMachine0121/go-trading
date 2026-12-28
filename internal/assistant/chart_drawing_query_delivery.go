@@ -9,7 +9,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
 )
 
-// ChartDrawingCreateAssistantQuery lets the assistant draw on the asker's chart; drawings touch no money, so they take effect at once instead of waiting for confirmation.
+// ChartDrawingCreateAssistantQuery lets the assistant draw on the asker's chart; drawings touch no money, so they take
+// effect at once instead of waiting for confirmation.
 type ChartDrawingCreateAssistantQuery struct {
 	chartDrawingUseCase *chartdrawing.ChartDrawingUseCase
 	limits              chartdrawing.ChartDrawingLimitsVo
@@ -70,7 +71,8 @@ func (c *ChartDrawingCreateAssistantQuery) Run(
 	return renderedOutcome("chart drawings", additionDto)
 }
 
-// ChartDrawingListAssistantQuery shows the whole board with each drawing's source, so the assistant knows which lines are its own.
+// ChartDrawingListAssistantQuery shows the whole board with each drawing's source, so the assistant knows which lines
+// are its own.
 type ChartDrawingListAssistantQuery struct {
 	chartDrawingUseCase *chartdrawing.ChartDrawingUseCase
 }
@@ -164,7 +166,8 @@ type chartDrawingPlaceAssistantArguments struct {
 	Symbol string `json:"symbol"`
 }
 
-// ToPlaceDto takes the owner from the calling capability, never from the assistant, which always draws for whoever asked it.
+// ToPlaceDto takes the owner from the calling capability, never from the assistant, which always draws for whoever
+// asked it.
 func (c chartDrawingPlaceAssistantArguments) ToPlaceDto(ownerID uint) chartdrawing.ChartDrawingBoardPlaceDto {
 	return chartdrawing.ChartDrawingBoardPlaceDto{OwnerID: ownerID, Market: c.Market, Symbol: c.Symbol}
 }

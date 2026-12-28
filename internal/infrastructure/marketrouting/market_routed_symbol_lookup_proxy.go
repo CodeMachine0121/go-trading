@@ -19,7 +19,8 @@ func NewMarketRoutedSymbolLookupProxy(
 	return &MarketRoutedSymbolLookupProxy{symbolLookupProxies: maps.Clone(symbolLookupProxies)}
 }
 
-// LookUpSymbol fails for an unwired market rather than reporting "no such symbol", since the two mean very different things to the caller.
+// LookUpSymbol fails for an unwired market rather than reporting "no such symbol", since the two mean very different
+// things to the caller.
 func (p *MarketRoutedSymbolLookupProxy) LookUpSymbol(
 	ctx context.Context, market market.MarketVo, symbol string,
 ) (tradingsymbol.SymbolListingVo, error) {

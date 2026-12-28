@@ -10,7 +10,9 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
-// BacktestRequestPartsDomain is a request opened by the kind of its run, so what every kind has can be read and varied without telling the kinds apart. It holds its own copy, carrying only that kind's request, and every variation is another copy, so nothing the caller could see changes.
+// BacktestRequestPartsDomain is a request opened by the kind of its run, so what every kind has can be read and varied
+// without telling the kinds apart. It holds its own copy, carrying only that kind's request, and every variation is
+// another copy, so nothing the caller could see changes.
 type BacktestRequestPartsDomain struct {
 	kind    BacktestRunKindVo
 	request BacktestRunRequestDto
@@ -150,7 +152,8 @@ func (b BacktestRequestPartsDomain) WithNumber(
 	return varied.request
 }
 
-// WithParameterValue overrides the parameter's value, adding it when the request left it at its default; with a signal source's label it varies only that source's.
+// WithParameterValue overrides the parameter's value, adding it when the request left it at its default; with a signal
+// source's label it varies only that source's.
 func (b BacktestRequestPartsDomain) WithParameterValue(
 	signalSourceLabel string, parameterName string, value decimal.Decimal,
 ) BacktestRunRequestDto {

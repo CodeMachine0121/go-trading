@@ -75,7 +75,8 @@ func newSecretsConfig() SecretsConfig {
 	}
 }
 
-// ConnectorAuthorizationConfig takes public addresses from configuration rather than the request, because the proxies in front rewrite the scheme to http.
+// ConnectorAuthorizationConfig takes public addresses from configuration rather than the request, because the proxies
+// in front rewrite the scheme to http.
 type ConnectorAuthorizationConfig struct {
 	PublicBaseUrl       string
 	FrontendBaseUrl     string

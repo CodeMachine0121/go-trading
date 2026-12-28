@@ -58,7 +58,8 @@ func (u *ContractTradeFiguresUseCase) DetailOf(
 
 	outcomeDomain := NewContractTradeOutcomeDomain(recordDomain, facts)
 	if recordDomain.IsOpen() {
-		// The contract already read for the market facts is reused; an unreadable contract or tier list leaves the rules unavailable.
+		// The contract already read for the market facts is reused; an unreadable contract or tier list leaves the
+		// rules unavailable.
 		maintenanceMarginTiers, tierError := u.contractMaintenanceMarginTierRepository.ListBySymbol(
 			ctx, record.Symbol)
 		contractTradingSymbol, isRegistered := contractSymbols[record.Symbol]

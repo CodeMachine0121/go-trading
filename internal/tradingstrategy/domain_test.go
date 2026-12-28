@@ -334,7 +334,8 @@ func TestNewTradingStrategyDomainAcceptsOnlySilenceAboutAMode(t *testing.T) {
 	}
 }
 
-// Even spot, which used to be accepted on a K candle strategy, is refused: a strategy no longer holds a mode of any kind.
+// Even spot, which used to be accepted on a K candle strategy, is refused: a strategy no longer holds a mode of any
+// kind.
 func TestNewTradingStrategyDomainRefusesEveryMode(t *testing.T) {
 	for _, declaredMode := range []string{"spot", "SPOT", "longShort", "shortOnly", "dayTrade"} {
 		writeDto := aTradingStrategyWriteDto()

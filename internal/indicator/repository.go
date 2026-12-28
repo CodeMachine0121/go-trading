@@ -9,7 +9,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-// IContractIndicatorScriptProxy runs an indicator script over contract bars; it is separate from IIndicatorScriptProxy because contract scripts have a different entry point.
+// IContractIndicatorScriptProxy runs an indicator script over contract bars; it is separate from IIndicatorScriptProxy
+// because contract scripts have a different entry point.
 type IContractIndicatorScriptProxy interface {
 	Execute(
 		ctx context.Context,
@@ -18,7 +19,8 @@ type IContractIndicatorScriptProxy interface {
 		contractKCandles []contractkcandle.ContractKCandleVo,
 		parameters strategyscript.StrategyScriptParametersDomain,
 	) (map[string]IndicatorValueVo, error)
-	// ExecuteForEachCandle runs the script once per bar over the bars up to it, no more than the declared look-back as a live round reads, in order; the first failure aborts with no partial result.
+	// ExecuteForEachCandle runs the script once per bar over the bars up to it, no more than the declared look-back as
+	// a live round reads, in order; the first failure aborts with no partial result.
 	ExecuteForEachCandle(
 		ctx context.Context,
 		script string,
@@ -29,7 +31,8 @@ type IContractIndicatorScriptProxy interface {
 	) ([]map[string]IndicatorValueVo, error)
 }
 
-// IIndicatorScriptProxy runs an indicator script over K candles and returns one value per indicator name in the declared kind.
+// IIndicatorScriptProxy runs an indicator script over K candles and returns one value per indicator name in the
+// declared kind.
 type IIndicatorScriptProxy interface {
 	Execute(
 		ctx context.Context,
@@ -38,7 +41,9 @@ type IIndicatorScriptProxy interface {
 		kCandles []kcandle.KCandleVo,
 		parameters strategyscript.StrategyScriptParametersDomain,
 	) (map[string]IndicatorValueVo, error)
-	// ExecuteForEachCandle runs the script once per candle over the candles up to it, no more than the declared look-back as a live round reads, compiling once so replays stay affordable; the first failure aborts with no partial result.
+	// ExecuteForEachCandle runs the script once per candle over the candles up to it, no more than the declared
+	// look-back as a live round reads, compiling once so replays stay affordable; the first failure aborts with no
+	// partial result.
 	ExecuteForEachCandle(
 		ctx context.Context,
 		script string,

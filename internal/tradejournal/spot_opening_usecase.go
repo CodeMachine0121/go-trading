@@ -34,8 +34,8 @@ func NewSpotTradeOpeningUseCase(
 	}
 }
 
-// Open copies the round a journal link named onto the trade; a round that can no longer be read or belongs to the contract
-// journal simply leaves no source.
+// Open copies the round a journal link named onto the trade; a round that can no longer be read or belongs to the
+// contract journal simply leaves no source.
 func (u *SpotTradeOpeningUseCase) Open(
 	ctx context.Context, viewerID uint, writeDto SpotTradeRecordWriteDto,
 ) (SpotTradeRecordDomain, error) {

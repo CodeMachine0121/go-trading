@@ -22,7 +22,8 @@ const (
 	pairParameter   = "pair"
 )
 
-// BinanceContractMarketDataProxy assembles each contract K candle from four endpoints aligned on open time; the traded klines decide which minutes exist, and other readings without one are dropped.
+// BinanceContractMarketDataProxy assembles each contract K candle from four endpoints aligned on open time; the traded
+// klines decide which minutes exist, and other readings without one are dropped.
 type BinanceContractMarketDataProxy struct {
 	baseUrl         string
 	markPriceUrl    string
@@ -50,7 +51,8 @@ func NewBinanceContractMarketDataProxy(
 	}
 }
 
-// FetchKCandles returns candles oldest first with mark, index and premium readings where available; an empty window is not an error, but any failed request fails the whole call.
+// FetchKCandles returns candles oldest first with mark, index and premium readings where available; an empty window is
+// not an error, but any failed request fails the whole call.
 func (p *BinanceContractMarketDataProxy) FetchKCandles(
 	ctx context.Context, window market.KCandleFetchWindowVo,
 ) ([]contractkcandle.ContractMarketKCandleVo, error) {
@@ -96,7 +98,8 @@ func (p *BinanceContractMarketDataProxy) FetchKCandles(
 		return nil, err
 	}
 
-	// A missing line is left absent rather than dropping the candle, so the domain can reject it and record which line was missing.
+	// A missing line is left absent rather than dropping the candle, so the domain can reject it and record which line
+	// was missing.
 	for index, contractKCandle := range contractKCandles {
 		openTime := contractKCandle.OpenTime.UnixMilli()
 
@@ -122,7 +125,8 @@ func (p *BinanceContractMarketDataProxy) FetchKCandles(
 	return contractKCandles, nil
 }
 
-// FetchAggregatedKCandles returns the venue's own coarse candles with their mark price, oldest first; index and premium lines are left absent.
+// FetchAggregatedKCandles returns the venue's own coarse candles with their mark price, oldest first; index and premium
+// lines are left absent.
 func (p *BinanceContractMarketDataProxy) FetchAggregatedKCandles(
 	ctx context.Context, window kcandle.AggregatedKCandleFetchWindowVo,
 ) ([]contractkcandle.ContractMarketKCandleVo, error) {

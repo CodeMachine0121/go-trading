@@ -326,7 +326,8 @@ func TestPositionStatisticsReadBack(t *testing.T) {
 }
 
 func TestPositionStatisticRoundAsksAgainAboutAMomentSkippedBehindOnesThatWereStored(t *testing.T) {
-	// 09:05 was skipped last round for a missing split while 09:10 was stored; now complete, 09:05 must be asked about and stored.
+	// 09:05 was skipped last round for a missing split while 09:10 was stored; now complete, 09:05 must be asked about
+	// and stored.
 	underTest := newPositionStatisticUseCaseUnderTest(t)
 	underTest.watching("BTCUSDT")
 	underTest.latestHeld("BTCUSDT", statisticMoment(9, 10))

@@ -405,7 +405,8 @@ func TestStrategyBotMessageNamesTheShareOnlyWhenItIsNotTheWhole(t *testing.T) {
 
 var precisionReferenceTime = time.Date(2026, 9, 24, 8, 0, 0, 0, time.UTC)
 
-// aSpecifiedContract steps quantities by 0.001, has minimums of 0.001 units and 5 notional, a 0.5% smallest tier and eight-hour funding.
+// aSpecifiedContract steps quantities by 0.001, has minimums of 0.001 units and 5 notional, a 0.5% smallest tier and
+// eight-hour funding.
 func aSpecifiedContract(tickSize string) tradingsymbol.ContractTradingSymbol {
 	specifiedAt := precisionReferenceTime.Add(-time.Hour)
 	fundingIntervalHours := 8
@@ -676,7 +677,8 @@ func TestPositionPlanDomainEstimatesWhatFundingCosts(t *testing.T) {
 	}
 }
 
-// Without a recorded specification the plan is unrounded, has no liquidation price, uses the rough stop rule and estimates funding without an interval.
+// Without a recorded specification the plan is unrounded, has no liquidation price, uses the rough stop rule and
+// estimates funding without an interval.
 func TestPositionPlanDomainSuggestsOnAContractWithNoSpecificationYet(t *testing.T) {
 	unspecified := NewContractStrategyBotVenueDomain(
 		tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil,
@@ -773,7 +775,8 @@ func TestPositionPlanDomainSuggestsWithoutTheVenueAtAReferencePriceOfNothing(t *
 	})
 }
 
-// The close-out warning uses the unrounded liquidation price like the replay: a 5x short from 100 liquidates at 119.40298…, so a stop at the printed 119.4 fires first and must not warn.
+// The close-out warning uses the unrounded liquidation price like the replay: a 5x short from 100 liquidates at
+// 119.40298…, so a stop at the printed 119.4 fires first and must not warn.
 func TestPositionPlanDomainWarnsOfACloseOutOnlyWhereTheReplayWouldCloseOut(t *testing.T) {
 	testCases := []struct {
 		name          string

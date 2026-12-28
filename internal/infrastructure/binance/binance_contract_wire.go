@@ -12,7 +12,8 @@ import (
 // tradeCountIndex is contract-only because spot K candles do not record the trade count.
 const tradeCountIndex = 8
 
-// priceLineFigures keeps only the four prices of a mark, index or premium answer; its volume fields are placeholder "0"s that would be indistinguishable from real zero volume.
+// priceLineFigures keeps only the four prices of a mark, index or premium answer; its volume fields are placeholder
+// "0"s that would be indistinguishable from real zero volume.
 type priceLineFigures struct {
 	open  decimal.Decimal
 	high  decimal.Decimal
@@ -27,14 +28,16 @@ func (p priceLineFigures) toNullDecimals() (
 		decimal.NewNullDecimal(p.low), decimal.NewNullDecimal(p.close)
 }
 
-// toContractMarketKCandleVo converts the traded klines, leaving mark, index and premium figures absent for the merge to fill; the optional volumes are always present on this venue.
+// toContractMarketKCandleVo converts the traded klines, leaving mark, index and premium figures absent for the merge to
+// fill; the optional volumes are always present on this venue.
 func (b binanceKLine) toContractMarketKCandleVo(symbol string) (contractkcandle.ContractMarketKCandleVo, error) {
 	marketKCandle, err := b.toMarketKCandleVo(symbol)
 	if err != nil {
 		return contractkcandle.ContractMarketKCandleVo{}, err
 	}
 
-	// The trade count is a bare JSON number; its index needs no bounds check because the shared conversion already validated the row length.
+	// The trade count is a bare JSON number; its index needs no bounds check because the shared conversion already
+	// validated the row length.
 	var tradeCount int64
 	if decodeError := json.Unmarshal(b[tradeCountIndex], &tradeCount); decodeError != nil {
 		return contractkcandle.ContractMarketKCandleVo{}, fmt.Errorf("read trade count from market source: %w", decodeError)

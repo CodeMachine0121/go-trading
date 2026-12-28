@@ -2,7 +2,8 @@ package backtest
 
 import "github.com/CodeMachine0121/go-trading/internal/indicator"
 
-// sweepProgressSink relays one cell's bar count as a share of the whole sweep, so a sweep reports a single 0 to 100 across its cells.
+// sweepProgressSink relays one cell's bar count as a share of the whole sweep, so a sweep reports a single 0 to 100
+// across its cells.
 type sweepProgressSink struct {
 	whole     indicator.IReplayProgressSink
 	cellIndex int

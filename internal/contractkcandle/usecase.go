@@ -40,7 +40,8 @@ func NewContractKCandleUseCase(
 	}
 }
 
-// GetSeries merges one stretch into a candle per interval bucket, earliest first, using the spot series' interval and size rules.
+// GetSeries merges one stretch into a candle per interval bucket, earliest first, using the spot series' interval and
+// size rules.
 func (u *ContractKCandleUseCase) GetSeries(
 	ctx context.Context, seriesQueryDto kcandle.KCandleSeriesQueryDto,
 ) (ContractKCandleSeriesDto, error) {
@@ -62,7 +63,8 @@ func (u *ContractKCandleUseCase) GetSeries(
 		seriesQueryDomain.RangeQuery().Symbol(), seriesQueryDomain.Interval(), sourceCandles).ToDto(), nil
 }
 
-// Save upserts a candle by symbol and open time without requiring the symbol to be watched, so hand-placed test data needs no watchlist entry.
+// Save upserts a candle by symbol and open time without requiring the symbol to be watched, so hand-placed test data
+// needs no watchlist entry.
 func (u *ContractKCandleUseCase) Save(
 	ctx context.Context, writeDto ContractKCandleWriteDto,
 ) (ContractKCandleDto, error) {
@@ -78,7 +80,8 @@ func (u *ContractKCandleUseCase) Save(
 		return ContractKCandleDto{}, err
 	}
 
-	// Register the contract as unwatched if not already known so hand-saved candles stay discoverable without scanning k_candle_contracts.
+	// Register the contract as unwatched if not already known so hand-saved candles stay discoverable without scanning
+	// k_candle_contracts.
 	if registerError := u.contractTradingSymbolRegistrar.RegisterAll(
 		ctx, []tradingsymbol.ContractTradingSymbol{{Symbol: savedCandle.Symbol}}); registerError != nil {
 		return ContractKCandleDto{}, registerError
@@ -93,7 +96,8 @@ func (u *ContractKCandleUseCase) ListInRange(
 ) ([]ContractKCandleDto, error) {
 	queryDomain, err := kcandle.NewKCandleQueryDomain(queryDto)
 	if err != nil {
-		// The shared query model answers with the spot sentinel; re-badge it or callers report a bad request as a server error.
+		// The shared query model answers with the spot sentinel; re-badge it or callers report a bad request as a
+		// server error.
 		return nil, fmt.Errorf("%w: %w", ErrContractKCandleValidation, err)
 	}
 

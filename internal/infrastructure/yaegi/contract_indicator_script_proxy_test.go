@@ -239,7 +239,8 @@ func Calculate(data []indicator.ContractKCandle) map[string]float64 {
 	return map[string]float64{"close": data[len(data)-1].Close}
 }
 `
-	// Roughly sixteen months of quarter hours; were every run to cost more than the last, this would outgrow the memory cap.
+	// Roughly sixteen months of quarter hours; were every run to cost more than the last, this would outgrow the memory
+	// cap.
 	const barCount = 47000
 	closePrices := make([]float64, barCount)
 	for barIndex := range closePrices {

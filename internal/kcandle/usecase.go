@@ -55,7 +55,8 @@ func (u *KCandleUseCase) Save(
 		return KCandleDto{}, err
 	}
 
-	// Register the symbol as unwatched if not already known so hand-saved candles stay discoverable without scanning k_candles.
+	// Register the symbol as unwatched if not already known so hand-saved candles stay discoverable without scanning
+	// k_candles.
 	if registerError := u.tradingSymbolRegistrar.RegisterAll(
 		ctx, []tradingsymbol.TradingSymbol{{Symbol: savedKCandle.Symbol}}); registerError != nil {
 		return KCandleDto{}, registerError
@@ -93,11 +94,13 @@ func (u *KCandleUseCase) ListInRange(
 	return kCandleDtos, nil
 }
 
-// GetSeries merges the range into one candle per bucket, earliest first, at the requested or finest displayable interval, refusing too many buckets before reading.
+// GetSeries merges the range into one candle per bucket, earliest first, at the requested or finest displayable
+// interval, refusing too many buckets before reading.
 func (u *KCandleUseCase) GetSeries(
 	ctx context.Context, seriesQueryDto KCandleSeriesQueryDto,
 ) (KCandleSeriesDto, error) {
-	// The symbol's market sizes the range; an unregistered symbol reads as the round-the-clock market rather than being refused.
+	// The symbol's market sizes the range; an unregistered symbol reads as the round-the-clock market rather than being
+	// refused.
 	registeredSymbol, _, err := u.tradingSymbolReader.
 		FindBySymbol(ctx, seriesQueryDto.Symbol)
 	if err != nil {
@@ -125,7 +128,8 @@ func (u *KCandleUseCase) GetSeries(
 func (u *KCandleUseCase) Get(
 	ctx context.Context, symbol string, openTime time.Time,
 ) (KCandleDto, error) {
-	// No domain model validates the symbol on this path, so it is checked here to report a bad request instead of a server error.
+	// No domain model validates the symbol on this path, so it is checked here to report a bad request instead of a
+	// server error.
 	tradingSymbol, err := market.NewTradingSymbolDomain(symbol)
 	if err != nil {
 		return KCandleDto{}, fmt.Errorf("%w: %w", ErrKCandleValidation, err)

@@ -41,7 +41,8 @@ func (t TradeTagDomain) ToEntity(ownerID uint) TradeTag {
 	return TradeTag{OwnerID: ownerID, Kind: string(t.kind), Name: t.name}
 }
 
-// TradeTagSelectionDomain picks the tags a person asked for out of what storage found, answering not found for any that is missing or somebody else's.
+// TradeTagSelectionDomain picks the tags a person asked for out of what storage found, answering not found for any that
+// is missing or somebody else's.
 type TradeTagSelectionDomain struct {
 	tagsByID map[uint]TradeTag
 }

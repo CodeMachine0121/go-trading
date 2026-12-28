@@ -8,7 +8,8 @@ import (
 	"time"
 )
 
-// ErrBacktestTimeAllowanceSpent marks a replay that exceeded its run-time allowance; partial results are never returned.
+// ErrBacktestTimeAllowanceSpent marks a replay that exceeded its run-time allowance; partial results are never
+// returned.
 var ErrBacktestTimeAllowanceSpent = errors.New("backtest time allowance spent")
 
 func BacktestTimeAllowanceSpent(allowance time.Duration) error {
@@ -19,7 +20,8 @@ func BacktestTimeAllowanceSpent(allowance time.Duration) error {
 // errReplayTimeAllowanceSpent tells the replay's own allowance running out apart from the caller giving up.
 var errReplayTimeAllowanceSpent = errors.New("replay time allowance spent")
 
-// ReplayAllowanceDomain is the time one whole replay may take, reading plus every script run; zero leaves only the caller's context to bound it.
+// ReplayAllowanceDomain is the time one whole replay may take, reading plus every script run; zero leaves only the
+// caller's context to bound it.
 type ReplayAllowanceDomain struct {
 	duration time.Duration
 }

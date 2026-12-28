@@ -68,7 +68,8 @@ func calculateLastClosePrice(
 	return numberOf(indicatorValues, "close"), nil
 }
 
-// occupyWorkloads fills slots with the specified workloads using scripts that never end and waits until a probe of probeWorkload reports busy.
+// occupyWorkloads fills slots with the specified workloads using scripts that never end and waits until a probe of
+// probeWorkload reports busy.
 func occupyWorkloads(
 	t *testing.T,
 	slots *IndicatorScriptCompartmentSlots,
@@ -112,7 +113,8 @@ func occupyWorkloads(
 	return nil
 }
 
-// occupyEverySlot fills all slots with scripts that never end; each returned function ends one of them and returns once its slot is back.
+// occupyEverySlot fills all slots with scripts that never end; each returned function ends one of them and returns once
+// its slot is back.
 func occupyEverySlot(t *testing.T, slots *IndicatorScriptCompartmentSlots, capacity int) []func() {
 	t.Helper()
 	workloads := make([]IndicatorScriptWorkload, capacity)
@@ -351,7 +353,8 @@ func TestCompartmentSlotsReserveInteractiveCapacityAgainstNonInteractiveSaturati
 
 func TestCompartmentSlotsLetInteractiveBurstToFullCapacityWhenIdle(t *testing.T) {
 	slots := NewIndicatorScriptCompartmentSlots(6, 2)
-	// Fill all 6 slots with interactive scripts and free 1, proving 5 interactive holders can coexist and a 6th starts immediately.
+	// Fill all 6 slots with interactive scripts and free 1, proving 5 interactive holders can coexist and a 6th starts
+	// immediately.
 	occupyEverySlot(t, slots, 6)[0]()
 
 	ctx, giveUp := context.WithTimeout(t.Context(), 5*time.Second)

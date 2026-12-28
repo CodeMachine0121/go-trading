@@ -259,7 +259,8 @@ func livePage(t *testing.T, trades ...liveTrade) func(http.ResponseWriter, *http
 	return answering(http.StatusOK, body)
 }
 
-// fullLivePage is a page as long as the venue ever answers, trades one millisecond apart from the given identifier and moment.
+// fullLivePage is a page as long as the venue ever answers, trades one millisecond apart from the given identifier and
+// moment.
 func fullLivePage(t *testing.T, firstID int64, firstMoment time.Time) func(http.ResponseWriter, *http.Request) {
 	t.Helper()
 

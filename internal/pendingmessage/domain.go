@@ -20,7 +20,8 @@ const (
 	PendingMessageRetention = 7 * 24 * time.Hour
 )
 
-// PendingMessageDomain decides what happens to one queued message: when it may be sent, when it is too late, and what one attempt leaves it as.
+// PendingMessageDomain decides what happens to one queued message: when it may be sent, when it is too late, and what
+// one attempt leaves it as.
 type PendingMessageDomain struct {
 	message PendingMessage
 }
@@ -36,7 +37,8 @@ func NewPendingMessageDomain(message PendingMessage) PendingMessageDomain {
 	return PendingMessageDomain{message: message}
 }
 
-// NewRoundPendingMessageDomain queues one watched symbol's round message, giving up after the bot's own interval but never within five minutes, since a signal speaks about now.
+// NewRoundPendingMessageDomain queues one watched symbol's round message, giving up after the bot's own interval but
+// never within five minutes, since a signal speaks about now.
 func NewRoundPendingMessageDomain(round RoundMessageDto, now time.Time) PendingMessageDomain {
 	deadline := max(round.TriggerInterval, pendingMessageShortestRoundDeadline)
 	roundDueAtUtc := round.RoundDueAt.UTC()
@@ -61,7 +63,8 @@ func NewLifecyclePendingMessageDomain(
 	})
 }
 
-// NewAutoOrderPendingMessageDomain queues what an auto order did; it stays worth sending as long as a bot's message about itself, since it describes money already moved.
+// NewAutoOrderPendingMessageDomain queues what an auto order did; it stays worth sending as long as a bot's message
+// about itself, since it describes money already moved.
 func NewAutoOrderPendingMessageDomain(
 	strategyBotID uint, recipientUserID uint, text string, now time.Time,
 ) PendingMessageDomain {
@@ -112,7 +115,8 @@ func (p PendingMessageDomain) IsExpiredAt(now time.Time) bool {
 	return !now.Before(p.message.ExpiresAt)
 }
 
-// IsDispatchableAt is a ready message whose wait is over, or one whose sender's claim has run out, which is how a send cut short by a dying replica is retried.
+// IsDispatchableAt is a ready message whose wait is over, or one whose sender's claim has run out, which is how a send
+// cut short by a dying replica is retried.
 func (p PendingMessageDomain) IsDispatchableAt(now time.Time) bool {
 	switch PendingMessageStatusVo(p.message.Status) {
 	case PendingMessageReady:
@@ -126,12 +130,14 @@ func (p PendingMessageDomain) IsDispatchableAt(now time.Time) bool {
 	}
 }
 
-// IsBeingSentAgain is a message another replica took and never settled, which is the one way a person can receive a message twice.
+// IsBeingSentAgain is a message another replica took and never settled, which is the one way a person can receive a
+// message twice.
 func (p PendingMessageDomain) IsBeingSentAgain() bool {
 	return PendingMessageStatusVo(p.message.Status) == PendingMessageSending
 }
 
-// ForgetsSignalWhenAbandoned is true only for a round's buy or sell message: its bot must not go on believing the owner heard a signal that never arrived. A return to holding decided no signal, so it has none to forget.
+// ForgetsSignalWhenAbandoned is true only for a round's buy or sell message: its bot must not go on believing the owner
+// heard a signal that never arrived. A return to holding decided no signal, so it has none to forget.
 func (p PendingMessageDomain) ForgetsSignalWhenAbandoned() bool {
 	signal := position.SignalVo(p.message.Signal)
 
@@ -139,8 +145,9 @@ func (p PendingMessageDomain) ForgetsSignalWhenAbandoned() bool {
 		(signal == position.SignalBuy || signal == position.SignalSell) && p.message.RoundDueAt != nil
 }
 
-// AfterAttempt halts only on failures the owner must fix: a token or chat Telegram refused, or a delivery setting the owner removed.
-// A failure on this side (unreadable setting, unbuildable request) and every other refusal wait twice as long as last time, or as long as the destination asked if that is longer.
+// AfterAttempt halts only on failures the owner must fix: a token or chat Telegram refused, or a delivery setting the
+// owner removed. A failure on this side (unreadable setting, unbuildable request) and every other refusal wait twice as
+// long as last time, or as long as the destination asked if that is longer.
 func (p PendingMessageDomain) AfterAttempt(
 	deliveryResult telegramdelivery.DeliveryResultVo, err error, now time.Time,
 ) PendingMessageAttemptOutcomeVo {
@@ -194,7 +201,8 @@ func (p PendingMessageDomain) AfterAttempt(
 	}
 }
 
-// PendingMessageQueueDomain keeps each person's messages in the order they were queued: only a person's oldest unsettled message may be sent.
+// PendingMessageQueueDomain keeps each person's messages in the order they were queued: only a person's oldest
+// unsettled message may be sent.
 type PendingMessageQueueDomain struct {
 	messages []PendingMessage
 }
@@ -205,7 +213,8 @@ func NewPendingMessageQueueDomain(messages []PendingMessage) PendingMessageQueue
 }
 
 // DueAt is each person's oldest unsettled message when it may be sent now, plus any later one that has already expired:
-// an expired message is never sent, so giving it up cannot break the order, and holding it back would keep its bot believing a signal arrived.
+// an expired message is never sent, so giving it up cannot break the order, and holding it back would keep its bot
+// believing a signal arrived.
 func (p PendingMessageQueueDomain) DueAt(now time.Time) []PendingMessageDomain {
 	reachedRecipients := map[uint]bool{}
 	due := []PendingMessageDomain{}

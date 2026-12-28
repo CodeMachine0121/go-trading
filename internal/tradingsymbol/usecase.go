@@ -39,7 +39,8 @@ func NewTradingSymbolUseCase(
 	}
 }
 
-// List returns registered symbols sorted by name, computing the live-follow roster from the same snapshot to avoid redundant storage scans.
+// List returns registered symbols sorted by name, computing the live-follow roster from the same snapshot to avoid
+// redundant storage scans.
 func (u *TradingSymbolUseCase) List(
 	ctx context.Context,
 ) ([]TradingSymbolDto, error) {
@@ -91,7 +92,8 @@ func (u *TradingSymbolUseCase) List(
 	return tradingSymbolDtos, nil
 }
 
-// RegisterHeld backfills any unregistered symbols that already hold candles as unwatched so list reads need not scan the candle table.
+// RegisterHeld backfills any unregistered symbols that already hold candles as unwatched so list reads need not scan
+// the candle table.
 func (u *TradingSymbolUseCase) RegisterHeld(
 	ctx context.Context,
 ) ([]string, error) {
@@ -168,7 +170,8 @@ func (u *TradingSymbolUseCase) RegisterDefaults(
 	return newcomerNames, nil
 }
 
-// AddToWatchlist verifies the code with the market before saving, so a typo is caught now instead of failing every round; re-adding is idempotent.
+// AddToWatchlist verifies the code with the market before saving, so a typo is caught now instead of failing every
+// round; re-adding is idempotent.
 func (u *TradingSymbolUseCase) AddToWatchlist(
 	ctx context.Context, entryDto WatchlistEntryDto,
 ) error {
@@ -203,7 +206,8 @@ func (u *TradingSymbolUseCase) AddToWatchlist(
 			listing, previouslyRegistered.RegisteredAt, u.now()))
 }
 
-// RemoveFromWatchlist only stops fetching; the registration and all stored candles are kept, and removing an unwatched symbol is not a failure.
+// RemoveFromWatchlist only stops fetching; the registration and all stored candles are kept, and removing an unwatched
+// symbol is not a failure.
 func (u *TradingSymbolUseCase) RemoveFromWatchlist(
 	ctx context.Context, symbol string,
 ) error {

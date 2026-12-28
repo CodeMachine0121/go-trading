@@ -9,7 +9,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
-// ConnectorAuthorizationUseCase lets a connector act for a user without ever seeing the password; the sign-in it opens is an ordinary session chain.
+// ConnectorAuthorizationUseCase lets a connector act for a user without ever seeing the password; the sign-in it opens
+// is an ordinary session chain.
 type ConnectorAuthorizationUseCase struct {
 	connectorClientRepository               IConnectorClientRepository
 	connectorAuthorizationRequestRepository IConnectorAuthorizationRequestRepository
@@ -87,7 +88,8 @@ func (u *ConnectorAuthorizationUseCase) RegisterConnectorClient(
 	return savedClient.ToDto(), nil
 }
 
-// Start refuses outright while the connector or its address is untrusted, and only then may send the browser back with an error.
+// Start refuses outright while the connector or its address is untrusted, and only then may send the browser back with
+// an error.
 func (u *ConnectorAuthorizationUseCase) Start(
 	ctx context.Context, startDto ConnectorAuthorizationStartDto,
 ) (ConnectorAuthorizationRedirectDto, error) {
@@ -146,7 +148,8 @@ func (u *ConnectorAuthorizationUseCase) GetRequest(
 	return authorizationRequest.ToDto(connectorClient.ClientName), nil
 }
 
-// Approve issues a single-use code bound to the user; the code and the decision are written together so neither survives alone.
+// Approve issues a single-use code bound to the user; the code and the decision are written together so neither
+// survives alone.
 func (u *ConnectorAuthorizationUseCase) Approve(
 	ctx context.Context, requestIdentifier string, userID uint,
 ) (ConnectorAuthorizationRedirectDto, error) {
@@ -238,7 +241,8 @@ func (u *ConnectorAuthorizationUseCase) IssueConnectorTokens(
 	}
 }
 
-// ExchangeAuthorizationCode opens a new session chain for the code's user; a replayed code means it leaked, so the chain it produced is torn down.
+// ExchangeAuthorizationCode opens a new session chain for the code's user; a replayed code means it leaked, so the
+// chain it produced is torn down.
 func (u *ConnectorAuthorizationUseCase) ExchangeAuthorizationCode(
 	ctx context.Context, exchangeDto ConnectorAuthorizationCodeExchangeDto,
 ) (ConnectorTokensDto, error) {
@@ -299,7 +303,8 @@ func (u *ConnectorAuthorizationUseCase) ExchangeAuthorizationCode(
 	}, now).ToDto(), nil
 }
 
-// RenewConnectorSession rotates a connector's renewal token under the same rules as the web, keeping the session's audience on the new access token.
+// RenewConnectorSession rotates a connector's renewal token under the same rules as the web, keeping the session's
+// audience on the new access token.
 func (u *ConnectorAuthorizationUseCase) RenewConnectorSession(
 	ctx context.Context, renewalDto user.SessionRenewalDto,
 ) (ConnectorTokensDto, error) {

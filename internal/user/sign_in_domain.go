@@ -7,10 +7,12 @@ import (
 	"unicode/utf8"
 )
 
-// ErrSignInLocked is deliberately distinct from ErrCredentialsRejected so a user with the right password is not told to retype it during the lock.
+// ErrSignInLocked is deliberately distinct from ErrCredentialsRejected so a user with the right password is not told to
+// retype it during the lock.
 var ErrSignInLocked = errors.New("這個帳號因為連續登入失敗已被鎖住")
 
-// ErrSignInLockoutStateStale signals that a concurrent attempt changed the streak between read and write; without this guard parallel guesses would all count as one.
+// ErrSignInLockoutStateStale signals that a concurrent attempt changed the streak between read and write; without this
+// guard parallel guesses would all count as one.
 var ErrSignInLockoutStateStale = errors.New("這次登入的計數已被另一次登入改寫")
 
 // SignInLockedError carries the lock's end so callers don't re-derive the lock duration from settings.
@@ -30,14 +32,16 @@ func (s SignInLockedError) Is(target error) bool {
 	return target == ErrSignInLocked
 }
 
-// SignInDomain normalises the address like registration but refuses every problem with one identical error, so the refusal cannot be used to discover which addresses have accounts.
-// Password length rules are deliberately not applied, since they govern what a password may be set to, not whether it matches.
+// SignInDomain normalises the address like registration but refuses every problem with one identical error, so the
+// refusal cannot be used to discover which addresses have accounts. Password length rules are deliberately not applied,
+// since they govern what a password may be set to, not whether it matches.
 type SignInDomain struct {
 	email    string
 	password string
 }
 
-// NewSignInDomain refuses blank or malformed input before storage is queried, so the store is never asked a question that reveals who is registered.
+// NewSignInDomain refuses blank or malformed input before storage is queried, so the store is never asked a question
+// that reveals who is registered.
 func NewSignInDomain(signInDto SignInDto) (SignInDomain, error) {
 	email, err := NewEmailDomain(signInDto.Email)
 	if err != nil {
@@ -61,7 +65,8 @@ func (s SignInDomain) Password() string {
 	return s.password
 }
 
-// SignInLockoutDomain owns every lockout rule: whether an attempt is refused before the password is checked, and the account's state after a failure or success.
+// SignInLockoutDomain owns every lockout rule: whether an attempt is refused before the password is checked, and the
+// account's state after a failure or success.
 type SignInLockoutDomain struct {
 	user   User
 	policy SignInLockoutPolicyVo
@@ -84,7 +89,8 @@ func (s SignInLockoutDomain) Refusal() error {
 	return SignInLockedError{LockedUntil: *s.user.LockedUntil}
 }
 
-// AfterFailure counts from zero again after an expired lock, so someone who sat out a lock gets the full threshold back rather than one attempt.
+// AfterFailure counts from zero again after an expired lock, so someone who sat out a lock gets the full threshold back
+// rather than one attempt.
 func (s SignInLockoutDomain) AfterFailure() SignInLockoutStateVo {
 	failedSignInCount := s.user.FailedSignInCount + 1
 	// A served lock is more than "not locked": a never-locked account's streak must keep climbing.
@@ -121,7 +127,8 @@ func (s SignInLockoutDomain) isLocked() bool {
 // passwordMinimumLength counts characters, not bytes.
 const passwordMinimumLength = 8
 
-// passwordMaximumByteLength is the hashing scheme's 72-byte limit, enforced here so users are told rather than silently truncated.
+// passwordMaximumByteLength is the hashing scheme's 72-byte limit, enforced here so users are told rather than silently
+// truncated.
 const passwordMaximumByteLength = 72
 
 // PasswordDomain never trims or lowercases, because blanks and capitals are part of a password.
@@ -129,7 +136,8 @@ type PasswordDomain struct {
 	value string
 }
 
-// NewPasswordDomain refuses an over-long password rather than trimming it, so nobody believes a longer password guards their account than actually does.
+// NewPasswordDomain refuses an over-long password rather than trimming it, so nobody believes a longer password guards
+// their account than actually does.
 func NewPasswordDomain(password string) (PasswordDomain, error) {
 	if password == "" {
 		return PasswordDomain{}, fmt.Errorf("%w: 必須給一組密碼", ErrUserValidation)
@@ -154,13 +162,15 @@ func (p PasswordDomain) Value() string {
 	return p.value
 }
 
-// PasswordChangeDomain reuses PasswordDomain's rules and adds only that the new password must differ from the current one.
+// PasswordChangeDomain reuses PasswordDomain's rules and adds only that the new password must differ from the current
+// one.
 type PasswordChangeDomain struct {
 	currentPassword string
 	newPassword     PasswordDomain
 }
 
-// NewPasswordChangeDomain judges the new password before the pair so the refusal is the one that must be fixed regardless; the current password is not judged, since it may predate current rules.
+// NewPasswordChangeDomain judges the new password before the pair so the refusal is the one that must be fixed
+// regardless; the current password is not judged, since it may predate current rules.
 func NewPasswordChangeDomain(passwordChangeDto PasswordChangeDto) (PasswordChangeDomain, error) {
 	newPassword, err := NewPasswordDomain(passwordChangeDto.NewPassword)
 	if err != nil {

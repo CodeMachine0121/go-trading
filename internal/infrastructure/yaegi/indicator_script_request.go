@@ -15,7 +15,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
-// indicatorScriptRequestHeader is read first and carries the market kind, limits and allowance needed before the rest of the request.
+// indicatorScriptRequestHeader is read first and carries the market kind, limits and allowance needed before the rest
+// of the request.
 type indicatorScriptRequestHeader struct {
 	MarketKind       string
 	MemoryLimitBytes int64
@@ -34,7 +35,8 @@ func (i indicatorScriptRequestHeader) answer(
 	}
 
 	if i.ProcessorTimeLimit > 0 {
-		// One processor keeps processor time within wall time, so the limit cannot cut short a script its allowance would let finish.
+		// One processor keeps processor time within wall time, so the limit cannot cut short a script its allowance
+		// would let finish.
 		runtime.GOMAXPROCS(1)
 		processorSeconds := uint64((i.ProcessorTimeLimit + time.Second - 1) / time.Second)
 		// The runtime ignores SIGXCPU, so the soft limit is acted on here; the hard limit is the kernel's backstop.
@@ -58,7 +60,8 @@ func (i indicatorScriptRequestHeader) answer(
 		// A soft GC limit at 80% of the cap slows memory churn before the hard limit is hit.
 		debug.SetMemoryLimit(i.MemoryLimitBytes / 10 * 8)
 
-		// RLIMIT_DATA is used instead of an address-space limit because the Go runtime reserves far more address space than it uses.
+		// RLIMIT_DATA is used instead of an address-space limit because the Go runtime reserves far more address space
+		// than it uses.
 		limitError := syscall.Setrlimit(syscall.RLIMIT_DATA, &syscall.Rlimit{
 			Cur: uint64(i.MemoryLimitBytes),
 			Max: uint64(i.MemoryLimitBytes),

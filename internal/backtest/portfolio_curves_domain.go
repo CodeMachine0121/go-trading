@@ -8,7 +8,8 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-// PortfolioCurvesDomain adds up every symbol's equity, and beside it what buying and holding the same shares would have made.
+// PortfolioCurvesDomain adds up every symbol's equity, and beside it what buying and holding the same shares would have
+// made.
 type PortfolioCurvesDomain struct {
 	equity     *CombinedEquityCurveDomain
 	buyAndHold *CombinedEquityCurveDomain
@@ -79,7 +80,8 @@ func (p PortfolioPerformanceDomain) MeasuredOnto(
 	return summaryDto
 }
 
-// CombinedEquityCurveDomain adds curves whose candles need not line up: it adds up changes, so a curve without a candle at some moment simply keeps its last value there.
+// CombinedEquityCurveDomain adds curves whose candles need not line up: it adds up changes, so a curve without a candle
+// at some moment simply keeps its last value there.
 type CombinedEquityCurveDomain struct {
 	openingEquity decimal.Decimal
 	// changesByOpenTime is keyed by Unix seconds.

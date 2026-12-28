@@ -327,7 +327,8 @@ type dcaBar struct {
 	signal position.SignalVo
 }
 
-// weekdayBars is a daily candle at 100 for every weekday, both ends included, with the given bars standing in for their own dates.
+// weekdayBars is a daily candle at 100 for every weekday, both ends included, with the given bars standing in for their
+// own dates.
 func weekdayBars(t *testing.T, from string, to string, standIns ...dcaBar) []dcaBar {
 	t.Helper()
 
@@ -823,7 +824,8 @@ func TestDcaMonthlyLines(t *testing.T) {
 		requestDto.StartTime = dcaMoment(t, "2025-01-01")
 		requestDto.FillTiming = "close"
 		bars := weekdayBars(t, "2025-01-02", "2025-04-30", dcaBar{at: "2025-01-02", close: 100, signal: position.SignalBuy})
-		// 100 all January, then 110, 121 and 99 from each month's first day; January itself stays flat until its last day.
+		// 100 all January, then 110, 121 and 99 from each month's first day; January itself stays flat until its last
+		// day.
 		for barIndex := range bars {
 			switch bars[barIndex].at[:7] {
 			case "2025-02":

@@ -36,8 +36,8 @@ type ContractKCandleDto struct {
 	PremiumIndexClose   decimal.NullDecimal `json:"premiumIndexClose"`
 }
 
-// ToVo is the bar a script reads: a missing index price or premium index reads as zero, and the funding and positioning are
-// left for whoever lines them up with the bar.
+// ToVo is the bar a script reads: a missing index price or premium index reads as zero, and the funding and positioning
+// are left for whoever lines them up with the bar.
 func (c ContractKCandleDto) ToVo() ContractKCandleVo {
 	return ContractKCandleVo{
 		KCandleVo: kcandle.KCandleVo{

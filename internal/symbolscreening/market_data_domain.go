@@ -18,11 +18,12 @@ const symbolScreeningQuoteAsset = "USDT"
 // symbolScreeningSettlementLeadIn reaches back past the first bar so it opens with the funding rate then in force.
 const symbolScreeningSettlementLeadIn = 24 * time.Hour
 
-// symbolScreeningSettlementFreshness skips asking for settlements when the last one kept is this close to the period's end.
+// symbolScreeningSettlementFreshness skips asking for settlements when the last one kept is this close to the period's
+// end.
 const symbolScreeningSettlementFreshness = 8 * time.Hour
 
-// SymbolScreeningMarketDataDomain is what the venue says about one symbol; only a trading contract has candles and an input
-// to replay.
+// SymbolScreeningMarketDataDomain is what the venue says about one symbol; only a trading contract has candles and an
+// input to replay.
 type SymbolScreeningMarketDataDomain struct {
 	symbol      string
 	listing     tradingsymbol.ContractSymbolListingVo
@@ -71,7 +72,8 @@ func (s SymbolScreeningMarketDataDomain) HistoryDaysUntil(endTime time.Time) int
 	return int(endTime.Sub(firstOpenTime) / symbolScreeningDay)
 }
 
-// AverageDailyQuoteVolumeUntil averages the turnover of the last days before the moment; a day without candles counts as none.
+// AverageDailyQuoteVolumeUntil averages the turnover of the last days before the moment; a day without candles counts
+// as none.
 func (s SymbolScreeningMarketDataDomain) AverageDailyQuoteVolumeUntil(endTime time.Time) decimal.Decimal {
 	recentStart := endTime.Add(-symbolScreeningRecentDays * symbolScreeningDay)
 	recentQuoteVolume := decimal.Zero
@@ -84,8 +86,8 @@ func (s SymbolScreeningMarketDataDomain) AverageDailyQuoteVolumeUntil(endTime ti
 	return recentQuoteVolume.Div(decimal.NewFromInt(symbolScreeningRecentDays))
 }
 
-// SymbolScreeningKeptKCandlesDomain is what is already kept of the candles a period needs. It is only built on when it starts
-// with the period's first candle and has no hole; otherwise everything is asked for again.
+// SymbolScreeningKeptKCandlesDomain is what is already kept of the candles a period needs. It is only built on when it
+// starts with the period's first candle and has no hole; otherwise everything is asked for again.
 type SymbolScreeningKeptKCandlesDomain struct {
 	kCandles []SymbolScreeningKCandle
 	window   kcandle.AggregatedKCandleFetchWindowVo
@@ -115,8 +117,8 @@ func (s SymbolScreeningKeptKCandlesDomain) MissingWindow(
 	return missing, missing.StartTime.Before(endTime)
 }
 
-// Fetched turns the venue's candles into ones to keep. A bar the venue reports no mark price for is marked at its traded
-// prices rather than dropped, so the series stays continuous.
+// Fetched turns the venue's candles into ones to keep. A bar the venue reports no mark price for is marked at its
+// traded prices rather than dropped, so the series stays continuous.
 func (s SymbolScreeningKeptKCandlesDomain) Fetched(
 	venueKCandles []contractkcandle.ContractMarketKCandleVo, fetchedAt time.Time,
 ) []SymbolScreeningKCandle {
@@ -155,8 +157,8 @@ func (s SymbolScreeningKeptKCandlesDomain) CompletedWith(
 	return contractKCandles
 }
 
-// SymbolScreeningKeptSettlementsDomain is what is already kept of the funding settlements a period needs. It is only built on
-// when it reaches back to the period's lead-in; otherwise everything is asked for again.
+// SymbolScreeningKeptSettlementsDomain is what is already kept of the funding settlements a period needs. It is only
+// built on when it reaches back to the period's lead-in; otherwise everything is asked for again.
 type SymbolScreeningKeptSettlementsDomain struct {
 	settlements []SymbolScreeningFundingRateSettlement
 	period      SymbolScreeningPeriodDomain

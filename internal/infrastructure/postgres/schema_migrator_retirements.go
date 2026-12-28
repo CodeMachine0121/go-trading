@@ -50,7 +50,8 @@ func (r retiredColumnList) dropFrom(database *gorm.DB) error {
 	return nil
 }
 
-// retiredIndex names a replaced index, since AutoMigrate never drops indexes and a leftover unique index would refuse valid writes.
+// retiredIndex names a replaced index, since AutoMigrate never drops indexes and a leftover unique index would refuse
+// valid writes.
 type retiredIndex struct {
 	entity any
 	name   string
@@ -86,7 +87,8 @@ func (r retiredIndexList) dropFrom(database *gorm.DB) error {
 			continue
 		}
 
-		// Raw SQL because GORM's DropIndex emits an invalid schema-qualified name on this driver; the name is a constant passed through identifier quoting.
+		// Raw SQL because GORM's DropIndex emits an invalid schema-qualified name on this driver; the name is a
+		// constant passed through identifier quoting.
 		dropped := database.Exec("DROP INDEX IF EXISTS ?", clause.Column{Name: index.name})
 		if dropped.Error != nil {
 			return fmt.Errorf("drop retired index %s: %w", index.name, dropped.Error)
@@ -96,7 +98,8 @@ func (r retiredIndexList) dropFrom(database *gorm.DB) error {
 	return nil
 }
 
-// retiredConstraint is a foreign key left under an old name after the rules moved off the bot; two still point at StrategyBots and break almost every write.
+// retiredConstraint is a foreign key left under an old name after the rules moved off the bot; two still point at
+// StrategyBots and break almost every write.
 type retiredConstraint struct {
 	entity any
 	name   string
@@ -154,7 +157,8 @@ var ownerlessTables = ownerlessTableList{
 	{entity: &assistant.Conversation{}, ownerColumn: "owner_id", description: "conversations"},
 }
 
-// clearIn deletes rows (cascading) from tables that still lack their owner column, a condition that is true exactly once; assigning an owner instead would be a guess.
+// clearIn deletes rows (cascading) from tables that still lack their owner column, a condition that is true exactly
+// once; assigning an owner instead would be a guess.
 func (o ownerlessTableList) clearIn(database *gorm.DB) error {
 	migrator := database.Migrator()
 

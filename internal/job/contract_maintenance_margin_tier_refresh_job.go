@@ -6,8 +6,8 @@ import (
 	"time"
 )
 
-// ContractMaintenanceMarginTierRefreshJob refreshes maintenance margin tiers on start and every interval; it is only assembled when an account is configured.
-// It works only while this replica is on duty.
+// ContractMaintenanceMarginTierRefreshJob refreshes maintenance margin tiers on start and every interval; it is only
+// assembled when an account is configured. It works only while this replica is on duty.
 type ContractMaintenanceMarginTierRefreshJob struct {
 	*repeatingRound
 }

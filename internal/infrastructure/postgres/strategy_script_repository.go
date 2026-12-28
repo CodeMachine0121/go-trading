@@ -11,7 +11,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
-// StrategyScriptNameIndex repeats the entity's index tag (tags cannot hold constants); it is exported so a database-free test asserts the two spellings agree.
+// StrategyScriptNameIndex repeats the entity's index tag (tags cannot hold constants); it is exported so a
+// database-free test asserts the two spellings agree.
 const StrategyScriptNameIndex = "idx_strategies_owner_name"
 
 // strategyScriptWritableColumns excludes the identifier, creation time and owner, so no update can change them.

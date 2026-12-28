@@ -6,7 +6,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
-// strategyScriptParameterReader panics on an undeclared parameter rather than returning zero, which could yield plausible but wrong values or unbounded loops; the recorded name drives the report.
+// strategyScriptParameterReader panics on an undeclared parameter rather than returning zero, which could yield
+// plausible but wrong values or unbounded loops; the recorded name drives the report.
 type strategyScriptParameterReader struct {
 	parameters strategyscript.StrategyScriptParametersDomain
 	missing    string

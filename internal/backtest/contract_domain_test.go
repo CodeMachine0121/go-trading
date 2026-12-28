@@ -16,7 +16,8 @@ import (
 
 var contractReplayStart = time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 
-// contractReplayBar figures left at zero fall back to the close, giving a flat bar; the mark open falls back to the open.
+// contractReplayBar figures left at zero fall back to the close, giving a flat bar; the mark open falls back to the
+// open.
 type contractReplayBar struct {
 	open      float64
 	markOpen  float64
@@ -1129,7 +1130,8 @@ func TestContractBacktestLossNeverExceedsWhatThePositionHeld(t *testing.T) {
 	requestDto.Leverage = decimal.NewFromInt(10)
 	requestDto.TradingMode = "longOnly"
 
-	// The traded close falls to 85 without the mark reaching liquidation, so the signal closes a position worth less than nothing and returns zero.
+	// The traded close falls to 85 without the mark reaching liquidation, so the signal closes a position worth less
+	// than nothing and returns zero.
 	resultDto := replayContract(t, requestDto, contractReplayRules(t, contractReplaySpecification()),
 		[]contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 85, markOpen: 91, markLow: 91, markClose: 91, signal: position.SignalSell}})
 

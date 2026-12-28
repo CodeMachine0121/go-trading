@@ -108,7 +108,8 @@ func (r *SpotTradeRecordRepository) Save(
 	return r.FindByID(ctx, record.ID)
 }
 
-// writeChildren upserts surviving fills in one statement, inserts new fills and new notes in one statement each, and replaces the tag links.
+// writeChildren upserts surviving fills in one statement, inserts new fills and new notes in one statement each, and
+// replaces the tag links.
 func (r *SpotTradeRecordRepository) writeChildren(
 	transaction *gorm.DB, recordID uint, record tradejournal.SpotTradeRecord,
 ) error {

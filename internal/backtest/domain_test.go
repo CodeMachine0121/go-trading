@@ -378,7 +378,8 @@ func TestBacktestDomainRefusesAnythingOtherThanSpot(t *testing.T) {
 		}
 	})
 
-	// Checks both halves through the shared gate; the mode half matters because an undeclared request field would be silently dropped.
+	// Checks both halves through the shared gate; the mode half matters because an undeclared request field would be
+	// silently dropped.
 	t.Run("a trading strategy replay refuses another set of rules in the same words", func(t *testing.T) {
 		scriptRequestDto := backtestRequest()
 		scriptRequestDto.TradingMode = "longShort"
@@ -418,7 +419,8 @@ func TestBacktestDomainRefusesAnythingOtherThanSpot(t *testing.T) {
 	})
 }
 
-// Each replay condition is pinned by the refusal it earns, proving the value actually reached the gate instead of silently defaulting.
+// Each replay condition is pinned by the refusal it earns, proving the value actually reached the gate instead of
+// silently defaulting.
 func TestTradingStrategyBacktestCarriesEveryReplayCondition(t *testing.T) {
 	testCases := []struct {
 		name           string
@@ -489,7 +491,8 @@ func TestTradingStrategyBacktestCarriesEveryReplayCondition(t *testing.T) {
 			expectedField: BacktestTransactionCostsField,
 		},
 		{
-			// Each figure is valid alone but together nothing can open; the refusal names the percentage because that is the user's knob.
+			// Each figure is valid alone but together nothing can open; the refusal names the percentage because that
+			// is the user's knob.
 			name: "a percentage that its own entry charge puts out of reach",
 			breakCondition: func(requestDto *TradingStrategyBacktestRequestDto) {
 				requestDto.PositionSizingMode = "percentage"
@@ -529,7 +532,8 @@ func signalDomainsSaying(signals ...position.SignalVo) []position.SignalDomain {
 	return signalDomains
 }
 
-// The rule is shared with the strategy bots and passed on under this feature's own sentinel, which chooses the status code.
+// The rule is shared with the strategy bots and passed on under this feature's own sentinel, which chooses the status
+// code.
 func TestABacktestSizedByAnUnknownModeIsRefusedAsABacktest(t *testing.T) {
 	requestDto := backtestRequest()
 	requestDto.PositionSizingMode = "martingale"

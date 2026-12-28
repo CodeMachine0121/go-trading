@@ -7,7 +7,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
-// kCandleIngestionMarketClosureLedger remembers which markets were judged shut for which of their own trading days (not wall-clock dates), and holds nothing else.
+// kCandleIngestionMarketClosureLedger remembers which markets were judged shut for which of their own trading days (not
+// wall-clock dates), and holds nothing else.
 type kCandleIngestionMarketClosureLedger struct {
 	marketCatalogDomain market.MarketCatalogDomain
 	mutex               sync.Mutex
@@ -23,8 +24,9 @@ func newKCandleIngestionMarketClosureLedger(
 	}
 }
 
-// judge latches a market shut for the day when every symbol asked about it answered with no candles, so holidays need no maintained calendar; unreachable sources never count.
-// Only overwriting runs may be judged: a history sync of an already-held stretch stores nothing and would latch an open market shut.
+// judge latches a market shut for the day when every symbol asked about it answered with no candles, so holidays need
+// no maintained calendar; unreachable sources never count. Only overwriting runs may be judged: a history sync of an
+// already-held stretch stores nothing and would latch an open market shut.
 func (k *kCandleIngestionMarketClosureLedger) judge(
 	report KCandleIngestionReportDto, ingestionDomain KCandleIngestionDomain,
 ) {
@@ -48,7 +50,8 @@ func (k *kCandleIngestionMarketClosureLedger) judge(
 			continue
 		}
 
-		// Silence counts only after the session has run at least as long as the round covers, otherwise one late candle after the open looks like a holiday.
+		// Silence counts only after the session has run at least as long as the round covers, otherwise one late candle
+		// after the open looks like a holiday.
 		if marketDomain.SessionElapsedAt(currentTime) < ingestionDomain.RoundCoverage() {
 			continue
 		}
@@ -57,7 +60,8 @@ func (k *kCandleIngestionMarketClosureLedger) judge(
 	}
 }
 
-// reconsider forgets the closure decision, since it is only an inference (a late source looks like a holiday) and a manual request should re-ask the source.
+// reconsider forgets the closure decision, since it is only an inference (a late source looks like a holiday) and a
+// manual request should re-ask the source.
 func (k *kCandleIngestionMarketClosureLedger) reconsider(
 	market market.MarketVo,
 ) {
@@ -67,7 +71,8 @@ func (k *kCandleIngestionMarketClosureLedger) reconsider(
 	delete(k.closedOnDate, market)
 }
 
-// isPresumedClosed reports whether the market was judged shut for the trading day of that moment; any other day is judged afresh.
+// isPresumedClosed reports whether the market was judged shut for the trading day of that moment; any other day is
+// judged afresh.
 func (k *kCandleIngestionMarketClosureLedger) isPresumedClosed(
 	marketDomain market.MarketDomain, moment time.Time,
 ) bool {

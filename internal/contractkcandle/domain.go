@@ -15,7 +15,8 @@ var ErrContractKCandleValidation = errors.New("contract k candle validation fail
 
 var ErrContractKCandleNotFound = errors.New("contract k candle not found")
 
-// contractPriceLineDomain is one venue-computed OHLC line on a contract K candle, checked for completeness and high >= low; sign rules stay with the candle.
+// contractPriceLineDomain is one venue-computed OHLC line on a contract K candle, checked for completeness and high >=
+// low; sign rules stay with the candle.
 type contractPriceLineDomain struct {
 	open  decimal.Decimal
 	high  decimal.Decimal
@@ -57,7 +58,8 @@ func (c contractPriceLineDomain) hasNegativeFigure() bool {
 	return false
 }
 
-// ContractKCandleDomain only exists when every rule passed, so no contract candle lacks the mark price that distinguishes it from a spot one.
+// ContractKCandleDomain only exists when every rule passed, so no contract candle lacks the mark price that
+// distinguishes it from a spot one.
 type ContractKCandleDomain struct {
 	kCandle    kcandle.KCandleDomain
 	tradeCount int64
@@ -70,7 +72,8 @@ type ContractKCandleDomain struct {
 	premiumIndexLine contractPriceLineDomain
 }
 
-// NewContractKCandleDomain applies the shared spot rules by building a spot K candle first, then the contract-only rules.
+// NewContractKCandleDomain applies the shared spot rules by building a spot K candle first, then the contract-only
+// rules.
 func NewContractKCandleDomain(
 	writeDto ContractKCandleWriteDto, currentTime time.Time,
 ) (ContractKCandleDomain, error) {
@@ -90,7 +93,8 @@ func NewContractKCandleDomain(
 		return ContractKCandleDomain{}, fmt.Errorf("%w: %w", ErrContractKCandleValidation, err)
 	}
 
-	// Unlike spot, the single contract source reports every figure, so a missing one means an incomplete candle; listed so the same omission is always named first.
+	// Unlike spot, the single contract source reports every figure, so a missing one means an incomplete candle; listed
+	// so the same omission is always named first.
 	requiredFigures := []struct {
 		name   string
 		figure decimal.NullDecimal
@@ -147,7 +151,8 @@ func NewContractKCandleDomain(
 			"%w: 指數價格不得為負", ErrContractKCandleValidation)
 	}
 
-	// The premium index is a proportion that is negative whenever the contract trades below its index, so only high >= low applies.
+	// The premium index is a proportion that is negative whenever the contract trades below its index, so only high >=
+	// low applies.
 	premiumIndexLine, err := newContractPriceLineDomain(
 		"溢價指數", writeDto.PremiumIndexOpen, writeDto.PremiumIndexHigh,
 		writeDto.PremiumIndexLow, writeDto.PremiumIndexClose)

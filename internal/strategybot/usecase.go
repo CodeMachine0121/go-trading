@@ -16,14 +16,16 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
-// StrategyBotUseCase is what an owner does with their own bots: keep them, start and stop them, let them use real money, and look back at their rounds.
+// StrategyBotUseCase is what an owner does with their own bots: keep them, start and stop them, let them use real
+// money, and look back at their rounds.
 type StrategyBotUseCase struct {
 	accessUseCase                           *StrategyBotAccessUseCase
 	strategyBotRepository                   IStrategyBotRepository
 	strategyBotRunRecordRepository          IStrategyBotRunRecordRepository
 	contractTradingSymbolReader             IContractTradingSymbolReader
 	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository
-	// contractAutoOrderRepository tells what a bot's auto orders have not finished, and what each round's order came to.
+	// contractAutoOrderRepository tells what a bot's auto orders have not finished, and what each round's order came
+	// to.
 	contractAutoOrderRepository autoorder.IContractAutoOrderRepository
 	transactionRepository       ITransactionRepository
 	tradingStrategyUseCase      *tradingstrategy.TradingStrategyUseCase
@@ -89,7 +91,8 @@ func (u *StrategyBotUseCase) Create(
 	return savedBot.ToDto(), nil
 }
 
-// List returns the owner's bots, optionally narrowed to one market kind; an unknown kind is refused so it cannot read as "you have none".
+// List returns the owner's bots, optionally narrowed to one market kind; an unknown kind is refused so it cannot read
+// as "you have none".
 func (u *StrategyBotUseCase) List(
 	ctx context.Context, ownerID uint, marketDataKind string,
 ) ([]StrategyBotDto, error) {
@@ -151,7 +154,8 @@ func (u *StrategyBotUseCase) Update(
 	}
 
 	savedBot := StrategyBot{}
-	// Locked, so the bot and the symbols checked are the ones the save replaces: a start, an auto order or a position may have come meanwhile.
+	// Locked, so the bot and the symbols checked are the ones the save replaces: a start, an auto order or a position
+	// may have come meanwhile.
 	err = u.transactionRepository.Atomically(ctx,
 		func(transactionContext context.Context) error {
 			lockedBot, lockError := u.strategyBotRepository.FindByIDLocked(transactionContext, storedBot.ID)
@@ -187,7 +191,8 @@ func (u *StrategyBotUseCase) Update(
 	return savedBot.ToDto(), nil
 }
 
-// Delete removes the viewer's bot even while running, since a deleted bot is never picked up again; an entry order still resting at the venue keeps it, since nothing would look after that order once the bot is gone.
+// Delete removes the viewer's bot even while running, since a deleted bot is never picked up again; an entry order
+// still resting at the venue keeps it, since nothing would look after that order once the bot is gone.
 func (u *StrategyBotUseCase) Delete(
 	ctx context.Context, viewerID uint, id uint,
 ) error {
@@ -207,7 +212,8 @@ func (u *StrategyBotUseCase) Delete(
 	return u.strategyBotRepository.Delete(ctx, id)
 }
 
-// Start starts the bot, due immediately; starting a running bot is a no-op that keeps its sent-signal memory and announces nothing.
+// Start starts the bot, due immediately; starting a running bot is a no-op that keeps its sent-signal memory and
+// announces nothing.
 func (u *StrategyBotUseCase) Start(
 	ctx context.Context, viewerID uint, id uint,
 ) (StrategyBotDto, error) {
@@ -271,7 +277,8 @@ func (u *StrategyBotUseCase) Stop(
 	return stoppedBotDto, nil
 }
 
-// EnableAutoOrder switches the viewer's bot's auto order on when the viewer's trading key covers its kind; already on is not a failure, and running or stopped makes no difference.
+// EnableAutoOrder switches the viewer's bot's auto order on when the viewer's trading key covers its kind; already on
+// is not a failure, and running or stopped makes no difference.
 func (u *StrategyBotUseCase) EnableAutoOrder(
 	ctx context.Context, viewerID uint, id uint,
 ) (StrategyBotDto, error) {
@@ -322,7 +329,8 @@ func (u *StrategyBotUseCase) DisableAutoOrder(
 	return storedBot.ToDto(), nil
 }
 
-// ListRunRecords returns the bot's remembered rounds, newest first, to its owner only; a symbol narrows them to that symbol's, read the way symbols are stored.
+// ListRunRecords returns the bot's remembered rounds, newest first, to its owner only; a symbol narrows them to that
+// symbol's, read the way symbols are stored.
 func (u *StrategyBotUseCase) ListRunRecords(
 	ctx context.Context, viewerID uint, id uint, symbol string,
 ) ([]StrategyBotRunRecordDto, error) {
@@ -383,7 +391,8 @@ func (u *StrategyBotUseCase) announce(ctx context.Context, botDto StrategyBotDto
 	}
 }
 
-// readFollowedTradingStrategy fails for someone else's strategy with the same error as a missing one, so the field can't probe other users' strategies; naming nothing passes here.
+// readFollowedTradingStrategy fails for someone else's strategy with the same error as a missing one, so the field
+// can't probe other users' strategies; naming nothing passes here.
 func (u *StrategyBotUseCase) readFollowedTradingStrategy(
 	ctx context.Context, viewerID uint, tradingStrategyID uint,
 ) (tradingstrategy.TradingStrategyDto, error) {
@@ -395,7 +404,8 @@ func (u *StrategyBotUseCase) readFollowedTradingStrategy(
 		ctx, viewerID, tradingStrategyID)
 }
 
-// settle applies every save rule for both create and update, so a bot cannot be rewritten into something that could never have been created.
+// settle applies every save rule for both create and update, so a bot cannot be rewritten into something that could
+// never have been created.
 func (u *StrategyBotUseCase) settle(
 	ctx context.Context, writeDto StrategyBotWriteDto,
 	followedTradingStrategy tradingstrategy.TradingStrategyDto,

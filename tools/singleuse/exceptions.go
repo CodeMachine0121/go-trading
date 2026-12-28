@@ -7,9 +7,9 @@ type exceptionVo struct {
 	reason   string
 }
 
-// agreedExceptions are those the owner agreed to. A new one needs the owner's word and a reason of its own; one that is no
-// longer needed fails the check. Nothing stands here any more as a function that was there before the check, and CI counts
-// the entries whose reason is the name baseline so that none comes back.
+// agreedExceptions are those the owner agreed to. A new one needs the owner's word and a reason of its own; one that is
+// no longer needed fails the check. Nothing stands here any more as a function that was there before the check, and CI
+// counts the entries whose reason is the name baseline so that none comes back.
 var agreedExceptions = []exceptionVo{
 	{function: "cmd/server.registerFeatures", reason: "the composition root: main calls it once, the tests call it to mount the whole program"},
 }

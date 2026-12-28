@@ -4,7 +4,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
-// StrategyBotVerdictDomain is one round's conclusion and whether to send it; comparing against the last signal sent (not concluded) means repeated conclusions send once and quiet rounds never displace it.
+// StrategyBotVerdictDomain is one round's conclusion and whether to send it; comparing against the last signal sent
+// (not concluded) means repeated conclusions send once and quiet rounds never displace it.
 type StrategyBotVerdictDomain struct {
 	verdict        StrategyBotVerdictVo
 	lastSentSignal position.SignalVo
@@ -52,7 +53,8 @@ func (s StrategyBotVerdictDomain) Signal() (position.SignalVo, bool) {
 	}
 }
 
-// ShouldSend suppresses repeats of the last sent signal; an empty last signal (after a start) guarantees the first conclusion is sent.
+// ShouldSend suppresses repeats of the last sent signal; an empty last signal (after a start) guarantees the first
+// conclusion is sent.
 func (s StrategyBotVerdictDomain) ShouldSend() bool {
 	signal, hasSignal := s.Signal()
 

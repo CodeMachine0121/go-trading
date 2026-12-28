@@ -7,7 +7,8 @@ import (
 )
 
 // ReplicaHeartbeatJob says this replica is alive, and runs even with background jobs switched off:
-// such a replica still answers requests that start assistant answers and history syncs, and without a heartbeat other replicas would take that work for interrupted.
+// such a replica still answers requests that start assistant answers and history syncs, and without a heartbeat other
+// replicas would take that work for interrupted.
 type ReplicaHeartbeatJob struct {
 	*repeatingRound
 }

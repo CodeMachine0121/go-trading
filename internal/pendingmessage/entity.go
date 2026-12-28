@@ -2,10 +2,12 @@ package pendingmessage
 
 import "time"
 
-// PendingMessage is one message a bot has to say, written in the same transaction as what caused it and sent afterwards by whichever replica takes it.
+// PendingMessage is one message a bot has to say, written in the same transaction as what caused it and sent afterwards
+// by whichever replica takes it.
 type PendingMessage struct {
 	ID uint `gorm:"column:id;primaryKey"`
-	// StrategyBotID, Symbol and RoundDueAt identify one watched symbol's round, so it can never queue two messages; messages that speak for no round leave RoundDueAt empty, and empties never collide.
+	// StrategyBotID, Symbol and RoundDueAt identify one watched symbol's round, so it can never queue two messages;
+	// messages that speak for no round leave RoundDueAt empty, and empties never collide.
 	StrategyBotID uint `gorm:"column:strategy_bot_id;not null;uniqueIndex:idx_pending_messages_bot_symbol_round,priority:1"`
 	// Symbol is empty on a bot's messages about itself as a whole.
 	Symbol          string     `gorm:"column:symbol;size:64;not null;default:'';uniqueIndex:idx_pending_messages_bot_symbol_round,priority:2"`
@@ -19,7 +21,8 @@ type PendingMessage struct {
 	// AttemptCount counts failed attempts and sets how long the next wait is.
 	AttemptCount  int       `gorm:"column:attempt_count;not null;default:0"`
 	NextAttemptAt time.Time `gorm:"column:next_attempt_at;type:timestamptz;not null"`
-	// ClaimedBy and ClaimedUntil say which replica is sending it; a claim past its time means that replica died mid-send and anyone may send it again.
+	// ClaimedBy and ClaimedUntil say which replica is sending it; a claim past its time means that replica died
+	// mid-send and anyone may send it again.
 	ClaimedBy     string     `gorm:"column:claimed_by;size:255;not null;default:''"`
 	ClaimedUntil  *time.Time `gorm:"column:claimed_until;type:timestamptz"`
 	ExpiresAt     time.Time  `gorm:"column:expires_at;type:timestamptz;not null"`

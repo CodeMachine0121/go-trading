@@ -32,7 +32,8 @@ type AccessTokenVo struct {
 	ExpiresAt   time.Time
 }
 
-// AccessTokenClaimsVo is what an access token asserts; Audience and ConnectorClientIdentifier are both empty for web sign-ins.
+// AccessTokenClaimsVo is what an access token asserts; Audience and ConnectorClientIdentifier are both empty for web
+// sign-ins.
 type AccessTokenClaimsVo struct {
 	UserID                    uint
 	Audience                  string
@@ -45,13 +46,15 @@ func (a AccessTokenClaimsVo) BelongsToConnector() bool {
 	return a.Audience != "" || a.ConnectorClientIdentifier != ""
 }
 
-// RefreshTokenVo pairs a freshly minted refresh token with its stored digest; the token cannot be recovered from the digest afterwards.
+// RefreshTokenVo pairs a freshly minted refresh token with its stored digest; the token cannot be recovered from the
+// digest afterwards.
 type RefreshTokenVo struct {
 	Value  string
 	Digest string
 }
 
-// OpaqueIdentifierVo pairs a freshly minted identifier with its digest; the identifier cannot be recovered from the digest afterwards.
+// OpaqueIdentifierVo pairs a freshly minted identifier with its digest; the identifier cannot be recovered from the
+// digest afterwards.
 type OpaqueIdentifierVo struct {
 	Value  string
 	Digest string

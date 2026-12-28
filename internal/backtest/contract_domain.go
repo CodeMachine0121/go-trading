@@ -18,7 +18,8 @@ import (
 // smallestBacktestLeverage borrows nothing.
 var smallestBacktestLeverage = decimal.NewFromInt(1)
 
-// ContractBacktestDomain validates a contract replay; everything shared with spot is validated by BacktestDomain so both give identical messages, and only leverage, trading mode and venue rules are read here.
+// ContractBacktestDomain validates a contract replay; everything shared with spot is validated by BacktestDomain so
+// both give identical messages, and only leverage, trading mode and venue rules are read here.
 type ContractBacktestDomain struct {
 	backtest      BacktestDomain
 	tradingMode   position.ContractTradingModeDomain
@@ -108,7 +109,8 @@ func (c ContractBacktestDomain) SourceCandleLimit() int {
 	return c.backtest.SourceCandleLimit()
 }
 
-// SelectInput merges contract K candles into finished bars, earliest first, returning the alignment for funding and positioning; fewer than two bars is refused.
+// SelectInput merges contract K candles into finished bars, earliest first, returning the alignment for funding and
+// positioning; fewer than two bars is refused.
 func (c ContractBacktestDomain) SelectInput(
 	contractKCandles []contractkcandle.ContractKCandle,
 ) (indicator.ContractKCandleAlignmentDomain, error) {
@@ -181,8 +183,8 @@ func (c ContractBacktestDomain) openTimesOf(buckets []contractkcandle.ContractKC
 	return openTimes
 }
 
-// ReplayOver replays the bars with funding settlements and, when split, each part again from the initial capital and flat.
-// conflictedFlags marks bars where both of a trading strategy's trees held; strategy script replays pass nil.
+// ReplayOver replays the bars with funding settlements and, when split, each part again from the initial capital and
+// flat. conflictedFlags marks bars where both of a trading strategy's trees held; strategy script replays pass nil.
 func (c ContractBacktestDomain) ReplayOver(
 	alignment indicator.ContractKCandleAlignmentDomain,
 	signals []position.SignalDomain,
@@ -237,10 +239,12 @@ func (c ContractBacktestDomain) ReplayOver(
 	return wholeResultDto
 }
 
-// ContractReplayExecutionDomain is a gate that refuses spot-only ways of spending money on a contract replay; it carries no state.
+// ContractReplayExecutionDomain is a gate that refuses spot-only ways of spending money on a contract replay; it
+// carries no state.
 type ContractReplayExecutionDomain struct{}
 
-// NewContractReplayExecutionDomain refuses any such declaration, the single-position default included, rather than reporting a replay that ignored it.
+// NewContractReplayExecutionDomain refuses any such declaration, the single-position default included, rather than
+// reporting a replay that ignored it.
 func NewContractReplayExecutionDomain(
 	execution BacktestExecutionDto, portfolio *BacktestPortfolioDto,
 ) (ContractReplayExecutionDomain, error) {

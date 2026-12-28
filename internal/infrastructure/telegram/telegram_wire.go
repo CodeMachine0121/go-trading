@@ -13,7 +13,8 @@ type telegramSendMessageRequest struct {
 	Text   string `json:"text"`
 }
 
-// telegramSendMessageResponse keeps Description because it is the only way to tell a rejected token from an unknown chat.
+// telegramSendMessageResponse keeps Description because it is the only way to tell a rejected token from an unknown
+// chat.
 type telegramSendMessageResponse struct {
 	Ok          bool                       `json:"ok"`
 	ErrorCode   int                        `json:"error_code"`
@@ -21,12 +22,14 @@ type telegramSendMessageResponse struct {
 	Parameters  telegramResponseParameters `json:"parameters"`
 }
 
-// telegramResponseParameters carries retry_after, the seconds Telegram wants a sender to wait after being told to slow down.
+// telegramResponseParameters carries retry_after, the seconds Telegram wants a sender to wait after being told to slow
+// down.
 type telegramResponseParameters struct {
 	RetryAfter int `json:"retry_after"`
 }
 
-// unknownChatDescriptions are the phrases that blame the chat rather than the token; Telegram offers no structured way to tell them apart.
+// unknownChatDescriptions are the phrases that blame the chat rather than the token; Telegram offers no structured way
+// to tell them apart.
 var unknownChatDescriptions = []string{
 	"chat not found",
 	// The bot cannot message first until someone has started it, the likeliest first-send failure.
@@ -52,7 +55,8 @@ func (t telegramSendMessageResponse) BlamesTheChat() bool {
 	return false
 }
 
-// toDeliveryFailureReasonVo treats an undecodable answer as unreachable rather than an error; what could still be read of it counts.
+// toDeliveryFailureReasonVo treats an undecodable answer as unreachable rather than an error; what could still be read
+// of it counts.
 func (t telegramSendMessageResponse) toDeliveryFailureReasonVo(
 	statusCode int, err error,
 ) telegramdelivery.DeliveryFailureReasonVo {
@@ -74,7 +78,8 @@ func (t telegramSendMessageResponse) toDeliveryFailureReasonVo(
 			return telegramdelivery.DeliveryFailureDestinationNotFound
 		}
 
-		// Unfamiliar wording is not guessed at; telling someone to retry is cheaper than sending them to regenerate a working token.
+		// Unfamiliar wording is not guessed at; telling someone to retry is cheaper than sending them to regenerate a
+		// working token.
 		return telegramdelivery.DeliveryFailureUnreachable
 	}
 

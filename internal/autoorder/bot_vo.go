@@ -2,7 +2,8 @@ package autoorder
 
 import "github.com/shopspring/decimal"
 
-// AutoOrderBotVo is what carrying out auto orders needs to know about the bot that asked for them, and about one symbol it watches.
+// AutoOrderBotVo is what carrying out auto orders needs to know about the bot that asked for them, and about one symbol
+// it watches.
 type AutoOrderBotVo struct {
 	ID               uint
 	OwnerID          uint

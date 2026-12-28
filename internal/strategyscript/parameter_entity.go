@@ -1,6 +1,7 @@
 package strategyscript
 
-// StrategyScriptParameter is one tunable number of a strategy script; a single float64 suffices because look-back counts stay far below 2^53.
+// StrategyScriptParameter is one tunable number of a strategy script; a single float64 suffices because look-back
+// counts stay far below 2^53.
 type StrategyScriptParameter struct {
 	ID               uint   `gorm:"column:id;primaryKey"`
 	StrategyScriptID uint   `gorm:"column:strategy_id;not null;index:idx_strategy_parameters_strategy"`
