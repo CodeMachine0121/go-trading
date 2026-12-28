@@ -27,54 +27,37 @@
 | :--- | :--- | :--- |
 | 單元測試 `*_test.go` | 同 feature 資料夾，**同一個 package** | 例：`internal/telegramdelivery/usecase_test.go` |
 | Mock `*_mock.go` | 同 feature 資料夾 | 例：`internal/telegramdelivery/repository_mock.go`。獨立成檔，給多個測試共用 |
-| 資料庫測試 | `internal/infrastructure/postgres/`，與 Repository 實作同一個 package | 對真的 PostgreSQL 跑，見下一節 |
 | 組裝與路由的測試、跨 feature 的守門測試 | `cmd/server/*_test.go` | 用真的組裝根，不連資料庫 |
 | 釘住已存 JSON 的測試與樣本 | `internal/infrastructure/postgres/`，樣本在 `testdata/stored/` | 樣本是已存的資料，不得改變 |
 | 多個 feature 共用的準備程式 | `internal/testsupport/` | 小的直接複製一份，不為了三行開共用 |
-| AC 整合測試 | `test/acceptance/`，檔首 `//go:build acceptance` | 由 ac-agent 擁有。一個 Gherkin scenario 對應一個子測試，以 scenario 命名 |
 
 `cmd/server/routes_test.go` 列出所有對外路由。**整個重構期間它的預期值不得改變**，搬移的 PR 動到它就代表行為變了。
 
-## 資料庫測試
+## 沒有資料庫測試
 
-- 對**真的 PostgreSQL** 跑，不用 SQLite：程式碼用到 `jsonb`、lateral join、資料庫鎖與序號。
-- 位址由 `TEST_POSTGRES_DSN` 給。**資料庫名稱必須以 `_test` 結尾**，因為測試每次都會清空資料表；不是的話測試直接失敗。
-- 沒設 `TEST_POSTGRES_DSN` 時會 skip，所以本機 `make test` 綠**不代表**資料庫測試過了，`make test-storage` 才是。
-  CI 遇到 skip 視為失敗。
-- 每個測試都會清空資料表，所以同一個資料庫一次只能跑一輪，也不能分給幾個程序同時跑。
+owner 決定不留需要 PostgreSQL 的測試與 AC 整合測試，所有測試都能離線跑，不需要 Docker。
 
-## 幾套測試分開跑
+- **代價**：SQL、migration、唯一索引、鎖與交易沒有任何測試驗證。改到它們時，自己對一個真的 PostgreSQL 確認，並寫在 PR 裡。
+- 不用 SQLite 或手寫的假資料庫補這個洞：程式碼用到 `jsonb`、lateral join、資料庫鎖與序號，換一種資料庫驗不出來。
+- 不必連線就能驗的照常測：entity 的 tag、名稱有沒有釘住、存成 JSON 的內容、資料庫錯誤的判讀。
+
+## 跑測試
 
 ```bash
-make test                                             # 單元測試（含 -race）；沒設 TEST_POSTGRES_DSN 時資料庫測試會 skip
-TEST_POSTGRES_DSN="host=localhost port=55433 user=postgres password=testpass dbname=go_trading_test sslmode=disable" \
-  make test-storage                                   # 連同資料庫測試
+make test                                          # 全部的測試，含 -race
 go test ./internal/infrastructure/yaegi/ -count=1  # 算式隔間：記憶體上限只在 Linux、不帶 -race 時驗得到
-go test -tags acceptance ./test/acceptance/           # AC 整合測試；沒設 TEST_POSTGRES_DSN 時會 skip
 ```
 
-怎麼開一個丟棄式的 PostgreSQL 見 [README.md](../../../README.md) 的「資料庫測試」。
 `livecheck` 這個 build tag 會呼叫真的行情來源，只手動跑，CI 不跑。
 
 - **開發中只跑相關的測試**；全部的一輪在交出去之前跑一次，CI 會再跑一次。
 - 搬移前後用 `go test -list . ./...` 比對測試數量：一個不少才算搬完。
-
-AC 測試的規則：
-
-- **從外部驅動**：測試把 `cmd/server` 與 `cmd/migrate` 編譯成程式執行，只透過 HTTP 呼叫，不 import `internal/`。
-- **DB 用真的 PostgreSQL**，規則同「資料庫測試」；schema 由 `cmd/migrate` 建立。
-  每個測試用自己的一份資料庫，跑完就刪，`TEST_POSTGRES_DSN` 指到的那一個不會被改動。
-- 不 mock 自家程式碼；只有真正的第三方外部服務（交易所、行情來源、Claude、Telegram）由測試內的 HTTP server
-  扮演，用環境變數指過去；沒人預期的請求會讓測試失敗。
-  **測試絕不送出真的訂單或訊息。**
-- 啟動的 server、背景 job 與算式隔間一律在 `t.Cleanup` 收掉，不留殘留程序。
-- 既有功能的回答整份記在 `testdata/*.golden.txt`。`UPDATE_GOLDEN=1` 會重寫，**只在加了新步驟時用**；重構期間不得改變。
+- **測試絕不送出真的訂單或訊息。**
 
 ## 與共用規則的差異（本架構覆寫）
 
 | 共用規則 | 本架構改成 |
 | :--- | :--- |
-| 整合 / E2E 測試放 `test/` | AC 整合測試放 `test/acceptance/` 並用 build tag 隔離，與單元測試分開執行 |
 | 測試用外部 `<pkg>_test` package（黑箱） | 測試與原始碼**同一個 package**，方便直接取用同目錄的 mock |
 | mock 用 testify/mock | Phase 7 之前用 gomock，由 `mockgen` 產生。之後改 testify/mock，手動建立的必須嵌入 `mock.Mock`、方法內只呼叫 `m.Called(...)` |
 

@@ -99,7 +99,6 @@ curl localhost:8080/health
 | `make migrate` | 套用 schema 到資料庫（`go run ./cmd/migrate`） |
 | `make build` | 編譯到 `bin/server` 與 `bin/migrate` |
 | `make test` | 跑全部測試（`go test ./... -race`） |
-| `make test-storage` | 連同資料庫測試一起跑（需要一個可用的 PostgreSQL） |
 | `make mock` | 重新產生所有 mock（mockery，設定在 `.mockery.yml`；還沒轉換的功能用 mockgen） |
 | `make lint` | 靜態檢查與格式（`golangci-lint`，與 CI 同版本） |
 | `make singleuse` | 找出只被一處使用的 private function（`go run ./tools/singleuse`）；基準清單只能變短 |
@@ -112,10 +111,8 @@ mockery 由 `go run` 以固定版本執行，`mockgen` 用 `tool` 指示詞釘�
 `.github/workflows/ci.yml` 在每個 PR 與每次推上 `main` 時跑：`golangci-lint`、`go build`、
 `go vet`、`singleuse`、mock 是否與介面同步、`govulncheck`、`go test ./... -race`。
 
-它會開一個 PostgreSQL service container，所以**資料庫測試在 CI 一定會真的跑**——
-而且有一步專門在**確認它們沒有 skip**，驗收測試（`test/acceptance/`）也一樣。這是整個檔案存在的理由：
-沒設 `TEST_POSTGRES_DSN` 時那些測試會自己 skip，而 skip 掉的守衛跟通過的守衛長得一模一樣。
-本機 `make test` 綠不代表它們驗過了，`make test-storage` 才是。
+所有測試都不需要資料庫，CI 也不開資料庫。所以 SQL、migration、唯一索引、鎖與交易**沒有任何測試驗證**，
+改到它們時要自己對一個真的 PostgreSQL 確認。
 
 ## 環境變數
 
@@ -1306,27 +1303,6 @@ K 線重新抓回來，不需要別的動作。**回補上限之外的歷史資�
 
 預設清單寫在 `internal/tradingsymbol/usecase.go` 的 `defaultTradingSymbols`，
 目前不可用環境變數設定。
-
-## 資料庫測試
-
-`internal/infrastructure/postgres/` 直接對真實的 PostgreSQL 驗證覆蓋語意、
-排序與閉區間。未設定 `TEST_POSTGRES_DSN` 時**這些測試會 skip**，所以 `make test`
-可以離線跑；要真的驗到，開一個丟棄式資料庫：
-
-```bash
-docker run -d --name go-trading-test -e POSTGRES_PASSWORD=testpass \
-  -e POSTGRES_DB=go_trading_test -p 55433:5432 postgres:17-alpine
-
-TEST_POSTGRES_DSN="host=localhost port=55433 user=postgres password=testpass dbname=go_trading_test sslmode=disable" \
-  make test-storage
-
-# 驗收測試：把 server 編譯出來真的執行，從 HTTP 測；外部服務全由測試扮演
-TEST_POSTGRES_DSN="host=localhost port=55433 user=postgres password=testpass dbname=go_trading_test sslmode=disable" \
-  go test -tags acceptance ./test/acceptance/ -count=1
-```
-
-**資料庫測試每次都會清空 `KCandles`**，所以 `TEST_POSTGRES_DSN` 指到的資料庫**名稱必須以 `_test` 結尾**——
-不是的話測試會直接失敗並說明原因，而不是把應用程式在用的那一份資料清掉。
 
 ## 開發規範
 

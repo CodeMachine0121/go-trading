@@ -101,8 +101,6 @@ go-trading/
 │       ├── claude/            # 行情助手的 Proxy
 │       ├── telegram/          # 送訊息的 Proxy
 │       └── security/          # 密碼、token、密文封存、隨機識別碼的 Proxy
-├── test/
-│   └── acceptance/            # AC 整合測試（build tag: acceptance）
 ├── tools/
 │   ├── declarationdiff/       # 比對兩個 commit：搬走的宣告，內容有沒有變
 │   ├── singleuse/             # CI 檢查：只被一處使用的 private function / method
@@ -199,7 +197,7 @@ UseCase → repository 介面拿到 entity → entity.ToDomain() → 執行業�
 | 給人看的文字用英文 | API 的錯誤與說明文字、送出的訊息用**繁體中文**，照 `.sdd/UL-MAP.md` 的詞，會回給使用者的哨兵錯誤也是。程式碼、註解、測試名稱、commit 與日誌用英文 |
 | `utilities/plural`、`utilities/terminaltext` | 本專案沒有，不適用 |
 | Code First，名稱用 ORM 的預設慣例 | 名稱一律用 tag 寫明，不靠 GORM 從 Go 名稱推導，見下面「資料庫與 JSON 的名稱要釘住」 |
-| 禁止手寫 SQL | 只有下面「GORM 做不到的 SQL」可以。測試程式碼可以用原生 SQL 塑造舊版 schema、讀系統目錄或準備 ORM 做不到的狀態，仍走參數化介面 |
+| 禁止手寫 SQL | 只有下面「GORM 做不到的 SQL」可以 |
 | 啟動時由 ORM 同步 schema | server 啟動時**不動** schema，一律由 `cmd/migrate` 明確套用；多台分身同時啟動時以資料庫鎖輪流 |
 | 總開關與間隔的例子（`CAJEX_*`、`--background-jobs`） | 只用環境變數。總開關是 `BACKGROUND_JOBS_ENABLED`；分身心跳不受它管。解析、預設值與驗證都在 `internal/config/`，不另開 `BackgroundJobSettingsDomain`。有些 job 的間隔目前不能用 `0` 停用，那是另外的功能，不在重構裡補 |
 | 背景 job 失敗只記錄錯誤 | 另外，長時間的工作要留下輪次記錄，見下面「長時間工作的輪次記錄」 |
@@ -231,7 +229,7 @@ PTY → 算式隔間；Daemon → server；Worktree 沒有對應，只當命名�
 | `KCandleRepository`、`KCandleContractRepository` | 找每個標的最新一根的 `CROSS JOIN LATERAL` | GORM 寫不出 lateral join，別的寫法會讀完每個標的的所有 K 線 |
 
 `SchemaMigrator` 另外有六句 `CREATE UNIQUE INDEX … WHERE`。GORM 的 index tag 有 `where:`，寫得出來，所以它們**不是例外而是待改**：
-另開一份工作改掉並附資料庫測試，不跟搬移混在一起。不要照著再寫新的。
+另開一份工作改掉，並對一個真的 PostgreSQL 確認，不跟搬移混在一起。不要照著再寫新的。
 
 ### 長時間工作的輪次記錄
 

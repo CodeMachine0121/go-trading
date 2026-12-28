@@ -91,14 +91,14 @@ func Keep(err error, label string) error
 ### 3.1 Every commit
 
 ```bash
-go build ./... && go vet ./... && go vet -tags "acceptance livecheck" ./...
+go build ./... && go vet ./... && go vet -tags livecheck ./...
 golangci-lint run && go run ./tools/singleuse
 go test ./...          # affected packages while working, everything before the push
 ```
 
-At the end of a wave also: `go test ./... -race`; the storage tests on a throw-away PostgreSQL, none skipped; the acceptance
-suite; `make mock` followed by a clean `git status`; the list of tests before and after; green CI on the draft pull request.
-Suites that share nothing run at the same time. The storage and acceptance tests share one database, so they do not.
+At the end of a wave also: `go test ./... -race`; `make mock` followed by a clean `git status`; the list of tests before and
+after; green CI on the draft pull request. Since 2026-12-28 there are no storage or acceptance tests (owner decision, recorded
+in `REVIEW-REPORT.md`), so `schema.golden.txt`, the foreign key names and the acceptance suite below no longer guard anything.
 
 ### 3.2 What each guard sees
 
@@ -512,7 +512,7 @@ pull requests do not depend on each other. Package names match its design; it ha
 ## 7. Merge
 
 1. A last review over the whole range `d97d9bc..HEAD`: goldens and pins, guards, import levels, Sensitive paths.
-2. Storage and acceptance suites, MCP check, `docker build .`, and a start of the image against a copy of the schema:
+2. MCP check, `docker build .`, and a start of the image against a copy of the schema:
    `cmd/migrate` must change nothing.
 3. The lead merges **with a merge commit**. That is one release: the deployment starts at once.
 4. While it rolls out, old and new replicas run side by side. That is safe because schema, stored JSON and queue values are
@@ -528,7 +528,7 @@ pull requests do not depend on each other. Package names match its design; it ha
 | A relation or field rename changes the schema | `column:` and `constraint:` pins; schema golden; U1 on old and new databases |
 | An auto order is sent twice, or not | own waves (11, 22), characterisation tests first, another reviewer |
 | An object that must exist once is built twice | the sharing test of wave 1b |
-| A test stops running and nobody notices | counts per wave; storage and memory-cap steps fail on a skip |
+| A test stops running and nobody notices | counts per wave; the memory-cap step fails on a skip |
 | The new mocks check less | the table above and three deliberate breaks per feature |
 | A guard looks into an empty folder | each guard requires that it found something |
 | One pull request of this size cannot be read on GitHub | a review per wave on a commit range; the report has one round per wave |

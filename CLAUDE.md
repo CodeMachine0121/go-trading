@@ -49,7 +49,6 @@
 | 想手寫 SQL | 架構檔（「GORM 做不到的 SQL」：只有列出的那幾句可以） |
 | 加或改 HTTP 路由、JSON 欄位 | 架構檔（`delivery.go`、守衛）；`cmd/server/routes_test.go` 與 `postman/` 一起更新 |
 | 寫單元測試、需要 mock | [testing.md](.claude/rules/testing.md) → [testing/go-package-by-feature.md](.claude/rules/testing/go-package-by-feature.md)（gomock，`make mock`） |
-| 寫資料庫測試或 AC 整合測試 | [testing/go-package-by-feature.md](.claude/rules/testing/go-package-by-feature.md)（真的 PostgreSQL、`TEST_POSTGRES_DSN`） |
 | 寫排程 / 背景工作 | [background-jobs.md](.claude/rules/background-jobs.md) |
 | 寫會活得比請求久的工作 | 架構檔（「長時間工作的輪次記錄」） |
 | 選型別、宣告變數、包錯誤 | [code-style.md](.claude/rules/code-style.md) |
@@ -91,7 +90,7 @@ repository at it). A merge is a release: one pull request at a time, and the dep
 | Tier | When | Process |
 |---|---|---|
 | **1** | Bug fix or small change: < ~400 changed lines, no Sensitive path (`.sdd/REVIEW.md`), no schema, route or JSON change, no new feature | **One agent**: change + tests, update every SDD doc the change makes wrong, `/review` on the diff, pull request. No new feature folder. |
-| **2** | Cross-module feature, security boundary, real orders, schema change, new or changed route or JSON field | **Full SDD** in `.sdd/{yyyy-MM-dd}-{feature-slug}/`: BRIEF → PRD → ARCH, independent AC tests, `/contract` + `/review` by a different model than the author, `/pr-prep`. |
+| **2** | Cross-module feature, security boundary, real orders, schema change, new or changed route or JSON field | **Full SDD** in `.sdd/{yyyy-MM-dd}-{feature-slug}/`: BRIEF → PRD → ARCH, tests for every AC scenario, `/contract` + `/review` by a different model than the author, `/pr-prep`. |
 
 When in doubt, it is Tier 2. A refactor has no new behaviour, so it has no PRD: `BRIEF.md`, and `DESIGN.md` when the plan
 needs one, followed by the same independent review.
@@ -101,8 +100,7 @@ needs one, followed by the same independent review.
 | Agent | Spawned as | Skills | Owns (writes) | Must not touch |
 |---|---|---|---|---|
 | main-agent | `new_worktree` from `main` | `/clarify` → `/prd` → `/architecture`, later `/pr-prep` | `BRIEF.md`, `PRD.md`, `ARCH.md`, `PR.md` | source code |
-| imple-agent | `role: coder`, `shared_worktree` with main-agent | `/implement` (code-first) → `/improve-codebase`, `/commit` | production code, unit and storage tests, mocks | `test/acceptance/`, SDD docs |
-| ac-agent | `role: tester`, `new_worktree` on `<feature branch>-ac` | `/ac-prep` (PREPARE), later `/ac-prep verify` | `test/acceptance/`, `AC-PLAN.md`, `AC-REPORT.md` | production code, unit tests |
+| imple-agent | `role: coder`, `shared_worktree` with main-agent | `/implement` (code-first) → `/improve-codebase`, `/commit` | production code, unit tests, mocks | SDD docs |
 | review-agent | `role: reviewer`, shared worktree, `model` ≠ the author's | `/contract` → `/review` | `CONTRACT.md`, `REVIEW-REPORT.md` | any code (read-only) |
 
 The review must run on a **different model from the author** so it is not anchored on the author's reasoning: spawn
@@ -114,15 +112,12 @@ reviewer runs `/contract` and `/review` in a fresh sub-session with an explicit 
 1. **main-agent** — `/clarify` → `BRIEF.md`, `/prd` → `PRD.md` (Gherkin AC), `/architecture` → `ARCH.md`.
    **Gate:** the owner approves `PRD.md` and `ARCH.md`; when the owner is away (autonomous run), main-agent approves
    them itself and records every judgement call under **Assumptions** in `BRIEF.md`.
-2. **In parallel**, once the gate passes:
-   - **imple-agent** — `/implement` in code-first mode, then `/improve-codebase` to refactor the slice. Unit tests stay green; commit per `/commit`.
-   - **ac-agent** — `/ac-prep` in PREPARE mode: plans every AC scenario from `PRD.md` in `AC-PLAN.md` and writes acceptance tests against the HTTP routes named in `ARCH.md`. It writes from the spec only and does not read the implementation (black-box). PREPARE ends when every test is red because the feature is missing, or its green is explained; none is broken.
-3. Once both report done, main-agent brings the tests onto the feature branch and **ac-agent** runs `/ac-prep verify` there: the tests were not bent since PREPARE, and all are green. It writes `AC-REPORT.md` (scenario → pass/fail).
-4. **review-agent** — `/contract` first (uses `PRD.md` and `AC-REPORT.md` as evidence), then `/review` (bug + security pass) in a fresh context.
-5. **Fix loop** — any Important finding, contract violation, or failing AC goes back to imple-agent as a pointer to the report file. After the fix: ac-agent runs `/ac-prep verify` again, review-agent re-reviews only what changed. **Max 3 rounds**; still failing → stop and report `BLOCKED`.
-6. **main-agent** — `/pr-prep` once contract, review and AC are all green on the same HEAD, then rebase on `origin/main`,
+2. **imple-agent**, once the gate passes — `/implement` in code-first mode with a unit test for every AC scenario of `PRD.md`, then `/improve-codebase` to refactor the slice. Unit tests stay green; commit per `/commit`.
+3. **review-agent** — `/contract` first (judges every AC scenario of `PRD.md` against its unit test), then `/review` (bug + security pass) in a fresh context.
+4. **Fix loop** — any Important finding, contract violation, or failing AC goes back to imple-agent as a pointer to the report file. After the fix, review-agent re-reviews only what changed. **Max 3 rounds**; still failing → stop and report `BLOCKED`.
+5. **main-agent** — `/pr-prep` once contract and review are both green on the same HEAD, then rebase on `origin/main`,
    open the pull request with `gh pr create` and wait for green CI.
-7. **The lead merges**, after review PASS and green CI, **keeping every commit** (never squash, never force-push `main`).
+6. **The lead merges**, after review PASS and green CI, **keeping every commit** (never squash, never force-push `main`).
    No agent runs `gh pr merge`.
 
 A change that `go-trading-mcp` or the front end can see (route, JSON field, status code, refusal text) is agreed with that
@@ -137,7 +132,7 @@ and anything the lead must decide.
 
 ### Escalation rules
 
-- A failing AC test is a code bug by default. If imple-agent believes the **test or the spec** is wrong, it does not edit the test: it raises it to main-agent, who either fixes `PRD.md` (and ac-agent updates the test) or confirms the test.
+- A failing AC test is a code bug by default. If imple-agent believes the **test or the spec** is wrong, it does not bend the test: it raises it to main-agent, who either fixes `PRD.md` (and imple-agent updates the test) or confirms the test.
 - Any spec ambiguity found mid-implementation goes to main-agent, not guessed in code. A new business term goes into `.sdd/UL-MAP.md` first, then into code.
 
 ### Commits
@@ -151,15 +146,11 @@ go build ./... && go vet ./...     # always
 golangci-lint run                  # 0 issues; covers gofmt and goimports. `make lint` runs CI's version without installing it
 go run ./tools/singleuse           # must exit 0; the baseline in tools/singleuse/exceptions.go may only shrink (CI)
 make mock                          # after an interface changed; commit the result (CI fails on stale mocks)
-make test                          # go test ./... -race; storage tests SKIP without TEST_POSTGRES_DSN
-TEST_POSTGRES_DSN="host=localhost port=55433 user=postgres password=testpass dbname=go_trading_test sslmode=disable" \
-  make test-storage                # the same suite with the storage tests; the database name must end in _test
-TEST_POSTGRES_DSN="…the same…" \
-  go test -tags acceptance ./test/acceptance/ -count=1     # the built server from outside, on a database of its own
+make test                          # go test ./... -race; no test needs a database
 go run ./tools/declarationdiff origin/main HEAD            # what a move changed inside the declarations it moved
 go test ./internal/infrastructure/yaegi/ -count=1   # script memory cap: proved only on Linux, without -race
 ```
 
-A green `make test` alone covers neither storage nor the acceptance tests. The README section 「資料庫測試」
-starts a throw-away PostgreSQL. CI runs all of these except `declarationdiff` on Linux, and fails when a storage, acceptance or
-memory-cap test skips.
+No test talks to PostgreSQL, by the owner's decision: a green run says nothing about the SQL, the migrations, the unique
+indexes, the locks or the transactions. Check those by hand when a change touches them. CI runs all of these except
+`declarationdiff` on Linux, and fails when a memory-cap test skips.
