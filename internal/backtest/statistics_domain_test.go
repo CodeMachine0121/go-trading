@@ -15,18 +15,18 @@ import (
 )
 
 // spotTermsCosting builds all-in spot terms with the given entry, exit and slippage percentages.
-func spotTermsCosting(t *testing.T, entryCost string, exitCost string, slippage string) position.BacktestPositionTermsDomain {
+func spotTermsCosting(t *testing.T, entryCost string, exitCost string, slippage string) position.PositionTermsDomain {
 	t.Helper()
 
 	sizing, err := position.NewPositionSizingDomain("allIn", decimal.Zero)
 	require.NoError(t, err)
-	transactionCosts, err := position.NewBacktestTransactionCostsDomain(
+	transactionCosts, err := position.NewTransactionCostsDomain(
 		decimal.RequireFromString(entryCost), decimal.RequireFromString(exitCost))
 	require.NoError(t, err)
-	slippageDomain, err := position.NewBacktestSlippageDomain(decimal.RequireFromString(slippage))
+	slippageDomain, err := position.NewSlippageDomain(decimal.RequireFromString(slippage))
 	require.NoError(t, err)
 
-	return position.NewBacktestPositionTermsDomain(sizing, position.BacktestExitLevelsDomain{}, transactionCosts, slippageDomain)
+	return position.NewPositionTermsDomain(sizing, position.ExitLevelsDomain{}, transactionCosts, slippageDomain)
 }
 
 // buyAndHoldCosting is the benchmark of a replay under the spot terms with those percentages.

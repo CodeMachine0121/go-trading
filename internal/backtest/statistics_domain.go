@@ -14,8 +14,8 @@ import (
 // It ignores sizing, trading mode, leverage, funding and liquidation; only the entry cost and the replay's slippage apply, and the pending exit cost is not deducted.
 type BacktestBuyAndHoldDomain struct {
 	initialCapital   decimal.Decimal
-	transactionCosts position.BacktestTransactionCostsDomain
-	slippage         position.BacktestSlippageDomain
+	transactionCosts position.TransactionCostsDomain
+	slippage         position.SlippageDomain
 	isHolding        bool
 	// remainingCash is the whole capital until the buy, then only what the truncated stake left over.
 	remainingCash decimal.Decimal
@@ -27,8 +27,8 @@ type BacktestBuyAndHoldDomain struct {
 // NewBacktestBuyAndHoldDomain takes the entry cost and slippage of the replay's own position terms; a contract's entry cost is not scaled by leverage.
 func NewBacktestBuyAndHoldDomain(
 	initialCapital decimal.Decimal,
-	transactionCosts position.BacktestTransactionCostsDomain,
-	slippage position.BacktestSlippageDomain,
+	transactionCosts position.TransactionCostsDomain,
+	slippage position.SlippageDomain,
 ) *BacktestBuyAndHoldDomain {
 	return &BacktestBuyAndHoldDomain{
 		initialCapital:   initialCapital,

@@ -19,9 +19,9 @@ type BacktestPositionDomain struct {
 	unitCount  decimal.Decimal
 	exitPrices ExitPricesVo
 	// transactionCosts are carried so the exit is charged at the rates the position was opened under.
-	transactionCosts BacktestTransactionCostsDomain
+	transactionCosts TransactionCostsDomain
 	// slippage is carried for the same reason: every exit fills under the terms the position was opened under.
-	slippage BacktestSlippageDomain
+	slippage SlippageDomain
 	// entryCost is fixed at entry and is the only record that it was already paid.
 	entryCost decimal.Decimal
 }

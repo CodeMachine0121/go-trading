@@ -11,10 +11,10 @@ import (
 // transactionCostsOf fails the test on refusal; cases expecting a refusal build the model themselves.
 func transactionCostsOf(
 	t *testing.T, entryCostPercentage string, exitCostPercentage string,
-) BacktestTransactionCostsDomain {
+) TransactionCostsDomain {
 	t.Helper()
 
-	transactionCosts, buildError := NewBacktestTransactionCostsDomain(
+	transactionCosts, buildError := NewTransactionCostsDomain(
 		decimal.RequireFromString(entryCostPercentage),
 		decimal.RequireFromString(exitCostPercentage))
 	require.NoError(t, buildError)
@@ -57,7 +57,7 @@ func TestBacktestTransactionCostsRefuseRatesThatCannotBeCharged(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			_, buildError := NewBacktestTransactionCostsDomain(
+			_, buildError := NewTransactionCostsDomain(
 				decimal.RequireFromString(testCase.entryCostPercentage),
 				decimal.RequireFromString(testCase.exitCostPercentage))
 
@@ -281,7 +281,7 @@ func exitPricesUnderTest(
 ) ExitPricesVo {
 	t.Helper()
 
-	exitLevels, buildError := NewBacktestExitLevelsDomain(
+	exitLevels, buildError := NewExitLevelsDomain(
 		decimal.NewFromInt(stopLoss), decimal.NewFromInt(takeProfit))
 	require.NoError(t, buildError)
 
@@ -300,7 +300,7 @@ func TestBacktestExitLevelsPlacesTheTwoExitsOnOppositeSides(t *testing.T) {
 
 // The zero value simulates no exits.
 func TestBacktestExitLevelsZeroValueHasNoExitsAtAll(t *testing.T) {
-	exitPrices := BacktestExitLevelsDomain{}.PricesFrom(anEntryPrice())
+	exitPrices := ExitLevelsDomain{}.PricesFrom(anEntryPrice())
 
 	assert.False(t, exitPrices.HasStopLoss)
 	assert.False(t, exitPrices.HasTakeProfit)
@@ -356,7 +356,7 @@ func TestBacktestExitLevelsRefusesDistancesThatCannotBePlaced(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			_, buildError := NewBacktestExitLevelsDomain(
+			_, buildError := NewExitLevelsDomain(
 				decimal.RequireFromString(testCase.stopLoss),
 				decimal.RequireFromString(testCase.takeProfit))
 

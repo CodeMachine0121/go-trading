@@ -103,7 +103,7 @@ func (backtestSimulationDomain BacktestSimulationDomain) ToDto() BacktestResultD
 
 // BacktestAccountDomain holds a replay's free cash, at most one open position (by shape, not by check) and the finished round trips.
 type BacktestAccountDomain struct {
-	positionTerms     position.BacktestPositionTermsDomain
+	positionTerms     position.PositionTermsDomain
 	availableCash     decimal.Decimal
 	openPosition      position.BacktestPositionDomain
 	hasOpenPosition   bool
@@ -113,7 +113,7 @@ type BacktestAccountDomain struct {
 
 func NewBacktestAccountDomain(
 	initialCapital decimal.Decimal,
-	positionTerms position.BacktestPositionTermsDomain,
+	positionTerms position.PositionTermsDomain,
 ) *BacktestAccountDomain {
 	return &BacktestAccountDomain{
 		positionTerms: positionTerms,

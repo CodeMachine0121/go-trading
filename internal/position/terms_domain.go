@@ -7,84 +7,84 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-// BacktestExitLevelsDomain holds a replay's validated stop-loss and take-profit distances; its zero value simulates no exits.
-type BacktestExitLevelsDomain struct {
+// ExitLevelsDomain holds a replay's validated stop-loss and take-profit distances; its zero value simulates no exits.
+type ExitLevelsDomain struct {
 	// Zero disables each exit independently.
 	stopLoss   decimal.Decimal
 	takeProfit decimal.Decimal
 }
 
-// NewBacktestExitLevelsDomain reuses the bot position plan's validation so both forms give identical messages.
-func NewBacktestExitLevelsDomain(
+// NewExitLevelsDomain reuses the bot position plan's validation so both forms give identical messages.
+func NewExitLevelsDomain(
 	stopLoss decimal.Decimal, takeProfit decimal.Decimal,
-) (BacktestExitLevelsDomain, error) {
+) (ExitLevelsDomain, error) {
 	if stopLossError := validatedDistance(stopLoss, "停損距離"); stopLossError != nil {
-		return BacktestExitLevelsDomain{}, stopLossError
+		return ExitLevelsDomain{}, stopLossError
 	}
 
 	if takeProfitError := validatedDistance(takeProfit, "停利距離"); takeProfitError != nil {
-		return BacktestExitLevelsDomain{}, takeProfitError
+		return ExitLevelsDomain{}, takeProfitError
 	}
 
-	return BacktestExitLevelsDomain{stopLoss: stopLoss, takeProfit: takeProfit}, nil
+	return ExitLevelsDomain{stopLoss: stopLoss, takeProfit: takeProfit}, nil
 }
 
 // PricesFrom places a long position's stop below and target above the entry; whether a candle hits them is BacktestPositionDomain.ExitOn's job.
-func (backtestExitLevelsDomain BacktestExitLevelsDomain) PricesFrom(
+func (exitLevelsDomain ExitLevelsDomain) PricesFrom(
 	entryPrice decimal.Decimal,
 ) ExitPricesVo {
 	exitPricesVo := ExitPricesVo{
-		HasStopLoss:   backtestExitLevelsDomain.stopLoss.IsPositive(),
-		HasTakeProfit: backtestExitLevelsDomain.takeProfit.IsPositive(),
+		HasStopLoss:   exitLevelsDomain.stopLoss.IsPositive(),
+		HasTakeProfit: exitLevelsDomain.takeProfit.IsPositive(),
 	}
 
 	if exitPricesVo.HasStopLoss {
 		exitPricesVo.StopLossPrice = entryPrice.Sub(
-			portionOf(entryPrice, backtestExitLevelsDomain.stopLoss))
+			portionOf(entryPrice, exitLevelsDomain.stopLoss))
 	}
 
 	if exitPricesVo.HasTakeProfit {
 		exitPricesVo.TakeProfitPrice = entryPrice.Add(
-			portionOf(entryPrice, backtestExitLevelsDomain.takeProfit))
+			portionOf(entryPrice, exitLevelsDomain.takeProfit))
 	}
 
 	return exitPricesVo
 }
 
 // PricesFacing mirrors the levels for a short position, whose stop sits above the entry.
-func (backtestExitLevelsDomain BacktestExitLevelsDomain) PricesFacing(
+func (exitLevelsDomain ExitLevelsDomain) PricesFacing(
 	direction PositionDirectionVo, entryPrice decimal.Decimal,
 ) ExitPricesVo {
 	if direction != PositionDirectionShort {
-		return backtestExitLevelsDomain.PricesFrom(entryPrice)
+		return exitLevelsDomain.PricesFrom(entryPrice)
 	}
 
 	exitPricesVo := ExitPricesVo{
-		HasStopLoss:   backtestExitLevelsDomain.stopLoss.IsPositive(),
-		HasTakeProfit: backtestExitLevelsDomain.takeProfit.IsPositive(),
+		HasStopLoss:   exitLevelsDomain.stopLoss.IsPositive(),
+		HasTakeProfit: exitLevelsDomain.takeProfit.IsPositive(),
 	}
 
 	if exitPricesVo.HasStopLoss {
 		exitPricesVo.StopLossPrice = entryPrice.Add(
-			portionOf(entryPrice, backtestExitLevelsDomain.stopLoss))
+			portionOf(entryPrice, exitLevelsDomain.stopLoss))
 	}
 
 	if exitPricesVo.HasTakeProfit {
 		exitPricesVo.TakeProfitPrice = entryPrice.Sub(
-			portionOf(entryPrice, backtestExitLevelsDomain.takeProfit))
+			portionOf(entryPrice, exitLevelsDomain.takeProfit))
 	}
 
 	return exitPricesVo
 }
 
 // LossAtStop is what a position of this notional loses at the stop; losses scale with the notional, not the margin.
-func (backtestExitLevelsDomain BacktestExitLevelsDomain) LossAtStop(notional decimal.Decimal) decimal.Decimal {
-	return portionOf(notional, backtestExitLevelsDomain.stopLoss)
+func (exitLevelsDomain ExitLevelsDomain) LossAtStop(notional decimal.Decimal) decimal.Decimal {
+	return portionOf(notional, exitLevelsDomain.stopLoss)
 }
 
 // GainAtTarget is what a position of this notional gains at the target.
-func (backtestExitLevelsDomain BacktestExitLevelsDomain) GainAtTarget(notional decimal.Decimal) decimal.Decimal {
-	return portionOf(notional, backtestExitLevelsDomain.takeProfit)
+func (exitLevelsDomain ExitLevelsDomain) GainAtTarget(notional decimal.Decimal) decimal.Decimal {
+	return portionOf(notional, exitLevelsDomain.takeProfit)
 }
 
 // validatedDistance is shared by both exits and by replays so the same input always gets the same refusal.
@@ -105,23 +105,23 @@ func portionOf(amount decimal.Decimal, percentage decimal.Decimal) decimal.Decim
 	return amount.Mul(percentage).Div(oneHundredPercent)
 }
 
-// BacktestPositionTermsDomain bundles sizing, transaction costs and exit levels to answer one question: open a position here with this much cash.
+// PositionTermsDomain bundles sizing, transaction costs and exit levels to answer one question: open a position here with this much cash.
 // Its zero value stakes everything, pays nothing and simulates no exits; new terms (e.g. minimum fees) belong here and in OpenFor.
-type BacktestPositionTermsDomain struct {
+type PositionTermsDomain struct {
 	sizing           PositionSizingDomain
-	exitLevels       BacktestExitLevelsDomain
-	transactionCosts BacktestTransactionCostsDomain
-	slippage         BacktestSlippageDomain
+	exitLevels       ExitLevelsDomain
+	transactionCosts TransactionCostsDomain
+	slippage         SlippageDomain
 }
 
-// NewBacktestPositionTermsDomain validates nothing; each part validated itself when built.
-func NewBacktestPositionTermsDomain(
+// NewPositionTermsDomain validates nothing; each part validated itself when built.
+func NewPositionTermsDomain(
 	sizing PositionSizingDomain,
-	exitLevels BacktestExitLevelsDomain,
-	transactionCosts BacktestTransactionCostsDomain,
-	slippage BacktestSlippageDomain,
-) BacktestPositionTermsDomain {
-	return BacktestPositionTermsDomain{
+	exitLevels ExitLevelsDomain,
+	transactionCosts TransactionCostsDomain,
+	slippage SlippageDomain,
+) PositionTermsDomain {
+	return PositionTermsDomain{
 		sizing:           sizing,
 		exitLevels:       exitLevels,
 		transactionCosts: transactionCosts,
@@ -130,22 +130,22 @@ func NewBacktestPositionTermsDomain(
 }
 
 // NeverOpensAnything reports terms that could never open a position, so validation can refuse them upfront.
-func (backtestPositionTermsDomain BacktestPositionTermsDomain) NeverOpensAnything() bool {
-	return backtestPositionTermsDomain.sizing.NeverStakesUnder(
-		backtestPositionTermsDomain.transactionCosts)
+func (positionTermsDomain PositionTermsDomain) NeverOpensAnything() bool {
+	return positionTermsDomain.sizing.NeverStakesUnder(
+		positionTermsDomain.transactionCosts)
 }
 
 // OpenFor buys at the fill price moved by slippage, so units and exit levels are measured from what was actually paid.
 // It returns false when the cash cannot cover a stake or the price is zero; the replay just carries on.
 // It is the only way to open a position.
-func (backtestPositionTermsDomain BacktestPositionTermsDomain) OpenFor(
+func (positionTermsDomain PositionTermsDomain) OpenFor(
 	entryTime time.Time,
 	fillPrice decimal.Decimal,
 	availableCash decimal.Decimal,
 ) (BacktestPositionDomain, bool) {
-	stake, canStake := backtestPositionTermsDomain.sizing.StakeFor(
-		availableCash, backtestPositionTermsDomain.transactionCosts)
-	entryPrice := backtestPositionTermsDomain.slippage.BuyingAt(fillPrice)
+	stake, canStake := positionTermsDomain.sizing.StakeFor(
+		availableCash, positionTermsDomain.transactionCosts)
+	entryPrice := positionTermsDomain.slippage.BuyingAt(fillPrice)
 	if !canStake || !entryPrice.IsPositive() || !stake.IsPositive() {
 		return BacktestPositionDomain{}, false
 	}
@@ -155,20 +155,20 @@ func (backtestPositionTermsDomain BacktestPositionTermsDomain) OpenFor(
 		entryPrice:       entryPrice,
 		stake:            stake,
 		unitCount:        stake.Div(entryPrice),
-		exitPrices:       backtestPositionTermsDomain.exitLevels.PricesFrom(entryPrice),
-		transactionCosts: backtestPositionTermsDomain.transactionCosts,
-		slippage:         backtestPositionTermsDomain.slippage,
-		entryCost:        backtestPositionTermsDomain.transactionCosts.EntryCostFor(stake),
+		exitPrices:       positionTermsDomain.exitLevels.PricesFrom(entryPrice),
+		transactionCosts: positionTermsDomain.transactionCosts,
+		slippage:         positionTermsDomain.slippage,
+		entryCost:        positionTermsDomain.transactionCosts.EntryCostFor(stake),
 	}, true
 }
 
 // PurchaseFor buys with exactly this much money, the entry cost taken out of it rather than added on top, so spending all of the cash never overdraws it.
 // It returns false when the money buys nothing or the price is zero.
-func (backtestPositionTermsDomain BacktestPositionTermsDomain) PurchaseFor(
+func (positionTermsDomain PositionTermsDomain) PurchaseFor(
 	amount decimal.Decimal, fillPrice decimal.Decimal,
 ) (PurchaseVo, bool) {
-	price := backtestPositionTermsDomain.slippage.BuyingAt(fillPrice)
-	stake := backtestPositionTermsDomain.transactionCosts.MaximumStakeFrom(amount)
+	price := positionTermsDomain.slippage.BuyingAt(fillPrice)
+	stake := positionTermsDomain.transactionCosts.MaximumStakeFrom(amount)
 	if !price.IsPositive() || !stake.IsPositive() {
 		return PurchaseVo{}, false
 	}
@@ -178,70 +178,70 @@ func (backtestPositionTermsDomain BacktestPositionTermsDomain) PurchaseFor(
 	return PurchaseVo{Price: price, Units: units, TransactionCost: amount.Sub(stake)}, units.IsPositive()
 }
 
-func (backtestPositionTermsDomain BacktestPositionTermsDomain) TransactionCosts() BacktestTransactionCostsDomain {
-	return backtestPositionTermsDomain.transactionCosts
+func (positionTermsDomain PositionTermsDomain) TransactionCosts() TransactionCostsDomain {
+	return positionTermsDomain.transactionCosts
 }
 
-func (backtestPositionTermsDomain BacktestPositionTermsDomain) Slippage() BacktestSlippageDomain {
-	return backtestPositionTermsDomain.slippage
+func (positionTermsDomain PositionTermsDomain) Slippage() SlippageDomain {
+	return positionTermsDomain.slippage
 }
 
-// BacktestSlippageDomain moves every replay fill against the trader by a percentage; the zero value means no slippage.
-type BacktestSlippageDomain struct {
+// SlippageDomain moves every replay fill against the trader by a percentage; the zero value means no slippage.
+type SlippageDomain struct {
 	percentage decimal.Decimal
 }
 
-func NewBacktestSlippageDomain(percentage decimal.Decimal) (BacktestSlippageDomain, error) {
+func NewSlippageDomain(percentage decimal.Decimal) (SlippageDomain, error) {
 	if percentage.IsNegative() {
-		return BacktestSlippageDomain{}, fmt.Errorf("滑點不得為負——負的滑點等於每一筆都成交得比市價好")
+		return SlippageDomain{}, fmt.Errorf("滑點不得為負——負的滑點等於每一筆都成交得比市價好")
 	}
 
 	if percentage.GreaterThan(oneHundredPercent) {
-		return BacktestSlippageDomain{}, fmt.Errorf("滑點不得超過 100%%——那會讓賣出的成交價變成負數")
+		return SlippageDomain{}, fmt.Errorf("滑點不得超過 100%%——那會讓賣出的成交價變成負數")
 	}
 
-	return BacktestSlippageDomain{percentage: percentage}, nil
+	return SlippageDomain{percentage: percentage}, nil
 }
 
-func (backtestSlippageDomain BacktestSlippageDomain) BuyingAt(price decimal.Decimal) decimal.Decimal {
-	return price.Add(portionOf(price, backtestSlippageDomain.percentage))
+func (slippageDomain SlippageDomain) BuyingAt(price decimal.Decimal) decimal.Decimal {
+	return price.Add(portionOf(price, slippageDomain.percentage))
 }
 
-func (backtestSlippageDomain BacktestSlippageDomain) SellingAt(price decimal.Decimal) decimal.Decimal {
-	return price.Sub(portionOf(price, backtestSlippageDomain.percentage))
+func (slippageDomain SlippageDomain) SellingAt(price decimal.Decimal) decimal.Decimal {
+	return price.Sub(portionOf(price, slippageDomain.percentage))
 }
 
 // maximumStakeScale truncates (never rounds) the non-terminating affordable-stake division, so a stake's own cost always fits in the cash.
 const maximumStakeScale = 16
 
-// BacktestTransactionCostsDomain holds entry and exit cost rates as percentages of the money changing hands; the zero value pays nothing.
+// TransactionCostsDomain holds entry and exit cost rates as percentages of the money changing hands; the zero value pays nothing.
 // It only does arithmetic; who pays and when is settled in BacktestAccountDomain.
-type BacktestTransactionCostsDomain struct {
+type TransactionCostsDomain struct {
 	// Zero means no charge; the constructor already defaulted a missing exit rate to the entry rate.
 	entryCostPercentage decimal.Decimal
 	exitCostPercentage  decimal.Decimal
 }
 
-// NewBacktestTransactionCostsDomain defaults a missing exit rate to the entry rate (crypto charges both ways equally; Taiwan adds an exit tax).
+// NewTransactionCostsDomain defaults a missing exit rate to the entry rate (crypto charges both ways equally; Taiwan adds an exit tax).
 // Both rates are validated as declared, before the fallback.
-func NewBacktestTransactionCostsDomain(
+func NewTransactionCostsDomain(
 	entryCostPercentage decimal.Decimal, exitCostPercentage decimal.Decimal,
-) (BacktestTransactionCostsDomain, error) {
+) (TransactionCostsDomain, error) {
 	if entryError := validatedCostPercentage(
 		entryCostPercentage, "進場成本率"); entryError != nil {
-		return BacktestTransactionCostsDomain{}, entryError
+		return TransactionCostsDomain{}, entryError
 	}
 
 	if exitError := validatedCostPercentage(
 		exitCostPercentage, "出場成本率"); exitError != nil {
-		return BacktestTransactionCostsDomain{}, exitError
+		return TransactionCostsDomain{}, exitError
 	}
 
 	if !exitCostPercentage.IsPositive() {
 		exitCostPercentage = entryCostPercentage
 	}
 
-	return BacktestTransactionCostsDomain{
+	return TransactionCostsDomain{
 		entryCostPercentage: entryCostPercentage,
 		exitCostPercentage:  exitCostPercentage,
 	}, nil
@@ -262,41 +262,41 @@ func validatedCostPercentage(costPercentage decimal.Decimal, name string) error 
 
 // MaximumStakeFrom is the largest stake whose entry cost still fits in the cash, shared by every sizing mode.
 // With no entry cost it returns the cash untouched rather than dividing by one, which would still truncate.
-func (backtestTransactionCostsDomain BacktestTransactionCostsDomain) MaximumStakeFrom(
+func (transactionCostsDomain TransactionCostsDomain) MaximumStakeFrom(
 	availableCash decimal.Decimal,
 ) decimal.Decimal {
-	if !backtestTransactionCostsDomain.entryCostPercentage.IsPositive() {
+	if !transactionCostsDomain.entryCostPercentage.IsPositive() {
 		return availableCash
 	}
 
 	// cash × 100 ÷ (100 + rate) stays in the caller's units and rounds once, unlike cash ÷ (1 + rate/100).
 	return availableCash.Mul(oneHundredPercent).
 		DivRound(oneHundredPercent.Add(
-			backtestTransactionCostsDomain.entryCostPercentage), maximumStakeScale+2).
+			transactionCostsDomain.entryCostPercentage), maximumStakeScale+2).
 		Truncate(maximumStakeScale)
 }
 
-func (backtestTransactionCostsDomain BacktestTransactionCostsDomain) EntryCostFor(
+func (transactionCostsDomain TransactionCostsDomain) EntryCostFor(
 	stake decimal.Decimal,
 ) decimal.Decimal {
-	return stake.Mul(backtestTransactionCostsDomain.entryCostPercentage).
+	return stake.Mul(transactionCostsDomain.entryCostPercentage).
 		Div(oneHundredPercent)
 }
 
 // ExitCostFor charges on units × exit price (not position value, which differs for shorts), and takes the magnitude so a negative price can never turn a cost into income.
-func (backtestTransactionCostsDomain BacktestTransactionCostsDomain) ExitCostFor(
+func (transactionCostsDomain TransactionCostsDomain) ExitCostFor(
 	moneyChangingHands decimal.Decimal,
 ) decimal.Decimal {
-	return moneyChangingHands.Mul(backtestTransactionCostsDomain.exitCostPercentage).
+	return moneyChangingHands.Mul(transactionCostsDomain.exitCostPercentage).
 		Div(oneHundredPercent).Abs()
 }
 
 // ForMarginAt scales the entry rate by leverage, because the entry charge is on the notional, letting PositionSizingDomain size contract margin with the spot arithmetic.
-func (backtestTransactionCostsDomain BacktestTransactionCostsDomain) ForMarginAt(
+func (transactionCostsDomain TransactionCostsDomain) ForMarginAt(
 	leverage decimal.Decimal,
-) BacktestTransactionCostsDomain {
-	return BacktestTransactionCostsDomain{
-		entryCostPercentage: backtestTransactionCostsDomain.entryCostPercentage.Mul(leverage),
-		exitCostPercentage:  backtestTransactionCostsDomain.exitCostPercentage,
+) TransactionCostsDomain {
+	return TransactionCostsDomain{
+		entryCostPercentage: transactionCostsDomain.entryCostPercentage.Mul(leverage),
+		exitCostPercentage:  transactionCostsDomain.exitCostPercentage,
 	}
 }

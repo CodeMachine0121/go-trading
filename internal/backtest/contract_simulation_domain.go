@@ -16,7 +16,7 @@ import (
 type ContractBacktestAccountDomain struct {
 	positionTerms       position.ContractPositionTermsDomain
 	availableCash       decimal.Decimal
-	openPosition        position.ContractBacktestPositionDomain
+	openPosition        position.ContractPositionDomain
 	hasOpenPosition     bool
 	positionOpenCount   int
 	blockedOpeningCount int

@@ -17,8 +17,8 @@ func positionTakenOn(
 	t *testing.T,
 	entryPrice decimal.Decimal,
 	stake decimal.Decimal,
-	exitLevels BacktestExitLevelsDomain,
-	transactionCosts BacktestTransactionCostsDomain,
+	exitLevels ExitLevelsDomain,
+	transactionCosts TransactionCostsDomain,
 ) (BacktestPositionDomain, bool) {
 	t.Helper()
 
@@ -30,8 +30,8 @@ func positionTakenOn(
 	sizing, sizingError := NewPositionSizingDomain(sizingMode, stake)
 	require.NoError(t, sizingError)
 
-	return NewBacktestPositionTermsDomain(
-		sizing, exitLevels, transactionCosts, BacktestSlippageDomain{}).
+	return NewPositionTermsDomain(
+		sizing, exitLevels, transactionCosts, SlippageDomain{}).
 		OpenFor(positionEntryTime, entryPrice, availableCash)
 }
 
@@ -72,7 +72,7 @@ func TestPositionOpensOnlyOnAPriceAndAStakeThatMeanSomething(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			_, isOpened := positionTakenOn(
 				t, testCase.entryPrice, testCase.stake,
-				BacktestExitLevelsDomain{}, BacktestTransactionCostsDomain{})
+				ExitLevelsDomain{}, TransactionCostsDomain{})
 
 			assert.Equal(t, testCase.expectsOpened, isOpened)
 		})
@@ -126,7 +126,7 @@ func TestBacktestPositionDomainValuation(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			position, isOpened := positionTakenOn(
 				t, testCase.entryPrice, testCase.stake,
-				BacktestExitLevelsDomain{}, BacktestTransactionCostsDomain{})
+				ExitLevelsDomain{}, TransactionCostsDomain{})
 			require.True(t, isOpened)
 
 			assert.True(t, testCase.expectedProfit.Equal(position.ProfitAt(testCase.price)),
@@ -141,7 +141,7 @@ func TestBacktestPositionDomainClosedAt(t *testing.T) {
 	t.Run("a closed position reports both ends and what it made", func(t *testing.T) {
 		position, isOpened := positionTakenOn(
 			t, decimal.NewFromInt(100), decimal.NewFromInt(10000),
-			BacktestExitLevelsDomain{}, BacktestTransactionCostsDomain{})
+			ExitLevelsDomain{}, TransactionCostsDomain{})
 		require.True(t, isOpened)
 
 		closedTrade := position.ClosedAt(positionExitTime, decimal.NewFromInt(112), TradeExitReasonSignal)
@@ -159,7 +159,7 @@ func TestBacktestPositionDomainClosedAt(t *testing.T) {
 	t.Run("breaking even is not a win", func(t *testing.T) {
 		position, isOpened := positionTakenOn(
 			t, decimal.NewFromInt(100), decimal.NewFromInt(10000),
-			BacktestExitLevelsDomain{}, BacktestTransactionCostsDomain{})
+			ExitLevelsDomain{}, TransactionCostsDomain{})
 		require.True(t, isOpened)
 
 		closedTrade := position.ClosedAt(positionExitTime, decimal.NewFromInt(100), TradeExitReasonSignal)
@@ -170,7 +170,7 @@ func TestBacktestPositionDomainClosedAt(t *testing.T) {
 	t.Run("a profitable trade is a win", func(t *testing.T) {
 		position, isOpened := positionTakenOn(
 			t, decimal.NewFromInt(100), decimal.NewFromInt(10000),
-			BacktestExitLevelsDomain{}, BacktestTransactionCostsDomain{})
+			ExitLevelsDomain{}, TransactionCostsDomain{})
 		require.True(t, isOpened)
 
 		closedTrade := position.ClosedAt(positionExitTime, decimal.NewFromInt(110), TradeExitReasonSignal)

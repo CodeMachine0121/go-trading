@@ -164,7 +164,7 @@ func TestPositionSizingDomainStakeFor(t *testing.T) {
 			require.NoError(t, err)
 
 			stake, canOpen := positionSizing.StakeFor(
-				testCase.availableCash, BacktestTransactionCostsDomain{})
+				testCase.availableCash, TransactionCostsDomain{})
 
 			assert.Equal(t, testCase.expectsCanOpen, canOpen)
 			if testCase.expectsCanOpen {

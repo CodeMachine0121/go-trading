@@ -13,7 +13,7 @@ import (
 type DcaAccountDomain struct {
 	symbol        string
 	plan          DcaPlanDomain
-	positionTerms position.BacktestPositionTermsDomain
+	positionTerms position.PositionTermsDomain
 	cash          decimal.Decimal
 	// remainingBudget is what is left of the current deposit; older unspent cash is no longer part of it.
 	remainingBudget  decimal.Decimal
@@ -26,7 +26,7 @@ type DcaAccountDomain struct {
 }
 
 func NewDcaAccountDomain(
-	symbol string, plan DcaPlanDomain, positionTerms position.BacktestPositionTermsDomain,
+	symbol string, plan DcaPlanDomain, positionTerms position.PositionTermsDomain,
 ) *DcaAccountDomain {
 	return &DcaAccountDomain{
 		symbol:        symbol,

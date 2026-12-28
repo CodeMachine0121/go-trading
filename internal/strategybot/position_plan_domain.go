@@ -22,7 +22,7 @@ type PositionPlanDomain struct {
 	stopLoss   decimal.Decimal
 	takeProfit decimal.Decimal
 	// exitLevels is the replay's own model, so a suggestion and a replay can never place a stop differently.
-	exitLevels position.BacktestExitLevelsDomain
+	exitLevels position.ExitLevelsDomain
 	// leverage zero means a spot plan whose notional is the stake; allowed values were settled at save time.
 	leverage decimal.Decimal
 	// allocationPercentage is non-zero once the capital has been narrowed to one watched symbol's share of totalCapital.
@@ -43,7 +43,7 @@ func NewPositionPlanDomain(
 		return PositionPlanDomain{}, sizingError
 	}
 
-	exitLevels, exitLevelsError := position.NewBacktestExitLevelsDomain(
+	exitLevels, exitLevelsError := position.NewExitLevelsDomain(
 		settings.StopLossPercentage, settings.TakeProfitPercentage)
 	if exitLevelsError != nil {
 		return PositionPlanDomain{}, exitLevelsError
@@ -118,7 +118,7 @@ func (positionPlanDomain PositionPlanDomain) PlanFor(
 
 	// No transaction costs: live advice is about a trade nobody has placed.
 	stake, affordable := positionPlanDomain.sizing.StakeFor(
-		positionPlanDomain.capital, position.BacktestTransactionCostsDomain{})
+		positionPlanDomain.capital, position.TransactionCostsDomain{})
 	if !affordable {
 		// Not an error: an unaffordable fixed amount is reported rather than printing a stake nobody can put down.
 		return positionPlanDomain.allocated(PositionPlanDto{Stake: stake, Affordable: false}), true
@@ -169,7 +169,7 @@ func (positionPlanDomain PositionPlanDomain) NeedsVenue(target position.TargetPo
 	}
 
 	_, affordable := positionPlanDomain.sizing.StakeFor(
-		positionPlanDomain.capital, position.BacktestTransactionCostsDomain{})
+		positionPlanDomain.capital, position.TransactionCostsDomain{})
 
 	return affordable
 }
@@ -198,9 +198,9 @@ func (positionPlanDomain PositionPlanDomain) PlanOnContractVenue(
 	leverage := decimal.Max(positionPlanDomain.leverage, smallestStrategyBotLeverage)
 	direction := position.PositionDirectionVo(plainPlan.Direction)
 	contractPosition, outcome := position.NewContractPositionTermsDomain(
-		position.NewBacktestPositionTermsDomain(
+		position.NewPositionTermsDomain(
 			positionPlanDomain.sizing, positionPlanDomain.exitLevels,
-			position.BacktestTransactionCostsDomain{}, position.BacktestSlippageDomain{}),
+			position.TransactionCostsDomain{}, position.SlippageDomain{}),
 		leverage, tradingRules,
 	).OpenFor(direction, referenceTime, referencePrice, positionPlanDomain.capital)
 

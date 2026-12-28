@@ -14,10 +14,10 @@ import (
 
 // heldContractPosition enters at 100 with ten times leverage and no maintenance margin, so a long is liquidated at 90 and a short at 110.
 // Every trading exit slips by one percent.
-func heldContractPosition(t *testing.T, direction PositionDirectionVo, exitPrices ExitPricesVo) ContractBacktestPositionDomain {
+func heldContractPosition(t *testing.T, direction PositionDirectionVo, exitPrices ExitPricesVo) ContractPositionDomain {
 	t.Helper()
 
-	slippage, slippageError := NewBacktestSlippageDomain(decimal.NewFromInt(1))
+	slippage, slippageError := NewSlippageDomain(decimal.NewFromInt(1))
 	require.NoError(t, slippageError)
 
 	heldPosition := NewHeldContractPositionDomain(

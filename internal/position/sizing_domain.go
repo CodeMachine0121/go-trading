@@ -102,7 +102,7 @@ func (positionSizingDomain PositionSizingDomain) Value() decimal.Decimal {
 
 // NeverStakesUnder reports a percentage larger than the share the costs leave affordable, which could never stake anything at any balance; other modes cannot be judged in advance.
 func (positionSizingDomain PositionSizingDomain) NeverStakesUnder(
-	transactionCosts BacktestTransactionCostsDomain,
+	transactionCosts TransactionCostsDomain,
 ) bool {
 	if positionSizingDomain.mode != PositionSizingModePercentage {
 		return false
@@ -116,7 +116,7 @@ func (positionSizingDomain PositionSizingDomain) NeverStakesUnder(
 // All-in shrinks to fit the costs, while typed figures are honoured or skipped, never shrunk.
 func (positionSizingDomain PositionSizingDomain) StakeFor(
 	availableCash decimal.Decimal,
-	transactionCosts BacktestTransactionCostsDomain,
+	transactionCosts TransactionCostsDomain,
 ) (decimal.Decimal, bool) {
 	maximumStake := transactionCosts.MaximumStakeFrom(availableCash)
 

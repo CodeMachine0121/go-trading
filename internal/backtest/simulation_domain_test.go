@@ -53,9 +53,9 @@ func replayOf(
 	return NewBacktestSimulationDomain(
 		BacktestDomain{
 			initialCapital: decimal.NewFromInt(initialCapital),
-			positionTerms: position.NewBacktestPositionTermsDomain(positionSizing,
-				position.BacktestExitLevelsDomain{},
-				position.BacktestTransactionCostsDomain{}, position.BacktestSlippageDomain{}),
+			positionTerms: position.NewPositionTermsDomain(positionSizing,
+				position.ExitLevelsDomain{},
+				position.TransactionCostsDomain{}, position.SlippageDomain{}),
 		},
 		inputKCandles, signalDomainsSaying(signals...), 0)
 }
@@ -387,9 +387,9 @@ func accountStakingEverything(t *testing.T, initialCapital int64) *BacktestAccou
 
 	return NewBacktestAccountDomain(
 		decimal.NewFromInt(initialCapital),
-		position.NewBacktestPositionTermsDomain(positionSizing,
-			position.BacktestExitLevelsDomain{},
-			position.BacktestTransactionCostsDomain{}, position.BacktestSlippageDomain{}))
+		position.NewPositionTermsDomain(positionSizing,
+			position.ExitLevelsDomain{},
+			position.TransactionCostsDomain{}, position.SlippageDomain{}))
 }
 
 func signalOf(signal position.SignalVo) position.SignalDomain {
@@ -432,9 +432,9 @@ func TestBacktestAccountDomainApply(t *testing.T) {
 		require.NoError(t, err)
 		account := NewBacktestAccountDomain(
 			decimal.NewFromInt(2000),
-			position.NewBacktestPositionTermsDomain(positionSizing,
-				position.BacktestExitLevelsDomain{},
-				position.BacktestTransactionCostsDomain{}, position.BacktestSlippageDomain{}))
+			position.NewPositionTermsDomain(positionSizing,
+				position.ExitLevelsDomain{},
+				position.TransactionCostsDomain{}, position.SlippageDomain{}))
 
 		account.Apply(signalOf(position.SignalBuy), accountEntryTime, decimal.NewFromInt(100))
 
@@ -571,9 +571,9 @@ func TestBacktestAccountDomainTradingSpot(t *testing.T) {
 		require.NoError(t, err)
 		account := NewBacktestAccountDomain(
 			decimal.NewFromInt(2000),
-			position.NewBacktestPositionTermsDomain(positionSizing,
-				position.BacktestExitLevelsDomain{},
-				position.BacktestTransactionCostsDomain{}, position.BacktestSlippageDomain{}))
+			position.NewPositionTermsDomain(positionSizing,
+				position.ExitLevelsDomain{},
+				position.TransactionCostsDomain{}, position.SlippageDomain{}))
 
 		account.Apply(signalOf(position.SignalBuy), accountEntryTime, decimal.NewFromInt(100))
 
@@ -614,7 +614,7 @@ func replayWithExitsOf(
 	positionSizing, sizingError := position.NewPositionSizingDomain("allIn", decimal.Zero)
 	require.NoError(t, sizingError)
 
-	exitLevels, exitLevelsError := position.NewBacktestExitLevelsDomain(
+	exitLevels, exitLevelsError := position.NewExitLevelsDomain(
 		decimal.NewFromInt(stopLossPercentage), decimal.NewFromInt(takeProfitPercentage))
 	require.NoError(t, exitLevelsError)
 
@@ -637,8 +637,8 @@ func replayWithExitsOf(
 	return NewBacktestSimulationDomain(
 		BacktestDomain{
 			initialCapital: decimal.NewFromInt(10000),
-			positionTerms: position.NewBacktestPositionTermsDomain(positionSizing, exitLevels,
-				position.BacktestTransactionCostsDomain{}, position.BacktestSlippageDomain{}),
+			positionTerms: position.NewPositionTermsDomain(positionSizing, exitLevels,
+				position.TransactionCostsDomain{}, position.SlippageDomain{}),
 		},
 		inputKCandles, signalDomainsSaying(signals...), 0).ToDto()
 }
@@ -1412,7 +1412,7 @@ func (costedReplaySpec costedReplaySpec) run(t *testing.T) BacktestResultDto {
 		decimal.RequireFromString(costedReplaySpec.sizingValue))
 	require.NoError(t, sizingError)
 
-	transactionCosts, costsError := position.NewBacktestTransactionCostsDomain(
+	transactionCosts, costsError := position.NewTransactionCostsDomain(
 		decimal.RequireFromString(costedReplaySpec.entryCostPercentage),
 		decimal.RequireFromString(costedReplaySpec.exitCostPercentage))
 	require.NoError(t, costsError)
@@ -1425,8 +1425,8 @@ func (costedReplaySpec costedReplaySpec) run(t *testing.T) BacktestResultDto {
 	return NewBacktestSimulationDomain(
 		BacktestDomain{
 			initialCapital: decimal.RequireFromString(costedReplaySpec.initialCapital),
-			positionTerms: position.NewBacktestPositionTermsDomain(positionSizing,
-				position.BacktestExitLevelsDomain{}, transactionCosts, position.BacktestSlippageDomain{}),
+			positionTerms: position.NewPositionTermsDomain(positionSizing,
+				position.ExitLevelsDomain{}, transactionCosts, position.SlippageDomain{}),
 		},
 		inputKCandles, signalDomainsSaying(costedReplaySpec.signals...), 0).ToDto()
 }
@@ -1705,7 +1705,7 @@ func TestBacktestSimulationChargesTheEntryRateOnTheWayOutWhenNoneWasNamed(t *tes
 
 // No rates means no charges, preserving the pre-cost behaviour.
 func TestBacktestSimulationChargesNothingWhenNoRatesAreNamed(t *testing.T) {
-	transactionCosts, buildError := position.NewBacktestTransactionCostsDomain(
+	transactionCosts, buildError := position.NewTransactionCostsDomain(
 		decimal.Zero, decimal.Zero)
 	require.NoError(t, buildError)
 

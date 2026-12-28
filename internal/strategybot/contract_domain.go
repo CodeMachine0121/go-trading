@@ -119,16 +119,16 @@ func (venueDomain ContractStrategyBotVenueDomain) WithFundingEstimate(
 
 // ContractPlannedOpeningDomain is the position a contract bot would open under the venue's rules, as a replay would have opened it.
 type ContractPlannedOpeningDomain struct {
-	contractPosition position.ContractBacktestPositionDomain
+	contractPosition position.ContractPositionDomain
 	direction        position.PositionDirectionVo
 	tradingRules     position.ContractTradingRulesDomain
-	exitLevels       position.BacktestExitLevelsDomain
+	exitLevels       position.ExitLevelsDomain
 	notional         decimal.Decimal
 }
 
 func NewContractPlannedOpeningDomain(
-	contractPosition position.ContractBacktestPositionDomain, direction position.PositionDirectionVo,
-	tradingRules position.ContractTradingRulesDomain, exitLevels position.BacktestExitLevelsDomain,
+	contractPosition position.ContractPositionDomain, direction position.PositionDirectionVo,
+	tradingRules position.ContractTradingRulesDomain, exitLevels position.ExitLevelsDomain,
 ) ContractPlannedOpeningDomain {
 	return ContractPlannedOpeningDomain{
 		contractPosition: contractPosition, direction: direction, tradingRules: tradingRules, exitLevels: exitLevels,

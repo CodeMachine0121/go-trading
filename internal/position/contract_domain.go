@@ -17,8 +17,8 @@ import (
 
 var oneWhole = decimal.NewFromInt(1)
 
-// ContractBacktestPositionDomain is a replay's single isolated-margin contract position; funding moves its margin, so its liquidation price shifts over time unlike its stop.
-type ContractBacktestPositionDomain struct {
+// ContractPositionDomain is a replay's single isolated-margin contract position; funding moves its margin, so its liquidation price shifts over time unlike its stop.
+type ContractPositionDomain struct {
 	direction  PositionDirectionVo
 	entryTime  time.Time
 	entryPrice decimal.Decimal
@@ -30,8 +30,8 @@ type ContractBacktestPositionDomain struct {
 	fundingFeePaid   decimal.Decimal
 	exitPrices       ExitPricesVo
 	maintenanceTier  contractmarketdata.ContractMaintenanceMarginTierVo
-	transactionCosts BacktestTransactionCostsDomain
-	slippage         BacktestSlippageDomain
+	transactionCosts TransactionCostsDomain
+	slippage         SlippageDomain
 	entryCost        decimal.Decimal
 }
 
@@ -39,8 +39,8 @@ type ContractBacktestPositionDomain struct {
 func NewHeldContractPositionDomain(
 	direction PositionDirectionVo, entryPrice decimal.Decimal, quantity decimal.Decimal, leverage decimal.Decimal,
 	maintenanceTier contractmarketdata.ContractMaintenanceMarginTierVo,
-) ContractBacktestPositionDomain {
-	return ContractBacktestPositionDomain{
+) ContractPositionDomain {
+	return ContractPositionDomain{
 		direction:       direction,
 		entryPrice:      entryPrice,
 		quantity:        quantity,
@@ -50,43 +50,43 @@ func NewHeldContractPositionDomain(
 	}
 }
 
-func (positionDomain ContractBacktestPositionDomain) Direction() PositionDirectionVo {
+func (positionDomain ContractPositionDomain) Direction() PositionDirectionVo {
 	return positionDomain.direction
 }
 
-func (positionDomain ContractBacktestPositionDomain) EntryTime() time.Time {
+func (positionDomain ContractPositionDomain) EntryTime() time.Time {
 	return positionDomain.entryTime
 }
 
-func (positionDomain ContractBacktestPositionDomain) Quantity() decimal.Decimal {
+func (positionDomain ContractPositionDomain) Quantity() decimal.Decimal {
 	return positionDomain.quantity
 }
 
-func (positionDomain ContractBacktestPositionDomain) EntryPrice() decimal.Decimal {
+func (positionDomain ContractPositionDomain) EntryPrice() decimal.Decimal {
 	return positionDomain.entryPrice
 }
 
 // ExitPrices are already rounded to the venue's ticks.
-func (positionDomain ContractBacktestPositionDomain) ExitPrices() ExitPricesVo {
+func (positionDomain ContractPositionDomain) ExitPrices() ExitPricesVo {
 	return positionDomain.exitPrices
 }
 
-func (positionDomain ContractBacktestPositionDomain) OpeningMargin() decimal.Decimal {
+func (positionDomain ContractPositionDomain) OpeningMargin() decimal.Decimal {
 	return positionDomain.openingMargin
 }
 
-func (positionDomain ContractBacktestPositionDomain) EntryCost() decimal.Decimal {
+func (positionDomain ContractPositionDomain) EntryCost() decimal.Decimal {
 	return positionDomain.entryCost
 }
 
 // FundingFeePaid is net funding paid; negative means the position was paid.
-func (positionDomain ContractBacktestPositionDomain) FundingFeePaid() decimal.Decimal {
+func (positionDomain ContractPositionDomain) FundingFeePaid() decimal.Decimal {
 	return positionDomain.fundingFeePaid
 }
 
 // LiquidationPrice solves equity = maintenance margin (q × mark × r − c): long (qE − M − c) ÷ q(1 − r), short (qE + M + c) ÷ q(1 + r).
 // A long whose result is not positive cannot be liquidated.
-func (positionDomain ContractBacktestPositionDomain) LiquidationPrice() decimal.Decimal {
+func (positionDomain ContractPositionDomain) LiquidationPrice() decimal.Decimal {
 	quantityAtEntry := positionDomain.quantity.Mul(positionDomain.entryPrice)
 	cushion := positionDomain.margin.Add(positionDomain.maintenanceTier.MaintenanceAmount)
 	rate := positionDomain.maintenanceTier.MaintenanceMarginRate
@@ -99,7 +99,7 @@ func (positionDomain ContractBacktestPositionDomain) LiquidationPrice() decimal.
 }
 
 // SettleFunding charges quantity × mark × rate, paid by longs and received by shorts when the rate is positive, adjusting the margin.
-func (positionDomain *ContractBacktestPositionDomain) SettleFunding(
+func (positionDomain *ContractPositionDomain) SettleFunding(
 	fundingRate decimal.Decimal, markPrice decimal.Decimal,
 ) {
 	fundingFee := positionDomain.quantity.Mul(markPrice).Mul(fundingRate)
@@ -111,7 +111,7 @@ func (positionDomain *ContractBacktestPositionDomain) SettleFunding(
 	positionDomain.margin = positionDomain.margin.Sub(fundingFee)
 }
 
-func (positionDomain ContractBacktestPositionDomain) ProfitAt(price decimal.Decimal) decimal.Decimal {
+func (positionDomain ContractPositionDomain) ProfitAt(price decimal.Decimal) decimal.Decimal {
 	priceMove := price.Sub(positionDomain.entryPrice)
 	if positionDomain.direction == PositionDirectionShort {
 		priceMove = priceMove.Neg()
@@ -121,12 +121,12 @@ func (positionDomain ContractBacktestPositionDomain) ProfitAt(price decimal.Deci
 }
 
 // ValueAt never goes below zero, since an isolated position loses at most its margin.
-func (positionDomain ContractBacktestPositionDomain) ValueAt(price decimal.Decimal) decimal.Decimal {
+func (positionDomain ContractPositionDomain) ValueAt(price decimal.Decimal) decimal.Decimal {
 	return decimal.Max(decimal.Zero, positionDomain.margin.Add(positionDomain.ProfitAt(price)))
 }
 
 // ExitOn settles the open first (a mark open past liquidation liquidates, a traded open past the stop fills there), then the nearer of stop and liquidation within the bar, then the take profit.
-func (positionDomain ContractBacktestPositionDomain) ExitOn(
+func (positionDomain ContractPositionDomain) ExitOn(
 	bucket contractkcandle.ContractKCandleDto, exitTime time.Time,
 ) (ContractClosedTradeVo, bool) {
 	exitPrices := positionDomain.exitPrices
@@ -162,7 +162,7 @@ func (positionDomain ContractBacktestPositionDomain) ExitOn(
 }
 
 // isNoBetterThan reports a price that is no better for this position than the level: at or below it for a long, at or above it for a short.
-func (positionDomain ContractBacktestPositionDomain) isNoBetterThan(price decimal.Decimal, level decimal.Decimal) bool {
+func (positionDomain ContractPositionDomain) isNoBetterThan(price decimal.Decimal, level decimal.Decimal) bool {
 	if positionDomain.direction == PositionDirectionShort {
 		return price.GreaterThanOrEqual(level)
 	}
@@ -171,7 +171,7 @@ func (positionDomain ContractBacktestPositionDomain) isNoBetterThan(price decima
 }
 
 // ClosedBySignalAt closes at the bar's close with slippage applied.
-func (positionDomain ContractBacktestPositionDomain) ClosedBySignalAt(
+func (positionDomain ContractPositionDomain) ClosedBySignalAt(
 	exitTime time.Time, closePrice decimal.Decimal,
 ) ContractClosedTradeVo {
 	return positionDomain.ClosedAt(
@@ -179,7 +179,7 @@ func (positionDomain ContractBacktestPositionDomain) ClosedBySignalAt(
 }
 
 // exitFillFor applies slippage against the position for every trading exit (stop, take profit, signal).
-func (positionDomain ContractBacktestPositionDomain) exitFillFor(price decimal.Decimal) decimal.Decimal {
+func (positionDomain ContractPositionDomain) exitFillFor(price decimal.Decimal) decimal.Decimal {
 	if positionDomain.direction == PositionDirectionShort {
 		return positionDomain.slippage.BuyingAt(price)
 	}
@@ -188,7 +188,7 @@ func (positionDomain ContractBacktestPositionDomain) exitFillFor(price decimal.D
 }
 
 // ClosedAt makes a liquidation lose exactly the opening margin plus entry charge, since the liquidation fee and funding already came out of the margin.
-func (positionDomain ContractBacktestPositionDomain) ClosedAt(
+func (positionDomain ContractPositionDomain) ClosedAt(
 	exitTime time.Time, exitPrice decimal.Decimal, exitReason TradeExitReasonVo,
 ) ContractClosedTradeVo {
 	closedTrade := ContractClosedTradeVo{
@@ -222,7 +222,7 @@ func (positionDomain ContractBacktestPositionDomain) ClosedAt(
 }
 
 // CashReturnedFor is zero after liquidation and never negative otherwise.
-func (positionDomain ContractBacktestPositionDomain) CashReturnedFor(
+func (positionDomain ContractPositionDomain) CashReturnedFor(
 	closedTrade ContractClosedTradeVo,
 ) decimal.Decimal {
 	if closedTrade.ExitReason == TradeExitReasonLiquidation {
@@ -236,16 +236,16 @@ func (positionDomain ContractBacktestPositionDomain) CashReturnedFor(
 // ContractPositionTermsDomain is the spot position terms (slippage included) plus leverage and the venue's trading rules, answering in one call how a contract position opens.
 type ContractPositionTermsDomain struct {
 	sizing           PositionSizingDomain
-	exitLevels       BacktestExitLevelsDomain
-	transactionCosts BacktestTransactionCostsDomain
+	exitLevels       ExitLevelsDomain
+	transactionCosts TransactionCostsDomain
 	leverage         decimal.Decimal
-	slippage         BacktestSlippageDomain
+	slippage         SlippageDomain
 	tradingRules     ContractTradingRulesDomain
 }
 
 // NewContractPositionTermsDomain builds on already-validated spot terms; leverage is at least one.
 func NewContractPositionTermsDomain(
-	positionTerms BacktestPositionTermsDomain,
+	positionTerms PositionTermsDomain,
 	leverage decimal.Decimal,
 	tradingRules ContractTradingRulesDomain,
 ) ContractPositionTermsDomain {
@@ -270,7 +270,7 @@ func (termsDomain ContractPositionTermsDomain) OpenFor(
 	entryTime time.Time,
 	closePrice decimal.Decimal,
 	availableCash decimal.Decimal,
-) (ContractBacktestPositionDomain, ContractOpeningOutcomeVo) {
+) (ContractPositionDomain, ContractOpeningOutcomeVo) {
 	entryPrice := termsDomain.slippage.BuyingAt(closePrice)
 	if direction == PositionDirectionShort {
 		entryPrice = termsDomain.slippage.SellingAt(closePrice)
@@ -279,12 +279,12 @@ func (termsDomain ContractPositionTermsDomain) OpenFor(
 	margin, canStake := termsDomain.sizing.StakeFor(
 		availableCash, termsDomain.transactionCosts.ForMarginAt(termsDomain.leverage))
 	if !canStake || !entryPrice.IsPositive() {
-		return ContractBacktestPositionDomain{}, ContractOpeningUnaffordable
+		return ContractPositionDomain{}, ContractOpeningUnaffordable
 	}
 
 	quantity := termsDomain.tradingRules.QuantityFor(margin.Mul(termsDomain.leverage), entryPrice)
 	if !termsDomain.tradingRules.Admits(quantity, entryPrice, termsDomain.leverage) {
-		return ContractBacktestPositionDomain{}, ContractOpeningBlockedByTradingRules
+		return ContractPositionDomain{}, ContractOpeningBlockedByTradingRules
 	}
 
 	// Margin is recomputed from the stepped-down quantity; the rounding remainder stays in the account.
@@ -295,7 +295,7 @@ func (termsDomain ContractPositionTermsDomain) OpenFor(
 	exitPrices.StopLossPrice = termsDomain.tradingRules.RoundedToTick(exitPrices.StopLossPrice)
 	exitPrices.TakeProfitPrice = termsDomain.tradingRules.RoundedToTick(exitPrices.TakeProfitPrice)
 
-	return ContractBacktestPositionDomain{
+	return ContractPositionDomain{
 		direction:        direction,
 		entryTime:        entryTime.UTC(),
 		entryPrice:       entryPrice,
@@ -316,11 +316,11 @@ func (termsDomain ContractPositionTermsDomain) Leverage() decimal.Decimal {
 	return termsDomain.leverage
 }
 
-func (termsDomain ContractPositionTermsDomain) TransactionCosts() BacktestTransactionCostsDomain {
+func (termsDomain ContractPositionTermsDomain) TransactionCosts() TransactionCostsDomain {
 	return termsDomain.transactionCosts
 }
 
-func (termsDomain ContractPositionTermsDomain) Slippage() BacktestSlippageDomain {
+func (termsDomain ContractPositionTermsDomain) Slippage() SlippageDomain {
 	return termsDomain.slippage
 }
 

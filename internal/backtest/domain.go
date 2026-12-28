@@ -26,7 +26,7 @@ type BacktestDomain struct {
 	interval       market.AggregationIntervalDomain
 	parameters     strategyscript.StrategyScriptParametersDomain
 	initialCapital decimal.Decimal
-	positionTerms  position.BacktestPositionTermsDomain
+	positionTerms  position.PositionTermsDomain
 	// dcaPlan is what replaces the single position when the replay accumulates.
 	dcaPlan    DcaPlanDomain
 	fillTiming BacktestFillTimingDomain
@@ -105,28 +105,28 @@ func NewBacktestDomain(
 			"%w: %w", ErrBacktestValidation, positionSizingError)
 	}
 
-	exitLevels, exitLevelsError := position.NewBacktestExitLevelsDomain(
+	exitLevels, exitLevelsError := position.NewExitLevelsDomain(
 		requestDto.StopLossPercentage, requestDto.TakeProfitPercentage)
 	if exitLevelsError != nil {
 		return BacktestDomain{}, BacktestValidationFailure(
 			BacktestExitLevelsField, exitLevelsError.Error())
 	}
 
-	transactionCosts, transactionCostsError := position.NewBacktestTransactionCostsDomain(
+	transactionCosts, transactionCostsError := position.NewTransactionCostsDomain(
 		requestDto.EntryCostPercentage, requestDto.ExitCostPercentage)
 	if transactionCostsError != nil {
 		return BacktestDomain{}, BacktestValidationFailure(
 			BacktestTransactionCostsField, transactionCostsError.Error())
 	}
 
-	slippage, slippageError := position.NewBacktestSlippageDomain(requestDto.SlippagePercentage)
+	slippage, slippageError := position.NewSlippageDomain(requestDto.SlippagePercentage)
 	if slippageError != nil {
 		return BacktestDomain{}, BacktestValidationFailure(
 			BacktestSlippageField, slippageError.Error())
 	}
 
 	// A percentage whose entry cost is unaffordable would never open a trade, so refuse it on the sizing field rather than return an empty report.
-	positionTerms := position.NewBacktestPositionTermsDomain(
+	positionTerms := position.NewPositionTermsDomain(
 		positionSizing, exitLevels, transactionCosts, slippage)
 
 	if positionTerms.NeverOpensAnything() {
