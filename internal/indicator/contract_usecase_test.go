@@ -242,7 +242,7 @@ func barOpeningAt(t *testing.T, bars []contractkcandle.ContractKCandleVo, openTi
 	return contractkcandle.ContractKCandleVo{}
 }
 
-func TestContractCalculationMergesABucketOfContractCandlesIntoOneBar(t *testing.T) {
+func TestContractIndicatorCalculationUseCase_ContractCalculationMergesABucketOfContractCandlesIntoOneBar(t *testing.T) {
 	sixtyMinutes := make([]contractkcandle.ContractKCandle, 0, 60)
 	for minute := range 60 {
 		contractKCandle := aStoredContractCandle(onTheDay(9, minute))
@@ -276,7 +276,7 @@ func TestContractCalculationMergesABucketOfContractCandlesIntoOneBar(t *testing.
 	assert.Equal(t, "BTCUSDT", bar.Symbol)
 }
 
-func TestContractCalculationGivesZeroForLinesAnOldCandleNeverHad(t *testing.T) {
+func TestContractIndicatorCalculationUseCase_ContractCalculationGivesZeroForLinesAnOldCandleNeverHad(t *testing.T) {
 	sixtyMinutes := make([]contractkcandle.ContractKCandle, 0, 60)
 	for minute := range 60 {
 		sixtyMinutes = append(sixtyMinutes, aStoredContractCandle(onTheDay(9, minute)))
@@ -299,7 +299,7 @@ func TestContractCalculationGivesZeroForLinesAnOldCandleNeverHad(t *testing.T) {
 	assert.Equal(t, contractkcandle.PriceLineVo{Open: 100, High: 100, Low: 100, Close: 100}, bars[0].Mark)
 }
 
-func TestContractCalculationFeedsTheLatestBarsWhenMoreAreStoredThanAskedFor(t *testing.T) {
+func TestContractIndicatorCalculationUseCase_ContractCalculationFeedsTheLatestBarsWhenMoreAreStoredThanAskedFor(t *testing.T) {
 	bars := newContractCalculationUnderTest(t).barsHandedToTheScript(
 		t, hourlyRequest(10, 12), oneCandleAtEachHour(11, 10, 9), nil, nil)
 
@@ -308,7 +308,7 @@ func TestContractCalculationFeedsTheLatestBarsWhenMoreAreStoredThanAskedFor(t *t
 	assert.Equal(t, onTheDay(11, 0).Unix(), bars[1].OpenTimeUnixSeconds)
 }
 
-func TestContractCalculationHasNoBarWhereNoContractCandleWasStored(t *testing.T) {
+func TestContractIndicatorCalculationUseCase_ContractCalculationHasNoBarWhereNoContractCandleWasStored(t *testing.T) {
 	bars := newContractCalculationUnderTest(t).barsHandedToTheScript(
 		t, hourlyRequest(8, 11), oneCandleAtEachHour(8, 10), nil,
 		[]contractmarketdata.ContractPositionStatistic{aStatistic(onTheDay(9, 30), "5000")})
@@ -318,7 +318,7 @@ func TestContractCalculationHasNoBarWhereNoContractCandleWasStored(t *testing.T)
 	assert.Equal(t, onTheDay(10, 0).Unix(), bars[1].OpenTimeUnixSeconds)
 }
 
-func TestContractCalculationCarriesTheFundingRateInForceAtEachClose(t *testing.T) {
+func TestContractIndicatorCalculationUseCase_ContractCalculationCarriesTheFundingRateInForceAtEachClose(t *testing.T) {
 	testCases := []struct {
 		name                string
 		request             IndicatorCalculationRequestDto
@@ -394,7 +394,7 @@ func TestContractCalculationCarriesTheFundingRateInForceAtEachClose(t *testing.T
 	}
 }
 
-func TestContractCalculationTakesTheLastOfSeveralSettlementsInsideOneBar(t *testing.T) {
+func TestContractIndicatorCalculationUseCase_ContractCalculationTakesTheLastOfSeveralSettlementsInsideOneBar(t *testing.T) {
 	dailyRequest := IndicatorCalculationRequestDto{
 		Symbol: "BTCUSDT", AggregationInterval: "1d",
 		StartTime: time.Date(2026, 8, 28, 0, 0, 0, 0, time.UTC), EndTime: onTheDay(0, 0), Script: "the script",
@@ -413,7 +413,7 @@ func TestContractCalculationTakesTheLastOfSeveralSettlementsInsideOneBar(t *test
 	assert.True(t, bars[0].FundingSettledInBar)
 }
 
-func TestContractCalculationCarriesTheLatestRecentEnoughPositionStatistic(t *testing.T) {
+func TestContractIndicatorCalculationUseCase_ContractCalculationCarriesTheLatestRecentEnoughPositionStatistic(t *testing.T) {
 	everyFiveMinutesFromNine := make([]contractmarketdata.ContractPositionStatistic, 0, 12)
 	for minute := 0; minute < 60; minute += 5 {
 		everyFiveMinutesFromNine = append(everyFiveMinutesFromNine,
@@ -502,7 +502,7 @@ func TestContractCalculationCarriesTheLatestRecentEnoughPositionStatistic(t *tes
 	}
 }
 
-func TestContractCalculationCarriesEveryFigureOfThePositionStatistic(t *testing.T) {
+func TestContractIndicatorCalculationUseCase_ContractCalculationCarriesEveryFigureOfThePositionStatistic(t *testing.T) {
 	statistic := contractmarketdata.ContractPositionStatistic{
 		Symbol: "BTCUSDT", StatisticTime: onTheDay(9, 55),
 		OpenInterest: decimal.RequireFromString("5000"), OpenInterestValue: decimal.RequireFromString("450000000"),
@@ -526,7 +526,7 @@ func TestContractCalculationCarriesEveryFigureOfThePositionStatistic(t *testing.
 	assert.Equal(t, 1.5, bars[0].TopTraderPositionLongShortRatio)
 }
 
-func TestContractCalculationReadsFundingAndPositioningOverTheStretchTheBarsCover(t *testing.T) {
+func TestContractIndicatorCalculationUseCase_ContractCalculationReadsFundingAndPositioningOverTheStretchTheBarsCover(t *testing.T) {
 	fixture := newContractCalculationUnderTest(t)
 	fixture.holdContractCandles(oneCandleAtEachHour(10, 11))
 	fixture.contractFundingRateSettlementRepository.EXPECT().
@@ -560,7 +560,7 @@ func TestContractCalculationReadsFundingAndPositioningOverTheStretchTheBarsCover
 	require.NoError(t, err)
 }
 
-func TestContractCalculationNeverReadsTheBucketStillRunning(t *testing.T) {
+func TestContractIndicatorCalculationUseCase_ContractCalculationNeverReadsTheBucketStillRunning(t *testing.T) {
 	// At 09:30 the 09:00 hour is unfinished, so the read stops there and the last bar is 08:00.
 	fixture := newContractCalculationUnderTest(t)
 	fixture.holdContractCandles(append(oneCandleAtEachHour(9, 8, 7), aStoredContractCandle(onTheDay(9, 25))))
@@ -583,7 +583,7 @@ func TestContractCalculationNeverReadsTheBucketStillRunning(t *testing.T) {
 	require.NoError(t, err)
 }
 
-func TestContractCalculationRefusesAStretchTooThinForOneValue(t *testing.T) {
+func TestContractIndicatorCalculationUseCase_ContractCalculationRefusesAStretchTooThinForOneValue(t *testing.T) {
 	testCases := []struct {
 		name              string
 		contractKCandles  []contractkcandle.ContractKCandle
@@ -622,7 +622,7 @@ func TestContractCalculationRefusesAStretchTooThinForOneValue(t *testing.T) {
 	}
 }
 
-func TestContractCalculationAnswersInTheSpotCalculationsShape(t *testing.T) {
+func TestContractIndicatorCalculationUseCase_ContractCalculationAnswersInTheSpotCalculationsShape(t *testing.T) {
 	t.Run("a signal comes back as the result itself, with both counts", func(t *testing.T) {
 		fixture := newContractCalculationUnderTest(t)
 		fixture.holdContractCandles(oneCandleAtEachHour(9, 10))
@@ -666,7 +666,7 @@ func TestContractCalculationAnswersInTheSpotCalculationsShape(t *testing.T) {
 	})
 }
 
-func TestContractCalculationPassesOnWhatWentWrong(t *testing.T) {
+func TestContractIndicatorCalculationUseCase_ContractCalculationPassesOnWhatWentWrong(t *testing.T) {
 	storageDown := errors.New("storage will not answer")
 
 	t.Run("a request that breaks a rule is refused before anything is read", func(t *testing.T) {
@@ -770,7 +770,7 @@ func TestContractCalculationPassesOnWhatWentWrong(t *testing.T) {
 	})
 }
 
-func TestContractCalculationCarriesTheRateInForceHoweverLongAgoItWasSettled(t *testing.T) {
+func TestContractIndicatorCalculationUseCase_ContractCalculationCarriesTheRateInForceHoweverLongAgoItWasSettled(t *testing.T) {
 	// Settlement fetching stopped for two days; the last stored one is still the rate in force until the next arrives.
 	twoDaysEarlier := onTheDay(8, 0).Add(-48 * time.Hour)
 
@@ -785,7 +785,7 @@ func TestContractCalculationCarriesTheRateInForceHoweverLongAgoItWasSettled(t *t
 	}
 }
 
-func TestContractCalculationCarriesTheEarlierRateOnEveryBarBetweenTwoSettlements(t *testing.T) {
+func TestContractIndicatorCalculationUseCase_ContractCalculationCarriesTheEarlierRateOnEveryBarBetweenTwoSettlements(t *testing.T) {
 	bars := newContractCalculationUnderTest(t).barsHandedToTheScript(
 		t, hourlyRequest(8, 17), oneCandleAtEachHour(8, 9, 10, 11, 12, 13, 14, 15, 16),
 		[]contractmarketdata.ContractFundingRateSettlement{
@@ -798,7 +798,7 @@ func TestContractCalculationCarriesTheEarlierRateOnEveryBarBetweenTwoSettlements
 	}
 }
 
-func TestContractCalculationLeavesASettlementAtTheCloseToTheNextBar(t *testing.T) {
+func TestContractIndicatorCalculationUseCase_ContractCalculationLeavesASettlementAtTheCloseToTheNextBar(t *testing.T) {
 	bars := newContractCalculationUnderTest(t).barsHandedToTheScript(
 		t, hourlyRequest(7, 9), oneCandleAtEachHour(7, 8),
 		[]contractmarketdata.ContractFundingRateSettlement{
@@ -836,7 +836,7 @@ func assertCarriesNoPositionStatistic(t *testing.T, bar contractkcandle.Contract
 	assert.Zero(t, bar.TopTraderPositionLongShortRatio)
 }
 
-func TestContractCalculationCarriesAllZerosForAStatisticThatIsNotRecentEnough(t *testing.T) {
+func TestContractIndicatorCalculationUseCase_ContractCalculationCarriesAllZerosForAStatisticThatIsNotRecentEnough(t *testing.T) {
 	t.Run("a one-minute bar whose latest statistic is older than five minutes", func(t *testing.T) {
 		requestDto := IndicatorCalculationRequestDto{
 			Symbol: "BTCUSDT", AggregationInterval: "1m",
@@ -859,7 +859,7 @@ func TestContractCalculationCarriesAllZerosForAStatisticThatIsNotRecentEnough(t 
 	})
 }
 
-func TestContractCalculationAnswersAStretchBeforeStatisticsWereRecordedWithFundingAndPricesIntact(t *testing.T) {
+func TestContractIndicatorCalculationUseCase_ContractCalculationAnswersAStretchBeforeStatisticsWereRecordedWithFundingAndPricesIntact(t *testing.T) {
 	bars := newContractCalculationUnderTest(t).barsHandedToTheScript(
 		t, hourlyRequest(9, 10), oneCandleAtEachHour(9),
 		[]contractmarketdata.ContractFundingRateSettlement{aSettlement(onTheDay(8, 0), "0.0001")}, nil)
@@ -871,7 +871,7 @@ func TestContractCalculationAnswersAStretchBeforeStatisticsWereRecordedWithFundi
 	assert.Equal(t, 1.0, bars[0].Volume)
 }
 
-func TestContractCalculationMergesPricesAndVolumesAsUsualBesideAnOldCandle(t *testing.T) {
+func TestContractIndicatorCalculationUseCase_ContractCalculationMergesPricesAndVolumesAsUsualBesideAnOldCandle(t *testing.T) {
 	sixtyMinutes := make([]contractkcandle.ContractKCandle, 0, 60)
 	for minute := range 60 {
 		sixtyMinutes = append(sixtyMinutes, aStoredContractCandle(onTheDay(9, minute)))
@@ -894,7 +894,7 @@ func TestContractCalculationMergesPricesAndVolumesAsUsualBesideAnOldCandle(t *te
 	assert.Equal(t, contractkcandle.PriceLineVo{}, bars[0].PremiumIndex)
 }
 
-func TestContractCalculationReachesPastAHaltUntilEnoughDaysAreFound(t *testing.T) {
+func TestContractIndicatorCalculationUseCase_ContractCalculationReachesPastAHaltUntilEnoughDaysAreFound(t *testing.T) {
 	dailyRequest := IndicatorCalculationRequestDto{
 		Symbol: "BTCUSDT", AggregationInterval: "1d",
 		StartTime: time.Date(2026, 8, 26, 0, 0, 0, 0, time.UTC), EndTime: onTheDay(0, 0), Script: "the script",
@@ -915,7 +915,7 @@ func TestContractCalculationReachesPastAHaltUntilEnoughDaysAreFound(t *testing.T
 	assert.Equal(t, time.Date(2026, 8, 28, 0, 0, 0, 0, time.UTC).Unix(), bars[2].OpenTimeUnixSeconds)
 }
 
-func TestContractCalculationTakesFinishedDaysFromTheirSummaries(t *testing.T) {
+func TestContractIndicatorCalculationUseCase_ContractCalculationTakesFinishedDaysFromTheirSummaries(t *testing.T) {
 	fixture := newContractCalculationUnderTest(t)
 	theDay := time.Date(2026, 8, 28, 0, 0, 0, 0, time.UTC)
 	minutes := []contractkcandle.ContractKCandle{aStoredContractCandle(theDay.Add(time.Hour)), aStoredContractCandle(theDay.Add(2 * time.Hour))}
@@ -1029,7 +1029,7 @@ func newContractIndicatorUnderTest(t *testing.T) contractIndicatorUnderTest {
 	}
 }
 
-func TestContractIndicatorCalculationRunsANamedContractScriptOverContractBars(t *testing.T) {
+func TestIndicatorCalculationUseCase_ContractIndicatorCalculationRunsANamedContractScriptOverContractBars(t *testing.T) {
 	fixture := newContractIndicatorUnderTest(t)
 	fixture.contractKCandleRepository.EXPECT().
 		ListLatestBefore(mock.Anything, "BTCUSDT", indicatorCutoff, mock.Anything).
@@ -1047,7 +1047,7 @@ func TestContractIndicatorCalculationRunsANamedContractScriptOverContractBars(t 
 	assert.Equal(t, 2, resultDto.UsedCandleCount)
 }
 
-func TestContractIndicatorCalculationRunsTheCallersOwnAlgorithmAsAContractScript(t *testing.T) {
+func TestIndicatorCalculationUseCase_ContractIndicatorCalculationRunsTheCallersOwnAlgorithmAsAContractScript(t *testing.T) {
 	fixture := newContractIndicatorUnderTest(t)
 	fixture.contractKCandleRepository.EXPECT().
 		ListLatestBefore(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
@@ -1063,7 +1063,7 @@ func TestContractIndicatorCalculationRunsTheCallersOwnAlgorithmAsAContractScript
 	assert.Equal(t, []float64{0.0001}, resultDto.Values["funding"].Numbers)
 }
 
-func TestIndicatorCalculationRefusesAScriptNamedForTheOtherKindOfMarket(t *testing.T) {
+func TestIndicatorCalculationUseCase_RefusesAScriptNamedForTheOtherKindOfMarket(t *testing.T) {
 	// Nothing is stubbed on storage or either script runner: a refusal that still
 	// read the market or ran the script would fail here.
 	t.Run("a spot script named for a contract calculation", func(t *testing.T) {
@@ -1087,7 +1087,7 @@ func TestIndicatorCalculationRefusesAScriptNamedForTheOtherKindOfMarket(t *testi
 	})
 }
 
-func TestIndicatorCalculationStillRunsASpotScriptOverSpotCandles(t *testing.T) {
+func TestIndicatorCalculationUseCase_StillRunsASpotScriptOverSpotCandles(t *testing.T) {
 	fixture := newContractIndicatorUnderTest(t)
 	fixture.kCandleRepository.EXPECT().
 		ListLatestBefore(mock.Anything, "BTCUSDT", indicatorCutoff, mock.Anything).
@@ -1103,7 +1103,7 @@ func TestIndicatorCalculationStillRunsASpotScriptOverSpotCandles(t *testing.T) {
 	assert.Equal(t, []float64{100}, resultDto.Values["ma"].Numbers)
 }
 
-func TestContractIndicatorCalculationAnswersAStrangersUnpublishedScriptAsNotThere(t *testing.T) {
+func TestIndicatorCalculationUseCase_ContractIndicatorCalculationAnswersAStrangersUnpublishedScriptAsNotThere(t *testing.T) {
 	fixture := newContractIndicatorUnderTest(t)
 
 	_, err := fixture.indicatorCalculationUseCase.CalculateContract(
@@ -1114,7 +1114,7 @@ func TestContractIndicatorCalculationAnswersAStrangersUnpublishedScriptAsNotTher
 	assert.NotErrorIs(t, err, strategyscript.ErrStrategyScriptMarketDataKindMismatch)
 }
 
-func TestContractIndicatorCalculationRefusesToGuessAStoredKindOfMarketItDoesNotKnow(t *testing.T) {
+func TestIndicatorCalculationUseCase_ContractIndicatorCalculationRefusesToGuessAStoredKindOfMarketItDoesNotKnow(t *testing.T) {
 	fixture := newContractIndicatorUnderTest(t)
 
 	_, err := fixture.indicatorCalculationUseCase.CalculateContract(
@@ -1257,7 +1257,7 @@ func liveHolding(trades ...contractorderflow.ContractAggregatedTradeVo) func(con
 	}
 }
 
-func TestTodaysBarsCarryFootprintsAtThisRunsPriceStep(t *testing.T) {
+func TestIndicatorCalculationUseCase_TodaysBarsCarryFootprintsAtThisRunsPriceStep(t *testing.T) {
 	fixture := newOrderFlowUnderTest(t, 1<<20)
 	fixture.storesContractCandles(at14(9, 13), at14(9, 14))
 	fixture.tradeHistoryProxy.EXPECT().
@@ -1276,7 +1276,7 @@ func TestTodaysBarsCarryFootprintsAtThisRunsPriceStep(t *testing.T) {
 	}, fixture.lastFootprints())
 }
 
-func TestAScriptWithoutAnOrderFlowPriceStepAsksForNoTrades(t *testing.T) {
+func TestIndicatorCalculationUseCase_AScriptWithoutAnOrderFlowPriceStepAsksForNoTrades(t *testing.T) {
 	fixture := newOrderFlowUnderTest(t, 1<<20)
 	fixture.storesContractCandles(at14(9, 14))
 
@@ -1287,7 +1287,7 @@ func TestAScriptWithoutAnOrderFlowPriceStepAsksForNoTrades(t *testing.T) {
 	assert.Equal(t, []contractkcandle.OrderFlowFootprintVo{{}}, fixture.lastFootprints())
 }
 
-func TestEndedDaysComeFromTheirArchive(t *testing.T) {
+func TestIndicatorCalculationUseCase_EndedDaysComeFromTheirArchive(t *testing.T) {
 	fixture := newOrderFlowUnderTest(t, 1<<20)
 	days := make([]time.Time, 0, 10)
 	for day := 1; day <= 10; day++ {
@@ -1307,7 +1307,7 @@ func TestEndedDaysComeFromTheirArchive(t *testing.T) {
 	assert.Equal(t, 1000.0, footprints[9].PointOfControl)
 }
 
-func TestYesterdayWithoutItsArchiveYetIsReadLive(t *testing.T) {
+func TestIndicatorCalculationUseCase_YesterdayWithoutItsArchiveYetIsReadLive(t *testing.T) {
 	fixture := newOrderFlowUnderTest(t, 1<<20)
 	lateYesterday := orderFlowDay(10, 13).Add(23 * time.Hour)
 	fixture.storesContractCandles(lateYesterday)
@@ -1324,7 +1324,7 @@ func TestYesterdayWithoutItsArchiveYetIsReadLive(t *testing.T) {
 	assert.Equal(t, 84160.0, fixture.lastFootprints()[0].PointOfControl)
 }
 
-func TestAnOlderDayWithoutAnArchiveCannotBeRead(t *testing.T) {
+func TestIndicatorCalculationUseCase_AnOlderDayWithoutAnArchiveCannotBeRead(t *testing.T) {
 	fixture := newOrderFlowUnderTest(t, 1<<20)
 	fixture.storesContractCandles(orderFlowDay(10, 11).Add(22 * time.Hour))
 	fixture.tradeHistoryProxy.EXPECT().VisitDailyTrades(mock.Anything, "BTCUSDT", orderFlowDay(10, 11), mock.Anything).
@@ -1338,7 +1338,7 @@ func TestAnOlderDayWithoutAnArchiveCannotBeRead(t *testing.T) {
 	assert.Contains(t, err.Error(), "讀不到訂單流：BTCUSDT 的 2026-10-11 歷史檔不存在")
 }
 
-func TestATradeHistoryThatWillNotAnswerFailsTheWholeCalculation(t *testing.T) {
+func TestIndicatorCalculationUseCase_ATradeHistoryThatWillNotAnswerFailsTheWholeCalculation(t *testing.T) {
 	fixture := newOrderFlowUnderTest(t, 1<<20)
 	fixture.storesContractCandles(orderFlowDay(10, 12))
 	fixture.tradeHistoryProxy.EXPECT().VisitDailyTrades(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
@@ -1352,7 +1352,7 @@ func TestATradeHistoryThatWillNotAnswerFailsTheWholeCalculation(t *testing.T) {
 	assert.Empty(t, *fixture.footprintsSeen, "算式一次都沒有執行")
 }
 
-func TestOrderFlowPastThirtyOneDaysIsRefusedBeforeAskingForAnyTrade(t *testing.T) {
+func TestIndicatorCalculationUseCase_OrderFlowPastThirtyOneDaysIsRefusedBeforeAskingForAnyTrade(t *testing.T) {
 	fixture := newOrderFlowUnderTest(t, 1<<20)
 	days := make([]time.Time, 0, 32)
 	for offset := range 32 {
@@ -1367,7 +1367,7 @@ func TestOrderFlowPastThirtyOneDaysIsRefusedBeforeAskingForAnyTrade(t *testing.T
 	assert.Contains(t, err.Error(), "訂單流一次至多涵蓋 31 天")
 }
 
-func TestARememberedDayIsNotFetchedAgainUnlessThePriceStepChanges(t *testing.T) {
+func TestIndicatorCalculationUseCase_ARememberedDayIsNotFetchedAgainUnlessThePriceStepChanges(t *testing.T) {
 	fixture := newOrderFlowUnderTest(t, 1<<20)
 	fixture.storesContractCandles(orderFlowDay(10, 12))
 	fixture.tradeHistoryProxy.EXPECT().VisitDailyTrades(mock.Anything, "BTCUSDT", orderFlowDay(10, 12), mock.Anything).
@@ -1389,7 +1389,7 @@ func TestARememberedDayIsNotFetchedAgainUnlessThePriceStepChanges(t *testing.T) 
 	assert.Equal(t, 84150.0, fixture.lastFootprints()[0].PointOfControl)
 }
 
-func TestTodayOnlyAsksForTheMinutesNotYetRemembered(t *testing.T) {
+func TestIndicatorCalculationUseCase_TodayOnlyAsksForTheMinutesNotYetRemembered(t *testing.T) {
 	fixture := newOrderFlowUnderTest(t, 1<<20)
 	fixture.storesContractCandles(at14(9, 10), at14(9, 14), at14(9, 19))
 	mock.InOrder(
@@ -1415,7 +1415,7 @@ func TestTodayOnlyAsksForTheMinutesNotYetRemembered(t *testing.T) {
 	assert.Equal(t, 200.0, footprints[1].PointOfControl)
 }
 
-func TestOrderFlowNotGatheredInTimeIsNotReadyAndKeepsItsWholeMinutes(t *testing.T) {
+func TestIndicatorCalculationUseCase_OrderFlowNotGatheredInTimeIsNotReadyAndKeepsItsWholeMinutes(t *testing.T) {
 	fixture := newOrderFlowUnderTest(t, 1<<20)
 	fixture.storesContractCandles(at14(9, 14))
 	mock.InOrder(
@@ -1446,7 +1446,7 @@ func TestOrderFlowNotGatheredInTimeIsNotReadyAndKeepsItsWholeMinutes(t *testing.
 	assert.NoError(t, laterError)
 }
 
-func TestACallerThatStopsWaitingIsToldSoNotThatOrderFlowIsLate(t *testing.T) {
+func TestIndicatorCalculationUseCase_ACallerThatStopsWaitingIsToldSoNotThatOrderFlowIsLate(t *testing.T) {
 	fixture := newOrderFlowUnderTest(t, 1<<20)
 	fixture.storesContractCandles(at14(9, 14))
 	ctx, stopCalling := context.WithCancel(t.Context())
@@ -1467,7 +1467,7 @@ func TestACallerThatStopsWaitingIsToldSoNotThatOrderFlowIsLate(t *testing.T) {
 	assert.NotErrorIs(t, err, contractorderflow.ErrContractOrderFlowNotReady)
 }
 
-func TestTwoRunsNeedingTheSameDayFetchItOnce(t *testing.T) {
+func TestIndicatorCalculationUseCase_TwoRunsNeedingTheSameDayFetchItOnce(t *testing.T) {
 	fixture := newOrderFlowUnderTest(t, 1<<20)
 	fixture.storesContractCandles(orderFlowDay(10, 12))
 	fixture.tradeHistoryProxy.EXPECT().VisitDailyTrades(mock.Anything, "BTCUSDT", orderFlowDay(10, 12), mock.Anything).
@@ -1493,7 +1493,7 @@ func TestTwoRunsNeedingTheSameDayFetchItOnce(t *testing.T) {
 	assert.NoError(t, errs[1])
 }
 
-func TestTheLeastRecentlyUsedDayIsForgottenWhenMemoryIsFull(t *testing.T) {
+func TestIndicatorCalculationUseCase_TheLeastRecentlyUsedDayIsForgottenWhenMemoryIsFull(t *testing.T) {
 	// Room for two days holding one traded minute each, not three.
 	fixture := newOrderFlowUnderTest(t, 450)
 	first, second, third := orderFlowDay(10, 10), orderFlowDay(10, 11), orderFlowDay(10, 12)
@@ -1517,7 +1517,7 @@ func TestTheLeastRecentlyUsedDayIsForgottenWhenMemoryIsFull(t *testing.T) {
 	assert.Equal(t, map[time.Time]int{first: 1, second: 2, third: 1}, fetches)
 }
 
-func TestADayLargerThanTheWholeMemoryIsNeverKept(t *testing.T) {
+func TestIndicatorCalculationUseCase_ADayLargerThanTheWholeMemoryIsNeverKept(t *testing.T) {
 	fixture := newOrderFlowUnderTest(t, 100)
 	fixture.storesContractCandles(orderFlowDay(10, 12))
 	fixture.tradeHistoryProxy.EXPECT().VisitDailyTrades(mock.Anything, "BTCUSDT", orderFlowDay(10, 12), mock.Anything).
@@ -1535,7 +1535,7 @@ func at14(hour int, minute int) time.Time {
 	return time.Date(2026, 10, 14, hour, minute, 0, 0, time.UTC)
 }
 
-func TestADayWhoseArchiveBreaksHalfwayIsNotRemembered(t *testing.T) {
+func TestIndicatorCalculationUseCase_ADayWhoseArchiveBreaksHalfwayIsNotRemembered(t *testing.T) {
 	fixture := newOrderFlowUnderTest(t, 1<<20)
 	fixture.storesContractCandles(orderFlowDay(10, 12))
 	mock.InOrder(
@@ -1560,7 +1560,7 @@ func TestADayWhoseArchiveBreaksHalfwayIsNotRemembered(t *testing.T) {
 	assert.Equal(t, 200.0, fixture.lastFootprints()[0].PointOfControl, "第二次整份重拿，半份不留")
 }
 
-func TestARunWaitingBehindAnotherForTheSameDayStillStopsWhenItsOwnTimeRunsOut(t *testing.T) {
+func TestIndicatorCalculationUseCase_ARunWaitingBehindAnotherForTheSameDayStillStopsWhenItsOwnTimeRunsOut(t *testing.T) {
 	fixture := newOrderFlowUnderTest(t, 1<<20)
 	fixture.storesContractCandles(orderFlowDay(10, 12))
 	releaseFirst := make(chan struct{})
@@ -1593,7 +1593,7 @@ func TestARunWaitingBehindAnotherForTheSameDayStillStopsWhenItsOwnTimeRunsOut(t 
 	assert.Less(t, time.Since(startedAt), 2*time.Second)
 }
 
-func TestTheLastMinuteIsNotReadBeforeItsTradesHaveSettled(t *testing.T) {
+func TestIndicatorCalculationUseCase_TheLastMinuteIsNotReadBeforeItsTradesHaveSettled(t *testing.T) {
 	fixture := newOrderFlowUnderTest(t, 1<<20)
 	// Right on the close of 09:14: its last instant's trades may not be on the live venue yet.
 	fixture.setNow(at14(9, 15))
@@ -1608,7 +1608,7 @@ func TestTheLastMinuteIsNotReadBeforeItsTradesHaveSettled(t *testing.T) {
 	require.ErrorIs(t, err, contractorderflow.ErrContractOrderFlowNotReady)
 }
 
-func TestAVenueConnectionTimingOutIsTheVenueFailingNotTheAllowance(t *testing.T) {
+func TestIndicatorCalculationUseCase_AVenueConnectionTimingOutIsTheVenueFailingNotTheAllowance(t *testing.T) {
 	fixture := newOrderFlowUnderTest(t, 1<<20)
 	fixture.storesContractCandles(orderFlowDay(10, 12))
 	fixture.tradeHistoryProxy.EXPECT().VisitDailyTrades(mock.Anything, mock.Anything, mock.Anything, mock.Anything).

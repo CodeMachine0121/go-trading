@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestStrategyScriptToDto(t *testing.T) {
+func TestStrategyScript_ToDto(t *testing.T) {
 	createdAt := time.Date(2026, 9, 3, 8, 0, 0, 0, time.UTC)
 	updatedAt := time.Date(2026, 9, 3, 9, 30, 0, 0, time.UTC)
 
@@ -30,7 +30,7 @@ func TestStrategyScriptToDto(t *testing.T) {
 	assert.Equal(t, updatedAt, strategyScriptDto.UpdatedAt)
 }
 
-func TestStrategyScriptToDtoHandsOutBothTimesInUniversalTime(t *testing.T) {
+func TestStrategyScript_ToDtoHandsOutBothTimesInUniversalTime(t *testing.T) {
 	eightHoursAhead := time.FixedZone("UTC+8", 8*60*60)
 
 	strategyScript := StrategyScript{
@@ -46,6 +46,6 @@ func TestStrategyScriptToDtoHandsOutBothTimesInUniversalTime(t *testing.T) {
 	assert.Equal(t, time.Date(2026, 9, 3, 9, 30, 0, 0, time.UTC), strategyScriptDto.UpdatedAt)
 }
 
-func TestStrategyScriptTableName(t *testing.T) {
+func TestStrategyScript_TableName(t *testing.T) {
 	assert.Equal(t, "Strategies", StrategyScript{}.TableName())
 }

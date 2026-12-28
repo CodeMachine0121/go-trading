@@ -60,7 +60,7 @@ func replayOf(
 		inputKCandles, signalDomainsSaying(signals...), 0)
 }
 
-func TestBacktestSimulationHoldsOnePositionAtATime(t *testing.T) {
+func TestBacktestSimulationDomain_HoldsOnePositionAtATime(t *testing.T) {
 	t.Run("buying while flat opens a long at that candle's close", func(t *testing.T) {
 		result := replayOf(t, 10000, "allIn", 0,
 			[]float64{100, 110},
@@ -121,7 +121,7 @@ func TestBacktestSimulationHoldsOnePositionAtATime(t *testing.T) {
 	})
 }
 
-func TestBacktestSimulationStakesWhatTheSizingModeSays(t *testing.T) {
+func TestBacktestSimulationDomain_StakesWhatTheSizingModeSays(t *testing.T) {
 	t.Run("a percentage leaves the rest of the account alone", func(t *testing.T) {
 		result := replayOf(t, 10000, "percentage", 50,
 			[]float64{100, 110},
@@ -165,7 +165,7 @@ func TestBacktestSimulationStakesWhatTheSizingModeSays(t *testing.T) {
 	})
 }
 
-func TestBacktestSimulationEquityCurve(t *testing.T) {
+func TestBacktestSimulationDomain_EquityCurve(t *testing.T) {
 	t.Run("the money does not move while the strategy script does not", func(t *testing.T) {
 		result := replayOf(t, 10000, "allIn", 0,
 			[]float64{100, 110, 120},
@@ -203,7 +203,7 @@ func TestBacktestSimulationEquityCurve(t *testing.T) {
 	})
 }
 
-func TestBacktestSimulationReportCard(t *testing.T) {
+func TestBacktestSimulationDomain_ReportCard(t *testing.T) {
 	t.Run("the total return is measured against what it started with", func(t *testing.T) {
 		// 10,000 all in at 100 is 100 units; at 125 the account is worth 12,500.
 		result := replayOf(t, 10000, "allIn", 0,
@@ -315,7 +315,7 @@ func TestBacktestSimulationReportCard(t *testing.T) {
 	})
 }
 
-func TestBacktestSimulationSitsInCashAfterSelling(t *testing.T) {
+func TestBacktestSimulationDomain_SitsInCashAfterSelling(t *testing.T) {
 	result := replayOf(t, 10000, "allIn", 0,
 		[]float64{100, 120, 90}, buySignal, sellSignal, holdSignal).ToDto()
 
@@ -332,7 +332,7 @@ func TestBacktestSimulationSitsInCashAfterSelling(t *testing.T) {
 	assert.True(t, decimal.NewFromInt(12000).Equal(result.EquityCurve[2].Equity))
 }
 
-func TestBacktestSimulationOverAWholeStretch(t *testing.T) {
+func TestBacktestSimulationDomain_OverAWholeStretch(t *testing.T) {
 	t.Run("a stretch that never buys finishes with nothing having happened", func(t *testing.T) {
 		result := replayOf(t, 10000, "allIn", 0,
 			[]float64{100, 90, 80},
@@ -396,7 +396,7 @@ func signalOf(signal position.SignalVo) position.SignalDomain {
 	return position.NewSignalDomain(signal)
 }
 
-func TestBacktestAccountDomainApply(t *testing.T) {
+func TestBacktestAccountDomain_Apply(t *testing.T) {
 	t.Run("an untouched account is worth exactly what it started with", func(t *testing.T) {
 		account := accountStakingEverything(t, 10000)
 
@@ -452,7 +452,7 @@ func TestBacktestAccountDomainApply(t *testing.T) {
 	})
 }
 
-func TestBacktestAccountDomainWinRate(t *testing.T) {
+func TestBacktestAccountDomain_WinRate(t *testing.T) {
 	t.Run("nothing closed leaves the rate unanswered", func(t *testing.T) {
 		account := accountStakingEverything(t, 10000)
 		account.Apply(signalOf(position.SignalBuy), accountEntryTime, decimal.NewFromInt(100))
@@ -478,7 +478,7 @@ func TestBacktestAccountDomainWinRate(t *testing.T) {
 }
 
 // A replay only goes long: a sell moves to cash, and a sell while already in cash does nothing.
-func TestBacktestAccountDomainTradingSpot(t *testing.T) {
+func TestBacktestAccountDomain_TradingSpot(t *testing.T) {
 	t.Run("buying while flat opens a long", func(t *testing.T) {
 		account := accountStakingEverything(t, 10000)
 
@@ -651,7 +651,7 @@ func aDippingBar() bar {
 	return bar{high: 103, low: 97, close: 101}
 }
 
-func TestBacktestSimulationClosesALongAtItsStop(t *testing.T) {
+func TestBacktestSimulationDomain_ClosesALongAtItsStop(t *testing.T) {
 	result := replayWithExitsOf(t, 2, 0,
 		[]bar{{high: 100, low: 100, close: 100}, aDippingBar()},
 		buySignal, holdSignal)
@@ -666,7 +666,7 @@ func TestBacktestSimulationClosesALongAtItsStop(t *testing.T) {
 	assert.Equal(t, 0, result.Summary.TakeProfitExitCount)
 }
 
-func TestBacktestSimulationReportsTwelvePercentLessWithAStopThanWithout(t *testing.T) {
+func TestBacktestSimulationDomain_ReportsTwelvePercentLessWithAStopThanWithout(t *testing.T) {
 	bars := []bar{
 		{high: 100, low: 100, close: 100},
 		aDippingBar(),
@@ -683,7 +683,7 @@ func TestBacktestSimulationReportsTwelvePercentLessWithAStopThanWithout(t *testi
 	assert.Equal(t, "9800", withAStop.Summary.FinalEquity.String())
 }
 
-func TestBacktestSimulationTreatsTouchingTheLevelAsReachingIt(t *testing.T) {
+func TestBacktestSimulationDomain_TreatsTouchingTheLevelAsReachingIt(t *testing.T) {
 	testCases := []struct {
 		name                string
 		secondBar           bar
@@ -716,7 +716,7 @@ func TestBacktestSimulationTreatsTouchingTheLevelAsReachingIt(t *testing.T) {
 	}
 }
 
-func TestBacktestSimulationClosesALongAtItsTarget(t *testing.T) {
+func TestBacktestSimulationDomain_ClosesALongAtItsTarget(t *testing.T) {
 	result := replayWithExitsOf(t, 0, 5,
 		[]bar{{high: 100, low: 100, close: 100}, {high: 106, low: 99, close: 104}},
 		buySignal, holdSignal)
@@ -729,7 +729,7 @@ func TestBacktestSimulationClosesALongAtItsTarget(t *testing.T) {
 }
 
 // A candle's high and low don't say which came first, so the stop wins as the reading that never flatters the strategy.
-func TestBacktestSimulationCountsACandleReachingBothLevelsAsAStop(t *testing.T) {
+func TestBacktestSimulationDomain_CountsACandleReachingBothLevelsAsAStop(t *testing.T) {
 	result := replayWithExitsOf(t, 2, 5,
 		[]bar{{high: 100, low: 100, close: 100}, {high: 106, low: 97, close: 104}},
 		buySignal, holdSignal)
@@ -740,7 +740,7 @@ func TestBacktestSimulationCountsACandleReachingBothLevelsAsAStop(t *testing.T) 
 	assert.Equal(t, "9800", result.Summary.FinalEquity.String())
 }
 
-func TestBacktestSimulationHonoursTheLevelsOnItsOneSide(t *testing.T) {
+func TestBacktestSimulationDomain_HonoursTheLevelsOnItsOneSide(t *testing.T) {
 	result := replayWithExitsOf(t, 2, 0,
 		[]bar{{high: 100, low: 100, close: 100}, aDippingBar()},
 		buySignal, holdSignal)
@@ -752,7 +752,7 @@ func TestBacktestSimulationHonoursTheLevelsOnItsOneSide(t *testing.T) {
 }
 
 // The walk checks levels before applying the signal, so the entry candle's own low can't stop out the new position.
-func TestBacktestSimulationNeverStopsOutOnTheEntryCandle(t *testing.T) {
+func TestBacktestSimulationDomain_NeverStopsOutOnTheEntryCandle(t *testing.T) {
 	result := replayWithExitsOf(t, 2, 0,
 		[]bar{{high: 104, low: 96, close: 100}, {high: 110, low: 105, close: 110}},
 		buySignal, holdSignal)
@@ -763,7 +763,7 @@ func TestBacktestSimulationNeverStopsOutOnTheEntryCandle(t *testing.T) {
 }
 
 // The close comes after an intrabar stop, so that bar's signal still applies.
-func TestBacktestSimulationStillAppliesTheSignalOnTheCandleThatStoppedItOut(t *testing.T) {
+func TestBacktestSimulationDomain_StillAppliesTheSignalOnTheCandleThatStoppedItOut(t *testing.T) {
 	result := replayWithExitsOf(t, 2, 0,
 		[]bar{
 			{high: 100, low: 100, close: 100},
@@ -781,7 +781,7 @@ func TestBacktestSimulationStillAppliesTheSignalOnTheCandleThatStoppedItOut(t *t
 }
 
 // A reopened position's stop is measured from its own entry (101), not the previous one (100).
-func TestBacktestSimulationMeasuresAReopenedPositionsStopFromItsOwnEntry(t *testing.T) {
+func TestBacktestSimulationDomain_MeasuresAReopenedPositionsStopFromItsOwnEntry(t *testing.T) {
 	result := replayWithExitsOf(t, 2, 0,
 		[]bar{
 			{high: 100, low: 100, close: 100},
@@ -797,7 +797,7 @@ func TestBacktestSimulationMeasuresAReopenedPositionsStopFromItsOwnEntry(t *test
 	assert.Equal(t, 2, result.Summary.StopLossExitCount)
 }
 
-func TestBacktestSimulationCallsEverySignalledExitWhatItIs(t *testing.T) {
+func TestBacktestSimulationDomain_CallsEverySignalledExitWhatItIs(t *testing.T) {
 	result := replayWithExitsOf(t, 0, 0,
 		[]bar{
 			{high: 100, low: 100, close: 100},
@@ -812,7 +812,7 @@ func TestBacktestSimulationCallsEverySignalledExitWhatItIs(t *testing.T) {
 }
 
 // A position exits only by signal, stop or target; nothing borrows, so there is no margin-call exit.
-func TestBacktestSimulationEndsEveryTradeOneOfThreeWays(t *testing.T) {
+func TestBacktestSimulationDomain_EndsEveryTradeOneOfThreeWays(t *testing.T) {
 	result := replayWithExitsOf(t, 2, 5,
 		[]bar{
 			{high: 100, low: 100, close: 100},
@@ -844,7 +844,7 @@ func TestBacktestSimulationEndsEveryTradeOneOfThreeWays(t *testing.T) {
 }
 
 // Every spot case buys 100 units at 100 from 10,000.
-func TestSpotStopGappedThroughAtTheOpenFillsAtTheOpen(t *testing.T) {
+func TestBacktestSimulationDomain_SpotStopGappedThroughAtTheOpenFillsAtTheOpen(t *testing.T) {
 	testCases := []struct {
 		name               string
 		stopLoss           int64
@@ -911,7 +911,7 @@ func TestSpotStopGappedThroughAtTheOpenFillsAtTheOpen(t *testing.T) {
 	}
 }
 
-func TestSpotStopGappedThroughWhenFillingAtTheNextOpen(t *testing.T) {
+func TestBacktestDomain_SpotStopGappedThroughWhenFillingAtTheNextOpen(t *testing.T) {
 	testCases := []struct {
 		name          string
 		bars          []shortTermBar
@@ -949,7 +949,7 @@ func TestSpotStopGappedThroughWhenFillingAtTheNextOpen(t *testing.T) {
 }
 
 // Every one-times case puts 10,000 into 100 units at 100.
-func TestContractStopGappedThroughAtTheOpenFillsAtTheOpen(t *testing.T) {
+func TestContractBacktestDomain_ContractStopGappedThroughAtTheOpenFillsAtTheOpen(t *testing.T) {
 	testCases := []struct {
 		name          string
 		tradingMode   string
@@ -1039,7 +1039,7 @@ func TestContractStopGappedThroughAtTheOpenFillsAtTheOpen(t *testing.T) {
 }
 
 // Ten times long: 10,000 of margin on 1,000 units at 100 puts the liquidation price near 90.45.
-func TestContractOpenGappingPastTheStopAndTheLiquidationPrice(t *testing.T) {
+func TestContractBacktestDomain_ContractOpenGappingPastTheStopAndTheLiquidationPrice(t *testing.T) {
 	tenTimesWithStop := func(stopLoss int64) ContractBacktestRequestDto {
 		requestDto := contractReplayRequest()
 		requestDto.Leverage = decimal.NewFromInt(10)
@@ -1142,7 +1142,7 @@ func spotReplayRefusal(t *testing.T, requestDto BacktestRequestDto) (string, str
 	return fieldName, err.Error()
 }
 
-func TestSpotReplaySlipsEverySignalFillAgainstTheTrader(t *testing.T) {
+func TestBacktestDomain_SpotReplaySlipsEverySignalFillAgainstTheTrader(t *testing.T) {
 	testCases := []struct {
 		name               string
 		slippage           string
@@ -1191,7 +1191,7 @@ func TestSpotReplaySlipsEverySignalFillAgainstTheTrader(t *testing.T) {
 	}
 }
 
-func TestSpotReplaySlipsTheNextOpenWhenFillingThere(t *testing.T) {
+func TestBacktestDomain_SpotReplaySlipsTheNextOpenWhenFillingThere(t *testing.T) {
 	requestDto := slippedSpotRequest("1")
 	requestDto.FillTiming = "nextOpen"
 
@@ -1203,7 +1203,7 @@ func TestSpotReplaySlipsTheNextOpenWhenFillingThere(t *testing.T) {
 	assertDecimalEqual(t, "108.9", resultDto.ClosedTrades[0].ExitPrice)
 }
 
-func TestSpotReplayMeasuresExitLevelsFromTheSlippedEntry(t *testing.T) {
+func TestBacktestDomain_SpotReplayMeasuresExitLevelsFromTheSlippedEntry(t *testing.T) {
 	testCases := []struct {
 		name                 string
 		stopLossPercentage   int64
@@ -1274,7 +1274,7 @@ func TestSpotReplayMeasuresExitLevelsFromTheSlippedEntry(t *testing.T) {
 	}
 }
 
-func TestSpotReplayChargesCostsAndSlippageEachOnItsOwnTerms(t *testing.T) {
+func TestBacktestDomain_SpotReplayChargesCostsAndSlippageEachOnItsOwnTerms(t *testing.T) {
 	requestDto := slippedSpotRequest("1")
 	requestDto.InitialCapital = decimal.NewFromInt(10201)
 	requestDto.EntryCostPercentage = decimal.NewFromInt(1)
@@ -1297,7 +1297,7 @@ func TestSpotReplayChargesCostsAndSlippageEachOnItsOwnTerms(t *testing.T) {
 	assertDecimalEqual(t, "10000", resultDto.EquityCurve[0].Equity)
 }
 
-func TestSpotReplayValuesAtPricesNotYetSlipped(t *testing.T) {
+func TestBacktestDomain_SpotReplayValuesAtPricesNotYetSlipped(t *testing.T) {
 	resultDto := replaySpotBars(t, slippedSpotRequest("1"), []shortTermBar{
 		{close: 100, signal: position.SignalBuy}, {close: 110}})
 
@@ -1307,7 +1307,7 @@ func TestSpotReplayValuesAtPricesNotYetSlipped(t *testing.T) {
 	assertDecimalEqual(t, "11000", resultDto.Summary.FinalEquity)
 }
 
-func TestSpotReplayDeclaresSlippageAsContractReplaysDo(t *testing.T) {
+func TestBacktestDomain_SpotReplayDeclaresSlippageAsContractReplaysDo(t *testing.T) {
 	t.Run("a negative slippage is refused on the slippage field", func(t *testing.T) {
 		fieldName, message := spotReplayRefusal(t, slippedSpotRequest("-1"))
 
@@ -1355,7 +1355,7 @@ func TestSpotReplayDeclaresSlippageAsContractReplaysDo(t *testing.T) {
 	})
 }
 
-func TestSpotReplayOfATradingStrategyCarriesItsSlippage(t *testing.T) {
+func TestTradingStrategyBacktestDomain_SpotReplayOfATradingStrategyCarriesItsSlippage(t *testing.T) {
 	bars := []shortTermBar{{close: 100, signal: position.SignalBuy}, {close: 105}, {close: 110, signal: position.SignalSell}}
 	candles, signals := shortTermCandles(bars)
 
@@ -1383,7 +1383,7 @@ func TestSpotReplayOfATradingStrategyCarriesItsSlippage(t *testing.T) {
 	assert.Equal(t, scriptResult.Summary.MaximumDrawdown, tradingStrategyResult.Summary.MaximumDrawdown)
 }
 
-func TestSpotReplayOfATradingStrategyRefusesItsSlippageOnTheSameField(t *testing.T) {
+func TestBacktestFieldName_SpotReplayOfATradingStrategyRefusesItsSlippageOnTheSameField(t *testing.T) {
 	tradingStrategyRequest := tradingStrategyBacktestRequest()
 	tradingStrategyRequest.TradingStrategyMarketDataKind = string(market.MarketDataKindKCandle)
 	tradingStrategyRequest.SignalSources[0].MarketDataKind = string(market.MarketDataKindKCandle)
@@ -1452,7 +1452,7 @@ func aStakedSpotReplay(
 	}
 }
 
-func TestBacktestSimulationChargesBothEndsOfARoundTrip(t *testing.T) {
+func TestBacktestSimulationDomain_ChargesBothEndsOfARoundTrip(t *testing.T) {
 	closePrices := []float64{100, 105, 110}
 	signals := []position.SignalVo{buySignal, holdSignal, sellSignal}
 
@@ -1481,7 +1481,7 @@ func TestBacktestSimulationChargesBothEndsOfARoundTrip(t *testing.T) {
 	})
 }
 
-func TestBacktestSimulationLosesExactlyTheTwoChargesOnAFlatRoundTrip(t *testing.T) {
+func TestBacktestSimulationDomain_LosesExactlyTheTwoChargesOnAFlatRoundTrip(t *testing.T) {
 	result := aStakedSpotReplay("1", "1",
 		[]float64{100, 100, 100}, buySignal, holdSignal, sellSignal).run(t)
 
@@ -1494,7 +1494,7 @@ func TestBacktestSimulationLosesExactlyTheTwoChargesOnAFlatRoundTrip(t *testing.
 }
 
 // Staking everything splits the cash between the stake and its entry charge, leaving nothing owed.
-func TestBacktestSimulationSplitsTheCashBetweenTheStakeAndItsCharge(t *testing.T) {
+func TestBacktestSimulationDomain_SplitsTheCashBetweenTheStakeAndItsCharge(t *testing.T) {
 	testCases := []struct {
 		name                string
 		sizingMode          string
@@ -1546,7 +1546,7 @@ func TestBacktestSimulationSplitsTheCashBetweenTheStakeAndItsCharge(t *testing.T
 }
 
 // An opening that can't also pay its charge is skipped and the replay stays flat.
-func TestBacktestSimulationSkipsAnOpeningThatCannotPayItsOwnCharge(t *testing.T) {
+func TestBacktestSimulationDomain_SkipsAnOpeningThatCannotPayItsOwnCharge(t *testing.T) {
 	testCases := []struct {
 		name                      string
 		sizingMode                string
@@ -1604,7 +1604,7 @@ func TestBacktestSimulationSkipsAnOpeningThatCannotPayItsOwnCharge(t *testing.T)
 }
 
 // Win rate counts only round trips whose gain beat their own charges.
-func TestBacktestSimulationWinRateCountsOnlyRoundTripsThatBeatTheirOwnCharges(t *testing.T) {
+func TestBacktestSimulationDomain_WinRateCountsOnlyRoundTripsThatBeatTheirOwnCharges(t *testing.T) {
 	scalpingBars := []float64{100, 101, 100, 101, 100, 105}
 	scalpingSignals := []position.SignalVo{
 		buySignal, sellSignal, buySignal, sellSignal, buySignal, sellSignal}
@@ -1650,7 +1650,7 @@ func TestBacktestSimulationWinRateCountsOnlyRoundTripsThatBeatTheirOwnCharges(t 
 }
 
 // An open position isn't pre-charged its exit, so final equity is one exit charge too kind.
-func TestBacktestSimulationNeverPreChargesAPositionStillOpen(t *testing.T) {
+func TestBacktestSimulationDomain_NeverPreChargesAPositionStillOpen(t *testing.T) {
 	result := aStakedSpotReplay("1", "1",
 		[]float64{100, 110}, buySignal, holdSignal).run(t)
 
@@ -1660,7 +1660,7 @@ func TestBacktestSimulationNeverPreChargesAPositionStillOpen(t *testing.T) {
 }
 
 // The entry charge hits the curve on the candle that paid it, deepening the drawdown.
-func TestBacktestSimulationDrawsTheEntryChargeOnTheCurveAtOnce(t *testing.T) {
+func TestBacktestSimulationDomain_DrawsTheEntryChargeOnTheCurveAtOnce(t *testing.T) {
 	closePrices := []float64{100, 110}
 	signals := []position.SignalVo{buySignal, holdSignal}
 
@@ -1674,7 +1674,7 @@ func TestBacktestSimulationDrawsTheEntryChargeOnTheCurveAtOnce(t *testing.T) {
 }
 
 // Taiwan's real, asymmetric, non-round rates on a position that pays both ends.
-func TestBacktestSimulationChargesTaiwanRatesAsymmetrically(t *testing.T) {
+func TestBacktestSimulationDomain_ChargesTaiwanRatesAsymmetrically(t *testing.T) {
 	result := costedReplaySpec{
 		initialCapital:      "1000000",
 		sizingMode:          "fixedAmount",
@@ -1695,7 +1695,7 @@ func TestBacktestSimulationChargesTaiwanRatesAsymmetrically(t *testing.T) {
 }
 
 // Naming only the entry rate charges it at both ends.
-func TestBacktestSimulationChargesTheEntryRateOnTheWayOutWhenNoneWasNamed(t *testing.T) {
+func TestBacktestSimulationDomain_ChargesTheEntryRateOnTheWayOutWhenNoneWasNamed(t *testing.T) {
 	named := aStakedSpotReplay("1", "1",
 		[]float64{100, 105, 110}, buySignal, holdSignal, sellSignal).run(t)
 	inherited := aStakedSpotReplay("1", "0",
@@ -1709,7 +1709,7 @@ func TestBacktestSimulationChargesTheEntryRateOnTheWayOutWhenNoneWasNamed(t *tes
 }
 
 // No rates means no charges, preserving the pre-cost behaviour.
-func TestBacktestSimulationChargesNothingWhenNoRatesAreNamed(t *testing.T) {
+func TestBacktestSimulationDomain_ChargesNothingWhenNoRatesAreNamed(t *testing.T) {
 	transactionCosts, err := position.NewTransactionCostsDomain(
 		decimal.Zero, decimal.Zero)
 	require.NoError(t, err)
@@ -1782,7 +1782,7 @@ func nextOpenRequest() BacktestRequestDto {
 	return requestDto
 }
 
-func TestSpotReplayFillTiming(t *testing.T) {
+func TestBacktestDomain_SpotReplayFillTiming(t *testing.T) {
 	t.Run("filling at the close is what it always was", func(t *testing.T) {
 		requestDto := backtestRequest()
 		requestDto.EndTime = submittedBacktestStart.Add(24 * time.Hour)
@@ -1839,7 +1839,7 @@ func TestSpotReplayFillTiming(t *testing.T) {
 	})
 }
 
-func TestContractReplayFillTiming(t *testing.T) {
+func TestContractBacktestDomain_ContractReplayFillTiming(t *testing.T) {
 	nextOpenContractRequest := func() ContractBacktestRequestDto {
 		requestDto := contractReplayRequest()
 		requestDto.AggregationInterval = "1h"
@@ -1906,7 +1906,7 @@ func outcomeOf(netProfit string) position.TradeOutcomeVo {
 	}
 }
 
-func TestBacktestTradeStatistics(t *testing.T) {
+func TestBacktestTradeStatisticsDomain_ToDto(t *testing.T) {
 	t.Run("winners over losers, profit per trade and the longest losing run", func(t *testing.T) {
 		statisticsDto := NewBacktestTradeStatisticsDomain([]position.TradeOutcomeVo{
 			outcomeOf("300"), outcomeOf("-100"), outcomeOf("200"), outcomeOf("-100"),
@@ -2032,7 +2032,7 @@ func splitRequest(validationStartHour int) BacktestRequestDto {
 	return requestDto
 }
 
-func TestSpotReplayValidationSplit(t *testing.T) {
+func TestBacktestDomain_SpotReplayValidationSplit(t *testing.T) {
 	sixBars := []shortTermBar{
 		{close: 100, signal: position.SignalBuy}, {close: 110}, {close: 120},
 		{close: 120, signal: position.SignalBuy}, {close: 130, signal: position.SignalSell}, {close: 130},
@@ -2127,7 +2127,7 @@ func storedBacktestCandlesForHours(hours ...int) []kcandle.KCandle {
 	return kCandles
 }
 
-func TestContractReplayValidationSplit(t *testing.T) {
+func TestContractBacktestDomain_ContractReplayValidationSplit(t *testing.T) {
 	requestDto := contractReplayRequest()
 	requestDto.TradingMode = "longOnly"
 	requestDto.ValidationStartTime = contractReplayStart.Add(2 * time.Minute)
@@ -2147,7 +2147,7 @@ func TestContractReplayValidationSplit(t *testing.T) {
 	assert.Equal(t, "longOnly", resultDto.Validation.TradingMode)
 }
 
-func TestValidationSplitEdges(t *testing.T) {
+func TestContractBacktestDomain_ValidationSplitEdges(t *testing.T) {
 	t.Run("an in-sample part with no bar is refused", func(t *testing.T) {
 		backtestDomain, err := NewBacktestDomain(splitRequest(2), backtestMaxCandleCount, submittedBacktestNow)
 		require.NoError(t, err)
@@ -2211,7 +2211,7 @@ func TestValidationSplitEdges(t *testing.T) {
 	})
 }
 
-func TestReplayCeilingIsTheReplaysOwn(t *testing.T) {
+func TestBacktestDomain_ReplayCeilingIsTheReplaysOwn(t *testing.T) {
 	requestDto := backtestRequest()
 	requestDto.AggregationInterval = "1m"
 	requestDto.EndTime = submittedBacktestStart.Add(1999 * time.Minute)
@@ -2231,7 +2231,7 @@ func TestReplayCeilingIsTheReplaysOwn(t *testing.T) {
 	})
 }
 
-func TestContractNextOpenFillBarReachesItsOwnExitLevels(t *testing.T) {
+func TestContractBacktestDomain_ContractNextOpenFillBarReachesItsOwnExitLevels(t *testing.T) {
 	requestDto := contractReplayRequest()
 	requestDto.TradingMode = "longOnly"
 	requestDto.FillTiming = "nextOpen"

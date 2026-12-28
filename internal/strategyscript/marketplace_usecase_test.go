@@ -40,7 +40,7 @@ func newMarketplaceUnderTest(t *testing.T) marketplaceUnderTest {
 	}
 }
 
-func TestStrategyScriptMarketplacePublishStrategyScript(t *testing.T) {
+func TestStrategyScriptMarketplaceUseCase_PublishStrategyScript(t *testing.T) {
 	t.Run("puts the owner's strategy script on the marketplace as of now", func(t *testing.T) {
 		fixture := newMarketplaceUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
@@ -74,7 +74,7 @@ func TestStrategyScriptMarketplacePublishStrategyScript(t *testing.T) {
 	})
 }
 
-func TestStrategyScriptMarketplaceWithdrawStrategyScript(t *testing.T) {
+func TestStrategyScriptMarketplaceUseCase_WithdrawStrategyScript(t *testing.T) {
 	t.Run("takes the owner's strategy script off the marketplace", func(t *testing.T) {
 		fixture := newMarketplaceUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
@@ -96,7 +96,7 @@ func TestStrategyScriptMarketplaceWithdrawStrategyScript(t *testing.T) {
 	})
 }
 
-func TestStrategyScriptMarketplaceBrowseMarketplace(t *testing.T) {
+func TestStrategyScriptMarketplaceUseCase_BrowseMarketplace(t *testing.T) {
 	t.Run("hands back what is out there, without any algorithm", func(t *testing.T) {
 		fixture := newMarketplaceUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().ListPublished(mock.Anything).
@@ -147,7 +147,7 @@ func aPublishedOriginal() strategyscript.StrategyScript {
 	return original
 }
 
-func TestStrategyScriptMarketplaceAdoptStrategyScript(t *testing.T) {
+func TestStrategyScriptMarketplaceUseCase_AdoptStrategyScript(t *testing.T) {
 	t.Run("gives the adopter a copy of their own, marked as adopted", func(t *testing.T) {
 		fixture := newMarketplaceUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(7)).Return(aPublishedOriginal(), nil).Once()
@@ -220,7 +220,7 @@ func TestStrategyScriptMarketplaceAdoptStrategyScript(t *testing.T) {
 	})
 }
 
-func TestStrategyScriptMarketplacePublishRefusesAMarketplaceCopy(t *testing.T) {
+func TestStrategyScriptMarketplaceUseCase_PublishRefusesAMarketplaceCopy(t *testing.T) {
 	// Publish is unstubbed: a copy never reaches the marketplace again.
 	fixture := newMarketplaceUnderTest(t)
 	copied := aStoredStrategyScript(8, "二十根均線")

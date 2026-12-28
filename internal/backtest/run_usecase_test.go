@@ -241,7 +241,7 @@ func waitingForTheEnd(started chan<- struct{}) scriptReplay {
 	}
 }
 
-func TestBacktestRunnerStoresTheReportAndTheHeadlineFiguresOfASuccess(t *testing.T) {
+func TestBacktestRunUseCase_BacktestRunnerStoresTheReportAndTheHeadlineFiguresOfASuccess(t *testing.T) {
 	fixture := newBacktestRunUseCaseUnderTest(t, time.Minute, 100, buyingThenSelling)
 	fixture.queueHolds(BacktestRunSpotScript, spotScriptRun())
 	stored := BacktestRunResult{}
@@ -266,7 +266,7 @@ func TestBacktestRunnerStoresTheReportAndTheHeadlineFiguresOfASuccess(t *testing
 	assert.Len(t, stored.SpotResult.ClosedTrades, 1)
 }
 
-func TestBacktestRunnerReplaysEveryKindItCanBeGiven(t *testing.T) {
+func TestBacktestRunUseCase_BacktestRunnerReplaysEveryKindItCanBeGiven(t *testing.T) {
 	spotRequest := *spotScriptRun().SpotScript
 	contractRequest := contractBacktestUseCaseRequest()
 	contractStrategyRequest := contractTradingStrategyBacktestUseCaseRequest()
@@ -310,7 +310,7 @@ func TestBacktestRunnerReplaysEveryKindItCanBeGiven(t *testing.T) {
 	}
 }
 
-func TestBacktestRunnerEndsAFailureWithItsReason(t *testing.T) {
+func TestBacktestRunUseCase_BacktestRunnerEndsAFailureWithItsReason(t *testing.T) {
 	testCases := []struct {
 		name           string
 		timeAllowance  time.Duration
@@ -370,7 +370,7 @@ func TestBacktestRunnerEndsAFailureWithItsReason(t *testing.T) {
 	}
 }
 
-func TestBacktestRunnerWritesProgressEverySoManyBarsAndAtTheEnd(t *testing.T) {
+func TestBacktestRunUseCase_BacktestRunnerWritesProgressEverySoManyBarsAndAtTheEnd(t *testing.T) {
 	fiveBars := func(_ context.Context, _ []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
 	) ([]map[string]indicator.IndicatorValueVo, error) {
 		for completed := 1; completed <= 5; completed++ {
@@ -394,7 +394,7 @@ func TestBacktestRunnerWritesProgressEverySoManyBarsAndAtTheEnd(t *testing.T) {
 	assert.Equal(t, []int{2, 4, 5}, progressWrites)
 }
 
-func TestBacktestRunnerStopsAndStoresNothingOnceItsRunIsCancelled(t *testing.T) {
+func TestBacktestRunUseCase_BacktestRunnerStopsAndStoresNothingOnceItsRunIsCancelled(t *testing.T) {
 	started := make(chan struct{})
 	fixture := newBacktestRunUseCaseUnderTest(t, time.Minute, 1, waitingForTheEnd(started))
 	fixture.stillRunning = func(BacktestRun) bool { return false }
@@ -409,7 +409,7 @@ func TestBacktestRunnerStopsAndStoresNothingOnceItsRunIsCancelled(t *testing.T) 
 		5*time.Second, 5*time.Millisecond)
 }
 
-func TestBacktestRunnerOnAGracefulStopMarksItsRunInterrupted(t *testing.T) {
+func TestBacktestRunUseCase_BacktestRunnerOnAGracefulStopMarksItsRunInterrupted(t *testing.T) {
 	started := make(chan struct{})
 	fixture := newBacktestRunUseCaseUnderTest(t, time.Minute, 100, waitingForTheEnd(started))
 	fixture.queueHolds(BacktestRunSpotScript, spotScriptRun())
@@ -426,7 +426,7 @@ func TestBacktestRunnerOnAGracefulStopMarksItsRunInterrupted(t *testing.T) {
 	assert.Equal(t, "被重新啟動打斷", ending.FailureReason)
 }
 
-func TestBacktestRunUseCaseClaimsNothingFromAnEmptyQueue(t *testing.T) {
+func TestBacktestRunUseCase_ClaimsNothingFromAnEmptyQueue(t *testing.T) {
 	testCases := []struct {
 		name          string
 		expectations  func(runRepository *MockBacktestRunRepository)
@@ -470,7 +470,7 @@ func TestBacktestRunUseCaseClaimsNothingFromAnEmptyQueue(t *testing.T) {
 	}
 }
 
-func TestBacktestRunUseCaseSweepsAndClearsOut(t *testing.T) {
+func TestBacktestRunUseCase_SweepsAndClearsOut(t *testing.T) {
 	t.Run("running runs of vanished replicas fail as interrupted", func(t *testing.T) {
 		fixture := newBacktestRunUseCaseUnderTest(t, time.Minute, 100, buyingThenSelling)
 		fixture.runRepository.EXPECT().
@@ -494,7 +494,7 @@ func TestBacktestRunUseCaseSweepsAndClearsOut(t *testing.T) {
 	})
 }
 
-func TestBacktestRunnerFailsAStretchWithNoCandlesInTheRefusalsOwnWords(t *testing.T) {
+func TestBacktestRunUseCase_BacktestRunnerFailsAStretchWithNoCandlesInTheRefusalsOwnWords(t *testing.T) {
 	fixture := newBacktestRunUseCaseUnderTest(t, time.Minute, 100, buyingThenSelling)
 	emptyStretch := spotScriptRun()
 	emptyStretch.SpotScript.StartTime = contractBacktestUseCaseStart.Add(12 * time.Hour)
@@ -535,7 +535,7 @@ func progressStillArriving(t *testing.T) scriptReplay {
 	}
 }
 
-func TestBacktestRunnerEndsConsistentlyWhileProgressIsStillArriving(t *testing.T) {
+func TestBacktestRunUseCase_BacktestRunnerEndsConsistentlyWhileProgressIsStillArriving(t *testing.T) {
 	testCases := []struct {
 		name          string
 		timeAllowance time.Duration
@@ -601,7 +601,7 @@ func blockedBeforeAnyProgress(ctx context.Context, _ []kcandle.KCandleVo, _ indi
 	return nil, errors.New("算式已中止，因為發動它的請求已經結束")
 }
 
-func TestBacktestRunnerStopsPromptlyOnceItsRunIsCancelled(t *testing.T) {
+func TestBacktestRunUseCase_BacktestRunnerStopsPromptlyOnceItsRunIsCancelled(t *testing.T) {
 	testCases := []struct {
 		name                string
 		statusCheckInterval time.Duration
@@ -642,7 +642,7 @@ func TestBacktestRunnerStopsPromptlyOnceItsRunIsCancelled(t *testing.T) {
 	}
 }
 
-func TestBacktestRunnerKeepsReplayingWhileItsRunIsStillRunningHere(t *testing.T) {
+func TestBacktestRunUseCase_BacktestRunnerKeepsReplayingWhileItsRunIsStillRunningHere(t *testing.T) {
 	fixture := newBacktestRunUseCaseCheckingStatusEvery(t, 5*time.Millisecond, time.Minute, 100,
 		func(ctx context.Context, kCandles []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
 		) ([]map[string]indicator.IndicatorValueVo, error) {
@@ -659,7 +659,7 @@ func TestBacktestRunnerKeepsReplayingWhileItsRunIsStillRunningHere(t *testing.T)
 	assert.Equal(t, "succeeded", ending.Status, ending.FailureReason)
 }
 
-func TestBacktestRunUseCaseAnswersAWaitingReadOnceWaitingIsStopped(t *testing.T) {
+func TestBacktestRunUseCase_AnswersAWaitingReadOnceWaitingIsStopped(t *testing.T) {
 	fixture := newBacktestRunUseCaseUnderTest(t, time.Minute, 100, buyingThenSelling)
 	running := claimedBacktestRun(BacktestRunSpotScript, spotScriptRun(), BacktestRunRunning)
 	fixture.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, uint(1), claimedBacktestRunID).
@@ -748,7 +748,7 @@ func (b backtestRunWorkersUnderTest) queueHoldsRuns(runCount int) {
 	b.runRepository.EXPECT().SaveClaim(mock.Anything, mock.Anything).Return(nil).Maybe()
 }
 
-func TestRunClaimedBacktestsFillsOnlyTheFreeWorkerPlaces(t *testing.T) {
+func TestBacktestRunUseCase_RunClaimedBacktestsFillsOnlyTheFreeWorkerPlaces(t *testing.T) {
 	underTest := newBacktestRunWorkersUnderTest(t, 2)
 	underTest.queueHoldsRuns(3)
 	t.Cleanup(underTest.backtestRunUseCase.StopRunners)
@@ -768,7 +768,7 @@ func TestRunClaimedBacktestsFillsOnlyTheFreeWorkerPlaces(t *testing.T) {
 	}, 5*time.Second, 10*time.Millisecond, "the waiting run starts once a place is free")
 }
 
-func TestRunClaimedBacktestsPassesOnAQueueThatCannotBeRead(t *testing.T) {
+func TestBacktestRunUseCase_RunClaimedBacktestsPassesOnAQueueThatCannotBeRead(t *testing.T) {
 	underTest := newBacktestRunWorkersUnderTest(t, 2)
 	underTest.runRepository.EXPECT().LockOldestQueued(mock.Anything).
 		Return(BacktestRun{}, false, errors.New("storage unavailable")).Once()
@@ -779,7 +779,7 @@ func TestRunClaimedBacktestsPassesOnAQueueThatCannotBeRead(t *testing.T) {
 	assert.Equal(t, 0, started)
 }
 
-func TestDeleteExpiredRunsUsesTheRetention(t *testing.T) {
+func TestBacktestRunUseCase_DeleteExpiredRunsUsesTheRetention(t *testing.T) {
 	underTest := newBacktestRunWorkersUnderTest(t, 2)
 	underTest.runRepository.EXPECT().DeleteFinishedBefore(mock.Anything, backtestNow.Add(-30*24*time.Hour)).Return(3, nil).Once()
 

@@ -16,7 +16,7 @@ func aBacktestRunIn(status string) BacktestRunDomain {
 	return NewBacktestRunDomain(BacktestRun{ID: 12, Kind: "spotScript", Status: status})
 }
 
-func TestBacktestRunProgressIsTheShareOfBarsDone(t *testing.T) {
+func TestBacktestRunDomain_ProgressIsTheShareOfBarsDone(t *testing.T) {
 	testCases := []struct {
 		name              string
 		status            string
@@ -42,14 +42,14 @@ func TestBacktestRunProgressIsTheShareOfBarsDone(t *testing.T) {
 	}
 }
 
-func TestBacktestRunReadsAnUnknownStatusAsFailed(t *testing.T) {
+func TestBacktestRunDomain_ReadsAnUnknownStatusAsFailed(t *testing.T) {
 	backtestRun := aBacktestRunIn("exploded")
 
 	assert.Equal(t, "failed", backtestRun.ToDto().Status)
 	assert.False(t, backtestRun.IsActive())
 }
 
-func TestBacktestRunCanBeCancelledOnlyWhileItHasWorkAhead(t *testing.T) {
+func TestBacktestRunDomain_CanBeCancelledOnlyWhileItHasWorkAhead(t *testing.T) {
 	testCases := []struct {
 		status          string
 		expectedRefusal error
@@ -78,7 +78,7 @@ func TestBacktestRunCanBeCancelledOnlyWhileItHasWorkAhead(t *testing.T) {
 	}
 }
 
-func TestBacktestRunLifeFromClaimToEnding(t *testing.T) {
+func TestBacktestRunDomain_LifeFromClaimToEnding(t *testing.T) {
 	claimed := aBacktestRunIn("queued").Claimed("replica-a", backtestRunMoment)
 
 	t.Run("a claimed run is running under its replica", func(t *testing.T) {
@@ -117,7 +117,7 @@ func TestBacktestRunLifeFromClaimToEnding(t *testing.T) {
 	})
 }
 
-func TestBacktestRunFailureNamesWhyInThePersonsWords(t *testing.T) {
+func TestBacktestRunDomain_FailureNamesWhyInThePersonsWords(t *testing.T) {
 	testCases := []struct {
 		name           string
 		replayError    error
@@ -146,7 +146,7 @@ func TestBacktestRunFailureNamesWhyInThePersonsWords(t *testing.T) {
 	}
 }
 
-func TestSubmittedBacktestRunDescribesWhatItReplays(t *testing.T) {
+func TestBacktestRunDomain_SubmittedBacktestRunDescribesWhatItReplays(t *testing.T) {
 	strategyScriptID, tradingStrategyID := uint(88), uint(7)
 	testCases := []struct {
 		name                string
@@ -244,7 +244,7 @@ func TestSubmittedBacktestRunDescribesWhatItReplays(t *testing.T) {
 	}
 }
 
-func TestSubmittedBacktestRunRefusesASubmissionItCannotDescribe(t *testing.T) {
+func TestBacktestRunDomain_SubmittedBacktestRunRefusesASubmissionItCannotDescribe(t *testing.T) {
 	testCases := []struct {
 		name       string
 		submission BacktestRunSubmissionDto
@@ -272,7 +272,7 @@ func TestSubmittedBacktestRunRefusesASubmissionItCannotDescribe(t *testing.T) {
 	}
 }
 
-func TestBacktestRunAdmissionCapsWhatOneOwnerHasQueuedOrRunning(t *testing.T) {
+func TestBacktestRunAdmissionDomain_CapsWhatOneOwnerHasQueuedOrRunning(t *testing.T) {
 	testCases := []struct {
 		name             string
 		ownerActiveLimit int
@@ -314,7 +314,7 @@ func stringPointer(value string) *string {
 	return &value
 }
 
-func TestBacktestRunListsASweepWithoutTheHeadlineFigures(t *testing.T) {
+func TestBacktestRunDomain_ListsASweepWithoutTheHeadlineFigures(t *testing.T) {
 	returnRate, drawdown, tradeCount := 0.1, 0.05, 4
 	sweptRequest := sweptSpotScriptRequest()
 	sweptRequest.ParameterSweep = &ParameterSweepDto{Axes: []ParameterSweepAxisDto{
@@ -354,7 +354,7 @@ func TestBacktestRunListsASweepWithoutTheHeadlineFigures(t *testing.T) {
 	assert.Nil(t, unreadable.TotalReturnRate)
 }
 
-func TestBacktestRunListsAWalkForwardValidationWithItsFigures(t *testing.T) {
+func TestBacktestRunDomain_ListsAWalkForwardValidationWithItsFigures(t *testing.T) {
 	yearRequest := walkForwardSpotRequest(walkForwardDate(2025, 1, 1), walkForwardDayEnd(2025, 12, 31),
 		WalkForwardValidationDto{TuningStretchDays: 180, ValidationStretchDays: 30})
 	unreadableRequest := walkForwardSpotRequest(walkForwardDate(2025, 1, 1), walkForwardDayEnd(2025, 12, 31),

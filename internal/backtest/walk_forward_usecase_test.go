@@ -37,7 +37,7 @@ func walkingForward(tuningDays int, validationDays int, metric string) *WalkForw
 	return &WalkForwardValidationDto{TuningStretchDays: tuningDays, ValidationStretchDays: validationDays, SelectionMetric: metric}
 }
 
-func TestSubmitBacktestWithAWalkForwardValidation(t *testing.T) {
+func TestBacktestSubmissionUseCase_SubmitBacktestWithAWalkForwardValidation(t *testing.T) {
 	t.Run("a year is queued at once as one run cut into six windows", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
 		saved := fixture.runQueue.acceptsOneRun(0)
@@ -166,7 +166,7 @@ func TestSubmitBacktestWithAWalkForwardValidation(t *testing.T) {
 	}
 }
 
-func TestSubmitContractBacktestWithAWalkForwardValidation(t *testing.T) {
+func TestBacktestSubmissionUseCase_SubmitContractBacktestWithAWalkForwardValidation(t *testing.T) {
 	dailyContractRequestDto := func(dayCount int) ContractBacktestRequestDto {
 		requestDto := contractBacktestRequestDto()
 		requestDto.AggregationInterval = "1d"
@@ -215,7 +215,7 @@ func TestSubmitContractBacktestWithAWalkForwardValidation(t *testing.T) {
 	})
 }
 
-func TestSubmitTradingStrategyBacktestWithAWalkForwardValidation(t *testing.T) {
+func TestTradingStrategyBacktestUseCase_SubmitTradingStrategyBacktestWithAWalkForwardValidation(t *testing.T) {
 	// Three whole hourly days before now: one-day tuning and validation stretches cut two windows.
 	threeDaysStart := time.Date(2026, 8, 26, 0, 0, 0, 0, time.UTC)
 	threeDaysEnd := threeDaysStart.AddDate(0, 0, 3).Add(-time.Nanosecond)
@@ -420,7 +420,7 @@ func walkForwardRequest(run BacktestRunRequestDto) WalkForwardValidationRequestD
 	}
 }
 
-func TestWalkForwardValidationChoosesOnTuningAndReplaysTheChoiceOnValidation(t *testing.T) {
+func TestBacktestWalkForwardValidationUseCase_ChoosesOnTuningAndReplaysTheChoiceOnValidation(t *testing.T) {
 	fixture := newWalkForwardServiceUnderTest(t, holdingForThreshold)
 	progress := indicator.NewMockReplayProgressSink(t)
 	mock.InOrder(progress.EXPECT().ReplayAdvanced(1, 2).Once(), progress.EXPECT().ReplayAdvanced(2, 2).Once())
@@ -466,7 +466,7 @@ func TestWalkForwardValidationChoosesOnTuningAndReplaysTheChoiceOnValidation(t *
 	}
 }
 
-func TestWalkForwardValidationReplaysEveryBarOfEachStretch(t *testing.T) {
+func TestBacktestWalkForwardValidationUseCase_ReplaysEveryBarOfEachStretch(t *testing.T) {
 	testCases := []struct {
 		name                       string
 		aggregationInterval        string
@@ -532,7 +532,7 @@ func TestWalkForwardValidationReplaysEveryBarOfEachStretch(t *testing.T) {
 
 // A one-day stretch of daily bars is a single bar, which any replay refuses: a decision on it has no later price to be
 // judged at.
-func TestWalkForwardValidationRecordsAValidationStretchOfASingleBarAsTooShort(t *testing.T) {
+func TestBacktestWalkForwardValidationUseCase_RecordsAValidationStretchOfASingleBarAsTooShort(t *testing.T) {
 	fixture := newWalkForwardServiceUnderTest(t, holdingForThreshold)
 	request := walkForwardSpotScript(10)
 	request.SpotScript.AggregationInterval = "1d"
@@ -548,7 +548,7 @@ func TestWalkForwardValidationRecordsAValidationStretchOfASingleBarAsTooShort(t 
 	}
 }
 
-func TestWalkForwardValidationSkipsTheValidationOfAWindowWithNothingToChoose(t *testing.T) {
+func TestBacktestWalkForwardValidationUseCase_SkipsTheValidationOfAWindowWithNothingToChoose(t *testing.T) {
 	fixture := newWalkForwardServiceUnderTest(t, holdingForThreshold)
 
 	resultDto, err := fixture.walkForwardUseCase.Run(
@@ -567,7 +567,7 @@ func TestWalkForwardValidationSkipsTheValidationOfAWindowWithNothingToChoose(t *
 	assert.Len(t, fixture.replaysSoFar(), 2)
 }
 
-func TestWalkForwardValidationRecordsAFailedValidationOnItsWindowOnly(t *testing.T) {
+func TestBacktestWalkForwardValidationUseCase_RecordsAFailedValidationOnItsWindowOnly(t *testing.T) {
 	secondValidationStart := walkForwardFirstDay.AddDate(0, 0, 3)
 	fixture := newWalkForwardServiceUnderTest(t, func(
 		ctx context.Context, threshold float64, kCandles []kcandle.KCandleVo,
@@ -592,7 +592,7 @@ func TestWalkForwardValidationRecordsAFailedValidationOnItsWindowOnly(t *testing
 	assert.InDelta(t, resultDto.Windows[0].ValidationSummary.Spot.TotalReturnRate, *resultDto.CombinedValidationReturnRate, 1e-12)
 }
 
-func TestWalkForwardValidationEndsWithNoResultWhenStopped(t *testing.T) {
+func TestBacktestWalkForwardValidationUseCase_EndsWithNoResultWhenStopped(t *testing.T) {
 	// waitingOutTheReplay holds every replay until its context ends.
 	waitingOutTheReplay := func(ctx context.Context, _ float64, _ []kcandle.KCandleVo) ([]map[string]indicator.IndicatorValueVo, error) {
 		<-ctx.Done()
@@ -640,7 +640,7 @@ func TestWalkForwardValidationEndsWithNoResultWhenStopped(t *testing.T) {
 	})
 }
 
-func TestWalkForwardValidationRefusesAStoredRequestItCannotRun(t *testing.T) {
+func TestBacktestWalkForwardValidationUseCase_RefusesAStoredRequestItCannotRun(t *testing.T) {
 	withoutWalkForward := walkForwardSpotScript(10, 20)
 	withoutWalkForward.WalkForwardValidation.ValidationStretchDays = 0
 	withUnreadableAxis := walkForwardSpotScript(10, 20)
@@ -666,7 +666,7 @@ func TestWalkForwardValidationRefusesAStoredRequestItCannotRun(t *testing.T) {
 	}
 }
 
-func TestWalkForwardValidationIsJudgedAtSubmit(t *testing.T) {
+func TestBacktestWalkForwardValidationUseCase_IsJudgedAtSubmit(t *testing.T) {
 	withoutSweep := walkForwardSpotScript(10, 20)
 	withoutSweep.ParameterSweep = nil
 	withUnreadableAxis := walkForwardSpotScript(10, 20)
@@ -739,7 +739,7 @@ func walkForwardRun(dayCount int) BacktestRunRequestDto {
 	return run
 }
 
-func TestBacktestRunnerStoresAWalkForwardValidationsWindowsInPlaceOfAReport(t *testing.T) {
+func TestBacktestRunUseCase_BacktestRunnerStoresAWalkForwardValidationsWindowsInPlaceOfAReport(t *testing.T) {
 	fixture := newBacktestRunUseCaseReading(t, time.Minute, time.Minute, time.Minute, 100, buyingThenSelling, everyHourOfTheRead)
 	fixture.queueHolds(BacktestRunSpotScript, walkForwardRun(3))
 	stored := BacktestRunResult{}
@@ -766,7 +766,7 @@ func TestBacktestRunnerStoresAWalkForwardValidationsWindowsInPlaceOfAReport(t *t
 	assert.Equal(t, 100, NewBacktestRunDomain(ending).ProgressPercent())
 }
 
-func TestBacktestRunnerCompletesAWalkForwardValidationWithNothingToChoose(t *testing.T) {
+func TestBacktestRunUseCase_BacktestRunnerCompletesAWalkForwardValidationWithNothingToChoose(t *testing.T) {
 	holdingThroughout := func(
 		_ context.Context, kCandles []kcandle.KCandleVo, _ indicator.IReplayProgressSink,
 	) ([]map[string]indicator.IndicatorValueVo, error) {
@@ -798,7 +798,7 @@ func TestBacktestRunnerCompletesAWalkForwardValidationWithNothingToChoose(t *tes
 	assert.Nil(t, NewBacktestRunDomain(ending).ToDto().WalkForwardValidation.WalkForwardEfficiency)
 }
 
-func TestBacktestRunnerWritesProgressByFinishedWindows(t *testing.T) {
+func TestBacktestRunUseCase_BacktestRunnerWritesProgressByFinishedWindows(t *testing.T) {
 	released := make(chan struct{})
 	replayed := atomic.Int32{}
 	// Each window replays its tuning day then its validation day; the seventh replay is the fourth window's tuning day.
@@ -833,7 +833,7 @@ func waitingOutTheWindow(
 	return nil, ctx.Err()
 }
 
-func TestBacktestRunnerFailsAWalkForwardValidationPastTheSweepAllowance(t *testing.T) {
+func TestBacktestRunUseCase_BacktestRunnerFailsAWalkForwardValidationPastTheSweepAllowance(t *testing.T) {
 	// The single-run allowance is long, so only the sweep's allowance, which a walk-forward validation shares, can end
 	// it.
 	fixture := newBacktestRunUseCaseReading(t, time.Minute, time.Hour, 30*time.Millisecond, 100,
@@ -846,7 +846,7 @@ func TestBacktestRunnerFailsAWalkForwardValidationPastTheSweepAllowance(t *testi
 	assert.Equal(t, "超過時間上限", ending.FailureReason)
 }
 
-func TestBacktestRunnerStoresNothingForACancelledWalkForwardValidation(t *testing.T) {
+func TestBacktestRunUseCase_BacktestRunnerStoresNothingForACancelledWalkForwardValidation(t *testing.T) {
 	fixture := newBacktestRunUseCaseReading(t, time.Minute, time.Minute, time.Minute, 1, buyingThenSelling, everyHourOfTheRead)
 	// The first window's progress write finds the run cancelled, so the second window never finishes.
 	fixture.stillRunning = func(BacktestRun) bool { return false }

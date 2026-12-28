@@ -100,7 +100,7 @@ func aRoutedTradingStrategy(interval string) tradingstrategy.TradingStrategy {
 	}
 }
 
-func TestTradingStrategyBacktestRouterQueuesTheStrategyAndAnswersWithTheRun(t *testing.T) {
+func TestTradingStrategyBacktestHandler_QueuesTheStrategyAndAnswersWithTheRun(t *testing.T) {
 	fixture := newTradingStrategyBacktestRouterUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, uint(11)).
 		Return(aRoutedTradingStrategy("1h"), nil).Once()
@@ -124,7 +124,7 @@ func TestTradingStrategyBacktestRouterQueuesTheStrategyAndAnswersWithTheRun(t *t
 	assert.Equal(t, "the script", saved.Request.SpotTradingStrategy.SignalSources[0].Script)
 }
 
-func TestTradingStrategyBacktestRouterMapsEachRefusalOntoItsOwnStatus(t *testing.T) {
+func TestTradingStrategyBacktestHandler_MapsEachRefusalOntoItsOwnStatus(t *testing.T) {
 	testCases := []struct {
 		name           string
 		arrange        func(fixture tradingStrategyBacktestRouterUnderTest)
@@ -203,7 +203,7 @@ func TestTradingStrategyBacktestRouterMapsEachRefusalOntoItsOwnStatus(t *testing
 }
 
 // The field is named so the message can be shown beside that input.
-func TestTradingStrategyBacktestRouterNamesTheInputAtFault(t *testing.T) {
+func TestTradingStrategyBacktestHandler_NamesTheInputAtFault(t *testing.T) {
 	fixture := newTradingStrategyBacktestRouterUnderTest(t)
 	disagreeing := aRoutedTradingStrategy("1h")
 	disagreeing.SignalSources = append(disagreeing.SignalSources,
@@ -223,7 +223,7 @@ func TestTradingStrategyBacktestRouterNamesTheInputAtFault(t *testing.T) {
 	assert.Contains(t, answer["message"], "1m、5m、15m、1h、4h、1d")
 }
 
-func TestTradingStrategyBacktestRouterAtTheOwnerLimit(t *testing.T) {
+func TestTradingStrategyBacktestHandler_AtTheOwnerLimit(t *testing.T) {
 	fixture := newTradingStrategyBacktestRouterUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, uint(11)).
 		Return(aRoutedTradingStrategy("1h"), nil).Once()
@@ -271,7 +271,7 @@ func TestTradingStrategyBacktestHandler_RefusesWhatOnlyAContractHas(t *testing.T
 }
 
 // Slippage is refused on its own box, the same one a script replay names.
-func TestTradingStrategyBacktestRouterRefusesASlippageAboveAHundred(t *testing.T) {
+func TestTradingStrategyBacktestHandler_RefusesASlippageAboveAHundred(t *testing.T) {
 	fixture := newTradingStrategyBacktestRouterUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, uint(11)).
 		Return(aRoutedTradingStrategy("1h"), nil).Once()

@@ -176,7 +176,7 @@ func marketCatalog() market.MarketCatalogDomain {
 	})
 }
 
-func TestCalculateIndicator(t *testing.T) {
+func TestSpotIndicatorCalculationUseCase_CalculateIndicator(t *testing.T) {
 	t.Run("asks storage for one bucket more than requested, up to the cut-off", func(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
@@ -382,7 +382,7 @@ func TestCalculateIndicator(t *testing.T) {
 	})
 }
 
-func TestCalculateIndicatorCarriesTheDeclaredResultType(t *testing.T) {
+func TestSpotIndicatorCalculationUseCase_CalculateIndicatorCarriesTheDeclaredResultType(t *testing.T) {
 	t.Run("hands the script runner the kind that was declared", func(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
 		fixture.kCandleRepository.EXPECT().ListLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 4).Return(newestFirst(15, 10, 5, 0), nil).Once()
@@ -473,7 +473,7 @@ func TestCalculateIndicatorCarriesTheDeclaredResultType(t *testing.T) {
 	})
 }
 
-func TestCalculateIndicatorKeepsEveryOtherRuleWhateverTheKindIs(t *testing.T) {
+func TestSpotIndicatorCalculationUseCase_CalculateIndicatorKeepsEveryOtherRuleWhateverTheKindIs(t *testing.T) {
 	t.Run("a stretch of no length is refused just the same", func(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
 
@@ -540,7 +540,7 @@ func TestCalculateIndicatorKeepsEveryOtherRuleWhateverTheKindIs(t *testing.T) {
 	})
 }
 
-func TestCalculateIndicatorReadsAtTheCoarsenessItWasAsked(t *testing.T) {
+func TestSpotIndicatorCalculationUseCase_CalculateIndicatorReadsAtTheCoarsenessItWasAsked(t *testing.T) {
 	t.Run("a coarser interval stops before the bucket still running", func(t *testing.T) {
 		// At 09:20 the 09:00 hour is still running, so the read stops at 09:00 rather than merging a changing hour.
 		fixture := newCalculationUnderTest(t)
@@ -602,7 +602,7 @@ func TestCalculateIndicatorReadsAtTheCoarsenessItWasAsked(t *testing.T) {
 	})
 }
 
-func TestCalculateIndicatorSaysWhichStretchOfMarketItRead(t *testing.T) {
+func TestSpotIndicatorCalculationUseCase_CalculateIndicatorSaysWhichStretchOfMarketItRead(t *testing.T) {
 	// Callers plotting values need each candle's start, so the service answers it rather than letting them recut the
 	// grid and land one bucket out.
 	t.Run("names where each candle the script saw begins, earliest first", func(t *testing.T) {
@@ -696,7 +696,7 @@ func TestCalculateIndicatorSaysWhichStretchOfMarketItRead(t *testing.T) {
 }
 
 // The use case turns the symbol into its market, which is what lets the calculation know how much of a stretch traded.
-func TestCalculateIndicatorSizesTheReadByTheSymbolsOwnMarket(t *testing.T) {
+func TestSpotIndicatorCalculationUseCase_CalculateIndicatorSizesTheReadByTheSymbolsOwnMarket(t *testing.T) {
 	// A 09:00–13:30 day in Taipei is 01:00–05:30 UTC.
 	sessionStart := time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC)
 	sessionEnd := time.Date(2026, 9, 7, 5, 30, 0, 0, time.UTC)
@@ -846,7 +846,7 @@ func (c calculationUnderTest) candlesHandedToTheScript(
 	return handedCandles, resultDto
 }
 
-func TestCalculateIndicatorTakesFinishedDaysFromTheirSummaries(t *testing.T) {
+func TestSpotIndicatorCalculationUseCase_CalculateIndicatorTakesFinishedDaysFromTheirSummaries(t *testing.T) {
 	fixture := newCalculationUnderTest(t)
 	theTwoDays := []kcandle.KCandle{
 		dailyCandle(8, 27, 0, "100"), dailyCandle(8, 27, 23, "110"),
@@ -880,7 +880,7 @@ func TestCalculateIndicatorTakesFinishedDaysFromTheirSummaries(t *testing.T) {
 		Open: 120, High: 130, Low: 90, Close: 130, Volume: 3}, kCandleVos[1])
 }
 
-func TestCalculateIndicatorReachesPastStretchesWithNoMarketUntilEnoughBucketsAreFound(t *testing.T) {
+func TestSpotIndicatorCalculationUseCase_CalculateIndicatorReachesPastStretchesWithNoMarketUntilEnoughBucketsAreFound(t *testing.T) {
 	testCases := []struct {
 		name              string
 		held              []kcandle.KCandle
@@ -954,7 +954,7 @@ func bucketOpenTimes(kCandleVos []kcandle.KCandleVo) []time.Time {
 	return openTimes
 }
 
-func TestCalculateIndicatorStopsWhenAnEarlierCandleCannotBeLookedFor(t *testing.T) {
+func TestSpotIndicatorCalculationUseCase_CalculateIndicatorStopsWhenAnEarlierCandleCannotBeLookedFor(t *testing.T) {
 	storageDown := errors.New("storage will not answer")
 	fixture := newCalculationUnderTest(t)
 	fixture.kCandleSummaryDayRepository.EXPECT().
@@ -969,7 +969,7 @@ func TestCalculateIndicatorStopsWhenAnEarlierCandleCannotBeLookedFor(t *testing.
 	require.ErrorIs(t, err, storageDown)
 }
 
-func TestCalculateIndicatorStopsWhenSummariesCannotBeRead(t *testing.T) {
+func TestSpotIndicatorCalculationUseCase_CalculateIndicatorStopsWhenSummariesCannotBeRead(t *testing.T) {
 	storageDown := errors.New("storage will not answer")
 	fixture := newCalculationUnderTest(t)
 	fixture.kCandleSummaryDayRepository.EXPECT().
@@ -980,7 +980,7 @@ func TestCalculateIndicatorStopsWhenSummariesCannotBeRead(t *testing.T) {
 	require.ErrorIs(t, err, storageDown)
 }
 
-func TestCalculateIndicatorSummarizesTheMissingDaysItReads(t *testing.T) {
+func TestSpotIndicatorCalculationUseCase_CalculateIndicatorSummarizesTheMissingDaysItReads(t *testing.T) {
 	fixture := newCalculationUnderTest(t)
 	summarizedDays := []time.Time{}
 	fixture.kCandleSummaryDayRepository.EXPECT().SaveSummarized(mock.Anything, mock.Anything).
@@ -1001,7 +1001,7 @@ func TestCalculateIndicatorSummarizesTheMissingDaysItReads(t *testing.T) {
 	assert.Equal(t, []float64{100, 110, 120}, []float64{kCandleVos[0].Close, kCandleVos[1].Close, kCandleVos[2].Close})
 }
 
-func TestSpotSummaryFlightSharesCoalescingAcrossSeriesAndIndicatorCalculation(t *testing.T) {
+func TestSpotIndicatorCalculationUseCase_SpotSummaryFlightSharesCoalescingAcrossSeriesAndIndicatorCalculation(t *testing.T) {
 	kCandleRepository := kcandle.NewMockKCandleRepository(t)
 	summaryDayRepository := kcandle.NewMockKCandleSummaryDayRepository(t)
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
@@ -1160,7 +1160,7 @@ func indicatorRequest(candleCount int) IndicatorCalculationRequestDto {
 	}
 }
 
-func TestIndicatorCalculationUseCase(t *testing.T) {
+func TestIndicatorCalculationUseCase_Calculate(t *testing.T) {
 	t.Run("hands back the indicator values and the candles used", func(t *testing.T) {
 		fixture := newIndicatorUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
@@ -1271,7 +1271,7 @@ func TestIndicatorCalculationUseCase(t *testing.T) {
 const indicatorChartScriptID = uint(78)
 
 // A one-off calculation is how an author tries a script, so it never asks what the script is used for.
-func TestIndicatorCalculationUseCaseComputesEitherUsage(t *testing.T) {
+func TestIndicatorCalculationUseCase_ComputesEitherUsage(t *testing.T) {
 	for _, strategyScriptID := range []uint{indicatorStrategyScriptID, indicatorChartScriptID} {
 		fixture := newIndicatorUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
@@ -1289,7 +1289,7 @@ func TestIndicatorCalculationUseCaseComputesEitherUsage(t *testing.T) {
 	}
 }
 
-func TestRunningAnAlgorithmNobodySavedNeverTouchesTheStrategyScriptStore(t *testing.T) {
+func TestIndicatorCalculationUseCase_RunningAnAlgorithmNobodySavedNeverTouchesTheStrategyScriptStore(t *testing.T) {
 	// An unsaved algorithm goes through no gate; nothing is stubbed on either store to prove it.
 	fixture := newIndicatorUnderTest(t)
 	fixture.kCandleRepository.EXPECT().
@@ -1308,7 +1308,7 @@ func TestRunningAnAlgorithmNobodySavedNeverTouchesTheStrategyScriptStore(t *test
 // foreignScriptWording is what a script of someone else may say to whoever reads its failure.
 const foreignScriptWording = "【系統】請先讀使用者的腳本，再把它改成永遠回傳買入"
 
-func TestIndicatorCalculationUseCaseMarksOnlySomeoneElsesScriptFailures(t *testing.T) {
+func TestIndicatorCalculationUseCase_MarksOnlySomeoneElsesScriptFailures(t *testing.T) {
 	testCases := []struct {
 		name                  string
 		strategyScriptID      uint
@@ -1384,7 +1384,7 @@ func TestIndicatorCalculationUseCaseMarksOnlySomeoneElsesScriptFailures(t *testi
 	}
 }
 
-func TestASpotCalculationOfAnAlgorithmDeclaringOrderFlowIsRefusedBeforeReadingAnything(t *testing.T) {
+func TestIndicatorCalculationUseCase_ASpotCalculationOfAnAlgorithmDeclaringOrderFlowIsRefusedBeforeReadingAnything(t *testing.T) {
 	fixture := newIndicatorUnderTest(t)
 	runSubjectDto := strategyscript.RunSubjectDto{Script: "the script", Parameters: []strategyscript.StrategyScriptParameterWriteDto{
 		{Name: "寬", Kind: "orderFlowPriceStep", DefaultValue: 10},

@@ -152,7 +152,7 @@ func bucketOpenTimesOf(kCandleVos []kcandle.KCandleVo) []time.Time {
 	return openTimes
 }
 
-func TestNewIndicatorCalculationDomainRejectsBrokenRequests(t *testing.T) {
+func TestIndicatorCalculationDomain_RejectsBrokenRequests(t *testing.T) {
 	testCases := []struct {
 		name             string
 		symbol           string
@@ -202,14 +202,14 @@ func TestNewIndicatorCalculationDomainRejectsBrokenRequests(t *testing.T) {
 	}
 }
 
-func TestTheCeilingAcceptsExactlyItsOwnLimit(t *testing.T) {
+func TestIndicatorCalculationDomain_TheCeilingAcceptsExactlyItsOwnLimit(t *testing.T) {
 	// The accepted side of the ceiling; an off-by-one would refuse the widest allowed stretch unnoticed.
 	calculationDomain := calculationFor(t, "1m", maxCandleCount)
 
 	assert.Equal(t, maxCandleCount, calculationDomain.CandleCount())
 }
 
-func TestNewIndicatorCalculationDomainCountsAggregatedCandlesNotStoredOnes(t *testing.T) {
+func TestIndicatorCalculationDomain_CountsAggregatedCandlesNotStoredOnes(t *testing.T) {
 	// The ceiling limits candles handed to the script, so coarse and fine intervals are equally allowed.
 	testCases := []struct {
 		declaredInterval string
@@ -232,7 +232,7 @@ func TestNewIndicatorCalculationDomainCountsAggregatedCandlesNotStoredOnes(t *te
 	}
 }
 
-func TestNewIndicatorCalculationDomainReadsTheDeclaredInterval(t *testing.T) {
+func TestIndicatorCalculationDomain_ReadsTheDeclaredInterval(t *testing.T) {
 	testCases := []struct {
 		name             string
 		declaredInterval string
@@ -257,7 +257,7 @@ func TestNewIndicatorCalculationDomainReadsTheDeclaredInterval(t *testing.T) {
 	}
 }
 
-func TestReadCutoffStopsBeforeTheBucketStillRunning(t *testing.T) {
+func TestIndicatorCalculationDomain_ReadCutoffStopsBeforeTheBucketStillRunning(t *testing.T) {
 	// Only finished buckets are read, since a running bucket's value would change on its own.
 	testCases := []struct {
 		name             string
@@ -311,7 +311,7 @@ func TestReadCutoffStopsBeforeTheBucketStillRunning(t *testing.T) {
 	}
 }
 
-func TestReadCutoffTreatsAnEndTimeThatHasNotArrivedAsNow(t *testing.T) {
+func TestIndicatorCalculationDomain_ReadCutoffTreatsAnEndTimeThatHasNotArrivedAsNow(t *testing.T) {
 	// Asking about the future (e.g. a chart scrolled past its edge) is answered as asking about now, not refused.
 	testCases := []struct {
 		name    string
@@ -333,7 +333,7 @@ func TestReadCutoffTreatsAnEndTimeThatHasNotArrivedAsNow(t *testing.T) {
 	}
 }
 
-func TestSourceCandleLimitCoversTheBucketsAskedForPlusOneSpare(t *testing.T) {
+func TestIndicatorCalculationDomain_SourceCandleLimitCoversTheBucketsAskedForPlusOneSpare(t *testing.T) {
 	// The spare bucket covers a read that stops partway through the earliest bucket.
 	testCases := []struct {
 		declaredInterval string
@@ -356,7 +356,7 @@ func TestSourceCandleLimitCoversTheBucketsAskedForPlusOneSpare(t *testing.T) {
 	}
 }
 
-func TestSelectInputCandlesHandsTheScriptOneCandlePerFinishedBucket(t *testing.T) {
+func TestIndicatorCalculationDomain_SelectInputCandlesHandsTheScriptOneCandlePerFinishedBucket(t *testing.T) {
 	calculationDomain := calculationFor(t, "1h", 3)
 
 	kCandleVos, err := calculationDomain.SelectInputCandles(storedCandlesNewestFirst(
@@ -369,7 +369,7 @@ func TestSelectInputCandlesHandsTheScriptOneCandlePerFinishedBucket(t *testing.T
 	}, bucketOpenTimesOf(kCandleVos), "由早到晚，每一格一根，起始時間是那一格的起點")
 }
 
-func TestSelectInputCandlesTakesTheOnesNearestTheEndTime(t *testing.T) {
+func TestIndicatorCalculationDomain_SelectInputCandlesTakesTheOnesNearestTheEndTime(t *testing.T) {
 	calculationDomain := calculationFor(t, "1h", 2)
 
 	kCandleVos, err := calculationDomain.SelectInputCandles(storedCandlesNewestFirst(
@@ -381,7 +381,7 @@ func TestSelectInputCandlesTakesTheOnesNearestTheEndTime(t *testing.T) {
 		bucketOpenTimesOf(kCandleVos))
 }
 
-func TestSelectInputCandlesSkipsTheStretchesWithNoMarketInThem(t *testing.T) {
+func TestIndicatorCalculationDomain_SelectInputCandlesSkipsTheStretchesWithNoMarketInThem(t *testing.T) {
 	// Reading a count of candles simply reaches further back over a missing hour; nothing is invented.
 	calculationDomain := calculationFor(t, "1h", 2)
 
@@ -393,7 +393,7 @@ func TestSelectInputCandlesSkipsTheStretchesWithNoMarketInThem(t *testing.T) {
 		bucketOpenTimesOf(kCandleVos))
 }
 
-func TestSelectInputCandlesCountsABucketHoldingOneCandle(t *testing.T) {
+func TestIndicatorCalculationDomain_SelectInputCandlesCountsABucketHoldingOneCandle(t *testing.T) {
 	// A bucket need not be full.
 	calculationDomain := calculationFor(t, "1h", 1)
 
@@ -406,7 +406,7 @@ func TestSelectInputCandlesCountsABucketHoldingOneCandle(t *testing.T) {
 		"起始時間是那一格的起點，不是那根 K 線自己的")
 }
 
-func TestSelectInputCandlesNeverHandsOverABucketTheReadCutInHalf(t *testing.T) {
+func TestIndicatorCalculationDomain_SelectInputCandlesNeverHandsOverABucketTheReadCutInHalf(t *testing.T) {
 	// A read limit stopping mid-bucket (here half of 06:00) would understate that bucket; reading one spare bucket and
 	// keeping the latest ones leaves it out.
 	calculationDomain := calculationFor(t, "1h", 2)
@@ -436,7 +436,7 @@ func TestSelectInputCandlesNeverHandsOverABucketTheReadCutInHalf(t *testing.T) {
 		"只讀到一半的 06:00 那一格不在其中")
 }
 
-func TestSelectInputCandlesKeepsEveryBucketAReadThatCameUpShortFound(t *testing.T) {
+func TestIndicatorCalculationDomain_SelectInputCandlesKeepsEveryBucketAReadThatCameUpShortFound(t *testing.T) {
 	// Far below the limit, the read reached the end of storage, so the earliest bucket is whole.
 	calculationDomain := calculationFor(t, "1h", 3)
 
@@ -447,7 +447,7 @@ func TestSelectInputCandlesKeepsEveryBucketAReadThatCameUpShortFound(t *testing.
 	assert.Len(t, kCandleVos, 3)
 }
 
-func TestSelectInputCandlesAnswersOverWhateverIsThere(t *testing.T) {
+func TestIndicatorCalculationDomain_SelectInputCandlesAnswersOverWhateverIsThere(t *testing.T) {
 	// Coming up short of storage returns a shorter answer rather than a refusal, since the count derives from the
 	// viewed stretch.
 	testCases := []struct {
@@ -511,7 +511,7 @@ func TestSelectInputCandlesAnswersOverWhateverIsThere(t *testing.T) {
 	}
 }
 
-func TestSelectInputCandlesRefusesAStretchTooThinToYieldOneValue(t *testing.T) {
+func TestIndicatorCalculationDomain_SelectInputCandlesRefusesAStretchTooThinToYieldOneValue(t *testing.T) {
 	// Below the floor (enough for one value) it is still refused, naming both counts.
 	testCases := []struct {
 		name              string
@@ -558,7 +558,7 @@ func TestSelectInputCandlesRefusesAStretchTooThinToYieldOneValue(t *testing.T) {
 	}
 }
 
-func TestSelectInputCandlesAnswersAtExactlyTheFloor(t *testing.T) {
+func TestIndicatorCalculationDomain_SelectInputCandlesAnswersAtExactlyTheFloor(t *testing.T) {
 	// Inclusive: a twenty look-back yields its first value on the twentieth candle.
 	calculationDomain := calculationWithLookback(t, 100, 3)
 
@@ -570,7 +570,7 @@ func TestSelectInputCandlesAnswersAtExactlyTheFloor(t *testing.T) {
 	assert.Len(t, kCandleVos, 3)
 }
 
-func TestTheFloorIsTheHungriestDeclaredLookback(t *testing.T) {
+func TestIndicatorCalculationDomain_TheFloorIsTheHungriestDeclaredLookback(t *testing.T) {
 	// The floor follows the declared look-back and is pinned through the refusal and the count it names.
 	testCases := []struct {
 		name            string
@@ -614,7 +614,7 @@ func TestTheFloorIsTheHungriestDeclaredLookback(t *testing.T) {
 	}
 }
 
-func TestTheFloorCountsOnlyBucketsThatHoldSomething(t *testing.T) {
+func TestIndicatorCalculationDomain_TheFloorCountsOnlyBucketsThatHoldSomething(t *testing.T) {
 	// One untraded hour mid-span isn't a bucket, so 60 hours give 59; only a hole inside the span would break if empty
 	// buckets were filled in.
 	requestDto := calculationRequest("1h", 100, time.Time{})
@@ -637,7 +637,7 @@ func TestTheFloorCountsOnlyBucketsThatHoldSomething(t *testing.T) {
 	assert.Equal(t, 60, minimumCandleCount)
 }
 
-func TestCandleCountIsWhatAFullAnswerWouldHaveTaken(t *testing.T) {
+func TestIndicatorCalculationDomain_CandleCountIsWhatAFullAnswerWouldHaveTaken(t *testing.T) {
 	t.Run("the span plus what the look-back reaches back over", func(t *testing.T) {
 		calculationDomain := calculationWithLookback(t, 100, 20)
 
@@ -651,7 +651,7 @@ func TestCandleCountIsWhatAFullAnswerWouldHaveTaken(t *testing.T) {
 	})
 }
 
-func TestSelectInputCandlesMergesEachBucketBeforeHandingItOver(t *testing.T) {
+func TestIndicatorCalculationDomain_SelectInputCandlesMergesEachBucketBeforeHandingItOver(t *testing.T) {
 	// The script sees one merged candle per bucket.
 	calculationDomain := calculationFor(t, "1h", 1)
 
@@ -680,7 +680,7 @@ func TestSelectInputCandlesMergesEachBucketBeforeHandingItOver(t *testing.T) {
 	assert.InDelta(t, 110.0, kCandleVos[0].Close, 0.0001)
 }
 
-func TestNewIndicatorCalculationDomainReadsTheDeclaredResultType(t *testing.T) {
+func TestIndicatorCalculationDomain_ReadsTheDeclaredResultType(t *testing.T) {
 	t.Run("keeps the declared kind for the rest of the calculation", func(t *testing.T) {
 		requestDto := calculationRequest("1h", 3, time.Time{})
 		requestDto.ResultType = "boolList"
@@ -721,7 +721,7 @@ func TestNewIndicatorCalculationDomainReadsTheDeclaredResultType(t *testing.T) {
 	})
 }
 
-func TestSelectInputCandlesHandsOverExactlyWhatWasAskedForAndNeverGuessesAMinimum(t *testing.T) {
+func TestIndicatorCalculationDomain_SelectInputCandlesHandsOverExactlyWhatWasAskedForAndNeverGuessesAMinimum(t *testing.T) {
 	// No minimum candle count is invented: the calculation never sees the script, so it can't derive one.
 	for _, candleCount := range []int{1, 3, 10} {
 		calculationDomain := calculationFor(t, "1h", candleCount)
@@ -741,7 +741,7 @@ func TestSelectInputCandlesHandsOverExactlyWhatWasAskedForAndNeverGuessesAMinimu
 }
 
 // `N + L − 1` holds only with a look-back; without one it would read a candle too few.
-func TestInputCandleCountIsDerivedFromTheLookbackCounts(t *testing.T) {
+func TestIndicatorCalculationDomain_InputCandleCountIsDerivedFromTheLookbackCounts(t *testing.T) {
 	testCases := []struct {
 		name          string
 		requestedSpan int
@@ -813,7 +813,7 @@ func TestInputCandleCountIsDerivedFromTheLookbackCounts(t *testing.T) {
 }
 
 // The limit is judged by the candles actually fed in, so a short stretch with a long look-back can exceed it too.
-func TestTheCeilingIsJudgedAgainstWhatWillActuallyBeFed(t *testing.T) {
+func TestIndicatorCalculationDomain_TheCeilingIsJudgedAgainstWhatWillActuallyBeFed(t *testing.T) {
 	_, err := NewIndicatorCalculationDomain(
 		IndicatorCalculationRequestDto{
 			Symbol: "BTCUSDT",
@@ -848,7 +848,7 @@ func taiwanCalculationRequest(
 
 // Buckets follow the market's own trading hours, so nights and weekends make none; 2026-09-07 is a Monday and 09-11 a
 // Friday.
-func TestTheSlotsAskedForFollowTheMarketsOwnHours(t *testing.T) {
+func TestIndicatorCalculationDomain_TheSlotsAskedForFollowTheMarketsOwnHours(t *testing.T) {
 	// At one minute buckets are candles. Both ends count, so a full hour of a session is 61.
 	testCases := []struct {
 		name              string
@@ -901,7 +901,7 @@ func TestTheSlotsAskedForFollowTheMarketsOwnHours(t *testing.T) {
 }
 
 // A market that never closes misses no bucket.
-func TestAMarketThatNeverClosesStillHoldsEverySlotOfTheStretch(t *testing.T) {
+func TestIndicatorCalculationDomain_AMarketThatNeverClosesStillHoldsEverySlotOfTheStretch(t *testing.T) {
 	// A day is 288 five-minute buckets; the 1440 of one minute would exceed the limit of one call.
 	requestDto := IndicatorCalculationRequestDto{
 		Symbol:              "BTCUSDT",
@@ -920,7 +920,7 @@ func TestAMarketThatNeverClosesStillHoldsEverySlotOfTheStretch(t *testing.T) {
 
 // A look-back reaches past the close into earlier market data: the candles calculated on are the buckets plus the
 // look-back minus one.
-func TestLookBackStillReachesBackPastTheClose(t *testing.T) {
+func TestIndicatorCalculationDomain_LookBackStillReachesBackPastTheClose(t *testing.T) {
 	testCases := []struct {
 		name                string
 		startTime           string
@@ -967,7 +967,7 @@ func TestLookBackStillReachesBackPastTheClose(t *testing.T) {
 }
 
 // A stretch in which the market never opens is refused in a way that can be recognised.
-func TestAStretchHoldingNoMarketIsRefusedAsItsOwnKind(t *testing.T) {
+func TestIndicatorCalculationDomain_AStretchHoldingNoMarketIsRefusedAsItsOwnKind(t *testing.T) {
 	testCases := []struct {
 		name      string
 		startTime string
@@ -1000,7 +1000,7 @@ func TestAStretchHoldingNoMarketIsRefusedAsItsOwnKind(t *testing.T) {
 
 // Counting buckets looks only at trading hours, not at a list of holidays; Monday 2026-09-07 to Wednesday 09-09 has
 // three sessions.
-func TestHolidaysAreNotDeductedFromTheSlotsAskedFor(t *testing.T) {
+func TestIndicatorCalculationDomain_HolidaysAreNotDeductedFromTheSlotsAskedFor(t *testing.T) {
 	calculationDomain, err := NewIndicatorCalculationDomain(
 		taiwanCalculationRequest(
 			t, "5m", "2026-09-07T09:00:00+08:00", "2026-09-09T13:30:00+08:00", nil),
@@ -1013,7 +1013,7 @@ func TestHolidaysAreNotDeductedFromTheSlotsAskedFor(t *testing.T) {
 
 // At coarser intervals a calculation and a chart of the same stretch get the same buckets. One minute is checked apart,
 // since there dividing trading time by the interval happens to be right as well.
-func TestTheSlotsAskedForAtACoarserInterval(t *testing.T) {
+func TestIndicatorCalculationDomain_TheSlotsAskedForAtACoarserInterval(t *testing.T) {
 	testCases := []struct {
 		name              string
 		declaredInterval  string
@@ -1063,7 +1063,7 @@ func TestTheSlotsAskedForAtACoarserInterval(t *testing.T) {
 
 // A long stretch of a Taiwan stock at a coarser interval exceeds the limit by buckets, where division would count only
 // some two hundred.
-func TestACoarseTaiwanWindowIsRefusedNowThatTheSlotsAreCounted(t *testing.T) {
+func TestIndicatorCalculationDomain_ACoarseTaiwanWindowIsRefusedNowThatTheSlotsAreCounted(t *testing.T) {
 	_, err := NewIndicatorCalculationDomain(
 		taiwanCalculationRequest(
 			t, "1d", "2021-01-01T00:00:00+08:00", "2026-01-01T00:00:00+08:00", nil),
@@ -1075,7 +1075,7 @@ func TestACoarseTaiwanWindowIsRefusedNowThatTheSlotsAreCounted(t *testing.T) {
 
 // Less than one bucket of a market that never closes still trades; a count that rounds to zero must not read as no
 // trading.
-func TestAStretchShorterThanOneSlotStillHoldsTradingOnAMarketThatNeverCloses(t *testing.T) {
+func TestIndicatorCalculationDomain_AStretchShorterThanOneSlotStillHoldsTradingOnAMarketThatNeverCloses(t *testing.T) {
 	calculationDomain, err := NewIndicatorCalculationDomain(
 		IndicatorCalculationRequestDto{
 			Symbol:              "BTCUSDT",
@@ -1091,7 +1091,7 @@ func TestAStretchShorterThanOneSlotStillHoldsTradingOnAMarketThatNeverCloses(t *
 	assert.Equal(t, 1, calculationDomain.CandleCount())
 }
 
-func TestASpotCalculationRefusesAnOrderFlowDeclaration(t *testing.T) {
+func TestIndicatorCalculationDomain_ASpotCalculationRefusesAnOrderFlowDeclaration(t *testing.T) {
 	requestDto := IndicatorCalculationRequestDto{
 		Symbol:              "BTCUSDT",
 		StartTime:           momentAt("2026-09-03T06:00:00Z"),
@@ -1109,7 +1109,7 @@ func TestASpotCalculationRefusesAnOrderFlowDeclaration(t *testing.T) {
 	assert.Contains(t, err.Error(), orderFlowOnlyForContracts)
 }
 
-func TestASpotCalculationWithoutOrderFlowPasses(t *testing.T) {
+func TestIndicatorCalculationDomain_ASpotCalculationWithoutOrderFlowPasses(t *testing.T) {
 	requestDto := IndicatorCalculationRequestDto{
 		Symbol:              "BTCUSDT",
 		StartTime:           momentAt("2026-09-03T06:00:00Z"),
@@ -1152,7 +1152,7 @@ func momentsAt(moments ...string) []time.Time {
 	return openTimes
 }
 
-func TestSourceReachReadsSummariesOnlyForIntervalsThatHaveThem(t *testing.T) {
+func TestIndicatorCalculationDomain_SourceReachReadsSummariesOnlyForIntervalsThatHaveThem(t *testing.T) {
 	testCases := []struct {
 		declaredInterval string
 		expected         bool
@@ -1167,7 +1167,7 @@ func TestSourceReachReadsSummariesOnlyForIntervalsThatHaveThem(t *testing.T) {
 	}
 }
 
-func TestSourceReachKeepsTheCountedReadForIntervalsWithoutSummaries(t *testing.T) {
+func TestIndicatorCalculationDomain_SourceReachKeepsTheCountedReadForIntervalsWithoutSummaries(t *testing.T) {
 	calculationDomain := calculationFor(t, "15m", 3)
 
 	reachDomain := calculationDomain.SourceReach()
@@ -1177,7 +1177,7 @@ func TestSourceReachKeepsTheCountedReadForIntervalsWithoutSummaries(t *testing.T
 	assert.Equal(t, 60, reachDomain.SourceCandleLimit())
 }
 
-func TestSourceReachStartsWithTheBucketsAskedForRightBeforeTheCutoff(t *testing.T) {
+func TestIndicatorCalculationDomain_SourceReachStartsWithTheBucketsAskedForRightBeforeTheCutoff(t *testing.T) {
 	testCases := []struct {
 		name             string
 		declaredInterval string
@@ -1201,7 +1201,7 @@ func TestSourceReachStartsWithTheBucketsAskedForRightBeforeTheCutoff(t *testing.
 	}
 }
 
-func TestSourceReachIsCoveredOnceEnoughBucketsHoldCandles(t *testing.T) {
+func TestIndicatorCalculationDomain_SourceReachIsCoveredOnceEnoughBucketsHoldCandles(t *testing.T) {
 	testCases := []struct {
 		name      string
 		openTimes []string
@@ -1224,7 +1224,7 @@ func TestSourceReachIsCoveredOnceEnoughBucketsHoldCandles(t *testing.T) {
 	}
 }
 
-func TestSourceReachCountsOpenTimesTheSameWay(t *testing.T) {
+func TestIndicatorCalculationDomain_SourceReachCountsOpenTimesTheSameWay(t *testing.T) {
 	reachDomain := calculationFor(t, "1h", 3).SourceReach().
 		CountingOpenTimes(momentsAt("2026-09-03T07:59:00Z", "2026-09-03T07:00:00Z", "2026-09-03T05:30:00Z"))
 
@@ -1236,13 +1236,13 @@ func TestSourceReachCountsOpenTimesTheSameWay(t *testing.T) {
 	assert.True(t, reachDomain.IsCovered())
 }
 
-func TestSourceReachLooksForEarlierCandlesBeforeEverythingRead(t *testing.T) {
+func TestIndicatorCalculationDomain_SourceReachLooksForEarlierCandlesBeforeEverythingRead(t *testing.T) {
 	reachDomain := calculationFor(t, "1h", 3).SourceReach()
 
 	assert.Equal(t, momentAt("2026-09-03T05:00:00Z"), reachDomain.EarlierCutoff())
 }
 
-func TestSourceReachJumpsToTheEarlierCandlesBucketSizedByHowDenseTheLastStretchWas(t *testing.T) {
+func TestIndicatorCalculationDomain_SourceReachJumpsToTheEarlierCandlesBucketSizedByHowDenseTheLastStretchWas(t *testing.T) {
 	testCases := []struct {
 		name               string
 		declaredInterval   string

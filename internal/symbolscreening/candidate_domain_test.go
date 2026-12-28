@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestSymbolScreeningCandidateVerdicts(t *testing.T) {
+func TestSymbolScreeningCandidateDomain_Verdicts(t *testing.T) {
 	historyDays := 400
 	findings := SymbolScreeningFindingsDto{HistoryDays: &historyDays}
 	waiting := NewSymbolScreeningCandidateDomain(SymbolScreeningCandidate{Symbol: "LINKUSDT", Status: "waiting"})

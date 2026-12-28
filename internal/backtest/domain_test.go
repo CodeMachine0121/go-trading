@@ -169,7 +169,7 @@ func TestNewBacktestDomain(t *testing.T) {
 	}
 }
 
-func TestBacktestDomainReadPlan(t *testing.T) {
+func TestBacktestDomain_ReadPlan(t *testing.T) {
 	t.Run("the read stops where the bucket the stretch ends in begins", func(t *testing.T) {
 		requestDto := backtestRequest()
 		requestDto.EndTime = submittedBacktestStart.Add(5*time.Hour + 35*time.Minute)
@@ -212,7 +212,7 @@ func TestBacktestDomainReadPlan(t *testing.T) {
 	})
 }
 
-func TestBacktestDomainSelectInputCandles(t *testing.T) {
+func TestBacktestDomain_SelectInputCandles(t *testing.T) {
 	t.Run("finished buckets become the candles replayed, oldest first", func(t *testing.T) {
 		backtestDomain, err := NewBacktestDomain(
 			backtestRequest(), backtestMaxCandleCount, submittedBacktestNow)
@@ -286,7 +286,7 @@ func TestBacktestDomainSelectInputCandles(t *testing.T) {
 	})
 }
 
-func TestBacktestDomainSimulation(t *testing.T) {
+func TestBacktestDomain_Simulation(t *testing.T) {
 	t.Run("the conditions travel with the walk", func(t *testing.T) {
 		requestDto := backtestRequest()
 		requestDto.InitialCapital = decimal.NewFromInt(20000)
@@ -321,7 +321,7 @@ func TestBacktestDomainSimulation(t *testing.T) {
 }
 
 // Declaring spot is accepted; anything else is refused rather than silently replaying a different run.
-func TestBacktestDomainRefusesAnythingOtherThanSpot(t *testing.T) {
+func TestBacktestDomain_RefusesAnythingOtherThanSpot(t *testing.T) {
 	t.Run("a request that names no trading mode is accepted", func(t *testing.T) {
 		requestDto := backtestRequest()
 
@@ -421,7 +421,7 @@ func TestBacktestDomainRefusesAnythingOtherThanSpot(t *testing.T) {
 
 // Each replay condition is pinned by the refusal it earns, proving the value actually reached the gate instead of
 // silently defaulting.
-func TestTradingStrategyBacktestCarriesEveryReplayCondition(t *testing.T) {
+func TestBacktestFieldName_TradingStrategyBacktestCarriesEveryReplayCondition(t *testing.T) {
 	testCases := []struct {
 		name           string
 		breakCondition func(*TradingStrategyBacktestRequestDto)
@@ -534,7 +534,7 @@ func signalDomainsSaying(signals ...position.SignalVo) []position.SignalDomain {
 
 // The rule is shared with the strategy bots and passed on under this feature's own sentinel, which chooses the status
 // code.
-func TestABacktestSizedByAnUnknownModeIsRefusedAsABacktest(t *testing.T) {
+func TestBacktestFieldName_ABacktestSizedByAnUnknownModeIsRefusedAsABacktest(t *testing.T) {
 	requestDto := backtestRequest()
 	requestDto.PositionSizingMode = "martingale"
 
@@ -546,7 +546,7 @@ func TestABacktestSizedByAnUnknownModeIsRefusedAsABacktest(t *testing.T) {
 	assert.False(t, namesField)
 }
 
-func TestReplayAllowanceRefusalNamesWhoeverEndedTheReplay(t *testing.T) {
+func TestReplayAllowanceDomain_RefusalNamesWhoeverEndedTheReplay(t *testing.T) {
 	compartmentsBusy := fmt.Errorf("%w: 算式隔間目前全數忙碌中，請稍後再試", indicator.ErrIndicatorScriptCompartmentsBusy)
 	testCases := []struct {
 		name           string
@@ -586,7 +586,7 @@ func TestReplayAllowanceRefusalNamesWhoeverEndedTheReplay(t *testing.T) {
 
 const orderFlowOnlyForContracts = "訂單流價位寬度只提供給合約行情種類的策略腳本"
 
-func TestASpotReplayRefusesAnOrderFlowDeclaration(t *testing.T) {
+func TestBacktestDomain_ASpotReplayRefusesAnOrderFlowDeclaration(t *testing.T) {
 	requestDto := backtestRequest()
 	requestDto.Parameters = []strategyscript.StrategyScriptParameterWriteDto{orderFlowPriceStepParameter("寬", 10)}
 	backtestDomain, err := NewBacktestDomain(requestDto, backtestMaxCandleCount, submittedBacktestNow)
@@ -598,7 +598,7 @@ func TestASpotReplayRefusesAnOrderFlowDeclaration(t *testing.T) {
 	assert.Contains(t, err.Error(), orderFlowOnlyForContracts)
 }
 
-func TestASpotTradingStrategyReplayRefusesASourceDeclaringOrderFlow(t *testing.T) {
+func TestTradingStrategyBacktestDomain_ASpotTradingStrategyReplayRefusesASourceDeclaringOrderFlow(t *testing.T) {
 	requestDto := tradingStrategyBacktestRequest()
 	requestDto.SignalSources[0].Parameters = []strategyscript.StrategyScriptParameterWriteDto{
 		orderFlowPriceStepParameter("寬", 10)}
@@ -669,7 +669,7 @@ func signalsAt(length int, saying map[int]position.SignalVo) []position.SignalDo
 	return signals
 }
 
-func TestBacktestReadsTheDeclaredLookBackBeforeTheStretch(t *testing.T) {
+func TestBacktestDomain_ReadsTheDeclaredLookBackBeforeTheStretch(t *testing.T) {
 	testCases := []struct {
 		name                  string
 		lookbackCount         int
@@ -703,7 +703,7 @@ func TestBacktestReadsTheDeclaredLookBackBeforeTheStretch(t *testing.T) {
 	}
 }
 
-func TestBacktestTradesFromTheStretchStartOnceWarmedUp(t *testing.T) {
+func TestBacktestDomain_TradesFromTheStretchStartOnceWarmedUp(t *testing.T) {
 	backtestDomain, err := NewBacktestDomain(
 		fourHourlyRequestLookingBack(1500), backtestMaxCandleCount, warmupNow)
 	require.NoError(t, err)
@@ -720,7 +720,7 @@ func TestBacktestTradesFromTheStretchStartOnceWarmedUp(t *testing.T) {
 	assert.Equal(t, warmupStretchBarCount, result.UsedCandleCount)
 }
 
-func TestBacktestRunsWithWhateverHistoryThereIsBeforeTheStretch(t *testing.T) {
+func TestBacktestDomain_RunsWithWhateverHistoryThereIsBeforeTheStretch(t *testing.T) {
 	backtestDomain, err := NewBacktestDomain(
 		fourHourlyRequestLookingBack(1500), backtestMaxCandleCount, warmupNow)
 	require.NoError(t, err)
@@ -734,7 +734,7 @@ func TestBacktestRunsWithWhateverHistoryThereIsBeforeTheStretch(t *testing.T) {
 	assert.Len(t, result.EquityCurve, warmupStretchBarCount)
 }
 
-func TestBacktestNeverTradesTheWarmUp(t *testing.T) {
+func TestBacktestDomain_NeverTradesTheWarmUp(t *testing.T) {
 	backtestDomain, err := NewBacktestDomain(
 		fourHourlyRequestLookingBack(300), backtestMaxCandleCount, warmupNow)
 	require.NoError(t, err)
@@ -751,7 +751,7 @@ func TestBacktestNeverTradesTheWarmUp(t *testing.T) {
 	assert.Equal(t, warmupStretchStart, result.EquityCurve[0].OpenTime)
 }
 
-func TestBacktestNeedsTwoBarsInsideTheStretchWhateverTheWarmUp(t *testing.T) {
+func TestBacktestDomain_NeedsTwoBarsInsideTheStretchWhateverTheWarmUp(t *testing.T) {
 	requestDto := fourHourlyRequestLookingBack(300)
 	backtestDomain, err := NewBacktestDomain(requestDto, backtestMaxCandleCount, warmupNow)
 	require.NoError(t, err)
@@ -762,7 +762,7 @@ func TestBacktestNeedsTwoBarsInsideTheStretchWhateverTheWarmUp(t *testing.T) {
 	assert.ErrorIs(t, err, ErrBacktestValidation)
 }
 
-func TestContractBacktestNeverTradesTheWarmUpAndReportsFromTheStretch(t *testing.T) {
+func TestContractBacktestDomain_NeverTradesTheWarmUpAndReportsFromTheStretch(t *testing.T) {
 	requestDto := contractReplayRequest()
 	requestDto.AggregationInterval = "1h"
 	requestDto.StartTime = contractReplayStart.Add(3 * time.Hour)
@@ -799,7 +799,7 @@ func TestContractBacktestNeverTradesTheWarmUpAndReportsFromTheStretch(t *testing
 	assert.Equal(t, contractReplayStart.Add(3*time.Hour), result.EquityCurve[0].OpenTime)
 }
 
-func TestBacktestSplitForValidationStartsEachPartAfterTheWarmUp(t *testing.T) {
+func TestBacktestDomain_SplitForValidationStartsEachPartAfterTheWarmUp(t *testing.T) {
 	validationStart := warmupStretchStart.Add(6 * 4 * time.Hour)
 	testCases := []struct {
 		name                  string
@@ -839,7 +839,7 @@ func TestBacktestSplitForValidationStartsEachPartAfterTheWarmUp(t *testing.T) {
 	}
 }
 
-func TestContractBacktestSplitForValidationStartsEachPartAfterTheWarmUp(t *testing.T) {
+func TestContractBacktestDomain_SplitForValidationStartsEachPartAfterTheWarmUp(t *testing.T) {
 	stretchStart := contractReplayStart.Add(3 * time.Hour)
 	validationStart := contractReplayStart.Add(6 * time.Hour)
 	testCases := []struct {
@@ -902,7 +902,7 @@ func TestContractBacktestSplitForValidationStartsEachPartAfterTheWarmUp(t *testi
 	}
 }
 
-func TestTradingStrategyWarmsUpByItsSourcesDeclaredLookBackAsASingleScriptDoes(t *testing.T) {
+func TestTradingStrategyBacktestDomain_WarmsUpByItsSourcesDeclaredLookBackAsASingleScriptDoes(t *testing.T) {
 	testCases := []struct {
 		name              string
 		sourceLookbacks   []float64

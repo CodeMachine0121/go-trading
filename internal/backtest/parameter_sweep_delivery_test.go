@@ -33,7 +33,7 @@ func describedCellCount(t *testing.T, responseBody []byte) float64 {
 	return sweep["cellCount"].(float64)
 }
 
-func TestBacktestEndpointsTakeAParameterSweep(t *testing.T) {
+func TestBacktestHandler_EndpointsTakeAParameterSweep(t *testing.T) {
 	t.Run("a spot script sweep is queued as one run", func(t *testing.T) {
 		fixture := newBacktestRouterUnderTest(t)
 		saved := fixture.runs.expectQueued()
@@ -122,7 +122,7 @@ func stakingNinetyPercentAt(leverage string, entryCostPercentage string, sweep s
 const leverageAgainstEntryCostSweep = `"parameterSweep":{"axes":[` +
 	`{"field":"leverage","values":["%s","%s"]},{"field":"entryCostPercentage","values":["0.05","1"]}]}`
 
-func TestContractEndpointsJudgeASweepByTheCellsThatWillRun(t *testing.T) {
+func TestBacktestHandler_ContractEndpointsJudgeASweepByTheCellsThatWillRun(t *testing.T) {
 	type contractRoute struct {
 		name string
 		path string

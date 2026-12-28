@@ -288,7 +288,7 @@ func (s symbolScreeningUnderTest) scriptTradesEveryTenBars() {
 
 var errStorageUnavailable = errors.New("storage unavailable")
 
-func TestSymbolScreeningListsWhatIsMine(t *testing.T) {
+func TestSymbolScreeningProfileUseCase_ListsWhatIsMine(t *testing.T) {
 	underTest := newSymbolScreeningUnderTest(t, 0)
 	underTest.profileRepository.EXPECT().ListByOwner(mock.Anything, screeningAdministratorID).
 		Return([]SymbolScreeningProfile{aStoredScreeningProfile()}, nil).Once()
@@ -316,7 +316,7 @@ func TestSymbolScreeningListsWhatIsMine(t *testing.T) {
 	assert.Empty(t, defaultPage.Runs)
 }
 
-func TestSymbolScreeningPassesStorageFailuresOn(t *testing.T) {
+func TestSymbolScreeningRunUseCase_PassesStorageFailuresOn(t *testing.T) {
 	testCases := []struct {
 		name string
 		act  func(underTest symbolScreeningUnderTest) error
@@ -456,7 +456,7 @@ func TestSymbolScreeningPassesStorageFailuresOn(t *testing.T) {
 	}
 }
 
-func TestSymbolScreeningRefusesWhatSlipsAwayMidway(t *testing.T) {
+func TestSymbolScreeningRunUseCase_RefusesWhatSlipsAwayMidway(t *testing.T) {
 	t.Run("a run that ended between the read and the cancel", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
 		underTest.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, mock.Anything, mock.Anything).Return(aQueuedRun(), true, nil).Once()
@@ -527,7 +527,7 @@ func TestSymbolScreeningRefusesWhatSlipsAwayMidway(t *testing.T) {
 	})
 }
 
-func TestSymbolScreeningRunFailsWhenItCannotKeepItsOwnRecords(t *testing.T) {
+func TestSymbolScreeningRunUseCase_FailsWhenItCannotKeepItsOwnRecords(t *testing.T) {
 	t.Run("its candidates cannot be read", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
 		underTest.runRepository.EXPECT().LockOldestQueued(mock.Anything).Return(aQueuedRun(), true, nil).Once()
@@ -648,7 +648,7 @@ func screeningListing(symbol string) tradingsymbol.ContractSymbolListingVo {
 	return tradingsymbol.ContractSymbolListingVo{IsListed: true, IsKnownToVenue: true, Specification: specification}
 }
 
-func TestSymbolScreeningMarketDataBranches(t *testing.T) {
+func TestSymbolScreeningRunUseCase_SymbolScreeningMarketDataBranches(t *testing.T) {
 	fetchStart := screeningPeriodEnd.Add(-180 * screeningDay)
 	firstHalf := []SymbolScreeningKCandle{}
 	for _, bar := range dailyBars("LINKUSDT", fetchStart.Add(400*screeningDay), 0.01)[:90] {
@@ -707,7 +707,7 @@ func TestSymbolScreeningMarketDataBranches(t *testing.T) {
 	}
 }
 
-func TestSymbolScreeningBaselineThatNoLongerTrades(t *testing.T) {
+func TestSymbolScreeningRunUseCase_SymbolScreeningBaselineThatNoLongerTrades(t *testing.T) {
 	underTest := newSymbolScreeningUnderTest(t, 0)
 	run := aQueuedRun("OMGUSDT")
 	run.CandidateCount = 1
@@ -724,7 +724,7 @@ func TestSymbolScreeningBaselineThatNoLongerTrades(t *testing.T) {
 	assert.Equal(t, "現有組合標的 OMGUSDT 無法比較：目前沒有在交易", ending.ContributionFailureReason)
 }
 
-func TestSymbolScreeningRunOnThisReplica(t *testing.T) {
+func TestSymbolScreeningRunUseCase_OnThisReplica(t *testing.T) {
 	t.Run("cancelling stops it at once and writes no failure over the cancel", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
 		run := aQueuedRun()
@@ -765,7 +765,7 @@ func TestSymbolScreeningRunOnThisReplica(t *testing.T) {
 	})
 }
 
-func TestSymbolScreeningRunEndsWellEvenWhenThingsGoWrong(t *testing.T) {
+func TestSymbolScreeningRunUseCase_EndsWellEvenWhenThingsGoWrong(t *testing.T) {
 	t.Run("a script that panics leaves the run failed in plain words", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
 		run := aQueuedRun()
@@ -891,7 +891,7 @@ func TestSymbolScreeningRunEndsWellEvenWhenThingsGoWrong(t *testing.T) {
 	})
 }
 
-func TestSymbolScreeningMarketDataStorageFailures(t *testing.T) {
+func TestSymbolScreeningRunUseCase_SymbolScreeningMarketDataStorageFailures(t *testing.T) {
 	testCases := []struct {
 		name    string
 		arrange func(underTest symbolScreeningUnderTest)
@@ -946,7 +946,7 @@ func TestSymbolScreeningMarketDataStorageFailures(t *testing.T) {
 	}
 }
 
-func TestSymbolScreeningReplayRefusalsLeaveTheCandidateUnfinished(t *testing.T) {
+func TestSymbolScreeningRunUseCase_SymbolScreeningReplayRefusalsLeaveTheCandidateUnfinished(t *testing.T) {
 	testCases := []struct {
 		name           string
 		change         func(run *SymbolScreeningRun, listing *tradingsymbol.ContractSymbolListingVo)
@@ -980,7 +980,7 @@ func TestSymbolScreeningReplayRefusalsLeaveTheCandidateUnfinished(t *testing.T) 
 	}
 }
 
-func TestSymbolScreeningRefusesALeverageTheContractsLadderDoesNotAllow(t *testing.T) {
+func TestSymbolScreeningRunUseCase_RefusesALeverageTheContractsLadderDoesNotAllow(t *testing.T) {
 	underTest := newSymbolScreeningUnderTest(t, 0)
 	run := aQueuedRun()
 	run.CandidateCount = 1
@@ -1011,7 +1011,7 @@ func TestSymbolScreeningRefusesALeverageTheContractsLadderDoesNotAllow(t *testin
 	assert.Contains(t, candidate.Reason, "最高只能開 20 倍槓桿")
 }
 
-func TestSymbolScreeningCandidateWhoseMarketStoppedMidway(t *testing.T) {
+func TestSymbolScreeningRunUseCase_SymbolScreeningCandidateWhoseMarketStoppedMidway(t *testing.T) {
 	underTest := newSymbolScreeningUnderTest(t, 0)
 	run := aQueuedRun()
 	run.CandidateCount = 1
@@ -1031,7 +1031,7 @@ func TestSymbolScreeningCandidateWhoseMarketStoppedMidway(t *testing.T) {
 	assert.Contains(t, candidate.Reason, "湊不出足夠的 K 線")
 }
 
-func TestSymbolScreeningRunWhoseVerdictsCannotBeWrittenAtTheEnd(t *testing.T) {
+func TestSymbolScreeningRunUseCase_WhoseVerdictsCannotBeWrittenAtTheEnd(t *testing.T) {
 	testCases := []struct {
 		name  string
 		write func() error
@@ -1068,7 +1068,7 @@ func TestSymbolScreeningRunWhoseVerdictsCannotBeWrittenAtTheEnd(t *testing.T) {
 	}
 }
 
-func TestSymbolScreeningReplaysWithoutPositionStatisticsAndLeavesTheFollowedListAlone(t *testing.T) {
+func TestSymbolScreeningRunUseCase_ReplaysWithoutPositionStatisticsAndLeavesTheFollowedListAlone(t *testing.T) {
 	underTest := newSymbolScreeningUnderTest(t, 0)
 	run := aQueuedRun()
 	run.CandidateCount = 1

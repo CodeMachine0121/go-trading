@@ -10,7 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
 )
 
-func TestStatisticTimesInUseAreTheOnesEachBarTakes(t *testing.T) {
+func TestIndicatorCalculationDomain_StatisticTimesInUseAreTheOnesEachBarTakes(t *testing.T) {
 	testCases := []struct {
 		name             string
 		declaredInterval string
@@ -74,7 +74,7 @@ func TestStatisticTimesInUseAreTheOnesEachBarTakes(t *testing.T) {
 	}
 }
 
-func TestTheOrderFlowReachOfBarsSpansTheDaysTheyTouch(t *testing.T) {
+func TestIndicatorCalculationDomain_TheOrderFlowReachOfBarsSpansTheDaysTheyTouch(t *testing.T) {
 	alignment, err := calculationFor(t, "1h", 2).
 		SelectContractInput(contractCandlesAt("2026-09-02T23:00:00Z", "2026-09-03T00:00:00Z"))
 	require.NoError(t, err)

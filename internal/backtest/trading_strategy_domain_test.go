@@ -48,7 +48,7 @@ func aSourceLookingBack(label string, interval market.AggregationIntervalVo, loo
 	return source
 }
 
-func TestTradingStrategyBacktestReadsEnoughForTheCoarsestSourceOnItsFirstPaceBar(t *testing.T) {
+func TestTradingStrategyBacktestDomain_ReadsEnoughForTheCoarsestSourceOnItsFirstPaceBar(t *testing.T) {
 	replayStart := time.Date(2026, 4, 1, 0, 0, 0, 0, time.UTC)
 
 	backtestDomain, err := NewTradingStrategyBacktestDomain(aPacedReplayRequest(replayStart,
@@ -60,7 +60,7 @@ func TestTradingStrategyBacktestReadsEnoughForTheCoarsestSourceOnItsFirstPaceBar
 	assert.Equal(t, replayStart.Add(-80*24*time.Hour), backtestDomain.Backtest().KCandleQuery().StartTime())
 }
 
-func TestTradingStrategyBacktestStartsTheReadOnAWholeCoarsestBar(t *testing.T) {
+func TestTradingStrategyBacktestDomain_StartsTheReadOnAWholeCoarsestBar(t *testing.T) {
 	replayStart := time.Date(2026, 4, 1, 0, 0, 0, 0, time.UTC)
 
 	backtestDomain, err := NewTradingStrategyBacktestDomain(aPacedReplayRequest(replayStart,
@@ -72,7 +72,7 @@ func TestTradingStrategyBacktestStartsTheReadOnAWholeCoarsestBar(t *testing.T) {
 	assert.Equal(t, time.Date(2026, 3, 31, 0, 0, 0, 0, time.UTC), backtestDomain.Backtest().KCandleQuery().StartTime())
 }
 
-func TestTradingStrategyBacktestOnOneIntervalReadsAsBefore(t *testing.T) {
+func TestTradingStrategyBacktestDomain_OnOneIntervalReadsAsBefore(t *testing.T) {
 	replayStart := time.Date(2026, 4, 1, 0, 0, 0, 0, time.UTC)
 
 	backtestDomain, err := NewTradingStrategyBacktestDomain(aPacedReplayRequest(replayStart,
@@ -84,7 +84,7 @@ func TestTradingStrategyBacktestOnOneIntervalReadsAsBefore(t *testing.T) {
 	assert.Equal(t, replayStart.Add(-100*15*time.Minute), backtestDomain.Backtest().KCandleQuery().StartTime())
 }
 
-func TestTradingStrategyBacktestRefusesACoarseLookbackBeyondOneReplay(t *testing.T) {
+func TestTradingStrategyBacktestDomain_RefusesACoarseLookbackBeyondOneReplay(t *testing.T) {
 	replayStart := time.Date(2026, 4, 1, 0, 0, 0, 0, time.UTC)
 
 	_, err := NewTradingStrategyBacktestDomain(aPacedReplayRequest(replayStart,
@@ -99,7 +99,7 @@ func TestTradingStrategyBacktestRefusesACoarseLookbackBeyondOneReplay(t *testing
 	assert.ErrorContains(t, err, "縮短重演期間")
 }
 
-func TestTradingStrategyBacktestHandsACoarserSourceOnlyItsFinishedBars(t *testing.T) {
+func TestTradingStrategyBacktestDomain_HandsACoarserSourceOnlyItsFinishedBars(t *testing.T) {
 	replayStart := time.Date(2026, 4, 1, 0, 0, 0, 0, time.UTC)
 	requestDto := aPacedReplayRequest(replayStart,
 		aSourceLookingBack("A", market.AggregationIntervalOneHour, 1),
@@ -124,7 +124,7 @@ func TestTradingStrategyBacktestHandsACoarserSourceOnlyItsFinishedBars(t *testin
 	assert.Equal(t, replayStart.Unix(), fourHourCandles[0].OpenTimeUnixSeconds)
 }
 
-func TestTradingStrategyBacktestRefusesAStrategyWithoutSources(t *testing.T) {
+func TestTradingStrategyBacktestDomain_RefusesAStrategyWithoutSources(t *testing.T) {
 	replayStart := time.Date(2026, 4, 1, 0, 0, 0, 0, time.UTC)
 
 	_, err := NewTradingStrategyBacktestDomain(
@@ -142,7 +142,7 @@ func intervalOf(t *testing.T, declared market.AggregationIntervalVo) market.Aggr
 	return interval
 }
 
-func TestReplayPaceIsTheFinestSourceInterval(t *testing.T) {
+func TestReplayPaceDomain_IsTheFinestSourceInterval(t *testing.T) {
 	testCases := []struct {
 		name              string
 		sourceIntervals   []market.AggregationIntervalVo
@@ -191,7 +191,7 @@ func TestReplayPaceIsTheFinestSourceInterval(t *testing.T) {
 	}
 }
 
-func TestReplayPaceCountsEachLookbackInItsOwnInterval(t *testing.T) {
+func TestReplayPaceDomain_CountsEachLookbackInItsOwnInterval(t *testing.T) {
 	testCases := []struct {
 		name            string
 		sourceIntervals []market.AggregationIntervalVo
@@ -232,7 +232,7 @@ func TestReplayPaceCountsEachLookbackInItsOwnInterval(t *testing.T) {
 	}
 }
 
-func TestReplayPaceHearsACoarserSourceOnlyFromItsFinishedBars(t *testing.T) {
+func TestReplayPaceDomain_HearsACoarserSourceOnlyFromItsFinishedBars(t *testing.T) {
 	day := intervalOf(t, market.AggregationIntervalOneDay)
 	quarterHour := intervalOf(t, market.AggregationIntervalFifteenMinutes)
 	pace := NewReplayPaceDomain(
@@ -282,7 +282,7 @@ func TestReplayPaceHearsACoarserSourceOnlyFromItsFinishedBars(t *testing.T) {
 	}
 }
 
-func TestSpotTradingStrategyReplayRefusesContractRules(t *testing.T) {
+func TestTradingStrategyBacktestDomain_SpotTradingStrategyReplayRefusesContractRules(t *testing.T) {
 	t.Run("a contract trading strategy cannot be replayed on spot", func(t *testing.T) {
 		requestDto := tradingStrategyBacktestRequest()
 		requestDto.TradingStrategyMarketDataKind = "contractKCandle"
@@ -322,7 +322,7 @@ func contractTradingStrategyReplayRequest() ContractTradingStrategyBacktestReque
 	}
 }
 
-func TestContractTradingStrategyBacktest(t *testing.T) {
+func TestContractTradingStrategyBacktestDomain_ReplayOver(t *testing.T) {
 	now := contractReplayStart.Add(30 * 24 * time.Hour)
 
 	t.Run("a single source whose conditions are its own opinion replays exactly as the script", func(t *testing.T) {
@@ -456,7 +456,7 @@ func TestContractTradingStrategyBacktest(t *testing.T) {
 	}
 }
 
-func TestUnrecognisedKindsAndBrokenSourcesAreRefused(t *testing.T) {
+func TestContractTradingStrategyBacktestDomain_UnrecognisedKindsAndBrokenSourcesAreRefused(t *testing.T) {
 	now := contractReplayStart.Add(30 * 24 * time.Hour)
 	tradingRules := func(t *testing.T) position.ContractTradingRulesDomain {
 		return contractReplayRules(t, contractReplaySpecification())
@@ -511,7 +511,7 @@ func TestUnrecognisedKindsAndBrokenSourcesAreRefused(t *testing.T) {
 }
 
 // A replay queued before the upgrade stored its mode under the old key; it replays as it was recorded.
-func TestAContractStrategyReplayQueuedBeforeTheUpgradeKeepsItsMode(t *testing.T) {
+func TestContractTradingStrategyBacktestRequestDto_AContractStrategyReplayQueuedBeforeTheUpgradeKeepsItsMode(t *testing.T) {
 	testCases := []struct {
 		name         string
 		storedJSON   string

@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestBacktestSummaryFiguresReadTheSummaryPresent(t *testing.T) {
+func TestBacktestSummaryFiguresVo_ReadTheSummaryPresent(t *testing.T) {
 	winRate := 0.5
 	testCases := []struct {
 		name     string

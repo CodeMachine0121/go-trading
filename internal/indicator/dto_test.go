@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestIndicatorValueDtoIsWrittenInTheShapeItPromised(t *testing.T) {
+func TestIndicatorValueDto_IsWrittenInTheShapeItPromised(t *testing.T) {
 	testCases := []struct {
 		name            string
 		indicatorValue  IndicatorValueDto

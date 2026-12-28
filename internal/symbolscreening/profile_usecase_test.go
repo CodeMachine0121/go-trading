@@ -16,7 +16,7 @@ func aProfileWriteNaming(scriptID uint) SymbolScreeningProfileWriteDto {
 	return SymbolScreeningProfileWriteDto{Name: "趨勢 V3", StrategyScriptID: scriptID, AggregationInterval: "4h"}
 }
 
-func TestCreateSymbolScreeningProfile(t *testing.T) {
+func TestSymbolScreeningProfileUseCase_CreateSymbolScreeningProfile(t *testing.T) {
 	t.Run("only the essentials are needed, the rest take the defaults", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
 		underTest.theScriptIsOwned()
@@ -67,7 +67,7 @@ func TestCreateSymbolScreeningProfile(t *testing.T) {
 	})
 }
 
-func TestReadAndChangeSymbolScreeningProfile(t *testing.T) {
+func TestSymbolScreeningProfileUseCase_ReadAndChangeSymbolScreeningProfile(t *testing.T) {
 	t.Run("another administrator's profile cannot be found", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
 		underTest.profileRepository.EXPECT().FindByOwnerAndID(mock.Anything, screeningAdministratorID, uint(5)).
@@ -124,7 +124,7 @@ func TestReadAndChangeSymbolScreeningProfile(t *testing.T) {
 	})
 }
 
-func TestSubmitSymbolScreeningRun(t *testing.T) {
+func TestSymbolScreeningRunUseCase_SubmitSymbolScreeningRun(t *testing.T) {
 	t.Run("the pasted list is tidied and the profile and script are frozen into the queued run", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
 		underTest.theScriptIsOwned()

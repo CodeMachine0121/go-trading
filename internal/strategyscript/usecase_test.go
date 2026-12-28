@@ -122,7 +122,7 @@ func aPublication(id uint, name string, ownerID uint) strategyscript.PublishedSt
 	}
 }
 
-func TestStrategyScriptUseCaseCreateStrategyScript(t *testing.T) {
+func TestStrategyScriptUseCase_CreateStrategyScript(t *testing.T) {
 	t.Run("saves the strategy script and hands back what was stored", func(t *testing.T) {
 		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
@@ -240,7 +240,7 @@ func TestStrategyScriptUseCaseCreateStrategyScript(t *testing.T) {
 	})
 }
 
-func TestStrategyScriptUseCaseRefusesContentBeforeAnythingIsWritten(t *testing.T) {
+func TestStrategyScriptUseCase_RefusesContentBeforeAnythingIsWritten(t *testing.T) {
 	// The repository has no expectations, so any call to it fails the test.
 	testCases := []struct {
 		name            string
@@ -293,7 +293,7 @@ func TestStrategyScriptUseCaseRefusesContentBeforeAnythingIsWritten(t *testing.T
 	}
 }
 
-func TestStrategyScriptUseCaseGetStrategyScript(t *testing.T) {
+func TestStrategyScriptUseCase_GetStrategyScript(t *testing.T) {
 	t.Run("hands back the strategy script carrying that identifier", func(t *testing.T) {
 		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
@@ -321,7 +321,7 @@ func TestStrategyScriptUseCaseGetStrategyScript(t *testing.T) {
 	})
 }
 
-func TestStrategyScriptUseCaseListAvailableStrategyScripts(t *testing.T) {
+func TestStrategyScriptUseCase_ListAvailableStrategyScripts(t *testing.T) {
 	t.Run("hands back the caller's own strategy scripts in the order it was given them", func(t *testing.T) {
 		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
@@ -399,7 +399,7 @@ func TestStrategyScriptUseCaseListAvailableStrategyScripts(t *testing.T) {
 	})
 }
 
-func TestStrategyScriptUseCaseUpdateStrategyScript(t *testing.T) {
+func TestStrategyScriptUseCase_UpdateStrategyScript(t *testing.T) {
 	t.Run("rewrites the strategy script the write names", func(t *testing.T) {
 		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.expectStoredForRewrite(aStoredStrategyScript(7, "二十根均線"), nil)
@@ -482,7 +482,7 @@ func TestStrategyScriptUseCaseUpdateStrategyScript(t *testing.T) {
 	})
 }
 
-func TestStrategyScriptUseCaseDeleteStrategyScript(t *testing.T) {
+func TestStrategyScriptUseCase_DeleteStrategyScript(t *testing.T) {
 	t.Run("removes the strategy script", func(t *testing.T) {
 		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
@@ -504,7 +504,7 @@ func TestStrategyScriptUseCaseDeleteStrategyScript(t *testing.T) {
 }
 
 // A rewrite naming no strategy script is refused with the same sentence the store gives.
-func TestStrategyScriptUseCaseUpdateWithNoIdentifierSpeaksTheLanguageEveryOtherRefusalSpeaks(t *testing.T) {
+func TestStrategyScriptUseCase_UpdateWithNoIdentifierSpeaksTheLanguageEveryOtherRefusalSpeaks(t *testing.T) {
 	// Nothing is stubbed on the repository: nothing may reach storage.
 	fixture := newStrategyScriptUseCaseUnderTest(t)
 	writeDto := aStrategyScriptWrite()
@@ -521,7 +521,7 @@ func aBotUsingTheScript(ownerID uint, name string, runState strategybot.Strategy
 	return strategybot.StrategyBot{OwnerID: ownerID, Name: name, RunState: string(runState)}
 }
 
-func TestStrategyScriptUseCaseUpdateStrategyScriptWhileBotsUseIt(t *testing.T) {
+func TestStrategyScriptUseCase_UpdateStrategyScriptWhileBotsUseIt(t *testing.T) {
 	testCases := []struct {
 		name               string
 		botsUsingIt        []strategybot.StrategyBot
@@ -582,7 +582,7 @@ func TestStrategyScriptUseCaseUpdateStrategyScriptWhileBotsUseIt(t *testing.T) {
 	}
 }
 
-func TestStrategyScriptUseCaseUpdateChecksOwnershipThenRunningBotsThenContent(t *testing.T) {
+func TestStrategyScriptUseCase_UpdateChecksOwnershipThenRunningBotsThenContent(t *testing.T) {
 	t.Run("a running bot is reported before bad content", func(t *testing.T) {
 		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.expectStoredForRewrite(aStoredStrategyScript(7, "二十根均線"), []strategybot.StrategyBot{
@@ -615,7 +615,7 @@ func TestStrategyScriptUseCaseUpdateChecksOwnershipThenRunningBotsThenContent(t 
 	})
 }
 
-func TestStrategyScriptUseCaseKeepsAMarketplaceCopyAsItWasAdopted(t *testing.T) {
+func TestStrategyScriptUseCase_KeepsAMarketplaceCopyAsItWasAdopted(t *testing.T) {
 	t.Run("reading it shows no algorithm and says it was adopted", func(t *testing.T) {
 		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(8)).Return(aMarketplaceCopy(8, "動能"), nil).Once()
@@ -650,7 +650,7 @@ func TestStrategyScriptUseCaseKeepsAMarketplaceCopyAsItWasAdopted(t *testing.T) 
 	})
 }
 
-func TestStrategyScriptUseCaseReportsBotsThatCannotBeRead(t *testing.T) {
+func TestStrategyScriptUseCase_ReportsBotsThatCannotBeRead(t *testing.T) {
 	testCases := []struct {
 		name string
 		act  func(fixture strategyScriptUseCaseUnderTest) error
@@ -689,7 +689,7 @@ func TestStrategyScriptUseCaseReportsBotsThatCannotBeRead(t *testing.T) {
 	}
 }
 
-func TestStrategyScriptUseCaseInspectRewriteCountsEveryBotUsingTheScript(t *testing.T) {
+func TestStrategyScriptUseCase_InspectRewriteCountsEveryBotUsingTheScript(t *testing.T) {
 	// Update is unstubbed: an inspection never writes, and a running bot is counted rather than refused.
 	fixture := newStrategyScriptUseCaseUnderTest(t)
 	fixture.expectStoredForRewrite(aStoredStrategyScript(7, "二十根均線"), []strategybot.StrategyBot{
@@ -718,7 +718,7 @@ func aStrangersStrategyScript(id uint) strategyscript.StrategyScript {
 	return strategyScript
 }
 
-func TestStrategyScriptUseCaseRefusesEverySortOfSomebodyElsesStrategyScriptTheSameWay(t *testing.T) {
+func TestStrategyScriptUseCase_RefusesEverySortOfSomebodyElsesStrategyScriptTheSameWay(t *testing.T) {
 	// All five refusals must read the same, or comparing them would reveal which identifiers exist.
 	fixture := newStrategyScriptUseCaseUnderTest(t)
 	fixture.strategyScriptRepository.EXPECT().
@@ -741,7 +741,7 @@ func TestStrategyScriptUseCaseRefusesEverySortOfSomebodyElsesStrategyScriptTheSa
 	assert.Equal(t, readError.Error(), resolveError.Error())
 }
 
-func TestStrategyScriptUseCaseLeavesSomebodyElsesStrategyScriptExactlyAsItWas(t *testing.T) {
+func TestStrategyScriptUseCase_LeavesSomebodyElsesStrategyScriptExactlyAsItWas(t *testing.T) {
 	// Nothing is stubbed on the writing side: the refusal must come before storage and before the
 	// content is judged, or it reveals the target exists.
 	fixture := newStrategyScriptUseCaseUnderTest(t)
@@ -758,7 +758,7 @@ func TestStrategyScriptUseCaseLeavesSomebodyElsesStrategyScriptExactlyAsItWas(t 
 		"telling them what is wrong with what they sent tells them the strategy script is there")
 }
 
-func TestStrategyScriptUseCaseResolvesAPublishedStrategyScriptForAnybody(t *testing.T) {
+func TestStrategyScriptUseCase_ResolvesAPublishedStrategyScriptForAnybody(t *testing.T) {
 	// Not having adopted it makes no difference: a marketplace script can be tried before it is
 	// taken.
 	fixture := newStrategyScriptUseCaseUnderTest(t)
@@ -774,7 +774,7 @@ func TestStrategyScriptUseCaseResolvesAPublishedStrategyScriptForAnybody(t *test
 	assert.Equal(t, "floatList", runnableStrategyScriptDto.ResultType)
 }
 
-func TestStrategyScriptUseCaseWillNotResolveAnUnpublishedStrangersStrategyScript(t *testing.T) {
+func TestStrategyScriptUseCase_WillNotResolveAnUnpublishedStrangersStrategyScript(t *testing.T) {
 	fixture := newStrategyScriptUseCaseUnderTest(t)
 	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(7)).Return(aStrangersStrategyScript(7), nil).Once()
 	fixture.publishedStrategyScriptRepository.EXPECT().
@@ -785,7 +785,7 @@ func TestStrategyScriptUseCaseWillNotResolveAnUnpublishedStrangersStrategyScript
 	require.ErrorIs(t, err, strategyscript.ErrStrategyScriptNotFound)
 }
 
-func TestStrategyScriptUseCaseNeverSavesAStrategyScriptBelongingToNobody(t *testing.T) {
+func TestStrategyScriptUseCase_NeverSavesAStrategyScriptBelongingToNobody(t *testing.T) {
 	// Nothing is stubbed on the repository: nothing may reach storage.
 	fixture := newStrategyScriptUseCaseUnderTest(t)
 	writeDto := aStrategyScriptWrite()
@@ -797,7 +797,7 @@ func TestStrategyScriptUseCaseNeverSavesAStrategyScriptBelongingToNobody(t *test
 	assert.Contains(t, err.Error(), "必須屬於一位使用者")
 }
 
-func TestStrategyScriptUseCaseDescription(t *testing.T) {
+func TestStrategyScriptUseCase_Description(t *testing.T) {
 	t.Run("keeps what the owner wrote, without the blanks around it", func(t *testing.T) {
 		fixture := newStrategyScriptUseCaseUnderTest(t)
 		writeDto := aStrategyScriptWrite()
@@ -885,7 +885,7 @@ func assertStoredDescription(
 	assert.Equal(t, expected, storedDescription)
 }
 
-func TestStrategyScriptUseCaseReportsAFailureToAskWhetherSomethingIsPublished(t *testing.T) {
+func TestStrategyScriptUseCase_ReportsAFailureToAskWhetherSomethingIsPublished(t *testing.T) {
 	// A store outage must not be read as "not published", or it would look like a genuine refusal.
 	fixture := newStrategyScriptUseCaseUnderTest(t)
 	storageFailure := errors.New("connection refused")
@@ -899,7 +899,7 @@ func TestStrategyScriptUseCaseReportsAFailureToAskWhetherSomethingIsPublished(t 
 	require.NotErrorIs(t, err, strategyscript.ErrStrategyScriptNotFound)
 }
 
-func TestResolvingAStrategyScriptToRunItWritesNothingBack(t *testing.T) {
+func TestStrategyScriptAccessUseCase_ResolvingAStrategyScriptToRunItWritesNothingBack(t *testing.T) {
 	// Running somebody else's script with your own numbers must not write to either store; nothing
 	// is stubbed on the writing side.
 	fixture := newStrategyScriptUseCaseUnderTest(t)
@@ -920,7 +920,7 @@ func TestResolvingAStrategyScriptToRunItWritesNothingBack(t *testing.T) {
 		"解析交出來的是策略腳本記著的預設值，這一次帶什麼是執行那一端的事")
 }
 
-func TestStrategyScriptUseCaseDoesNotAskTheMarketplaceAboutTheCallersOwnStrategyScript(t *testing.T) {
+func TestStrategyScriptUseCase_DoesNotAskTheMarketplaceAboutTheCallersOwnStrategyScript(t *testing.T) {
 	// One's own script is settled first, without asking the marketplace: a running bot resolves every source every
 	// round, and needless questions would add up.
 	fixture := newStrategyScriptUseCaseUnderTest(t)
@@ -933,7 +933,7 @@ func TestStrategyScriptUseCaseDoesNotAskTheMarketplaceAboutTheCallersOwnStrategy
 	require.NoError(t, err)
 }
 
-func TestStrategyScriptUseCaseStillAsksTheMarketplaceAboutSomebodyElsesStrategyScript(t *testing.T) {
+func TestStrategyScriptUseCase_StillAsksTheMarketplaceAboutSomebodyElsesStrategyScript(t *testing.T) {
 	// Somebody else's has to be asked about: the second gate stays closed, so the third is the answer.
 	fixture := newStrategyScriptUseCaseUnderTest(t)
 	fixture.strategyScriptRepository.EXPECT().
@@ -956,7 +956,7 @@ func aStoredContractStrategyScript(id uint, name string) strategyscript.Strategy
 	return strategyScript
 }
 
-func TestStrategyScriptUseCaseCreateSettlesTheKindOfMarketTheScriptEats(t *testing.T) {
+func TestStrategyScriptUseCase_CreateSettlesTheKindOfMarketTheScriptEats(t *testing.T) {
 	testCases := []struct {
 		name         string
 		declared     string
@@ -991,7 +991,7 @@ func TestStrategyScriptUseCaseCreateSettlesTheKindOfMarketTheScriptEats(t *testi
 	}
 }
 
-func TestStrategyScriptUseCaseCreateRefusesAKindOfMarketItDoesNotKnow(t *testing.T) {
+func TestStrategyScriptUseCase_CreateRefusesAKindOfMarketItDoesNotKnow(t *testing.T) {
 	// Nothing is stubbed on the repository: a refusal that still wrote would fail here.
 	fixture := newStrategyScriptUseCaseUnderTest(t)
 	writeDto := aStrategyScriptWrite()
@@ -1004,7 +1004,7 @@ func TestStrategyScriptUseCaseCreateRefusesAKindOfMarketItDoesNotKnow(t *testing
 	assert.Contains(t, err.Error(), "contractKCandle")
 }
 
-func TestStrategyScriptUseCaseUpdateKeepsTheKindOfMarketTheScriptWasCreatedWith(t *testing.T) {
+func TestStrategyScriptUseCase_UpdateKeepsTheKindOfMarketTheScriptWasCreatedWith(t *testing.T) {
 	t.Run("switching a spot script to contract bars is refused and nothing is written", func(t *testing.T) {
 		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
@@ -1071,7 +1071,7 @@ func TestStrategyScriptUseCaseUpdateKeepsTheKindOfMarketTheScriptWasCreatedWith(
 	})
 }
 
-func TestStrategyScriptUseCaseUpdateRefusesToGuessAStoredKindOfMarketItDoesNotKnow(t *testing.T) {
+func TestStrategyScriptUseCase_UpdateRefusesToGuessAStoredKindOfMarketItDoesNotKnow(t *testing.T) {
 	// A stored kind nobody recognises is not read as the spot K candle: guessing
 	// would let the rewrite quietly turn the script into something else.
 	fixture := newStrategyScriptUseCaseUnderTest(t)
@@ -1086,7 +1086,7 @@ func TestStrategyScriptUseCaseUpdateRefusesToGuessAStoredKindOfMarketItDoesNotKn
 	require.Error(t, err)
 }
 
-func TestStrategyScriptUseCaseAvailableScriptsEachCarryTheirOwnKindOfMarket(t *testing.T) {
+func TestStrategyScriptUseCase_AvailableScriptsEachCarryTheirOwnKindOfMarket(t *testing.T) {
 	fixture := newStrategyScriptUseCaseUnderTest(t)
 	adopted := aMarketplaceCopy(2, "別人的均線")
 	adopted.MarketDataKind = "kCandle"
@@ -1104,7 +1104,7 @@ func TestStrategyScriptUseCaseAvailableScriptsEachCarryTheirOwnKindOfMarket(t *t
 	assert.Equal(t, "kCandle", availableStrategyScriptsDto.Adopted[0].MarketDataKind)
 }
 
-func TestStrategyScriptMarketplaceShowsWhichKindOfMarketAPublishedScriptEats(t *testing.T) {
+func TestStrategyScriptMarketplaceUseCase_ShowsWhichKindOfMarketAPublishedScriptEats(t *testing.T) {
 	fixture := newMarketplaceUnderTest(t)
 	publication := aPublication(2, "別人的費率反轉", 8)
 	publication.StrategyScript.MarketDataKind = "contractKCandle"
@@ -1136,7 +1136,7 @@ func (s strategyScriptUseCaseUnderTest) expectComputingWith(
 		ListNamesByStrategyScript(mock.Anything, strategyScriptID).Return(screeningProfileNames, nil).Maybe()
 }
 
-func TestStrategyScriptUseCaseSwitchesUsage(t *testing.T) {
+func TestStrategyScriptUseCase_SwitchesUsage(t *testing.T) {
 	testCases := []struct {
 		name          string
 		stored        strategyscript.StrategyScript
@@ -1177,7 +1177,7 @@ func TestStrategyScriptUseCaseSwitchesUsage(t *testing.T) {
 	}
 }
 
-func TestStrategyScriptUseCaseKeepsASwitchedCopyUnrewritable(t *testing.T) {
+func TestStrategyScriptUseCase_KeepsASwitchedCopyUnrewritable(t *testing.T) {
 	// No Update is stubbed: the copy's algorithm stays locked whatever its usage.
 	fixture := newStrategyScriptUseCaseUnderTest(t)
 	copied := aMarketplaceCopy(4, "均線")
@@ -1191,7 +1191,7 @@ func TestStrategyScriptUseCaseKeepsASwitchedCopyUnrewritable(t *testing.T) {
 	require.ErrorIs(t, err, strategyscript.ErrStrategyScriptFromMarketplace)
 }
 
-func TestStrategyScriptUseCaseKeepsAUsageSwitchedToItself(t *testing.T) {
+func TestStrategyScriptUseCase_KeepsAUsageSwitchedToItself(t *testing.T) {
 	// No UpdateUsage is stubbed: switching to the usage it has writes nothing.
 	fixture := newStrategyScriptUseCaseUnderTest(t)
 	fixture.expectComputingWith(4, []string{"4H 趨勢"}, []string{})
@@ -1205,7 +1205,7 @@ func TestStrategyScriptUseCaseKeepsAUsageSwitchedToItself(t *testing.T) {
 	assert.Equal(t, "calculation", strategyScriptDto.Usage)
 }
 
-func TestStrategyScriptUseCaseRefusesAUsageSwitch(t *testing.T) {
+func TestStrategyScriptUseCase_RefusesAUsageSwitch(t *testing.T) {
 	testCases := []struct {
 		name                  string
 		stored                strategyscript.StrategyScript
@@ -1253,7 +1253,7 @@ func TestStrategyScriptUseCaseRefusesAUsageSwitch(t *testing.T) {
 	}
 }
 
-func TestStrategyScriptUseCaseRefusesAUsageCarriedByARewrite(t *testing.T) {
+func TestStrategyScriptUseCase_RefusesAUsageCarriedByARewrite(t *testing.T) {
 	// No Update is stubbed: the refusal lands before anything is written.
 	fixture := newStrategyScriptUseCaseUnderTest(t)
 	fixture.expectStoredForRewrite(aStoredScriptUsedAs(4, "calculation"), nil)
@@ -1267,7 +1267,7 @@ func TestStrategyScriptUseCaseRefusesAUsageCarriedByARewrite(t *testing.T) {
 	assert.Contains(t, err.Error(), "請改用切換用途")
 }
 
-func TestStrategyScriptUseCaseRewriteKeepsTheStoredUsage(t *testing.T) {
+func TestStrategyScriptUseCase_RewriteKeepsTheStoredUsage(t *testing.T) {
 	fixture := newStrategyScriptUseCaseUnderTest(t)
 	fixture.expectStoredForRewrite(aStoredScriptUsedAs(4, "chart"), nil)
 	writeDto := aStrategyScriptWrite()
@@ -1283,7 +1283,7 @@ func TestStrategyScriptUseCaseRewriteKeepsTheStoredUsage(t *testing.T) {
 	assert.Equal(t, "chart", strategyScriptDto.Usage)
 }
 
-func TestStrategyScriptUseCaseReportsAUsageSwitchItCouldNotCarryOut(t *testing.T) {
+func TestStrategyScriptUseCase_ReportsAUsageSwitchItCouldNotCarryOut(t *testing.T) {
 	storageFailure := errors.New("storage unreachable")
 	testCases := []struct {
 		name  string
@@ -1317,7 +1317,7 @@ func TestStrategyScriptUseCaseReportsAUsageSwitchItCouldNotCarryOut(t *testing.T
 	}
 }
 
-func TestStrategyScriptUseCaseRefusesASwitchThatSaysNoUsage(t *testing.T) {
+func TestStrategyScriptUseCase_RefusesASwitchThatSaysNoUsage(t *testing.T) {
 	// No UpdateUsage is stubbed: a blank switch never reaches storage.
 	fixture := newStrategyScriptUseCaseUnderTest(t)
 	fixture.expectComputingWith(4, []string{}, []string{})
@@ -1331,7 +1331,7 @@ func TestStrategyScriptUseCaseRefusesASwitchThatSaysNoUsage(t *testing.T) {
 }
 
 // What a bot depends on has to be the viewer's own script, and for a signal source one that computes.
-func TestResolvingAScriptABotDependsOn(t *testing.T) {
+func TestStrategyScriptAccessUseCase_ResolvingAScriptABotDependsOn(t *testing.T) {
 	storageFailure := errors.New("storage unreachable")
 	published := aStrangersStrategyScript(7)
 	published.Publication = &strategyscript.PublishedStrategyScript{StrategyScriptID: 7}
@@ -1377,7 +1377,7 @@ func TestResolvingAScriptABotDependsOn(t *testing.T) {
 	}
 }
 
-func TestStrategyScriptUseCaseReportsAScriptThatCannotBeReadOrRewritten(t *testing.T) {
+func TestStrategyScriptUseCase_ReportsAScriptThatCannotBeReadOrRewritten(t *testing.T) {
 	storageFailure := errors.New("storage unreachable")
 	writeDto := aStrategyScriptWrite()
 	writeDto.ID = 7

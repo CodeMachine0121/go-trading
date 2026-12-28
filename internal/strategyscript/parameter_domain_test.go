@@ -31,7 +31,7 @@ func parametersOf(t *testing.T, declared ...StrategyScriptParameterWriteDto) Str
 	return parameters
 }
 
-func TestDeclaringParametersRefusesWhatCannotBeOne(t *testing.T) {
+func TestStrategyScriptParametersDomain_DeclaringParametersRefusesWhatCannotBeOne(t *testing.T) {
 	testCases := []struct {
 		name             string
 		declared         []StrategyScriptParameterWriteDto
@@ -80,7 +80,7 @@ func TestDeclaringParametersRefusesWhatCannotBeOne(t *testing.T) {
 	}
 }
 
-func TestDeclaringParametersAcceptsWhatItShould(t *testing.T) {
+func TestStrategyScriptParametersDomain_DeclaringParametersAcceptsWhatItShould(t *testing.T) {
 	t.Run("名稱前後的空白不予保留", func(t *testing.T) {
 		parameters := parametersOf(t, lookbackCountParameter("  期數  ", 20))
 
@@ -106,7 +106,7 @@ func TestDeclaringParametersAcceptsWhatItShould(t *testing.T) {
 }
 
 // This number decides how many K candles are read.
-func TestMaximumLookbackCountLooksOnlyAtLookbackCounts(t *testing.T) {
+func TestStrategyScriptParametersDomain_MaximumLookbackCountLooksOnlyAtLookbackCounts(t *testing.T) {
 	testCases := []struct {
 		name     string
 		declared []StrategyScriptParameterWriteDto
@@ -137,7 +137,7 @@ func TestMaximumLookbackCountLooksOnlyAtLookbackCounts(t *testing.T) {
 	}
 }
 
-func TestReplayWindowStartReadsNoMoreThanTheDeclaredLookback(t *testing.T) {
+func TestStrategyScriptParametersDomain_ReplayWindowStartReadsNoMoreThanTheDeclaredLookback(t *testing.T) {
 	testCases := []struct {
 		name     string
 		declared []StrategyScriptParameterWriteDto
@@ -180,7 +180,7 @@ func TestReplayWindowStartReadsNoMoreThanTheDeclaredLookback(t *testing.T) {
 }
 
 // Applying values does four things at once, so a caller neither has to order them nor can miss one.
-func TestApplyingThisRunsValues(t *testing.T) {
+func TestStrategyScriptParametersDomain_ApplyingThisRunsValues(t *testing.T) {
 	t.Run("給了值就用給的", func(t *testing.T) {
 		applied, err := parametersOf(t, lookbackCountParameter("期數", 20)).
 			Applying([]StrategyScriptParameterValueDto{{Name: "期數", Value: 50}})
@@ -235,7 +235,7 @@ func TestApplyingThisRunsValues(t *testing.T) {
 }
 
 // The second return value keeps a name that does not match apart from a broken script.
-func TestReadingAParameterSaysWhetherItWasDeclared(t *testing.T) {
+func TestStrategyScriptParametersDomain_ReadingAParameterSaysWhetherItWasDeclared(t *testing.T) {
 	parameters := parametersOf(t, lookbackCountParameter("期數", 20), numberParameter("倍數", 2))
 
 	t.Run("宣告過的回得出值", func(t *testing.T) {
@@ -258,7 +258,7 @@ func TestReadingAParameterSaysWhetherItWasDeclared(t *testing.T) {
 }
 
 // A yes-or-no is still stored as a number; the kind only decides how it is read.
-func TestABooleanIsOneNumberReadAsYesOrNo(t *testing.T) {
+func TestStrategyScriptParametersDomain_ABooleanIsOneNumberReadAsYesOrNo(t *testing.T) {
 	t.Run("零是否，非零是是", func(t *testing.T) {
 		parameters := parametersOf(t,
 			booleanParameter("要濾掉假突破", 1), booleanParameter("只看多方", 0))
@@ -323,7 +323,7 @@ func contractStrategyScriptWriteDto(parameters ...StrategyScriptParameterWriteDt
 	return writeDto
 }
 
-func TestAContractStrategyScriptDeclaresAnOrderFlowPriceStep(t *testing.T) {
+func TestStrategyScriptDomain_AContractStrategyScriptDeclaresAnOrderFlowPriceStep(t *testing.T) {
 	strategyScriptDomain, err := NewStrategyScriptDomain(
 		contractStrategyScriptWriteDto(orderFlowPriceStepParameter("價位寬度", 10)))
 
@@ -334,7 +334,7 @@ func TestAContractStrategyScriptDeclaresAnOrderFlowPriceStep(t *testing.T) {
 	assert.Equal(t, 10.0, storedParameters[0].DefaultValue)
 }
 
-func TestAKCandleStrategyScriptCannotDeclareAnOrderFlowPriceStep(t *testing.T) {
+func TestStrategyScriptDomain_AKCandleStrategyScriptCannotDeclareAnOrderFlowPriceStep(t *testing.T) {
 	writeDto := aStrategyScriptWriteDto()
 	writeDto.Parameters = []StrategyScriptParameterWriteDto{orderFlowPriceStepParameter("價位寬度", 10)}
 
@@ -344,7 +344,7 @@ func TestAKCandleStrategyScriptCannotDeclareAnOrderFlowPriceStep(t *testing.T) {
 	assert.Contains(t, err.Error(), orderFlowOnlyForContracts)
 }
 
-func TestOrderFlowPriceStepDeclarationRules(t *testing.T) {
+func TestStrategyScriptParametersDomain_OrderFlowPriceStepDeclarationRules(t *testing.T) {
 	testCases := []struct {
 		name             string
 		declared         []StrategyScriptParameterWriteDto
@@ -378,7 +378,7 @@ func TestOrderFlowPriceStepDeclarationRules(t *testing.T) {
 	}
 }
 
-func TestOrderFlowPriceStepMayBeAFraction(t *testing.T) {
+func TestStrategyScriptParametersDomain_OrderFlowPriceStepMayBeAFraction(t *testing.T) {
 	parameters := parametersOf(t, orderFlowPriceStepParameter("寬", 0.5))
 
 	priceStep, declaresOrderFlow := parameters.OrderFlowPriceStep()
@@ -387,7 +387,7 @@ func TestOrderFlowPriceStepMayBeAFraction(t *testing.T) {
 	assert.Equal(t, 0.5, priceStep.Value())
 }
 
-func TestThisRunsOrderFlowPriceStepMustBePositive(t *testing.T) {
+func TestStrategyScriptParametersDomain_ThisRunsOrderFlowPriceStepMustBePositive(t *testing.T) {
 	parameters := parametersOf(t, orderFlowPriceStepParameter("寬", 10))
 
 	_, err := parameters.Applying([]StrategyScriptParameterValueDto{{Name: "寬", Value: -5}})
@@ -396,7 +396,7 @@ func TestThisRunsOrderFlowPriceStepMustBePositive(t *testing.T) {
 	assert.Contains(t, err.Error(), `參數 "寬" 是訂單流價位寬度，必須大於零`)
 }
 
-func TestThisRunsOrderFlowPriceStepReplacesTheDefault(t *testing.T) {
+func TestStrategyScriptParametersDomain_ThisRunsOrderFlowPriceStepReplacesTheDefault(t *testing.T) {
 	parameters := parametersOf(t, orderFlowPriceStepParameter("寬", 10))
 
 	applied, err := parameters.Applying([]StrategyScriptParameterValueDto{{Name: "寬", Value: 25}})
@@ -407,7 +407,7 @@ func TestThisRunsOrderFlowPriceStepReplacesTheDefault(t *testing.T) {
 	assert.Equal(t, 25.0, priceStep.Value())
 }
 
-func TestParametersWithoutAnOrderFlowPriceStepAskForNoOrderFlow(t *testing.T) {
+func TestStrategyScriptParametersDomain_ParametersWithoutAnOrderFlowPriceStepAskForNoOrderFlow(t *testing.T) {
 	parameters := parametersOf(t, numberParameter("倍數", 3), lookbackCountParameter("期數", 20))
 
 	_, declaresOrderFlow := parameters.OrderFlowPriceStep()
@@ -416,7 +416,7 @@ func TestParametersWithoutAnOrderFlowPriceStepAskForNoOrderFlow(t *testing.T) {
 }
 
 // Where several rules are broken at once, the first in this order is the one the author reads.
-func TestDeclaringAParameterReportsTheFirstRuleItBreaks(t *testing.T) {
+func TestStrategyScriptParametersDomain_DeclaringAParameterReportsTheFirstRuleItBreaks(t *testing.T) {
 	tooLong := strings.Repeat("長", 65)
 	testCases := []struct {
 		name            string
@@ -444,7 +444,7 @@ func TestDeclaringAParameterReportsTheFirstRuleItBreaks(t *testing.T) {
 	}
 }
 
-func TestApplyingReadsTheSuppliedValuesBeforeItJudgesThem(t *testing.T) {
+func TestStrategyScriptParametersDomain_ApplyingReadsTheSuppliedValuesBeforeItJudgesThem(t *testing.T) {
 	parameters := parametersOf(t, lookbackCountParameter("期數", 20), booleanParameter("開", 0))
 
 	_, undeclared := parameters.Applying([]StrategyScriptParameterValueDto{{Name: "期數", Value: 0}, {Name: " 沒有 ", Value: 1}})
@@ -463,7 +463,7 @@ func TestApplyingReadsTheSuppliedValuesBeforeItJudgesThem(t *testing.T) {
 
 // A caller may send -0, which JSON keeps apart from 0; a switched-off knob is stored and answered as plain 0 all the
 // same.
-func TestABooleanGivenAsNegativeZeroIsSettledAsZero(t *testing.T) {
+func TestStrategyScriptParametersDomain_ABooleanGivenAsNegativeZeroIsSettledAsZero(t *testing.T) {
 	negativeZero := math.Copysign(0, -1)
 
 	declared := parametersOf(t, booleanParameter("開關", negativeZero))

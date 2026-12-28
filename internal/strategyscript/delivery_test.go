@@ -118,7 +118,7 @@ func aPublishedStrategyScriptRow(id uint, name string) strategyscript.PublishedS
 	}
 }
 
-func TestStrategyScriptRouterCreateStrategyScript(t *testing.T) {
+func TestStrategyScriptHandler_CreateStrategyScript(t *testing.T) {
 	t.Run("answers created and hands back the strategy script", func(t *testing.T) {
 		fixture := newStrategyScriptRouterUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
@@ -215,7 +215,7 @@ func TestStrategyScriptRouterCreateStrategyScript(t *testing.T) {
 	})
 }
 
-func TestStrategyScriptRouterSavesTheStrategyScriptForWhoeverCameThroughTheDoor(t *testing.T) {
+func TestStrategyScriptHandler_SavesTheStrategyScriptForWhoeverCameThroughTheDoor(t *testing.T) {
 	// The owner comes from the proof, never the body; otherwise a middleware treating everyone as one person would pass
 	// every other test.
 	fixture := newStrategyScriptRouterUnderTest(t)
@@ -233,7 +233,7 @@ func TestStrategyScriptRouterSavesTheStrategyScriptForWhoeverCameThroughTheDoor(
 	assert.Equal(t, testsupport.SignedInViewerID, storedOwnerID)
 }
 
-func TestStrategyScriptRouterSavesNothingForARequestCarryingNoProof(t *testing.T) {
+func TestStrategyScriptHandler_SavesNothingForARequestCarryingNoProof(t *testing.T) {
 	// Nothing is stubbed on the repository: nothing may reach storage.
 	fixture := newStrategyScriptRouterUnderTest(t)
 
@@ -245,7 +245,7 @@ func TestStrategyScriptRouterSavesNothingForARequestCarryingNoProof(t *testing.T
 	assert.Equal(t, http.StatusUnauthorized, recorder.Code)
 }
 
-func TestStrategyScriptRouterListAvailableStrategyScripts(t *testing.T) {
+func TestStrategyScriptHandler_ListAvailableStrategyScripts(t *testing.T) {
 	t.Run("answers with the caller's own strategy scripts and the ones they adopted", func(t *testing.T) {
 		fixture := newStrategyScriptRouterUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
@@ -311,7 +311,7 @@ func TestStrategyScriptRouterListAvailableStrategyScripts(t *testing.T) {
 	})
 }
 
-func TestStrategyScriptRouterGetStrategyScript(t *testing.T) {
+func TestStrategyScriptHandler_GetStrategyScript(t *testing.T) {
 	t.Run("answers with the named strategy script", func(t *testing.T) {
 		fixture := newStrategyScriptRouterUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
@@ -334,7 +334,7 @@ func TestStrategyScriptRouterGetStrategyScript(t *testing.T) {
 	})
 }
 
-func TestStrategyScriptRouterRefusesAnIdentifierThatIsNotOne(t *testing.T) {
+func TestStrategyScriptHandler_RefusesAnIdentifierThatIsNotOne(t *testing.T) {
 	// Nothing is stubbed on the repository; the last two exceed an identifier's range and must answer "not found"
 	// rather than wrap onto a real script or reach storage.
 	for _, id := range []string{
@@ -353,7 +353,7 @@ func TestStrategyScriptRouterRefusesAnIdentifierThatIsNotOne(t *testing.T) {
 	}
 }
 
-func TestStrategyScriptRouterUpdateStrategyScript(t *testing.T) {
+func TestStrategyScriptHandler_UpdateStrategyScript(t *testing.T) {
 	t.Run("answers with the strategy script as it now stands", func(t *testing.T) {
 		fixture := newStrategyScriptRouterUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
@@ -426,7 +426,7 @@ func TestStrategyScriptRouterUpdateStrategyScript(t *testing.T) {
 	})
 }
 
-func TestStrategyScriptRouterRefusesARewriteWhileTheOwnersRunningBotUsesIt(t *testing.T) {
+func TestStrategyScriptHandler_RefusesARewriteWhileTheOwnersRunningBotUsesIt(t *testing.T) {
 	// Update is unstubbed, so any write fails the test.
 	fixture := newStrategyScriptRouterUnderTest(t)
 	fixture.strategyScriptRepository.EXPECT().
@@ -441,7 +441,7 @@ func TestStrategyScriptRouterRefusesARewriteWhileTheOwnersRunningBotUsesIt(t *te
 	assert.Contains(t, response.Body.String(), "這幾台機器人正在用它跑：早盤突破，請先停止它們")
 }
 
-func TestStrategyScriptRouterDeleteStrategyScript(t *testing.T) {
+func TestStrategyScriptHandler_DeleteStrategyScript(t *testing.T) {
 	t.Run("answers no content and says nothing more", func(t *testing.T) {
 		fixture := newStrategyScriptRouterUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
@@ -479,7 +479,7 @@ func TestStrategyScriptRouterDeleteStrategyScript(t *testing.T) {
 
 // A NUL byte is valid JSON but the database rejects it as a broken encoding, which would surface as 502 for the
 // caller's mistake.
-func TestStrategyScriptRouterRefusesTextThatCannotBeStored(t *testing.T) {
+func TestStrategyScriptHandler_RefusesTextThatCannotBeStored(t *testing.T) {
 	testCases := []struct {
 		name string
 		body string
@@ -507,7 +507,7 @@ func TestStrategyScriptRouterRefusesTextThatCannotBeStored(t *testing.T) {
 	}
 }
 
-func TestStrategyScriptRouterCarriesTheKindOfMarketTheScriptEats(t *testing.T) {
+func TestStrategyScriptHandler_CarriesTheKindOfMarketTheScriptEats(t *testing.T) {
 	fixture := newStrategyScriptRouterUnderTest(t)
 	fixture.strategyScriptRepository.EXPECT().
 		Save(mock.Anything, mock.Anything).
@@ -548,7 +548,7 @@ func botsAnswering(
 
 // Both refusals come from a rule that several features share. What a caller of the API receives keeps the status and
 // the whole body of the feature that was asked.
-func TestStrategyScriptRouterRefusesWordForWord(t *testing.T) {
+func TestStrategyScriptHandler_RefusesWordForWord(t *testing.T) {
 	t.Run("rewriting a spot script as a contract one", func(t *testing.T) {
 		fixture := newStrategyScriptRouterUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(7)).
@@ -582,7 +582,7 @@ func aStoredScriptOfTheViewer(usage string) strategyscript.StrategyScript {
 	}
 }
 
-func TestStrategyScriptRouterSwitchesUsage(t *testing.T) {
+func TestStrategyScriptHandler_SwitchesUsage(t *testing.T) {
 	testCases := []struct {
 		name                 string
 		tradingStrategyNames []string
@@ -630,7 +630,7 @@ func TestStrategyScriptRouterSwitchesUsage(t *testing.T) {
 	}
 }
 
-func TestStrategyScriptRouterRefusesAUsageInARewriteWithAReason(t *testing.T) {
+func TestStrategyScriptHandler_RefusesAUsageInARewriteWithAReason(t *testing.T) {
 	fixture := newStrategyScriptRouterUnderTest(t)
 	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(4)).
 		Return(aStoredScriptOfTheViewer("calculation"), nil).Maybe()
@@ -644,7 +644,7 @@ func TestStrategyScriptRouterRefusesAUsageInARewriteWithAReason(t *testing.T) {
 	assert.Equal(t, "strategyScriptUsageNotRewritable", body["reason"])
 }
 
-func TestStrategyScriptRouterRefusesAUsageSwitchItCannotRead(t *testing.T) {
+func TestStrategyScriptHandler_RefusesAUsageSwitchItCannotRead(t *testing.T) {
 	testCases := []struct {
 		name   string
 		target string
@@ -666,7 +666,7 @@ func TestStrategyScriptRouterRefusesAUsageSwitchItCannotRead(t *testing.T) {
 	}
 }
 
-func TestStrategyScriptRouterAnswersWithTheUsage(t *testing.T) {
+func TestStrategyScriptHandler_AnswersWithTheUsage(t *testing.T) {
 	fixture := newStrategyScriptRouterUnderTest(t)
 	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(4)).
 		Return(aStoredScriptOfTheViewer("chart"), nil).Once()

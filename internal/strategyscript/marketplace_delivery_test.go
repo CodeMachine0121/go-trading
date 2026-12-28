@@ -67,7 +67,7 @@ func (m marketplaceRouterUnderTest) sendUnproven(method string, target string) *
 	return recorder
 }
 
-func TestMarketplaceRouterPublishStrategyScript(t *testing.T) {
+func TestStrategyScriptMarketplaceHandler_MarketplaceRouterPublishStrategyScript(t *testing.T) {
 	t.Run("answers no content and says nothing more", func(t *testing.T) {
 		fixture := newMarketplaceRouterUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
@@ -109,7 +109,7 @@ func TestMarketplaceRouterPublishStrategyScript(t *testing.T) {
 	})
 }
 
-func TestMarketplaceRouterWithdrawStrategyScript(t *testing.T) {
+func TestStrategyScriptMarketplaceHandler_MarketplaceRouterWithdrawStrategyScript(t *testing.T) {
 	t.Run("answers no content", func(t *testing.T) {
 		fixture := newMarketplaceRouterUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
@@ -133,7 +133,7 @@ func TestMarketplaceRouterWithdrawStrategyScript(t *testing.T) {
 	})
 }
 
-func TestMarketplaceRouterBrowseMarketplace(t *testing.T) {
+func TestStrategyScriptMarketplaceHandler_MarketplaceRouterBrowseMarketplace(t *testing.T) {
 	t.Run("answers with what is out there and never an algorithm", func(t *testing.T) {
 		fixture := newMarketplaceRouterUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().ListPublished(mock.Anything).
@@ -182,7 +182,7 @@ func aStrangersPublishedStrategyScriptRow() strategyscript.StrategyScript {
 	return strangersStrategyScript
 }
 
-func TestMarketplaceRouterAdoption(t *testing.T) {
+func TestStrategyScriptMarketplaceHandler_MarketplaceRouterAdoption(t *testing.T) {
 	t.Run("adopting copies it and answers no content", func(t *testing.T) {
 		fixture := newMarketplaceRouterUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(7)).
@@ -232,7 +232,7 @@ func TestMarketplaceRouterAdoption(t *testing.T) {
 	})
 }
 
-func TestMarketplaceRouterRefusesAnIdentifierThatIsNotOne(t *testing.T) {
+func TestStrategyScriptMarketplaceHandler_MarketplaceRouterRefusesAnIdentifierThatIsNotOne(t *testing.T) {
 	// Every path naming a script parses it the same way, so all reject the same nonsense before any storage access.
 	testCases := []struct {
 		name   string

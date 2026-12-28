@@ -26,7 +26,7 @@ func scriptsOwned(ownedByViewer ...bool) []strategyscript.RunnableStrategyScript
 	return runnableStrategyScripts
 }
 
-func TestStrategyScriptAuthorshipDomainTellsTheAssistantOnlyWhatIsSafeToRead(t *testing.T) {
+func TestStrategyScriptAuthorshipDomain_TellsTheAssistantOnlyWhatIsSafeToRead(t *testing.T) {
 	scriptFailure := fmt.Errorf("%w: 算式執行失敗：%s", strategyscript.ErrIndicatorScriptFailed, injectedWording)
 
 	testCases := []struct {
@@ -118,11 +118,11 @@ func TestStrategyScriptAuthorshipDomainTellsTheAssistantOnlyWhatIsSafeToRead(t *
 	}
 }
 
-func TestStrategyScriptAuthorshipDomainLeavesASuccessAlone(t *testing.T) {
+func TestStrategyScriptAuthorshipDomain_LeavesASuccessAlone(t *testing.T) {
 	assert.NoError(t, strategyscript.NewStrategyScriptAuthorshipDomain(scriptsOwned(false)).AttributeFailure(nil))
 }
 
-func TestStrategyScriptAuthorshipDomainKeepsTheUndeclaredParameterReadableForPeople(t *testing.T) {
+func TestStrategyScriptAuthorshipDomain_KeepsTheUndeclaredParameterReadableForPeople(t *testing.T) {
 	attributed := strategyscript.NewStrategyScriptAuthorshipDomain(scriptsOwned(false)).
 		AttributeFailure(indicator.UndeclaredParameter("回看根數"))
 

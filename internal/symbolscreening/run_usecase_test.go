@@ -25,7 +25,7 @@ func (s symbolScreeningUnderTest) startsScreening(t *testing.T) {
 	require.True(t, started)
 }
 
-func TestSymbolScreeningRunJudgesEachCandidate(t *testing.T) {
+func TestSymbolScreeningRunUseCase_JudgesEachCandidate(t *testing.T) {
 	t.Run("a steadily rising market passes, a symbol the venue lacks is rejected, and the passed one ranks first", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
 		underTest.claimsTheRun(aQueuedRun(), "FOOUSDT", "LINKUSDT")
@@ -112,7 +112,7 @@ func TestSymbolScreeningRunJudgesEachCandidate(t *testing.T) {
 	})
 }
 
-func TestSymbolScreeningRunComparesWithTheBaseline(t *testing.T) {
+func TestSymbolScreeningRunUseCase_ComparesWithTheBaseline(t *testing.T) {
 	t.Run("a passed candidate carries how it changes the baseline's longest gap", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
 		run := aQueuedRun("BTCUSDT")
@@ -169,7 +169,7 @@ func (s symbolScreeningUnderTest) blocksUntilStopped(symbol string) chan struct{
 	return waiting
 }
 
-func TestSymbolScreeningRunStopsEarly(t *testing.T) {
+func TestSymbolScreeningRunUseCase_StopsEarly(t *testing.T) {
 	t.Run("over the time allowance it fails and keeps nothing unfinished", func(t *testing.T) {
 		// Fake time moves only once the run is waiting, so real work can never spend the allowance first.
 		synctest.Test(t, func(t *testing.T) {
@@ -226,7 +226,7 @@ func TestSymbolScreeningRunStopsEarly(t *testing.T) {
 	})
 }
 
-func TestCancelSymbolScreeningRun(t *testing.T) {
+func TestSymbolScreeningRunUseCase_CancelSymbolScreeningRun(t *testing.T) {
 	t.Run("a queued run is cancelled with its waiting candidates", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
 		underTest.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, screeningAdministratorID, screeningRunID).
@@ -253,7 +253,7 @@ func TestCancelSymbolScreeningRun(t *testing.T) {
 	})
 }
 
-func TestGetSymbolScreeningRun(t *testing.T) {
+func TestSymbolScreeningRunUseCase_GetSymbolScreeningRun(t *testing.T) {
 	t.Run("another administrator's run cannot be found", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
 		underTest.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, screeningAdministratorID, uint(70)).
@@ -306,7 +306,7 @@ func TestGetSymbolScreeningRun(t *testing.T) {
 	})
 }
 
-func TestSymbolScreeningClearsWhatOutlivedItsRetention(t *testing.T) {
+func TestSymbolScreeningRunUseCase_ClearsWhatOutlivedItsRetention(t *testing.T) {
 	underTest := newSymbolScreeningUnderTest(t, 0)
 	underTest.runRepository.EXPECT().DeleteFinishedBefore(mock.Anything, screeningMoment.Add(-90*screeningDay)).Return(2, nil).Once()
 	underTest.kCandleRepository.EXPECT().DeleteFetchedBefore(mock.Anything, screeningMoment.Add(-30*screeningDay)).Return(10, nil).Once()
@@ -319,7 +319,7 @@ func TestSymbolScreeningClearsWhatOutlivedItsRetention(t *testing.T) {
 	assert.Equal(t, 13, deletedMarketData)
 }
 
-func TestSymbolScreeningReusesMarketDataStillKept(t *testing.T) {
+func TestSymbolScreeningRunUseCase_ReusesMarketDataStillKept(t *testing.T) {
 	fetchStart := screeningPeriodEnd.Add(-180 * screeningDay)
 	settlementStart := fetchStart.Add(-24 * time.Hour)
 

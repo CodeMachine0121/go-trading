@@ -122,7 +122,7 @@ func strategyPortfolioRun(symbols ...string) BacktestRunRequestDto {
 		}}
 }
 
-func TestPortfolioReplaysEverySymbolIntoOneReport(t *testing.T) {
+func TestBacktestPortfolioUseCase_PortfolioReplaysEverySymbolIntoOneReport(t *testing.T) {
 	for name, request := range map[string]BacktestRunRequestDto{
 		"a script":           scriptPortfolioRun("0050", "2330", "2454"),
 		"a trading strategy": strategyPortfolioRun("0050", "2330", "2454"),
@@ -145,7 +145,7 @@ func TestPortfolioReplaysEverySymbolIntoOneReport(t *testing.T) {
 	}
 }
 
-func TestPortfolioCountsTheConflictsOfEverySymbol(t *testing.T) {
+func TestBacktestPortfolioUseCase_PortfolioCountsTheConflictsOfEverySymbol(t *testing.T) {
 	request := strategyPortfolioRun("0050", "2330", "2454")
 	request.SpotTradingStrategy.SellCondition = request.SpotTradingStrategy.BuyCondition
 	portfolioUseCase := newPortfolioUseCase(t, portfolioCloses, portfolioSymbolReader(t, nil, nil), buyingAndHolding)
@@ -158,7 +158,7 @@ func TestPortfolioCountsTheConflictsOfEverySymbol(t *testing.T) {
 	assert.Zero(t, resultDto.TotalTradeCount)
 }
 
-func TestPortfolioGivesUpWhenOneSymbolCannotBeReplayed(t *testing.T) {
+func TestBacktestPortfolioUseCase_PortfolioGivesUpWhenOneSymbolCannotBeReplayed(t *testing.T) {
 	scriptFailure := errors.New("算式執行失敗：除以零")
 	unknownFillTiming := scriptPortfolioRun("0050", "2454")
 	unknownFillTiming.SpotScript.FillTiming = "whenever"
@@ -200,7 +200,7 @@ func TestPortfolioGivesUpWhenOneSymbolCannotBeReplayed(t *testing.T) {
 	}
 }
 
-func TestOneAllowanceBoundsTheWholePortfolio(t *testing.T) {
+func TestBacktestPortfolioUseCase_OneAllowanceBoundsTheWholePortfolio(t *testing.T) {
 	replayedSymbols := make([]string, 0)
 	portfolioUseCase := newPortfolioUseCase(t, portfolioCloses, portfolioSymbolReader(t, nil, nil),
 		func(ctx context.Context, kCandles []kcandle.KCandleVo, _ indicator.IReplayProgressSink) ([]map[string]indicator.IndicatorValueVo, error) {
@@ -219,7 +219,7 @@ func TestOneAllowanceBoundsTheWholePortfolio(t *testing.T) {
 	assert.Equal(t, []string{"0050", "2330"}, replayedSymbols)
 }
 
-func TestValidatePortfolioBacktest(t *testing.T) {
+func TestBacktestPortfolioUseCase_ValidatePortfolioBacktest(t *testing.T) {
 	taiwanStocks := portfolioMarkets{"0050": market.MarketTaiwanStock, "2330": market.MarketTaiwanStock}
 	storageFailure := errors.New("database is down")
 	unknownFillTiming, strategyWithoutCapital := scriptPortfolioRun("0050", "2330"), strategyPortfolioRun("0050", "2330")
@@ -320,7 +320,7 @@ func portfolioRunWrites(
 	return writes, stored
 }
 
-func TestAPortfolioIsOneRun(t *testing.T) {
+func TestBacktestRunUseCase_APortfolioIsOneRun(t *testing.T) {
 	ending, stored := endedPortfolioRun(
 		t, scriptPortfolioRun("0050", "2330", "2454"), portfolioCloses, time.Minute, buyingAndHolding)
 
@@ -333,7 +333,7 @@ func TestAPortfolioIsOneRun(t *testing.T) {
 	assert.Len(t, stored.SpotResult.SymbolResults, 3)
 }
 
-func TestAShorterSymbolStillWritesItsProgress(t *testing.T) {
+func TestBacktestRunUseCase_AShorterSymbolStillWritesItsProgress(t *testing.T) {
 	barCounts := map[float64]int{100: 1000, 200: 400}
 	reportingEveryBar := func(
 		ctx context.Context, kCandles []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
@@ -359,7 +359,7 @@ func TestAShorterSymbolStillWritesItsProgress(t *testing.T) {
 	assert.Equal(t, []int{50, 62, 75, 87, 100}, percents)
 }
 
-func TestAPortfolioThatCannotFinishLeavesItsReasonAndNoReport(t *testing.T) {
+func TestBacktestRunUseCase_APortfolioThatCannotFinishLeavesItsReasonAndNoReport(t *testing.T) {
 	testCases := []struct {
 		name           string
 		closes         map[string][]int64

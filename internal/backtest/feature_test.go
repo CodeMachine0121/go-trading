@@ -537,7 +537,7 @@ const (
 	wholeFeatureAccumulate = `,"executionMode":"dcaAccumulation","recurringDeposit":{"amount":"500","interval":"weekly","forceDeployDaysBeforeEnd":2},"orderSizing":{"mode":"fixedAmount","value":"300"}`
 )
 
-func TestEverySubmissionIsAnsweredReadAndRunTheSameWay(t *testing.T) {
+func TestBacktestRunUseCase_EverySubmissionIsAnsweredReadAndRunTheSameWay(t *testing.T) {
 	const spotPath, contractPath = "/backtests", "/contract-backtests"
 	const strategyPath, contractStrategyPath = "/trading-strategies/11/backtests", "/trading-strategies/12/contract-backtests"
 	fromNothing := `"symbol":"BTCUSDT","aggregationInterval":"1h","startTime":"2026-08-03T00:00:00Z","endTime":"2026-08-20T00:00:00Z","entryCostPercentage":"0.1"`

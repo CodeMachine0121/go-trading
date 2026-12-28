@@ -22,7 +22,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-func TestBacktestRunUseCaseHandsOnEveryFailedReadAndWrite(t *testing.T) {
+func TestBacktestRunUseCase_HandsOnEveryFailedReadAndWrite(t *testing.T) {
 	running := claimedBacktestRun(BacktestRunSpotScript, spotScriptRun(), BacktestRunRunning)
 	succeeded := claimedBacktestRun(BacktestRunSpotScript, spotScriptRun(), BacktestRunSucceeded)
 	newFixture := func(t *testing.T) *backtestRunUseCaseUnderTest {
@@ -112,7 +112,7 @@ func (l *lockedBuffer) String() string {
 	return l.buffer.String()
 }
 
-func TestBacktestRunnerOutlivesWritesThatFail(t *testing.T) {
+func TestBacktestRunUseCase_BacktestRunnerOutlivesWritesThatFail(t *testing.T) {
 	fixture := newBacktestRunUseCaseUnderTest(t, time.Minute, 1, buyingThenSelling)
 	fixture.queueHolds(BacktestRunSpotScript, spotScriptRun())
 	failing := NewMockBacktestRunRepository(t)
@@ -138,7 +138,7 @@ func TestBacktestRunnerOutlivesWritesThatFail(t *testing.T) {
 	assert.Contains(t, logged, "backtest run 23 ending could not be written: "+errStorageUnavailable.Error())
 }
 
-func TestBacktestRunnerChecksAgainAfterAStatusItCouldNotRead(t *testing.T) {
+func TestBacktestRunUseCase_BacktestRunnerChecksAgainAfterAStatusItCouldNotRead(t *testing.T) {
 	fixture := newBacktestRunUseCaseCheckingStatusEvery(t, 5*time.Millisecond, time.Minute, 1, blockedBeforeAnyProgress)
 	fixture.queueHolds(BacktestRunSpotScript, spotScriptRun())
 	cancelled := claimedBacktestRun(BacktestRunSpotScript, spotScriptRun(), BacktestRunCancelled)
@@ -157,7 +157,7 @@ func TestBacktestRunnerChecksAgainAfterAStatusItCouldNotRead(t *testing.T) {
 	assert.Empty(t, fixture.writtenSoFar(), "a cancelled run writes nothing more")
 }
 
-func TestContractBacktestUseCaseReplaysMarketDataPreparedByTheCaller(t *testing.T) {
+func TestContractBacktestUseCase_ReplaysMarketDataPreparedByTheCaller(t *testing.T) {
 	start := contractBacktestUseCaseStart
 	fundingIntervalHours := 8
 	specification := tradingsymbol.ContractTradingSpecificationVo{
@@ -253,7 +253,7 @@ func TestContractBacktestUseCaseReplaysMarketDataPreparedByTheCaller(t *testing.
 	})
 }
 
-func TestReplaysThatRunOutOfTimeSaySoWhateverStoppedThem(t *testing.T) {
+func TestContractBacktestUseCase_ReplaysThatRunOutOfTimeSaySoWhateverStoppedThem(t *testing.T) {
 	const allowance = time.Nanosecond
 	expected := BacktestTimeAllowanceSpent(allowance).Error()
 

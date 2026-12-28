@@ -105,7 +105,7 @@ func (s screeningRouterUnderTest) theProfileAndScriptAreMine() {
 		Return(false, nil).Maybe()
 }
 
-func TestSubmitSymbolScreeningRunEndpoint(t *testing.T) {
+func TestSymbolScreeningHandler_SubmitSymbolScreeningRunEndpoint(t *testing.T) {
 	t.Run("an accepted run answers 202 while it waits in the queue", func(t *testing.T) {
 		underTest := newScreeningRouterUnderTest(t)
 		underTest.theProfileAndScriptAreMine()
@@ -145,7 +145,7 @@ func TestSubmitSymbolScreeningRunEndpoint(t *testing.T) {
 	})
 }
 
-func TestSymbolScreeningRunEndpoints(t *testing.T) {
+func TestSymbolScreeningHandler_RunEndpoints(t *testing.T) {
 	t.Run("an identifier that is not a positive whole number answers 400", func(t *testing.T) {
 		recorder := newScreeningRouterUnderTest(t).send(http.MethodGet, "/symbol-screening-runs/abc", "")
 
@@ -174,7 +174,7 @@ func TestSymbolScreeningRunEndpoints(t *testing.T) {
 	})
 }
 
-func TestSymbolScreeningProfileEndpoints(t *testing.T) {
+func TestSymbolScreeningHandler_ProfileEndpoints(t *testing.T) {
 	t.Run("a new profile answers 201", func(t *testing.T) {
 		underTest := newScreeningRouterUnderTest(t)
 		underTest.theProfileAndScriptAreMine()
@@ -217,7 +217,7 @@ func TestSymbolScreeningProfileEndpoints(t *testing.T) {
 	})
 }
 
-func TestSymbolScreeningEndpointsAnswerWhatTheyRead(t *testing.T) {
+func TestSymbolScreeningHandler_EndpointsAnswerWhatTheyRead(t *testing.T) {
 	testCases := []struct {
 		name           string
 		method         string

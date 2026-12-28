@@ -16,7 +16,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
-func TestDcaSettingsThatDoNotFitAreRefusedByName(t *testing.T) {
+func TestBacktestFieldName_DcaSettingsThatDoNotFitAreRefusedByName(t *testing.T) {
 	testCases := []struct {
 		name            string
 		request         func(*BacktestRequestDto)
@@ -95,7 +95,7 @@ func TestDcaSettingsThatDoNotFitAreRefusedByName(t *testing.T) {
 	}
 }
 
-func TestSinglePositionAcceptsScaleInBeingOff(t *testing.T) {
+func TestBacktestDomain_SinglePositionAcceptsScaleInBeingOff(t *testing.T) {
 	requestDto := backtestRequest()
 	requestDto.Execution = BacktestExecutionDto{ExecutionMode: "SinglePosition", AllowScaleIn: new(false)}
 
@@ -104,7 +104,7 @@ func TestSinglePositionAcceptsScaleInBeingOff(t *testing.T) {
 	assert.NoError(t, err)
 }
 
-func TestARequestWithoutAnExecutionModeIsStoredAsBefore(t *testing.T) {
+func TestBacktestRunRequestDto_WithoutAnExecutionModeIsStoredAsBefore(t *testing.T) {
 	for name, request := range map[string]any{
 		"spot script":               BacktestRequestDto{},
 		"spot trading strategy":     TradingStrategyBacktestRequestDto{},
@@ -120,7 +120,7 @@ func TestARequestWithoutAnExecutionModeIsStoredAsBefore(t *testing.T) {
 	}
 }
 
-func TestADcaRequestReadsBackAsItWasStored(t *testing.T) {
+func TestBacktestRunRequestDto_ADcaRequestReadsBackAsItWasStored(t *testing.T) {
 	requestDto := dcaRequest(t, "2025-01-02", "2025-01-31")
 	stored, err := json.Marshal(BacktestRunRequestDto{SpotScript: &requestDto})
 	require.NoError(t, err)
@@ -133,7 +133,7 @@ func TestADcaRequestReadsBackAsItWasStored(t *testing.T) {
 	assertDecimalEqual(t, "5000", readBack.SpotScript.Execution.OrderSizing.Value)
 }
 
-func TestAReportStoredBeforeAccumulationStillReads(t *testing.T) {
+func TestBacktestRunResultDto_StoredBeforeAccumulationStillReads(t *testing.T) {
 	resultDto := BacktestResultDto{}
 	require.NoError(t, json.Unmarshal([]byte(`{"symbol":"BTCUSDT","summary":{"initialCapital":"10000"},"closedTrades":[]}`), &resultDto))
 
@@ -141,7 +141,7 @@ func TestAReportStoredBeforeAccumulationStillReads(t *testing.T) {
 	assert.Nil(t, resultDto.DcaReportDto)
 }
 
-func TestContractReplaysRefuseEverySpotOnlyExecutionSetting(t *testing.T) {
+func TestBacktestFieldName_ContractReplaysRefuseEverySpotOnlyExecutionSetting(t *testing.T) {
 	testCases := []struct {
 		name          string
 		execution     BacktestExecutionDto
@@ -197,7 +197,7 @@ func dcaMoment(t *testing.T, written string) time.Time {
 	return moment
 }
 
-func TestTimeWeightedReturnIgnoresDeposits(t *testing.T) {
+func TestCashFlowLedgerDomain_TimeWeightedReturnIgnoresDeposits(t *testing.T) {
 	testCases := []struct {
 		name      string
 		cashFlows []cashFlow
@@ -220,7 +220,7 @@ func TestTimeWeightedReturnIgnoresDeposits(t *testing.T) {
 	}
 }
 
-func TestMoneyWeightedReturn(t *testing.T) {
+func TestCashFlowLedgerDomain_MoneyWeightedReturn(t *testing.T) {
 	testCases := []struct {
 		name      string
 		cashFlows []cashFlow
@@ -273,7 +273,7 @@ func TestMoneyWeightedReturn(t *testing.T) {
 	}
 }
 
-func TestMoneyWeightedReturnBalancesTwelveMonthlyDeposits(t *testing.T) {
+func TestCashFlowLedgerDomain_MoneyWeightedReturnBalancesTwelveMonthlyDeposits(t *testing.T) {
 	cashFlows := make([]cashFlow, 0, 13)
 	lastDay := time.Date(2025, 12, 31, 0, 0, 0, 0, time.UTC)
 	for month := time.January; month <= time.December; month++ {
@@ -296,7 +296,7 @@ func TestMoneyWeightedReturnBalancesTwelveMonthlyDeposits(t *testing.T) {
 	assert.InDelta(t, 132000, grown, 1e-5)
 }
 
-func TestMonthlyStatOfTheLedger(t *testing.T) {
+func TestCashFlowLedgerDomain_MonthlyStatOfTheLedger(t *testing.T) {
 	ledger := cashFlowLedgerOf(t, []cashFlow{
 		{"2025-01-02", "10000", "10000"}, {"2025-01-31", "0", "11000"},
 		{"2025-02-03", "10000", "21000"}, {"2025-02-28", "0", "18900"}, {"2025-03-03", "10000", "30000"}})
@@ -310,7 +310,7 @@ func TestMonthlyStatOfTheLedger(t *testing.T) {
 	assert.InDelta(t, -0.1, february.MonthlyReturnRate, 1e-12)
 }
 
-func TestAMonthOpeningOnAWorthlessAccountHasNoReturn(t *testing.T) {
+func TestCashFlowLedgerDomain_AMonthOpeningOnAWorthlessAccountHasNoReturn(t *testing.T) {
 	ledger := cashFlowLedgerOf(t, []cashFlow{{"2025-01-02", "10000", "0"}, {"2025-02-03", "10000", "10000"}})
 
 	february := ledger.MonthlyStatDto(ReplayMonthVo{
@@ -417,7 +417,7 @@ func assertOrders(t *testing.T, expected []expectedOrder, orders []DcaOrderDto) 
 	assert.Equal(t, expected, actual)
 }
 
-func TestDcaDepositsLandOnThePeriodsFirstReplayedDay(t *testing.T) {
+func TestBacktestDomain_DcaDepositsLandOnThePeriodsFirstReplayedDay(t *testing.T) {
 	type expectedDeposit struct {
 		at, amount, remainingBudget, cashBalance, totalDeposited string
 	}
@@ -480,7 +480,7 @@ func TestDcaDepositsLandOnThePeriodsFirstReplayedDay(t *testing.T) {
 	}
 }
 
-func TestDcaWeeksEndOnSunday(t *testing.T) {
+func TestBacktestDomain_DcaWeeksEndOnSunday(t *testing.T) {
 	requestDto := dcaRequest(t, "2025-01-03", "2025-01-13")
 	requestDto.Execution.RecurringDeposit.Interval = "weekly"
 	bars := make([]dcaBar, 0)
@@ -497,7 +497,7 @@ func TestDcaWeeksEndOnSunday(t *testing.T) {
 	assert.Equal(t, []string{"2025-01-03", "2025-01-06", "2025-01-13"}, depositDates)
 }
 
-func TestDcaDepositsFollowTheMarketsOwnDate(t *testing.T) {
+func TestBacktestDomain_DcaDepositsFollowTheMarketsOwnDate(t *testing.T) {
 	requestDto := dcaRequest(t, "2025-01-30", "2025-02-28")
 	requestDto.AggregationInterval = "1h"
 	// 17:00 on 31 January in UTC is already 1 February in Taipei.
@@ -509,7 +509,7 @@ func TestDcaDepositsFollowTheMarketsOwnDate(t *testing.T) {
 	assert.Equal(t, dcaMoment(t, "2025-01-31T17:00"), resultDto.Deposits[1].Time)
 }
 
-func TestDcaPurchases(t *testing.T) {
+func TestBacktestDomain_DcaPurchases(t *testing.T) {
 	const byForce = "forceDeployAtPeriodEnd"
 	forcedFor := func(dayCount int) func(*BacktestRequestDto) {
 		return func(requestDto *BacktestRequestDto) {
@@ -666,7 +666,7 @@ func TestDcaPurchases(t *testing.T) {
 	}
 }
 
-func TestDcaScalingInRecalculatesTheAverageCost(t *testing.T) {
+func TestBacktestDomain_DcaScalingInRecalculatesTheAverageCost(t *testing.T) {
 	requestDto := dcaRequest(t, "2025-01-02", "2025-01-31")
 	requestDto.EntryCostPercentage = decimal.RequireFromString("0.0855")
 	requestDto.SlippagePercentage = decimal.RequireFromString("0.05")
@@ -688,7 +688,7 @@ func TestDcaScalingInRecalculatesTheAverageCost(t *testing.T) {
 	assert.InDelta(t, 2/(1/firstUnitCost+1/secondUnitCost), scaledIn.AverageEntryPrice.InexactFloat64(), 1e-9)
 }
 
-func TestDcaForcedPurchaseIsDecidedOnTheDaysLastCandle(t *testing.T) {
+func TestBacktestDomain_DcaForcedPurchaseIsDecidedOnTheDaysLastCandle(t *testing.T) {
 	requestDto := dcaRequest(t, "2025-01-30", "2025-01-31")
 	requestDto.EndTime = dcaMoment(t, "2025-01-31T06:00")
 	requestDto.AggregationInterval = "1h"
@@ -703,7 +703,7 @@ func TestDcaForcedPurchaseIsDecidedOnTheDaysLastCandle(t *testing.T) {
 		{"2025-01-30T02:00", "forceDeployAtPeriodEnd", "10000", "110", "0", "0"}}, resultDto.Orders)
 }
 
-func TestDcaWeeksAreFinishedOnTheirLastWeekday(t *testing.T) {
+func TestBacktestDomain_DcaWeeksAreFinishedOnTheirLastWeekday(t *testing.T) {
 	testCases := []struct {
 		name     string
 		market   market.MarketDomain
@@ -729,7 +729,7 @@ func TestDcaWeeksAreFinishedOnTheirLastWeekday(t *testing.T) {
 	}
 }
 
-func TestDcaCostsComeOutOfTheAmountSpent(t *testing.T) {
+func TestBacktestDomain_DcaCostsComeOutOfTheAmountSpent(t *testing.T) {
 	requestDto := dcaRequest(t, "2025-01-02", "2025-01-31")
 	requestDto.FillTiming = "close"
 	requestDto.EntryCostPercentage = decimal.RequireFromString("0.0855")
@@ -749,7 +749,7 @@ func TestDcaCostsComeOutOfTheAmountSpent(t *testing.T) {
 	assertDecimalEqual(t, order.TransactionCost.String(), resultDto.Summary.TotalTransactionCost)
 }
 
-func TestDcaBaselineComparison(t *testing.T) {
+func TestBacktestDomain_DcaBaselineComparison(t *testing.T) {
 	t.Run("waiting for a cheaper day", func(t *testing.T) {
 		requestDto := dcaRequest(t, "2025-01-02", "2025-01-31")
 		requestDto.FillTiming = "close"
@@ -786,7 +786,7 @@ func TestDcaBaselineComparison(t *testing.T) {
 	})
 }
 
-func TestDcaMonthlyLines(t *testing.T) {
+func TestBacktestDomain_DcaMonthlyLines(t *testing.T) {
 	monthsOf := func(resultDto BacktestResultDto) []string {
 		months := make([]string, 0)
 		for _, monthlyStat := range resultDto.MonthlyStats {
@@ -865,7 +865,7 @@ func TestDcaMonthlyLines(t *testing.T) {
 	})
 }
 
-func TestDcaSummaryMeasuresGrowthWithoutDeposits(t *testing.T) {
+func TestBacktestDomain_DcaSummaryMeasuresGrowthWithoutDeposits(t *testing.T) {
 	requestDto := dcaRequest(t, "2025-01-01", "2025-02-28")
 	requestDto.FillTiming = "close"
 	requestDto.Execution.OrderSizing.Value = decimal.NewFromInt(10000)
@@ -895,14 +895,14 @@ func TestDcaSummaryMeasuresGrowthWithoutDeposits(t *testing.T) {
 	assert.Equal(t, len(bars), resultDto.UsedCandleCount)
 }
 
-func TestDcaFillsAtTheNextOpenUnlessToldOtherwise(t *testing.T) {
+func TestBacktestDomain_DcaFillsAtTheNextOpenUnlessToldOtherwise(t *testing.T) {
 	resultDto := replayDca(t, dcaRequest(t, "2025-01-02", "2025-01-31"), testsupport.TaiwanStockMarket(),
 		weekdayBars(t, "2025-01-02", "2025-01-31"))
 
 	assert.Equal(t, "nextOpen", resultDto.FillTiming)
 }
 
-func TestDcaReportJsonNames(t *testing.T) {
+func TestBacktestDomain_DcaReportJsonNames(t *testing.T) {
 	requestDto := dcaRequest(t, "2025-01-01", "2025-01-31")
 	resultDto := replayDca(t, requestDto, testsupport.TaiwanStockMarket(), weekdayBars(t, "2025-01-01", "2025-01-31",
 		dcaBar{at: "2025-01-02", close: 100, signal: position.SignalBuy}))

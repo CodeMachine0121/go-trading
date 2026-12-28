@@ -116,7 +116,7 @@ func aContractAlgorithmBody() string {
 		`","script":"my own contract script","resultType":"float"}`
 }
 
-func TestContractIndicatorRouteAnswersWithTheCalculation(t *testing.T) {
+func TestIndicatorCalculationHandler_ContractIndicatorRouteAnswersWithTheCalculation(t *testing.T) {
 	fixture := newContractIndicatorRouterUnderTest(t)
 	fixture.expectOneStoredContractCandle()
 	fixture.contractIndicatorScriptProxy.EXPECT().
@@ -132,7 +132,7 @@ func TestContractIndicatorRouteAnswersWithTheCalculation(t *testing.T) {
 	assert.Equal(t, float64(1), responseBody["usedCandleCount"])
 }
 
-func TestContractIndicatorRouteRefusesASpotScriptAsTheCallersChoiceToChange(t *testing.T) {
+func TestIndicatorCalculationHandler_ContractIndicatorRouteRefusesASpotScriptAsTheCallersChoiceToChange(t *testing.T) {
 	fixture := newContractIndicatorRouterUnderTest(t)
 
 	recorder := fixture.post(`{"symbol":"BTCUSDT","startTime":"2026-09-02T00:00:00Z","strategyScriptId":31}`)
@@ -141,7 +141,7 @@ func TestContractIndicatorRouteRefusesASpotScriptAsTheCallersChoiceToChange(t *t
 	assert.Contains(t, recorder.Body.String(), "這支策略腳本吃的是 K 線")
 }
 
-func TestContractIndicatorRouteAnswersLikeTheSpotRouteWhenSomethingGoesWrong(t *testing.T) {
+func TestIndicatorCalculationHandler_ContractIndicatorRouteAnswersLikeTheSpotRouteWhenSomethingGoesWrong(t *testing.T) {
 	t.Run("a strategy script that is not there", func(t *testing.T) {
 		fixture := newContractIndicatorRouterUnderTest(t)
 
@@ -194,7 +194,7 @@ func TestContractIndicatorRouteAnswersLikeTheSpotRouteWhenSomethingGoesWrong(t *
 	})
 }
 
-func TestContractIndicatorRouteTurnsAwayARequestCarryingNoProofOfIdentity(t *testing.T) {
+func TestIndicatorCalculationHandler_ContractIndicatorRouteTurnsAwayARequestCarryingNoProofOfIdentity(t *testing.T) {
 	// Nothing is stubbed on storage or the script runner: nothing may reach either.
 	fixture := newContractIndicatorRouterUnderTest(t)
 	request := httptest.NewRequest(http.MethodPost, "/contract-indicator-calculations",
@@ -242,7 +242,7 @@ func (c contractIndicatorRouterUnderTest) expectDailyContractCandles(dayCount in
 		}).Maybe()
 }
 
-func TestContractIndicatorRouteRefusesOrderFlowPastWhatOneRunMayHoldAsTheCallersToChange(t *testing.T) {
+func TestIndicatorCalculationHandler_ContractIndicatorRouteRefusesOrderFlowPastWhatOneRunMayHoldAsTheCallersToChange(t *testing.T) {
 	fixture := newContractIndicatorRouterUnderTest(t)
 	fixture.expectDailyContractCandles(40)
 
@@ -252,7 +252,7 @@ func TestContractIndicatorRouteRefusesOrderFlowPastWhatOneRunMayHoldAsTheCallers
 	assert.Contains(t, recorder.Body.String(), "訂單流一次至多涵蓋 31 天")
 }
 
-func TestContractIndicatorRouteBlamesTheVenueForOrderFlowItCannotRead(t *testing.T) {
+func TestIndicatorCalculationHandler_ContractIndicatorRouteBlamesTheVenueForOrderFlowItCannotRead(t *testing.T) {
 	fixture := newContractIndicatorRouterUnderTest(t)
 	fixture.expectDailyContractCandles(1)
 	fixture.tradeHistoryProxy.EXPECT().VisitDailyTrades(mock.Anything, mock.Anything, mock.Anything, mock.Anything).

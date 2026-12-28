@@ -12,7 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
-func TestReplayResultsBecomeACellOfSummariesOnly(t *testing.T) {
+func TestBacktestResultDto_ReplayResultsBecomeACellOfSummariesOnly(t *testing.T) {
 	values := []decimal.Decimal{decimal.NewFromInt(20), decimal.NewFromInt(2)}
 	winRate := 0.5
 	spotSummary := BacktestSummaryDto{TotalReturnRate: 0.12, WinRate: &winRate, PositionOpenCount: 3}
@@ -69,7 +69,7 @@ func TestReplayResultsBecomeACellOfSummariesOnly(t *testing.T) {
 	})
 }
 
-func TestParameterSweepMatrixReadsAsAxesAndCellsOfWholeSummaries(t *testing.T) {
+func TestBacktestResultDto_ParameterSweepMatrixReadsAsAxesAndCellsOfWholeSummaries(t *testing.T) {
 	spotSummary := BacktestSummaryDto{TotalReturnRate: 0.12, PositionOpenCount: 3}
 	contractSummary := ContractBacktestSummaryDto{TotalReturnRate: -0.04, LiquidationExitCount: 1}
 	resultDto := ParameterSweepResultDto{

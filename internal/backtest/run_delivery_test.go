@@ -80,7 +80,7 @@ func aSucceededBacktestRun(id uint, kind BacktestRunKindVo) BacktestRun {
 	return backtestRun
 }
 
-func TestGetBacktestRunEndpointAnswersTheReportExactlyAsTheReplayWrites(t *testing.T) {
+func TestBacktestRunHandler_GetBacktestRunEndpointAnswersTheReportExactlyAsTheReplayWrites(t *testing.T) {
 	winRate := 0.5
 	spotReport := BacktestResultDto{
 		Symbol: "BTCUSDT", Interval: "1h", UsedCandleCount: 4,
@@ -160,7 +160,7 @@ func TestGetBacktestRunEndpointAnswersTheReportExactlyAsTheReplayWrites(t *testi
 	}
 }
 
-func TestGetBacktestRunEndpointForARunNotYetDone(t *testing.T) {
+func TestBacktestRunHandler_GetBacktestRunEndpointForARunNotYetDone(t *testing.T) {
 	testCases := []struct {
 		name            string
 		backtestRun     func() BacktestRun
@@ -217,7 +217,7 @@ func TestGetBacktestRunEndpointForARunNotYetDone(t *testing.T) {
 	}
 }
 
-func TestGetBacktestRunEndpointWaitsUntilTheRunEnds(t *testing.T) {
+func TestBacktestRunHandler_GetBacktestRunEndpointWaitsUntilTheRunEnds(t *testing.T) {
 	fixture := newBacktestRunRouterUnderTest(t)
 	clock := backtestRouterNow
 	fixture.now = func() time.Time { return clock }
@@ -240,7 +240,7 @@ func TestGetBacktestRunEndpointWaitsUntilTheRunEnds(t *testing.T) {
 	assert.Equal(t, []time.Duration{time.Second, time.Second}, pauses)
 }
 
-func TestGetBacktestRunEndpointGivesUpWaitingAfterAMinuteAtMost(t *testing.T) {
+func TestBacktestRunHandler_GetBacktestRunEndpointGivesUpWaitingAfterAMinuteAtMost(t *testing.T) {
 	fixture := newBacktestRunRouterUnderTest(t)
 	clock := backtestRouterNow
 	fixture.now = func() time.Time { return clock }
@@ -260,7 +260,7 @@ func TestGetBacktestRunEndpointGivesUpWaitingAfterAMinuteAtMost(t *testing.T) {
 	assert.Equal(t, 60, sleeps)
 }
 
-func TestGetBacktestRunEndpointForARunThatIsNotTheViewers(t *testing.T) {
+func TestBacktestRunHandler_GetBacktestRunEndpointForARunThatIsNotTheViewers(t *testing.T) {
 	fixture := newBacktestRunRouterUnderTest(t)
 	fixture.now = func() time.Time { return backtestRouterNow }
 	fixture.runs.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, testsupport.SignedInViewerID, uint(16)).
@@ -271,7 +271,7 @@ func TestGetBacktestRunEndpointForARunThatIsNotTheViewers(t *testing.T) {
 	assert.Equal(t, http.StatusNotFound, response.Code)
 }
 
-func TestListBacktestRunsEndpoint(t *testing.T) {
+func TestBacktestRunHandler_ListBacktestRunsEndpoint(t *testing.T) {
 	testCases := []struct {
 		name           string
 		target         string
@@ -315,8 +315,9 @@ func TestListBacktestRunsEndpoint(t *testing.T) {
 	}
 }
 
-// TestListBacktestRunsEndpointRowsKeepTheirJson pins whole rows, so not one key may appear, vanish or move unnoticed.
-func TestListBacktestRunsEndpointRowsKeepTheirJson(t *testing.T) {
+// TestBacktestRunHandler_ListBacktestRunsEndpointRowsKeepTheirJson pins whole rows, so not one key may appear, vanish
+// or move unnoticed.
+func TestBacktestRunHandler_ListBacktestRunsEndpointRowsKeepTheirJson(t *testing.T) {
 	const succeededSpotRow = `{"id":12,"kind":"spotScript","status":"succeeded","progressPercent":100,"symbol":"%s",` +
 		`"interval":"1h","startTime":"2026-08-29T00:00:00Z","endTime":"2026-08-29T04:00:00Z","leverage":null,"tradingMode":null,` +
 		`"executionMode":"%s","strategyScriptId":null,"tradingStrategyId":null,"subjectName":"","submittedAt":"%s",` +
@@ -374,7 +375,7 @@ func TestListBacktestRunsEndpointRowsKeepTheirJson(t *testing.T) {
 	}
 }
 
-func TestListBacktestRunsEndpointWithNoRunsAnswersAnEmptyList(t *testing.T) {
+func TestBacktestRunHandler_ListBacktestRunsEndpointWithNoRunsAnswersAnEmptyList(t *testing.T) {
 	fixture := newBacktestRunRouterUnderTest(t)
 	fixture.runs.runRepository.EXPECT().ListPageByOwner(mock.Anything, testsupport.SignedInViewerID, mock.Anything).
 		Return(nil, int64(0), nil).Once()
@@ -385,7 +386,7 @@ func TestListBacktestRunsEndpointWithNoRunsAnswersAnEmptyList(t *testing.T) {
 	assert.JSONEq(t, `{"runs":[],"totalCount":0}`, response.Body.String())
 }
 
-func TestCancelBacktestRunEndpoint(t *testing.T) {
+func TestBacktestRunHandler_CancelBacktestRunEndpoint(t *testing.T) {
 	t.Run("a queued run of the viewer becomes cancelled", func(t *testing.T) {
 		fixture := newBacktestRunRouterUnderTest(t)
 		fixture.now = func() time.Time { return backtestRouterNow }
@@ -443,7 +444,7 @@ func TestCancelBacktestRunEndpoint(t *testing.T) {
 	})
 }
 
-func TestBacktestRunEndpointsRefuseAnUnreadableIdentifier(t *testing.T) {
+func TestBacktestRunHandler_EndpointsRefuseAnUnreadableIdentifier(t *testing.T) {
 	for _, target := range []string{"/backtest-runs/abc", "/backtest-runs/0/cancel"} {
 		t.Run(target, func(t *testing.T) {
 			fixture := newBacktestRunRouterUnderTest(t)
@@ -459,7 +460,7 @@ func TestBacktestRunEndpointsRefuseAnUnreadableIdentifier(t *testing.T) {
 	}
 }
 
-func TestBacktestRunEndpointsWhenStorageFails(t *testing.T) {
+func TestBacktestRunHandler_EndpointsWhenStorageFails(t *testing.T) {
 	fixture := newBacktestRunRouterUnderTest(t)
 	fixture.runs.runRepository.EXPECT().ListPageByOwner(mock.Anything, testsupport.SignedInViewerID, mock.Anything).
 		Return(nil, int64(0), assert.AnError).Once()
@@ -469,7 +470,7 @@ func TestBacktestRunEndpointsWhenStorageFails(t *testing.T) {
 	assert.Equal(t, http.StatusBadGateway, response.Code)
 }
 
-func TestBacktestRunEndpointsNeedASignedInCaller(t *testing.T) {
+func TestBacktestRunHandler_EndpointsNeedASignedInCaller(t *testing.T) {
 	fixture := newBacktestRunRouterUnderTest(t)
 	for _, route := range []struct{ method, target string }{
 		{http.MethodGet, "/backtest-runs"}, {http.MethodGet, "/backtest-runs/12"},

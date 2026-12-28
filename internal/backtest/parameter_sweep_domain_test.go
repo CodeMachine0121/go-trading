@@ -75,7 +75,7 @@ func sweptTradingStrategyRequest(kind BacktestRunKindVo) BacktestRunRequestDto {
 	}}
 }
 
-func TestParameterSweepAxisExpandsItsValues(t *testing.T) {
+func TestParameterSweepAxisDomain_ExpandsItsValues(t *testing.T) {
 	testCases := []struct {
 		name     string
 		axis     ParameterSweepAxisDto
@@ -103,7 +103,7 @@ func TestParameterSweepAxisExpandsItsValues(t *testing.T) {
 	}
 }
 
-func TestParameterSweepIsRefusedWithItsReason(t *testing.T) {
+func TestParameterSweepDomain_IsRefusedWithItsReason(t *testing.T) {
 	bothWritings := sweepRange("stopLossPercentage", "1", "3", "1")
 	bothWritings.Values = sweepDecimals("1", "2")
 	sourceless := sweepScriptParameter("均線週期", "10", "20", "10")
@@ -182,7 +182,7 @@ func TestParameterSweepIsRefusedWithItsReason(t *testing.T) {
 	}
 }
 
-func TestParameterSweepCountsItsCellsAgainstTheMaximum(t *testing.T) {
+func TestParameterSweepDomain_CountsItsCellsAgainstTheMaximum(t *testing.T) {
 	testCases := []struct {
 		name              string
 		firstAxisTo       string
@@ -235,7 +235,7 @@ func TestParameterSweepCountsItsCellsAgainstTheMaximum(t *testing.T) {
 	})
 }
 
-func TestParameterSweepCellsRunTheFirstAxisDownAndTheSecondAcross(t *testing.T) {
+func TestParameterSweepDomain_CellsRunTheFirstAxisDownAndTheSecondAcross(t *testing.T) {
 	sweepDomain, err := NewParameterSweepDomain(BacktestRunSpotScript, sweptSpotScriptRequest(),
 		ParameterSweepDto{Axes: []ParameterSweepAxisDto{
 			sweepScriptParameter("均線週期", "10", "30", "10"),
@@ -255,7 +255,7 @@ func TestParameterSweepCellsRunTheFirstAxisDownAndTheSecondAcross(t *testing.T) 
 	assert.Equal(t, 6, sweepDomain.CellCount())
 }
 
-func TestParameterSweepCellRequestChangesOnlyTheSweptNumbers(t *testing.T) {
+func TestParameterSweepDomain_CellRequestChangesOnlyTheSweptNumbers(t *testing.T) {
 	t.Run("a spot script's parameter and stop loss, leaving the submitted request untouched", func(t *testing.T) {
 		submitted := sweptSpotScriptRequest()
 		sweepDomain, err := NewParameterSweepDomain(BacktestRunSpotScript, submitted,
@@ -377,7 +377,7 @@ func firstSet[Request any](current *Request, candidate *Request) *Request {
 	return candidate
 }
 
-func TestParameterSweepOfATradingStrategyVariesOnlyTheNamedSignalSource(t *testing.T) {
+func TestParameterSweepDomain_OfATradingStrategyVariesOnlyTheNamedSignalSource(t *testing.T) {
 	for _, kind := range []BacktestRunKindVo{BacktestRunSpotTradingStrategy, BacktestRunContractTradingStrategy} {
 		t.Run(string(kind), func(t *testing.T) {
 			axis := sweepScriptParameter("均線週期", "10", "20", "10")
@@ -406,7 +406,7 @@ func TestParameterSweepOfATradingStrategyVariesOnlyTheNamedSignalSource(t *testi
 	assert.Equal(t, float64(30), submitted.SpotTradingStrategy.SignalSources[0].ParameterValues[0].Value)
 }
 
-func TestParameterSweepAxisValueCellsHoldEachValueBesideTheOtherAxisFirstValue(t *testing.T) {
+func TestParameterSweepDomain_AxisValueCellsHoldEachValueBesideTheOtherAxisFirstValue(t *testing.T) {
 	sweepDomain, err := NewParameterSweepDomain(BacktestRunSpotScript, sweptSpotScriptRequest(),
 		ParameterSweepDto{Axes: []ParameterSweepAxisDto{
 			sweepScriptParameter("均線週期", "10", "20", "10"),
@@ -426,7 +426,7 @@ func TestParameterSweepAxisValueCellsHoldEachValueBesideTheOtherAxisFirstValue(t
 	}
 }
 
-func TestParameterSweepDescribesItsAxes(t *testing.T) {
+func TestParameterSweepDomain_DescribesItsAxes(t *testing.T) {
 	sweepDomain, err := NewParameterSweepDomain(BacktestRunContractScript, sweptContractScriptRequest(),
 		ParameterSweepDto{Axes: []ParameterSweepAxisDto{sweepList("leverage", "2", "3", "5")}}, 100)
 	require.NoError(t, err)

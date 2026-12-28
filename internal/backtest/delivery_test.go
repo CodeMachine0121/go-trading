@@ -95,7 +95,7 @@ func backtestBodyWith(replaced string, replacement string) string {
 	return strings.Replace(backtestBody, replaced, replacement, 1)
 }
 
-func TestSubmitBacktestEndpoint(t *testing.T) {
+func TestBacktestHandler_SubmitBacktestEndpoint(t *testing.T) {
 	t.Run("a valid request is answered at once with a queued run and no report", func(t *testing.T) {
 		fixture := newBacktestRouterUnderTest(t)
 		saved := fixture.runs.expectQueued()
@@ -141,7 +141,7 @@ func TestSubmitBacktestEndpoint(t *testing.T) {
 	})
 }
 
-func TestSubmitBacktestEndpointRefusesBeforeQueueing(t *testing.T) {
+func TestBacktestHandler_SubmitBacktestEndpointRefusesBeforeQueueing(t *testing.T) {
 	testCases := []struct {
 		name            string
 		body            string
@@ -227,7 +227,7 @@ func TestSubmitBacktestEndpointRefusesBeforeQueueing(t *testing.T) {
 	}
 }
 
-func TestSubmitBacktestEndpointAtTheOwnerLimit(t *testing.T) {
+func TestBacktestHandler_SubmitBacktestEndpointAtTheOwnerLimit(t *testing.T) {
 	fixture := newBacktestRouterUnderTest(t)
 	fixture.runs.ownerHasActive(routerBacktestRunOwnerActiveLimit)
 
@@ -238,7 +238,7 @@ func TestSubmitBacktestEndpointAtTheOwnerLimit(t *testing.T) {
 		response.Body.String())
 }
 
-func TestSubmitBacktestEndpointWhenTheQueueCannotBeRead(t *testing.T) {
+func TestBacktestHandler_SubmitBacktestEndpointWhenTheQueueCannotBeRead(t *testing.T) {
 	fixture := newBacktestRouterUnderTest(t)
 	fixture.runs.runRepository.EXPECT().CountActiveByOwner(mock.Anything, testsupport.SignedInViewerID).
 		Return(0, assert.AnError).Once()
@@ -248,7 +248,7 @@ func TestSubmitBacktestEndpointWhenTheQueueCannotBeRead(t *testing.T) {
 	assert.Equal(t, http.StatusBadGateway, response.Code)
 }
 
-func TestSubmitBacktestEndpointNeedsASignedInCaller(t *testing.T) {
+func TestBacktestHandler_SubmitBacktestEndpointNeedsASignedInCaller(t *testing.T) {
 	fixture := newBacktestRouterUnderTest(t)
 
 	response := testsupport.RequestWithoutProof(fixture.engine, http.MethodPost, "/backtests", backtestBody)
@@ -256,7 +256,7 @@ func TestSubmitBacktestEndpointNeedsASignedInCaller(t *testing.T) {
 	assert.Equal(t, http.StatusUnauthorized, response.Code)
 }
 
-func TestSubmitBacktestEndpointWhenTheRunCannotBeRecorded(t *testing.T) {
+func TestBacktestHandler_SubmitBacktestEndpointWhenTheRunCannotBeRecorded(t *testing.T) {
 	fixture := newBacktestRouterUnderTest(t)
 	fixture.runs.ownerHasActive(0)
 	fixture.runs.runRepository.EXPECT().Save(mock.Anything, mock.Anything).
@@ -269,7 +269,7 @@ func TestSubmitBacktestEndpointWhenTheRunCannotBeRecorded(t *testing.T) {
 }
 
 // The rule is shared with the strategy bots; the status and the whole body are those of the feature that asked.
-func TestABacktestSizedByAnUnknownModeAnswersWithTheStatusOfABacktest(t *testing.T) {
+func TestBacktestHandler_ABacktestSizedByAnUnknownModeAnswersWithTheStatusOfABacktest(t *testing.T) {
 	response := newBacktestRouterUnderTest(t).post(
 		backtestBodyWith(`"positionSizingMode":"allIn"`, `"positionSizingMode":"martingale"`))
 
@@ -307,7 +307,7 @@ func requireRefusalNaming(t *testing.T, response *httptest.ResponseRecorder, exp
 	assert.Contains(t, refusal.Message, expectedMessage)
 }
 
-func TestSpotSubmitsQueueAnAccumulatingReplay(t *testing.T) {
+func TestBacktestHandler_SpotSubmitsQueueAnAccumulatingReplay(t *testing.T) {
 	t.Run("a script", func(t *testing.T) {
 		fixture := newBacktestRouterUnderTest(t)
 		saved := fixture.runs.expectQueued()
@@ -341,7 +341,7 @@ func TestSpotSubmitsQueueAnAccumulatingReplay(t *testing.T) {
 	})
 }
 
-func TestSpotSubmitsRefuseWhatAccumulationCannotTake(t *testing.T) {
+func TestBacktestHandler_SpotSubmitsRefuseWhatAccumulationCannotTake(t *testing.T) {
 	testCases := []struct {
 		name            string
 		settings        []string
@@ -379,7 +379,7 @@ func TestSpotSubmitsRefuseWhatAccumulationCannotTake(t *testing.T) {
 	}
 }
 
-func TestContractSubmitsRefuseSpotOnlySettings(t *testing.T) {
+func TestBacktestHandler_ContractSubmitsRefuseSpotOnlySettings(t *testing.T) {
 	for _, refused := range []struct{ name, setting, expectedField string }{
 		{"accumulating", accumulating, "executionMode"}, {"a portfolio", spreading, "portfolio.symbols"},
 	} {
@@ -400,7 +400,7 @@ func TestContractSubmitsRefuseSpotOnlySettings(t *testing.T) {
 	}
 }
 
-func TestContractSubmitsRefuseAPortfolioThatNamesNoSymbolOfItsOwn(t *testing.T) {
+func TestBacktestHandler_ContractSubmitsRefuseAPortfolioThatNamesNoSymbolOfItsOwn(t *testing.T) {
 	for _, target := range []struct{ name, path, body string }{
 		{"a script", "/contract-backtests", fmt.Sprintf(contractBacktestBody, contractRouterScriptID, ","+spreading)},
 		{"a trading strategy", "/trading-strategies/11/contract-backtests",
@@ -420,7 +420,7 @@ func withoutASymbol(body string) string {
 	return strings.Replace(body, `"symbol":"BTCUSDT",`, "", 1)
 }
 
-func TestSpotSubmitsQueueAPortfolioAsOneRun(t *testing.T) {
+func TestBacktestHandler_SpotSubmitsQueueAPortfolioAsOneRun(t *testing.T) {
 	t.Run("a script", func(t *testing.T) {
 		fixture := newBacktestRouterUnderTest(t)
 		saved := fixture.runs.expectQueued()
@@ -448,7 +448,7 @@ func TestSpotSubmitsQueueAPortfolioAsOneRun(t *testing.T) {
 	})
 }
 
-func TestSpotSubmitsRefuseAPortfolioThatCannotBeReplayed(t *testing.T) {
+func TestBacktestHandler_SpotSubmitsRefuseAPortfolioThatCannotBeReplayed(t *testing.T) {
 	testCases := []struct {
 		name            string
 		settings        []string

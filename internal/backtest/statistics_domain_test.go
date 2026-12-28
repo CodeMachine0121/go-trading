@@ -62,7 +62,7 @@ func roundedTo(t *testing.T, figure *float64, places int) float64 {
 	return math.Round(*figure*scale) / scale
 }
 
-func TestTheBuyAndHoldBenchmarkComparesTheStrategyWithHoldingTheMarket(t *testing.T) {
+func TestBacktestBuyAndHoldDomain_TheBuyAndHoldBenchmarkComparesTheStrategyWithHoldingTheMarket(t *testing.T) {
 	testCases := []struct {
 		name                string
 		strategyFinalEquity string
@@ -99,7 +99,7 @@ func TestTheBuyAndHoldBenchmarkComparesTheStrategyWithHoldingTheMarket(t *testin
 	})
 }
 
-func TestTheBuyAndHoldBenchmarkPaysTheReplaysEntryCostAndSlippage(t *testing.T) {
+func TestBacktestBuyAndHoldDomain_TheBuyAndHoldBenchmarkPaysTheReplaysEntryCostAndSlippage(t *testing.T) {
 	testCases := []struct {
 		name       string
 		entryCost  string
@@ -123,7 +123,7 @@ func TestTheBuyAndHoldBenchmarkPaysTheReplaysEntryCostAndSlippage(t *testing.T) 
 	}
 }
 
-func TestTheBuyAndHoldBenchmarkBuysOnlyOnceAtAPositivePrice(t *testing.T) {
+func TestBacktestBuyAndHoldDomain_TheBuyAndHoldBenchmarkBuysOnlyOnceAtAPositivePrice(t *testing.T) {
 	t.Run("only the first fill buys", func(t *testing.T) {
 		buyAndHold := buyAndHoldCosting(t, "0", "0", "0", decimal.NewFromInt(10000))
 		buyAndHold.FillAt(decimal.NewFromInt(100))
@@ -162,7 +162,7 @@ func TestTheBuyAndHoldBenchmarkBuysOnlyOnceAtAPositivePrice(t *testing.T) {
 	})
 }
 
-func TestSpotReplaysCarryTheBuyAndHoldBenchmark(t *testing.T) {
+func TestBacktestDomain_SpotReplaysCarryTheBuyAndHoldBenchmark(t *testing.T) {
 	t.Run("filling at the close buys at the first close", func(t *testing.T) {
 		requestDto := backtestRequest()
 		requestDto.EndTime = submittedBacktestStart.Add(24 * time.Hour)
@@ -225,7 +225,7 @@ func TestSpotReplaysCarryTheBuyAndHoldBenchmark(t *testing.T) {
 	})
 }
 
-func TestContractReplaysCarryAOneTimesLongBuyAndHoldBenchmark(t *testing.T) {
+func TestContractBacktestDomain_ContractReplaysCarryAOneTimesLongBuyAndHoldBenchmark(t *testing.T) {
 	hourly := func(adjust func(*ContractBacktestRequestDto)) ContractBacktestRequestDto {
 		requestDto := contractReplayRequest()
 		requestDto.AggregationInterval = "1h"
@@ -313,7 +313,7 @@ func TestContractReplaysCarryAOneTimesLongBuyAndHoldBenchmark(t *testing.T) {
 	})
 }
 
-func TestASummaryStoredBeforeTheBenchmarkHasNoBenchmark(t *testing.T) {
+func TestBacktestSummaryDto_StoredBeforeTheBenchmarkHasNoBenchmark(t *testing.T) {
 	storedSummary := `{"initialCapital":"10000","finalEquity":"11500","totalReturnRate":0.15,"maximumDrawdown":0.05,` +
 		`"winRate":null,"positionOpenCount":1,"stopLossExitCount":0,"takeProfitExitCount":0,` +
 		`"totalTransactionCost":"0","conflictedCandleCount":0}`
@@ -344,7 +344,7 @@ func recordedCurveOf(initialCapital int64, equities ...int64) *BacktestEquityCur
 	return equityCurve
 }
 
-func TestBacktestEquityCurveDomainMaximumDrawdown(t *testing.T) {
+func TestBacktestEquityCurveDomain_MaximumDrawdown(t *testing.T) {
 	testCases := []struct {
 		name             string
 		initialCapital   int64
@@ -387,7 +387,7 @@ func TestBacktestEquityCurveDomainMaximumDrawdown(t *testing.T) {
 	}
 }
 
-func TestBacktestEquityCurveDomainReadings(t *testing.T) {
+func TestBacktestEquityCurveDomain_Readings(t *testing.T) {
 	t.Run("the curve ends where its last point put it", func(t *testing.T) {
 		equityCurve := recordedCurveOf(10000, 11000, 12500)
 
@@ -492,7 +492,7 @@ func compoundedCurve(dayCount int, finalEquity float64) []EquityPointVo {
 	return append(points, equityAt(dayCount-1, 0, finalEquity))
 }
 
-func TestBacktestRiskAdjustedReturn(t *testing.T) {
+func TestBacktestRiskAdjustedReturnDomain_ToDto(t *testing.T) {
 	testCases := []struct {
 		name               string
 		initialCapital     float64
@@ -635,7 +635,7 @@ func TestBacktestRiskAdjustedReturn(t *testing.T) {
 	}
 }
 
-func TestEquityCurveDrawdownStillSeesIntradayFalls(t *testing.T) {
+func TestBacktestEquityCurveDomain_EquityCurveDrawdownStillSeesIntradayFalls(t *testing.T) {
 	equityCurve := NewBacktestEquityCurveDomain(decimal.NewFromInt(100))
 	equityCurve.Record(riskAdjustedReturnMonday.Add(time.Hour), decimal.NewFromInt(130))
 	equityCurve.Record(riskAdjustedReturnMonday.Add(23*time.Hour), decimal.NewFromInt(105))
@@ -680,7 +680,7 @@ func riskAdjustedSpotReplay(t *testing.T, validationStartHour int) BacktestResul
 	return backtestDomain.ReplayOver(candles, signals, nil, market.MarketDomain{})
 }
 
-func TestSpotReplayPartsMeasureTheirOwnRiskAdjustedReturns(t *testing.T) {
+func TestBacktestDomain_SpotReplayPartsMeasureTheirOwnRiskAdjustedReturns(t *testing.T) {
 	t.Run("each part carries its own ratios and the validation part starts from the initial capital", func(t *testing.T) {
 		resultDto := riskAdjustedSpotReplay(t, 48)
 
@@ -733,7 +733,7 @@ func riskAdjustedContractBars() []contractReplayBar {
 	return bars
 }
 
-func TestContractReplaysAlwaysAnnualiseOverAFullYear(t *testing.T) {
+func TestContractTradingStrategyBacktestDomain_ContractReplaysAlwaysAnnualiseOverAFullYear(t *testing.T) {
 	tradingRules := contractReplayRules(t, contractReplaySpecification())
 	bars := riskAdjustedContractBars()
 

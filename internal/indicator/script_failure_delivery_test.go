@@ -23,7 +23,7 @@ import (
 )
 
 // The failure is the real one of a compartment whose program is missing, so what it carries inside is real too.
-func TestCalculateIndicatorAnswersAScriptThatCouldNotRunAsUnprocessable(t *testing.T) {
+func TestIndicatorCalculationHandler_CalculateIndicatorAnswersAScriptThatCouldNotRunAsUnprocessable(t *testing.T) {
 	missingWorker := filepath.Join(t.TempDir(), "missing-worker")
 	askedAt := time.Date(2026, 8, 29, 9, 15, 0, 0, time.UTC)
 	price := decimal.RequireFromString("100")

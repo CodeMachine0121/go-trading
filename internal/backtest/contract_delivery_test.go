@@ -163,7 +163,7 @@ const contractTradingStrategyBacktestBody = `{
 	%s
 }`
 
-func TestSubmitContractBacktestEndpoint(t *testing.T) {
+func TestBacktestHandler_SubmitContractBacktestEndpoint(t *testing.T) {
 	t.Run("a valid contract replay is queued with its leverage and trading mode", func(t *testing.T) {
 		fixture := newContractBacktestRouterUnderTest(t)
 		fixture.expectASpecifiedSymbol()
@@ -229,7 +229,7 @@ func TestSubmitContractBacktestEndpoint(t *testing.T) {
 	})
 }
 
-func TestSubmitContractBacktestEndpointRefusesBeforeQueueing(t *testing.T) {
+func TestBacktestHandler_SubmitContractBacktestEndpointRefusesBeforeQueueing(t *testing.T) {
 	testCases := []struct {
 		name            string
 		path            string
@@ -294,7 +294,7 @@ func TestSubmitContractBacktestEndpointRefusesBeforeQueueing(t *testing.T) {
 	}
 }
 
-func TestSubmitContractTradingStrategyBacktestEndpointForSomebodyElsesStrategy(t *testing.T) {
+func TestBacktestHandler_SubmitContractTradingStrategyBacktestEndpointForSomebodyElsesStrategy(t *testing.T) {
 	fixture := newContractBacktestRouterUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, contractRouterStrategyID).
 		Return(tradingstrategy.TradingStrategy{}, tradingstrategy.TradingStrategyNotFound(contractRouterStrategyID)).Once()
@@ -304,7 +304,7 @@ func TestSubmitContractTradingStrategyBacktestEndpointForSomebodyElsesStrategy(t
 	assert.Equal(t, http.StatusNotFound, response.Code)
 }
 
-func TestSubmitContractBacktestEndpointsAtTheOwnerLimit(t *testing.T) {
+func TestBacktestHandler_SubmitContractBacktestEndpointsAtTheOwnerLimit(t *testing.T) {
 	for _, path := range []string{"/contract-backtests", "/trading-strategies/11/contract-backtests"} {
 		t.Run(path, func(t *testing.T) {
 			fixture := newContractBacktestRouterUnderTest(t)
@@ -326,7 +326,7 @@ func TestSubmitContractBacktestEndpointsAtTheOwnerLimit(t *testing.T) {
 	}
 }
 
-func TestContractBacktestEndpointsNeedASignedInCaller(t *testing.T) {
+func TestBacktestHandler_ContractBacktestEndpointsNeedASignedInCaller(t *testing.T) {
 	for _, path := range []string{"/contract-backtests", "/trading-strategies/11/contract-backtests"} {
 		t.Run(path, func(t *testing.T) {
 			fixture := newContractBacktestRouterUnderTest(t)
@@ -338,7 +338,7 @@ func TestContractBacktestEndpointsNeedASignedInCaller(t *testing.T) {
 	}
 }
 
-func TestReplayingAContractWithoutATradingSpecificationIsRefusedInWords(t *testing.T) {
+func TestBacktestHandler_ReplayingAContractWithoutATradingSpecificationIsRefusedInWords(t *testing.T) {
 	fixture := newContractBacktestRouterUnderTest(t)
 	fixture.contractTradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
 		Return(tradingsymbol.ContractTradingSymbol{}, false, nil).Maybe()

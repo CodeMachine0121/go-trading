@@ -51,7 +51,7 @@ func (s symbolScreeningUnderTest) writesDownEveryStep(run SymbolScreeningRun, sy
 	return steps
 }
 
-func TestSymbolScreeningRunWritesEveryStepInOrder(t *testing.T) {
+func TestSymbolScreeningRunUseCase_WritesEveryStepInOrder(t *testing.T) {
 	underTest := newSymbolScreeningUnderTest(t, 0)
 	steps := underTest.writesDownEveryStep(aQueuedRun(), "FOOUSDT", "LINKUSDT")
 	underTest.isNotOnTheVenue("FOOUSDT")
@@ -72,7 +72,7 @@ func TestSymbolScreeningRunWritesEveryStepInOrder(t *testing.T) {
 	}, *steps)
 }
 
-func TestSymbolScreeningRunReplaysWithoutTheMarginLaddersItCannotRead(t *testing.T) {
+func TestSymbolScreeningRunUseCase_ReplaysWithoutTheMarginLaddersItCannotRead(t *testing.T) {
 	logged := &bytes.Buffer{}
 	previousOutput := log.Writer()
 	log.SetOutput(logged)
@@ -95,7 +95,7 @@ func TestSymbolScreeningRunReplaysWithoutTheMarginLaddersItCannotRead(t *testing
 }
 
 // A symbol nothing is expected of fails the test as soon as the venue is asked about it.
-func TestSymbolScreeningRunAsksOnlyForTheBaselineItNeeds(t *testing.T) {
+func TestSymbolScreeningRunUseCase_AsksOnlyForTheBaselineItNeeds(t *testing.T) {
 	t.Run("the first baseline symbol that cannot be had ends the comparison", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
 		run := aQueuedRun("BTCUSDT", "ETHUSDT")
@@ -132,7 +132,7 @@ func TestSymbolScreeningRunAsksOnlyForTheBaselineItNeeds(t *testing.T) {
 	})
 }
 
-func TestSymbolScreeningFetchesOnlyTheCandlesItIsMissing(t *testing.T) {
+func TestSymbolScreeningRunUseCase_FetchesOnlyTheCandlesItIsMissing(t *testing.T) {
 	fetchStart := screeningPeriodEnd.Add(-180 * screeningDay)
 	allBars := dailyBars("LINKUSDT", fetchStart.Add(400*screeningDay), 0.01)
 	keptBars := func(first int, last int) []SymbolScreeningKCandle {
@@ -190,7 +190,7 @@ func TestSymbolScreeningFetchesOnlyTheCandlesItIsMissing(t *testing.T) {
 	}
 }
 
-func TestSymbolScreeningKeepsWhatItFetchedWithTheMomentItWasFetched(t *testing.T) {
+func TestSymbolScreeningRunUseCase_KeepsWhatItFetchedWithTheMomentItWasFetched(t *testing.T) {
 	fetchStart := screeningPeriodEnd.Add(-180 * screeningDay)
 	bars := dailyBars("LINKUSDT", fetchStart.Add(400*screeningDay), 0.01)
 	bars[0].MarkClose = decimal.NullDecimal{}
@@ -245,7 +245,7 @@ func keptAt(
 }
 
 // What is asked for again depends on how far the kept settlements reach, to the hour.
-func TestSymbolScreeningFetchesOnlyTheSettlementsItIsMissing(t *testing.T) {
+func TestSymbolScreeningRunUseCase_FetchesOnlyTheSettlementsItIsMissing(t *testing.T) {
 	fetchStart := screeningPeriodEnd.Add(-180 * screeningDay)
 	settlementStart := fetchStart.Add(-24 * time.Hour)
 	keptUntil := func(first time.Time, last time.Time) []SymbolScreeningFundingRateSettlement {
@@ -300,7 +300,7 @@ func TestSymbolScreeningFetchesOnlyTheSettlementsItIsMissing(t *testing.T) {
 	}
 }
 
-func TestSymbolScreeningFailsWhatAVanishedReplicaLeftRunning(t *testing.T) {
+func TestSymbolScreeningRunUseCase_FailsWhatAVanishedReplicaLeftRunning(t *testing.T) {
 	testCases := []struct {
 		name          string
 		failError     error

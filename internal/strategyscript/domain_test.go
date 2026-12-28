@@ -24,7 +24,7 @@ func aStrategyScriptWriteDto() StrategyScriptWriteDto {
 	}
 }
 
-func TestNewStrategyScriptDomainKeepsWhatItWasGiven(t *testing.T) {
+func TestStrategyScriptDomain_KeepsWhatItWasGiven(t *testing.T) {
 	strategyScriptDomain, err := NewStrategyScriptDomain(aStrategyScriptWriteDto())
 
 	require.NoError(t, err)
@@ -35,7 +35,7 @@ func TestNewStrategyScriptDomainKeepsWhatItWasGiven(t *testing.T) {
 	assert.Equal(t, "floatList", strategyScript.ResultType)
 }
 
-func TestNewStrategyScriptDomainAppliesTheSameDefaultAsEverywhereElse(t *testing.T) {
+func TestStrategyScriptDomain_AppliesTheSameDefaultAsEverywhereElse(t *testing.T) {
 	// No declared result type means one number, matching calculations.
 	writeDto := aStrategyScriptWriteDto()
 	writeDto.ResultType = ""
@@ -46,7 +46,7 @@ func TestNewStrategyScriptDomainAppliesTheSameDefaultAsEverywhereElse(t *testing
 	assert.Equal(t, "float", strategyScriptDomain.ToEntity().ResultType)
 }
 
-func TestNewStrategyScriptDomainNamesAreJudgedWithoutTheBlanksAroundThem(t *testing.T) {
+func TestStrategyScriptDomain_NamesAreJudgedWithoutTheBlanksAroundThem(t *testing.T) {
 	testCases := []struct {
 		name         string
 		declaredName string
@@ -82,7 +82,7 @@ func TestNewStrategyScriptDomainNamesAreJudgedWithoutTheBlanksAroundThem(t *test
 	}
 }
 
-func TestNewStrategyScriptDomainRefusesContentThatBreaksARule(t *testing.T) {
+func TestStrategyScriptDomain_RefusesContentThatBreaksARule(t *testing.T) {
 	testCases := []struct {
 		name            string
 		breakIt         func(writeDto *StrategyScriptWriteDto)
@@ -135,7 +135,7 @@ func TestNewStrategyScriptDomainRefusesContentThatBreaksARule(t *testing.T) {
 	}
 }
 
-func TestNewStrategyScriptDomainSavesAScriptItCannotVouchFor(t *testing.T) {
+func TestStrategyScriptDomain_SavesAScriptItCannotVouchFor(t *testing.T) {
 	// Unfinished scripts must be savable; saving is not running.
 	writeDto := aStrategyScriptWriteDto()
 	writeDto.Script = "這根本不是一段程式碼 ¯\\_(ツ)_/¯"
@@ -146,7 +146,7 @@ func TestNewStrategyScriptDomainSavesAScriptItCannotVouchFor(t *testing.T) {
 	assert.Equal(t, writeDto.Script, strategyScriptDomain.ToEntity().Script)
 }
 
-func TestNewStrategyScriptDomainSavesAScriptThatContradictsItsDeclaredKind(t *testing.T) {
+func TestStrategyScriptDomain_SavesAScriptThatContradictsItsDeclaredKind(t *testing.T) {
 	// Whether a script's shape matches its kind is only decided when it runs.
 	writeDto := aStrategyScriptWriteDto()
 	writeDto.ResultType = "bool"
@@ -159,7 +159,7 @@ func TestNewStrategyScriptDomainSavesAScriptThatContradictsItsDeclaredKind(t *te
 	assert.Equal(t, writeDto.Script, strategyScriptDomain.ToEntity().Script)
 }
 
-func TestNewStrategyScriptDomainCarriesTheIdentifierItWasNamedBy(t *testing.T) {
+func TestStrategyScriptDomain_CarriesTheIdentifierItWasNamedBy(t *testing.T) {
 	testCases := []struct {
 		name       string
 		id         uint
@@ -182,7 +182,7 @@ func TestNewStrategyScriptDomainCarriesTheIdentifierItWasNamedBy(t *testing.T) {
 	}
 }
 
-func TestNewStrategyScriptDomainAcceptsTheSignalKind(t *testing.T) {
+func TestStrategyScriptDomain_AcceptsTheSignalKind(t *testing.T) {
 	t.Run("creating a strategy script that emits signals", func(t *testing.T) {
 		writeDto := aStrategyScriptWriteDto()
 		writeDto.ResultType = "signal"
@@ -207,7 +207,7 @@ func TestNewStrategyScriptDomainAcceptsTheSignalKind(t *testing.T) {
 	})
 }
 
-func TestNewStrategyScriptDomainHandsOutTheKindAlreadyRead(t *testing.T) {
+func TestStrategyScriptDomain_HandsOutTheKindAlreadyRead(t *testing.T) {
 	writeDto := aStrategyScriptWriteDto()
 	writeDto.ResultType = "boolList"
 
@@ -218,7 +218,7 @@ func TestNewStrategyScriptDomainHandsOutTheKindAlreadyRead(t *testing.T) {
 	assert.True(t, strategyScriptDomain.ResultType().IsList())
 }
 
-func TestNewStrategyScriptDomainToEntityLeavesTheTimesToWhoeverSavesIt(t *testing.T) {
+func TestStrategyScriptDomain_ToEntityLeavesTheTimesToWhoeverSavesIt(t *testing.T) {
 	strategyScriptDomain, err := NewStrategyScriptDomain(aStrategyScriptWriteDto())
 
 	require.NoError(t, err)
@@ -237,7 +237,7 @@ func aStrategyScriptWriteDtoUsedAs(usage string) StrategyScriptWriteDto {
 	}
 }
 
-func TestNewStrategyScriptDomainSettlesTheUsageOnCreation(t *testing.T) {
+func TestStrategyScriptDomain_SettlesTheUsageOnCreation(t *testing.T) {
 	testCases := []struct {
 		name          string
 		declared      string
@@ -259,14 +259,14 @@ func TestNewStrategyScriptDomainSettlesTheUsageOnCreation(t *testing.T) {
 	}
 }
 
-func TestNewStrategyScriptDomainRefusesAUsageOutsideTheTwo(t *testing.T) {
+func TestStrategyScriptDomain_RefusesAUsageOutsideTheTwo(t *testing.T) {
 	_, err := NewStrategyScriptDomain(aStrategyScriptWriteDtoUsedAs("backtest"))
 
 	require.ErrorIs(t, err, ErrStrategyScriptValidation)
 	assert.Contains(t, err.Error(), "策略腳本的用途只能是 chart、calculation 其中之一")
 }
 
-func TestStrategyScriptUsageDomainLetsOnlyCalculationScriptsCompute(t *testing.T) {
+func TestStrategyScriptUsageDomain_LetsOnlyCalculationScriptsCompute(t *testing.T) {
 	testCases := []struct {
 		name         string
 		declared     string
@@ -293,7 +293,7 @@ func TestStrategyScriptUsageDomainLetsOnlyCalculationScriptsCompute(t *testing.T
 	}
 }
 
-func TestStrategyScriptMarketplaceCopyTakesTheUsageItHasWhenAdopted(t *testing.T) {
+func TestStrategyScriptMarketplaceCopyDomain_TakesTheUsageItHasWhenAdopted(t *testing.T) {
 	testCases := []struct {
 		name  string
 		usage string
@@ -313,7 +313,7 @@ func TestStrategyScriptMarketplaceCopyTakesTheUsageItHasWhenAdopted(t *testing.T
 	}
 }
 
-func TestPublishedStrategyScriptShowsTheScriptsCurrentUsage(t *testing.T) {
+func TestPublishedStrategyScript_ShowsTheScriptsCurrentUsage(t *testing.T) {
 	published := PublishedStrategyScript{
 		StrategyScript: StrategyScript{ID: 3, Usage: "chart"},
 	}
@@ -321,7 +321,7 @@ func TestPublishedStrategyScriptShowsTheScriptsCurrentUsage(t *testing.T) {
 	assert.Equal(t, "chart", published.ToDto().Usage)
 }
 
-func TestStrategyScriptMarketDataKindDomainRefusesToRunWhereTheOtherKindOfMarketIsHandedOver(t *testing.T) {
+func TestStrategyScriptMarketDataKindDomain_RefusesToRunWhereTheOtherKindOfMarketIsHandedOver(t *testing.T) {
 	testCases := []struct {
 		name          string
 		declared      string
@@ -347,14 +347,14 @@ func TestStrategyScriptMarketDataKindDomainRefusesToRunWhereTheOtherKindOfMarket
 	}
 }
 
-func TestStrategyScriptMarketDataKindDomainRunsWhereItsOwnKindOfMarketIsHandedOver(t *testing.T) {
+func TestStrategyScriptMarketDataKindDomain_RunsWhereItsOwnKindOfMarketIsHandedOver(t *testing.T) {
 	marketDataKind, err := market.NewMarketDataKindDomain("")
 	require.NoError(t, err)
 
 	assert.NoError(t, NewStrategyScriptMarketDataKindDomain(marketDataKind).CheckRunnableAs(market.MarketDataKindKCandle))
 }
 
-func TestNewIndicatorResultTypeDomainReadsWhatWasDeclared(t *testing.T) {
+func TestIndicatorResultTypeDomain_ReadsWhatWasDeclared(t *testing.T) {
 	testCases := []struct {
 		name                 string
 		declared             string
@@ -411,7 +411,7 @@ func TestNewIndicatorResultTypeDomainReadsWhatWasDeclared(t *testing.T) {
 	}
 }
 
-func TestNewIndicatorResultTypeDomainRefusesAnythingElse(t *testing.T) {
+func TestIndicatorResultTypeDomain_RefusesAnythingElse(t *testing.T) {
 	for _, declared := range []string{"string", "int", "float64", "[]float64", "list"} {
 		t.Run(declared, func(t *testing.T) {
 			_, err := NewIndicatorResultTypeDomain(declared)
@@ -424,7 +424,7 @@ func TestNewIndicatorResultTypeDomainRefusesAnythingElse(t *testing.T) {
 	}
 }
 
-func TestScriptResultShapeSpellsOutWhatAScriptMustHandBack(t *testing.T) {
+func TestIndicatorResultTypeDomain_ScriptResultShapeSpellsOutWhatAScriptMustHandBack(t *testing.T) {
 	testCases := []struct {
 		declared      string
 		expectedShape string
@@ -446,7 +446,7 @@ func TestScriptResultShapeSpellsOutWhatAScriptMustHandBack(t *testing.T) {
 	}
 }
 
-func TestAScriptIsReplayableOnlyOverTheKindItEats(t *testing.T) {
+func TestStrategyScriptMarketDataKindDomain_AScriptIsReplayableOnlyOverTheKindItEats(t *testing.T) {
 	contractKind, err := market.NewMarketDataKindDomain("contractKCandle")
 	require.NoError(t, err)
 

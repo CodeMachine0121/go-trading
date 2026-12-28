@@ -31,7 +31,7 @@ func aStoredTree() []TradingStrategyConditionNode {
 	}
 }
 
-func TestTradingStrategyToDtoNestsTheTreesBackOutOfTheFlatRows(t *testing.T) {
+func TestTradingStrategy_ToDtoNestsTheTreesBackOutOfTheFlatRows(t *testing.T) {
 	tradingStrategy := TradingStrategy{
 		ID: 3, OwnerID: 7, Name: "早盤突破",
 		ConditionNodes: aStoredTree(),
@@ -51,7 +51,7 @@ func TestTradingStrategyToDtoNestsTheTreesBackOutOfTheFlatRows(t *testing.T) {
 	assert.Empty(t, tradingStrategyDto.SellCondition.Operator)
 }
 
-func TestTradingStrategyToDtoHandsOutTimesInUniversalTime(t *testing.T) {
+func TestTradingStrategy_ToDtoHandsOutTimesInUniversalTime(t *testing.T) {
 	tradingStrategy := TradingStrategy{
 		ID: 3, OwnerID: 7, Name: "早盤突破",
 		CreatedAt:      time.Date(2026, 9, 16, 8, 0, 0, 0, time.FixedZone("CST", 8*3600)),
@@ -66,14 +66,14 @@ func TestTradingStrategyToDtoHandsOutTimesInUniversalTime(t *testing.T) {
 	assert.Equal(t, uint(7), tradingStrategyDto.OwnerID)
 }
 
-func TestTradingStrategyToDtoHandsOutAnEmptyListRatherThanNothing(t *testing.T) {
+func TestTradingStrategy_ToDtoHandsOutAnEmptyListRatherThanNothing(t *testing.T) {
 	tradingStrategyDto := TradingStrategy{ID: 3}.ToDto()
 
 	assert.NotNil(t, tradingStrategyDto.SignalSources)
 	assert.Empty(t, tradingStrategyDto.SignalSources)
 }
 
-func TestTradingStrategySignalSourceToDtoCarriesNoScriptAndNoStaleName(t *testing.T) {
+func TestTradingStrategySignalSource_ToDtoCarriesNoScriptAndNoStaleName(t *testing.T) {
 	signalSource := TradingStrategySignalSource{
 		Label: "均線黃金交叉", StrategyScriptID: 9,
 		AggregationInterval: string(market.AggregationIntervalOneHour),
@@ -92,7 +92,7 @@ func TestTradingStrategySignalSourceToDtoCarriesNoScriptAndNoStaleName(t *testin
 	assert.Equal(t, 20.0, sourceDto.ParameterValues[0].Value)
 }
 
-func TestTradingStrategyConditionNodeIsGroupReadsTheOneFieldThatDecides(t *testing.T) {
+func TestTradingStrategyConditionNode_IsGroupReadsTheOneFieldThatDecides(t *testing.T) {
 	assert.True(t, TradingStrategyConditionNode{Operator: string(ConditionOperatorAnd)}.IsGroup())
 	assert.False(t, TradingStrategyConditionNode{SourceLabel: "A", ExpectedSignal: "buy"}.IsGroup())
 }

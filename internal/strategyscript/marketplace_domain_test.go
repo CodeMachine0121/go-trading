@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestStrategyScriptMarketplaceCopyDomainNamesACopySoItClashesWithNothing(t *testing.T) {
+func TestStrategyScriptMarketplaceCopyDomain_NamesACopySoItClashesWithNothing(t *testing.T) {
 	testCases := []struct {
 		name         string
 		takenNames   []string
@@ -35,7 +35,7 @@ func TestStrategyScriptMarketplaceCopyDomainNamesACopySoItClashesWithNothing(t *
 	}
 }
 
-func TestStrategyScriptAccessDomainTreatsAMarketplaceCopyAsItsAuthorsWords(t *testing.T) {
+func TestStrategyScriptAccessDomain_TreatsAMarketplaceCopyAsItsAuthorsWords(t *testing.T) {
 	testCases := []struct {
 		name                     string
 		isAdoptedFromMarketplace bool
@@ -57,7 +57,7 @@ func TestStrategyScriptAccessDomainTreatsAMarketplaceCopyAsItsAuthorsWords(t *te
 	}
 }
 
-func TestStrategyScriptToDtoNeverCarriesACopysAlgorithm(t *testing.T) {
+func TestStrategyScript_ToDtoNeverCarriesACopysAlgorithm(t *testing.T) {
 	copied := StrategyScript{ID: 8, Name: "動能", Script: "func Calculate() {}", IsAdoptedFromMarketplace: true}
 	own := StrategyScript{ID: 9, Name: "均線", Script: "func Calculate() {}"}
 
@@ -67,7 +67,7 @@ func TestStrategyScriptToDtoNeverCarriesACopysAlgorithm(t *testing.T) {
 	assert.False(t, own.ToDto().IsAdoptedFromMarketplace)
 }
 
-func TestStrategyScriptMarketplaceCopyDomainShortensALongNameSoTheMarkFits(t *testing.T) {
+func TestStrategyScriptMarketplaceCopyDomain_ShortensALongNameSoTheMarkFits(t *testing.T) {
 	longName := strings.Repeat("長", 128)
 
 	copied := NewStrategyScriptMarketplaceCopyDomain(

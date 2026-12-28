@@ -169,7 +169,7 @@ func contractReplayRequestDto() ContractBacktestRequestDto {
 	return requestDto
 }
 
-func TestSubmitContractBacktest(t *testing.T) {
+func TestBacktestSubmissionUseCase_SubmitContractBacktest(t *testing.T) {
 	t.Run("a named contract strategy script is queued with its leverage and trading mode", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
 		saved := fixture.runQueue.acceptsOneRun(0)
@@ -190,7 +190,7 @@ func TestSubmitContractBacktest(t *testing.T) {
 	})
 }
 
-func TestRunContractBacktestSaysWhenAPositionIsStillHeldAtTheEnd(t *testing.T) {
+func TestContractBacktestUseCase_RunContractBacktestSaysWhenAPositionIsStillHeldAtTheEnd(t *testing.T) {
 	testCases := []struct {
 		name           string
 		signals        []position.SignalVo
@@ -224,7 +224,7 @@ func TestRunContractBacktestSaysWhenAPositionIsStillHeldAtTheEnd(t *testing.T) {
 	}
 }
 
-func TestRunContractBacktest(t *testing.T) {
+func TestBacktestSubmissionUseCase_RunContractBacktest(t *testing.T) {
 	t.Run("replays a contract strategy script on a contract account", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
 		fixture.expectTheSymbolIsSpecified()
@@ -311,7 +311,7 @@ func contractTradingStrategyBacktestRequestDto() ContractTradingStrategyBacktest
 	}
 }
 
-func TestSubmitContractTradingStrategyBacktest(t *testing.T) {
+func TestTradingStrategyBacktestUseCase_SubmitContractTradingStrategyBacktest(t *testing.T) {
 	t.Run("a queued contract trading strategy replays by the trading mode it was sent", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
 		fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, contractReplayTradingStrategyID).
@@ -397,7 +397,7 @@ func TestSubmitContractTradingStrategyBacktest(t *testing.T) {
 	})
 }
 
-func TestSubmitContractBacktestEdges(t *testing.T) {
+func TestBacktestSubmissionUseCase_SubmitContractBacktestEdges(t *testing.T) {
 	t.Run("a script written in the request is queued as written", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
 		saved := fixture.runQueue.acceptsOneRun(0)
@@ -616,7 +616,7 @@ func contractBacktestUseCaseFailures() []contractBacktestUseCaseFailure {
 	}
 }
 
-func TestContractBacktestUseCaseHandsOnEveryFailedRead(t *testing.T) {
+func TestContractBacktestUseCase_HandsOnEveryFailedRead(t *testing.T) {
 	for _, failure := range contractBacktestUseCaseFailures() {
 		t.Run("replaying a script when "+failure.name, func(t *testing.T) {
 			contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, failure.failWith)
@@ -637,7 +637,7 @@ func TestContractBacktestUseCaseHandsOnEveryFailedRead(t *testing.T) {
 	}
 }
 
-func TestContractBacktestUseCaseRefusals(t *testing.T) {
+func TestContractBacktestUseCase_Refusals(t *testing.T) {
 	noFailure := func(contractBacktestUseCaseMocks) {}
 
 	t.Run("a blank symbol is refused before anything is read", func(t *testing.T) {
@@ -712,7 +712,7 @@ func archivedTrade(at time.Time, price int64) func(context.Context, string, time
 	}
 }
 
-func TestAContractReplayHandsEveryBarItsFootprint(t *testing.T) {
+func TestContractBacktestUseCase_AContractReplayHandsEveryBarItsFootprint(t *testing.T) {
 	replayedBars := []contractkcandle.ContractKCandleVo{}
 	contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, func(boundaries contractBacktestUseCaseMocks) {
 		boundaries.tradeHistoryProxy.EXPECT().VisitDailyTrades(mock.Anything, "BTCUSDT", contractBacktestUseCaseStart, mock.Anything).
@@ -758,7 +758,7 @@ func replayingWith(captured *[][]contractkcandle.ContractKCandleVo) func(context
 	}
 }
 
-func TestEachTradingStrategySourceReadsFootprintsAtItsOwnPriceStep(t *testing.T) {
+func TestContractBacktestUseCase_EachTradingStrategySourceReadsFootprintsAtItsOwnPriceStep(t *testing.T) {
 	captured := [][]contractkcandle.ContractKCandleVo{}
 	contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, func(boundaries contractBacktestUseCaseMocks) {
 		boundaries.tradeHistoryProxy.EXPECT().VisitDailyTrades(mock.Anything, "BTCUSDT", contractBacktestUseCaseStart, mock.Anything).
@@ -785,7 +785,7 @@ func TestEachTradingStrategySourceReadsFootprintsAtItsOwnPriceStep(t *testing.T)
 	assert.Equal(t, 100.0, captured[1][0].Footprint.Levels[0].Price)
 }
 
-func TestAContractReplayWhoseOrderFlowCannotBeReadFails(t *testing.T) {
+func TestContractBacktestUseCase_AContractReplayWhoseOrderFlowCannotBeReadFails(t *testing.T) {
 	for _, replay := range []struct {
 		name string
 		run  func(*ContractBacktestUseCase) error
@@ -819,7 +819,7 @@ func TestAContractReplayWhoseOrderFlowCannotBeReadFails(t *testing.T) {
 	}
 }
 
-func TestAContractReplayReachingPastThirtyOneDaysOfOrderFlowIsRefusedWhenSubmitted(t *testing.T) {
+func TestContractBacktestUseCase_AContractReplayReachingPastThirtyOneDaysOfOrderFlowIsRefusedWhenSubmitted(t *testing.T) {
 	longScriptRequest := contractBacktestUseCaseRequest()
 	longScriptRequest.StartTime = contractBacktestUseCaseStart.AddDate(0, 0, -40)
 	longScriptRequest.Parameters = orderFlowWidth(10)
@@ -848,7 +848,7 @@ func TestAContractReplayReachingPastThirtyOneDaysOfOrderFlowIsRefusedWhenSubmitt
 	assert.NoError(t, err, "沒宣告訂單流的不受 31 天限制")
 }
 
-func TestTheUpFrontOrderFlowCheckCountsTheDefaultWarmUpTheReplayWillAdd(t *testing.T) {
+func TestContractBacktestUseCase_TheUpFrontOrderFlowCheckCountsTheDefaultWarmUpTheReplayWillAdd(t *testing.T) {
 	// Twenty-five days asked for, plus two hundred hourly bars of default warm-up, reaches past thirty-one days.
 	requestDto := contractBacktestUseCaseRequest()
 	requestDto.StartTime = contractBacktestUseCaseStart.AddDate(0, 0, -25)
@@ -870,7 +870,7 @@ func TestTheUpFrontOrderFlowCheckCountsTheDefaultWarmUpTheReplayWillAdd(t *testi
 
 // A paces at one hour and B reads four hours merged from the same contract K candles; B's first bar
 // finishes with the fourth hour, so the replay can only go long there.
-func TestAContractTradingStrategyHearsACoarserSourceOnlyOnceItsBarHasFinished(t *testing.T) {
+func TestContractBacktestUseCase_AContractTradingStrategyHearsACoarserSourceOnlyOnceItsBarHasFinished(t *testing.T) {
 	hourlyCandles := make([]contractkcandle.ContractKCandle, 0, 8)
 	for hour := range 8 {
 		price := decimal.NewFromInt(int64(100 + 10*hour))
@@ -927,7 +927,7 @@ func TestAContractTradingStrategyHearsACoarserSourceOnlyOnceItsBarHasFinished(t 
 }
 
 // No four-hour bar finishes within two read hours, so B holds throughout and A alone never opens.
-func TestAContractTradingStrategyCoarserSourceWithNoFinishedBarHolds(t *testing.T) {
+func TestContractBacktestUseCase_AContractTradingStrategyCoarserSourceWithNoFinishedBarHolds(t *testing.T) {
 	executedBarCounts := []int{}
 	contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, func(boundaries contractBacktestUseCaseMocks) {
 		boundaries.contractIndicatorScriptProxy.EXPECT().
@@ -960,7 +960,7 @@ func TestAContractTradingStrategyCoarserSourceWithNoFinishedBarHolds(t *testing.
 	assert.Equal(t, 0, resultDto.Summary.PositionOpenCount)
 }
 
-func TestAContractTradingStrategyRefusesACoarseLookbackBeyondOneReplay(t *testing.T) {
+func TestContractBacktestUseCase_AContractTradingStrategyRefusesACoarseLookbackBeyondOneReplay(t *testing.T) {
 	requestDto := contractTradingStrategyBacktestUseCaseRequest()
 	requestDto.SignalSources = []ResolvedSignalSourceDto{
 		{Label: "A", AggregationInterval: "1h", Script: "the script", MarketDataKind: "contractKCandle"},
@@ -977,7 +977,7 @@ func TestAContractTradingStrategyRefusesACoarseLookbackBeyondOneReplay(t *testin
 }
 
 // B reads four hours and declares order flow, so it is handed four-hour bars carrying that bar's whole footprint.
-func TestACoarserTradingStrategySourceReadsFootprintsOnItsOwnBars(t *testing.T) {
+func TestContractBacktestUseCase_ACoarserTradingStrategySourceReadsFootprintsOnItsOwnBars(t *testing.T) {
 	hourlyCandles := make([]contractkcandle.ContractKCandle, 0, 8)
 	for hour := range 8 {
 		price := decimal.NewFromInt(100)
@@ -1032,7 +1032,7 @@ func TestACoarserTradingStrategySourceReadsFootprintsOnItsOwnBars(t *testing.T) 
 
 // B reads four hours and looks back two of them, so the read reaches eight hours before the start: B's
 // script sees both warm-up bars and already says buy on the very first traded hour.
-func TestACoarserSourceLooksBackInItsOwnBarsAndSpeaksFromTheFirstTradedBar(t *testing.T) {
+func TestContractBacktestUseCase_ACoarserSourceLooksBackInItsOwnBarsAndSpeaksFromTheFirstTradedBar(t *testing.T) {
 	hourlyCandles := make([]contractkcandle.ContractKCandle, 0, 16)
 	for hour := -8; hour < 8; hour++ {
 		price := decimal.NewFromInt(int64(108 + hour))

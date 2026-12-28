@@ -10,7 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
-func TestPublishedStrategyScriptShowsEverythingButTheAlgorithm(t *testing.T) {
+func TestPublishedStrategyScript_ShowsEverythingButTheAlgorithm(t *testing.T) {
 	publishedAt := time.Date(2026, 9, 10, 8, 0, 0, 0, time.FixedZone("Asia/Taipei", 8*60*60))
 	publication := PublishedStrategyScript{
 		StrategyScriptID: 7,
@@ -42,7 +42,7 @@ func TestPublishedStrategyScriptShowsEverythingButTheAlgorithm(t *testing.T) {
 	assert.Equal(t, "lookback", publishedStrategyScriptDto.Parameters[0].Name)
 }
 
-func TestPublishedStrategyScriptWithNoKnobsHandsOutAnEmptyList(t *testing.T) {
+func TestPublishedStrategyScript_WithNoKnobsHandsOutAnEmptyList(t *testing.T) {
 	publication := PublishedStrategyScript{StrategyScriptID: 7, StrategyScript: StrategyScript{ID: 7, Name: "甲"}}
 
 	publishedStrategyScriptDto := publication.ToDto()

@@ -84,7 +84,7 @@ func replayPortfolio(
 	return portfolio.Combined(sleeves)
 }
 
-func TestPortfolioWeightsMayMissOneByAThousandth(t *testing.T) {
+func TestBacktestPortfolioDomain_PortfolioWeightsMayMissOneByAThousandth(t *testing.T) {
 	for _, testCase := range []struct {
 		lastWeight  string
 		expectedSum string
@@ -112,7 +112,7 @@ func assertRefusal(t *testing.T, refusal error, expectedField string, expectedMe
 	assert.ErrorContains(t, refusal, expectedMessage)
 }
 
-func TestPortfoliosThatCannotBeReplayedAreRefusedByName(t *testing.T) {
+func TestBacktestPortfolioDomain_PortfoliosThatCannotBeReplayedAreRefusedByName(t *testing.T) {
 	symbolsNamed := func(count int, length int) []string {
 		symbols := make([]string, 0, count)
 		for symbolIndex := range count {
@@ -166,7 +166,7 @@ func TestPortfoliosThatCannotBeReplayedAreRefusedByName(t *testing.T) {
 	}
 }
 
-func TestTheLargestPortfolioIsAccepted(t *testing.T) {
+func TestBacktestPortfolioDomain_TheLargestPortfolioIsAccepted(t *testing.T) {
 	symbols := make([]string, 0, 10)
 	for symbolIndex := range 10 {
 		symbols = append(symbols, strings.Repeat("A", 23)+fmt.Sprintf("%d", symbolIndex))
@@ -180,7 +180,7 @@ func TestTheLargestPortfolioIsAccepted(t *testing.T) {
 	assert.Len(t, portfolio.JoinedSymbol(), 255)
 }
 
-func TestEverySymbolGetsItsShareOfEveryAmount(t *testing.T) {
+func TestBacktestPortfolioDomain_EverySymbolGetsItsShareOfEveryAmount(t *testing.T) {
 	stated := []string{" 0050", "2330", "aapl"}
 	execution := dcaRequest(t, "2025-01-01", "2025-04-30").Execution
 	for _, testCase := range []struct {
@@ -231,7 +231,7 @@ func TestEverySymbolGetsItsShareOfEveryAmount(t *testing.T) {
 	}
 }
 
-func TestSharesAddUpToTheWholeAmount(t *testing.T) {
+func TestBacktestPortfolioDomain_SharesAddUpToTheWholeAmount(t *testing.T) {
 	portfolio, err := NewBacktestPortfolioDomain(
 		portfolioRequest(t, []string{"0050", "2330", "2454"}, "0.333", "0.333", "0.333"))
 	require.NoError(t, err)
@@ -246,7 +246,7 @@ func TestSharesAddUpToTheWholeAmount(t *testing.T) {
 	assertDecimalEqual(t, "100000", handedOut)
 }
 
-func TestAPortfolioStaysInOneMarket(t *testing.T) {
+func TestBacktestPortfolioDomain_APortfolioStaysInOneMarket(t *testing.T) {
 	portfolio, err := NewBacktestPortfolioDomain(
 		portfolioRequest(t, []string{"0050", "2330", "BTCUSDT"}, "0.5", "0.3", "0.2"))
 	require.NoError(t, err)
@@ -267,7 +267,7 @@ func writtenPoints(points []EquityPointDto) [][2]string {
 	return written
 }
 
-func TestAPortfolioIsMeasuredAsOneAccount(t *testing.T) {
+func TestBacktestPortfolioDomain_APortfolioIsMeasuredAsOneAccount(t *testing.T) {
 	request := portfolioRequest(t, []string{"0050", "2330", "2454"}, "0.5", "0.3", "0.2")
 
 	resultDto := replayPortfolio(t, request, testsupport.TaiwanStockMarket(),
@@ -314,7 +314,7 @@ func TestAPortfolioIsMeasuredAsOneAccount(t *testing.T) {
 	}
 }
 
-func TestAPortfolioCountsEveryTradeOfEverySymbol(t *testing.T) {
+func TestBacktestPortfolioDomain_APortfolioCountsEveryTradeOfEverySymbol(t *testing.T) {
 	request := portfolioRequest(t, []string{"0050", "2330"}, "0.5", "0.5")
 	request.SpotScript.EntryCostPercentage = weightsOf("1")[0]
 	request.SpotScript.StopLossPercentage = weightsOf("10")[0]
@@ -358,7 +358,7 @@ func TestAPortfolioCountsEveryTradeOfEverySymbol(t *testing.T) {
 	assert.InDelta(t, gains/losses, *resultDto.Summary.ProfitFactor, 1e-9)
 }
 
-func TestASymbolWithoutACandleKeepsItsLastValue(t *testing.T) {
+func TestBacktestPortfolioDomain_ASymbolWithoutACandleKeepsItsLastValue(t *testing.T) {
 	request := portfolioRequest(t, []string{"0050", "2330"}, "0.5", "0.5")
 
 	resultDto := replayPortfolio(t, request, testsupport.TaiwanStockMarket(),
@@ -373,7 +373,7 @@ func TestASymbolWithoutACandleKeepsItsLastValue(t *testing.T) {
 	assert.InDelta(t, 0.2, *resultDto.Summary.BuyAndHoldTotalReturnRate, 1e-12)
 }
 
-func TestBuyAndHoldOfAPortfolioFillsWhenTheReplayDoes(t *testing.T) {
+func TestBacktestPortfolioDomain_BuyAndHoldOfAPortfolioFillsWhenTheReplayDoes(t *testing.T) {
 	request := portfolioRequest(t, []string{"0050"}, "1")
 	request.SpotScript.FillTiming = "nextOpen"
 
@@ -384,7 +384,7 @@ func TestBuyAndHoldOfAPortfolioFillsWhenTheReplayDoes(t *testing.T) {
 	assert.InDelta(t, -0.2, *resultDto.Summary.ExcessReturn, 1e-12)
 }
 
-func TestCandlesReadBeforeTheStartDoNotShiftTheBenchmark(t *testing.T) {
+func TestBacktestPortfolioDomain_CandlesReadBeforeTheStartDoNotShiftTheBenchmark(t *testing.T) {
 	resultDto := replayPortfolio(t, portfolioRequest(t, []string{"0050", "2330"}, "0.5", "0.5"), testsupport.TaiwanStockMarket(),
 		[]dcaBar{{at: "2024-12-31", close: 100}, {at: "2025-01-02", close: 100}, {at: "2025-01-03", close: 50}, {at: "2025-01-06", close: 100}},
 		[]dcaBar{{at: "2025-01-02", close: 100}, {at: "2025-01-03", close: 150}, {at: "2025-01-06", close: 100}})
@@ -392,7 +392,7 @@ func TestCandlesReadBeforeTheStartDoNotShiftTheBenchmark(t *testing.T) {
 	assert.Zero(t, *resultDto.Summary.BuyAndHoldMaximumDrawdown, "one falls by what the other gains")
 }
 
-func TestCorrelationOfAPortfolio(t *testing.T) {
+func TestBacktestPortfolioDomain_CorrelationOfAPortfolio(t *testing.T) {
 	days := []string{"2025-01-02", "2025-01-03", "2025-01-06", "2025-01-07"}
 	closing := func(closes ...float64) []dcaBar {
 		bars := make([]dcaBar, 0, len(closes))
@@ -445,7 +445,7 @@ func TestCorrelationOfAPortfolio(t *testing.T) {
 	}
 }
 
-func TestCorrelationOfThreeSymbolsIsAThreeByThreeMatrix(t *testing.T) {
+func TestBacktestPortfolioDomain_CorrelationOfThreeSymbolsIsAThreeByThreeMatrix(t *testing.T) {
 	closing := func(closes ...float64) []dcaBar {
 		bars := make([]dcaBar, 0, len(closes))
 		for dayIndex, day := range []string{"2025-01-02", "2025-01-03", "2025-01-06", "2025-01-07"} {
@@ -470,7 +470,7 @@ func TestCorrelationOfThreeSymbolsIsAThreeByThreeMatrix(t *testing.T) {
 	}
 }
 
-func TestACorrelationTooLargeToWorkOutIsNotAvailable(t *testing.T) {
+func TestBacktestPortfolioDomain_ACorrelationTooLargeToWorkOutIsNotAvailable(t *testing.T) {
 	// The squared return no longer fits a float, so the arithmetic ends in something that is not a number.
 	soaring := []dcaBar{{at: "2025-01-02", close: 1}, {at: "2025-01-03", close: 1e200}, {at: "2025-01-06", close: 1e200}}
 
@@ -482,7 +482,7 @@ func TestACorrelationTooLargeToWorkOutIsNotAvailable(t *testing.T) {
 	assert.NoError(t, err)
 }
 
-func TestCorrelationIsOfDailyClosesOnTheMarketsOwnDates(t *testing.T) {
+func TestBacktestPortfolioDomain_CorrelationIsOfDailyClosesOnTheMarketsOwnDates(t *testing.T) {
 	request := portfolioRequest(t, []string{"0050", "2330"}, "0.5", "0.5")
 	request.SpotScript.AggregationInterval = "1h"
 	// 17:00 UTC is already the next day in Taipei, so each pair below is one date, whose last close counts.
@@ -497,7 +497,7 @@ func TestCorrelationIsOfDailyClosesOnTheMarketsOwnDates(t *testing.T) {
 	assert.InDelta(t, 1, *resultDto.CorrelationMatrix[0][1], 1e-9)
 }
 
-func TestAnAccumulatingPortfolio(t *testing.T) {
+func TestBacktestPortfolioDomain_AnAccumulatingPortfolio(t *testing.T) {
 	request := accumulatingPortfolioRequest(t, "2025-03-01", []string{"0050", "2330"}, "0.6", "0.4")
 	january, february := dcaBar{at: "2025-01-02", close: 100, signal: position.SignalBuy}, dcaBar{at: "2025-02-27", close: 120}
 
@@ -552,7 +552,7 @@ func TestAnAccumulatingPortfolio(t *testing.T) {
 	}
 }
 
-func TestMonthsOfAPortfolioCoverEverySymbol(t *testing.T) {
+func TestBacktestPortfolioDomain_MonthsOfAPortfolioCoverEverySymbol(t *testing.T) {
 	testCases := []struct {
 		name          string
 		first, second []dcaBar
@@ -586,7 +586,7 @@ func TestMonthsOfAPortfolioCoverEverySymbol(t *testing.T) {
 	}
 }
 
-func TestOnlyAPortfolioReportNamesPortfolioFields(t *testing.T) {
+func TestBacktestPortfolioDomain_OnlyAPortfolioReportNamesPortfolioFields(t *testing.T) {
 	single, err := json.Marshal(replayDca(t, dcaRequest(t, "2025-01-01", "2025-02-01"), testsupport.TaiwanStockMarket(),
 		weekdayBars(t, "2025-01-01", "2025-01-31")))
 	require.NoError(t, err)
@@ -604,7 +604,7 @@ func TestOnlyAPortfolioReportNamesPortfolioFields(t *testing.T) {
 	assert.NotContains(t, combinedFields, "twr")
 }
 
-func TestAPortfolioOfOneSymbolReportsWhatTheSymbolAloneDoes(t *testing.T) {
+func TestBacktestPortfolioDomain_APortfolioOfOneSymbolReportsWhatTheSymbolAloneDoes(t *testing.T) {
 	bars := []dcaBar{
 		// Read before the start only so the script can look back.
 		{at: "2024-12-30", close: 40}, {at: "2024-12-31", close: 50},
@@ -645,7 +645,7 @@ func TestAPortfolioOfOneSymbolReportsWhatTheSymbolAloneDoes(t *testing.T) {
 	}
 }
 
-func TestTradesOfEverySymbolAreMeasuredInTheOrderTheyClosed(t *testing.T) {
+func TestPortfolioTradesDomain_TradesOfEverySymbolAreMeasuredInTheOrderTheyClosed(t *testing.T) {
 	trades := NewPortfolioTradesDomain()
 	assert.Nil(t, trades.WinRate())
 	assert.Empty(t, trades.ToDtos())
@@ -671,7 +671,7 @@ func TestTradesOfEverySymbolAreMeasuredInTheOrderTheyClosed(t *testing.T) {
 	assert.Equal(t, int64(2.5*24*60*60), *statistics.AverageHoldingSeconds)
 }
 
-func TestMonthsOfEverySymbolAreJoinedOldestFirst(t *testing.T) {
+func TestPortfolioMonthsDomain_MonthsOfEverySymbolAreJoinedOldestFirst(t *testing.T) {
 	month := func(name string, first string, last string) ReplayMonthVo {
 		return ReplayMonthVo{Month: name, FirstOpenTime: dcaMoment(t, first), LastOpenTime: dcaMoment(t, last)}
 	}

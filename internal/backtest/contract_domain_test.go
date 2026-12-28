@@ -202,7 +202,7 @@ func contractReplayRefusal(
 	return fieldName, err.Error()
 }
 
-func TestContractBacktestMarginAndLeverage(t *testing.T) {
+func TestContractBacktestDomain_MarginAndLeverage(t *testing.T) {
 	t.Run("five times leverage puts down the margin and carries five times the notional", func(t *testing.T) {
 		requestDto := contractReplayRequest()
 		requestDto.Leverage = decimal.NewFromInt(5)
@@ -277,7 +277,7 @@ func TestContractBacktestMarginAndLeverage(t *testing.T) {
 	})
 }
 
-func TestContractBacktestTradingModes(t *testing.T) {
+func TestContractBacktestDomain_TradingModes(t *testing.T) {
 	testCases := []struct {
 		name           string
 		tradingMode    string
@@ -384,7 +384,7 @@ func TestContractBacktestTradingModes(t *testing.T) {
 	})
 }
 
-func TestContractBacktestTradingRules(t *testing.T) {
+func TestReplayContractTradingRulesDomain_ContractBacktestTradingRules(t *testing.T) {
 	t.Run("the quantity steps down and the margin left over stays in the account", func(t *testing.T) {
 		requestDto := contractReplayRequest()
 		requestDto.InitialCapital = decimal.NewFromInt(1000)
@@ -442,7 +442,7 @@ func TestContractBacktestTradingRules(t *testing.T) {
 	})
 }
 
-func TestContractBacktestSlippageAndCosts(t *testing.T) {
+func TestContractBacktestDomain_SlippageAndCosts(t *testing.T) {
 	testCases := []struct {
 		name           string
 		slippage       string
@@ -515,7 +515,7 @@ func TestContractBacktestSlippageAndCosts(t *testing.T) {
 	})
 }
 
-func TestContractBacktestLiquidation(t *testing.T) {
+func TestContractBacktestDomain_Liquidation(t *testing.T) {
 	tenTimesLong := func() ContractBacktestRequestDto {
 		requestDto := contractReplayRequest()
 		requestDto.Leverage = decimal.NewFromInt(10)
@@ -616,7 +616,7 @@ func TestContractBacktestLiquidation(t *testing.T) {
 	})
 }
 
-func TestContractBacktestStopAgainstLiquidation(t *testing.T) {
+func TestContractBacktestDomain_StopAgainstLiquidation(t *testing.T) {
 	testCases := []struct {
 		name           string
 		stopLoss       string
@@ -671,7 +671,7 @@ func TestContractBacktestStopAgainstLiquidation(t *testing.T) {
 	}
 }
 
-func TestContractBacktestFunding(t *testing.T) {
+func TestContractBacktestDomain_Funding(t *testing.T) {
 	fiveTimesHourly := func(tradingMode string) ContractBacktestRequestDto {
 		requestDto := contractReplayRequest()
 		requestDto.AggregationInterval = "1h"
@@ -792,7 +792,7 @@ func TestContractBacktestFunding(t *testing.T) {
 	})
 }
 
-func TestContractBacktestReportCard(t *testing.T) {
+func TestContractBacktestDomain_ReportCard(t *testing.T) {
 	t.Run("long and short are counted apart", func(t *testing.T) {
 		// Long +10, short −10, long +10, short −10, long −10; the last short stays open.
 		resultDto := replayContract(t, contractReplayRequest(), contractReplayRules(t, contractReplaySpecification()),
@@ -837,7 +837,7 @@ func TestContractBacktestReportCard(t *testing.T) {
 	})
 }
 
-func TestContractBacktestShortExitsAndRemainingRules(t *testing.T) {
+func TestContractBacktestDomain_ShortExitsAndRemainingRules(t *testing.T) {
 	shortOnly := func() ContractBacktestRequestDto {
 		requestDto := contractReplayRequest()
 		requestDto.TradingMode = "shortOnly"
@@ -968,7 +968,7 @@ func TestContractBacktestShortExitsAndRemainingRules(t *testing.T) {
 	}
 }
 
-func TestContractBacktestContractFollowUps(t *testing.T) {
+func TestContractBacktestDomain_ContractFollowUps(t *testing.T) {
 	t.Run("a long closed by a sell hands its money back to the account", func(t *testing.T) {
 		requestDto := contractReplayRequest()
 		requestDto.TradingMode = "longOnly"
@@ -1125,7 +1125,7 @@ func TestContractBacktestContractFollowUps(t *testing.T) {
 	})
 }
 
-func TestContractBacktestLossNeverExceedsWhatThePositionHeld(t *testing.T) {
+func TestContractBacktestDomain_LossNeverExceedsWhatThePositionHeld(t *testing.T) {
 	requestDto := contractReplayRequest()
 	requestDto.Leverage = decimal.NewFromInt(10)
 	requestDto.TradingMode = "longOnly"

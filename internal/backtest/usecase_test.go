@@ -115,7 +115,7 @@ func storedHourlyCandle(hour int, closePrice string) kcandle.KCandle {
 	}
 }
 
-func TestSubmitBacktest(t *testing.T) {
+func TestBacktestSubmissionUseCase_SubmitBacktest(t *testing.T) {
 	t.Run("a well formed request is queued at once, named after its script, without reading any candle", func(t *testing.T) {
 		fixture := newBacktestUnderTest(t)
 		saved := fixture.runQueue.acceptsOneRun(0)
@@ -242,7 +242,7 @@ func TestSubmitBacktest(t *testing.T) {
 	})
 }
 
-func TestRunBacktest(t *testing.T) {
+func TestBacktestUseCase_RunBacktest(t *testing.T) {
 	t.Run("reads the stretch asked for, stopping at the hour still running", func(t *testing.T) {
 		fixture := newBacktestUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
@@ -415,7 +415,7 @@ func TestRunBacktest(t *testing.T) {
 	})
 }
 
-func TestSubmitBacktestWalksTheSameGatesACalculationWalks(t *testing.T) {
+func TestBacktestSubmissionUseCase_SubmitBacktestWalksTheSameGatesACalculationWalks(t *testing.T) {
 	// Both use cases share the gates through the same service; this proves it on this path.
 	t.Run("somebody else's published strategy script is queued", func(t *testing.T) {
 		fixture := newBacktestGateUnderTest(t, true, "calculation")
@@ -521,7 +521,7 @@ func carryingWithOrderFlow() strategyscript.RunSubjectDto {
 	}}
 }
 
-func TestASpotBacktestOfAnAlgorithmDeclaringOrderFlowIsRefusedBeforeItIsQueued(t *testing.T) {
+func TestBacktestSubmissionUseCase_ASpotBacktestOfAnAlgorithmDeclaringOrderFlowIsRefusedBeforeItIsQueued(t *testing.T) {
 	fixture := newBacktestUnderTest(t)
 
 	_, err := fixture.backtestSubmissionUseCase.Submit(t.Context(), backtestViewerID, BacktestSubmissionDto{
@@ -532,7 +532,7 @@ func TestASpotBacktestOfAnAlgorithmDeclaringOrderFlowIsRefusedBeforeItIsQueued(t
 	assert.Contains(t, err.Error(), spotRefusesOrderFlow)
 }
 
-func TestASpotReplayDeclaringOrderFlowIsRefusedBeforeReadingAnything(t *testing.T) {
+func TestBacktestUseCase_ASpotReplayDeclaringOrderFlowIsRefusedBeforeReadingAnything(t *testing.T) {
 	fixture := newBacktestUnderTest(t)
 	requestDto := replayRequestDto()
 	requestDto.Parameters = []strategyscript.StrategyScriptParameterWriteDto{{Name: "寬", Kind: "orderFlowPriceStep", DefaultValue: 10}}
@@ -568,7 +568,7 @@ func spotStoredCandles() []kcandle.KCandle {
 	return kCandles
 }
 
-func TestSpotReplayStopsWhenItsTimeAllowanceRunsOut(t *testing.T) {
+func TestBacktestUseCase_SpotReplayStopsWhenItsTimeAllowanceRunsOut(t *testing.T) {
 	kCandleRepository := kcandle.NewMockKCandleRepository(t)
 	kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return(spotStoredCandles(), nil).Maybe()
@@ -624,7 +624,7 @@ func TestSpotReplayStopsWhenItsTimeAllowanceRunsOut(t *testing.T) {
 	})
 }
 
-func TestContractReplayStopsWhenItsTimeAllowanceRunsOut(t *testing.T) {
+func TestContractBacktestUseCase_ContractReplayStopsWhenItsTimeAllowanceRunsOut(t *testing.T) {
 	stopsSlowly := func(boundaries contractBacktestUseCaseMocks) {
 		boundaries.contractIndicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
@@ -653,7 +653,7 @@ func TestContractReplayStopsWhenItsTimeAllowanceRunsOut(t *testing.T) {
 	})
 }
 
-func TestContractReplayAllowanceCoversEverySourceTogether(t *testing.T) {
+func TestContractBacktestUseCase_ContractReplayAllowanceCoversEverySourceTogether(t *testing.T) {
 	// Fake time moves only while a source is waiting, so real work can never spend the allowance first.
 	synctest.Test(t, func(t *testing.T) {
 		// Each source takes 15ms on its own — within 20ms alone, beyond it together.
@@ -693,7 +693,7 @@ func TestContractReplayAllowanceCoversEverySourceTogether(t *testing.T) {
 	})
 }
 
-func TestContractSplitReplayRunsTheScriptOnceOverTheWholeHistory(t *testing.T) {
+func TestContractBacktestUseCase_ContractSplitReplayRunsTheScriptOnceOverTheWholeHistory(t *testing.T) {
 	onceOverEveryBar := func(boundaries contractBacktestUseCaseMocks) {
 		boundaries.contractIndicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.MatchedBy(func(items []contractkcandle.ContractKCandleVo) bool { return len(items) == 2 }), mock.Anything, mock.Anything).
@@ -713,7 +713,7 @@ func TestContractSplitReplayRunsTheScriptOnceOverTheWholeHistory(t *testing.T) {
 	assert.Equal(t, 1, resultDto.Validation.UsedCandleCount)
 }
 
-func TestSpotReplayAllowanceCoversReadingTheMarket(t *testing.T) {
+func TestBacktestUseCase_SpotReplayAllowanceCoversReadingTheMarket(t *testing.T) {
 	kCandleRepository := kcandle.NewMockKCandleRepository(t)
 	kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(ctx context.Context, _ kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
@@ -735,7 +735,7 @@ func TestSpotReplayAllowanceCoversReadingTheMarket(t *testing.T) {
 	require.ErrorIs(t, err, ErrBacktestTimeAllowanceSpent)
 }
 
-func TestContractReplayAllowanceCoversReadingTheMarket(t *testing.T) {
+func TestContractBacktestUseCase_ContractReplayAllowanceCoversReadingTheMarket(t *testing.T) {
 	readsSlowly := func(boundaries contractBacktestUseCaseMocks) {
 		boundaries.contractKCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			RunAndReturn(func(ctx context.Context, _ kcandle.KCandleQueryDomain, _ int) ([]contractkcandle.ContractKCandle, error) {
@@ -764,7 +764,7 @@ func neverGivenACompartment[Input any](
 	return nil, fmt.Errorf("%w: every slot stayed taken", indicator.ErrIndicatorScriptCompartmentsBusy)
 }
 
-func TestReplayWaitingForACompartmentIsBlamedOnWhoeverStoppedTheWait(t *testing.T) {
+func TestBacktestUseCase_ReplayWaitingForACompartmentIsBlamedOnWhoeverStoppedTheWait(t *testing.T) {
 	spotReplay := func(t *testing.T, ctx context.Context) error {
 		kCandleRepository := kcandle.NewMockKCandleRepository(t)
 		kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
@@ -876,9 +876,9 @@ func splitBacktestUseCase(t *testing.T, registeredMarket market.MarketVo, seenCl
 		}), 1000, 0)
 }
 
-// TestASplitOnTheCandleTheStretchStopsBeforeChangesNothing stores 188 up to the cut-off and 47 on the candle opening
-// exactly at it, which is read but never replayed.
-func TestASplitOnTheCandleTheStretchStopsBeforeChangesNothing(t *testing.T) {
+// TestBacktestPortfolioUseCase_ASplitOnTheCandleTheStretchStopsBeforeChangesNothing stores 188 up to the cut-off and 47
+// on the candle opening exactly at it, which is read but never replayed.
+func TestBacktestPortfolioUseCase_ASplitOnTheCandleTheStretchStopsBeforeChangesNothing(t *testing.T) {
 	splitTime := time.Date(2025, 6, 18, 1, 0, 0, 0, time.UTC)
 	startTime, endTime := splitTime.Add(-24*time.Hour), splitTime.Add(30*time.Minute)
 	scriptRequest := BacktestRequestDto{
@@ -966,7 +966,7 @@ func TestASplitOnTheCandleTheStretchStopsBeforeChangesNothing(t *testing.T) {
 	}
 }
 
-func TestASplitDoesNotDistortTheReport(t *testing.T) {
+func TestBacktestUseCase_ASplitDoesNotDistortTheReport(t *testing.T) {
 	splitEnd := splitStart.AddDate(0, 0, 4)
 	runScript := func(backtestUseCase *BacktestUseCase) (BacktestResultDto, error) {
 		return backtestUseCase.Run(context.Background(), BacktestRequestDto{
@@ -1114,7 +1114,7 @@ func roundedToTwoPlaces(t *testing.T, ratio *float64) float64 {
 	return math.Round(*ratio*100) / 100
 }
 
-func TestSpotReplaysAnnualiseByTheSymbolsMarket(t *testing.T) {
+func TestBacktestUseCase_SpotReplaysAnnualiseByTheSymbolsMarket(t *testing.T) {
 	registeredAs := func(market string) func(*MockTradingSymbolReader) {
 		return func(tradingSymbolReader *MockTradingSymbolReader) {
 			tradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, "2330").
@@ -1172,7 +1172,7 @@ func TestSpotReplaysAnnualiseByTheSymbolsMarket(t *testing.T) {
 	}
 }
 
-func TestSpotReplaysFindALowercaseSymbolsMarket(t *testing.T) {
+func TestBacktestUseCase_SpotReplaysFindALowercaseSymbolsMarket(t *testing.T) {
 	registeredAsTaiwanStock := func(tradingSymbolReader *MockTradingSymbolReader) {
 		tradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, "00631L").
 			Return(tradingsymbol.TradingSymbol{Symbol: "00631L", Market: string(market.MarketTaiwanStock)}, true, nil).Once()
@@ -1207,7 +1207,7 @@ func TestSpotReplaysFindALowercaseSymbolsMarket(t *testing.T) {
 	}
 }
 
-func TestEveryReplayCarriesTheBuyAndHoldBenchmark(t *testing.T) {
+func TestBacktestUseCase_EveryReplayCarriesTheBuyAndHoldBenchmark(t *testing.T) {
 	registeredAsTaiwanStock := func(tradingSymbolReader *MockTradingSymbolReader) {
 		tradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, "2330").
 			Return(tradingsymbol.TradingSymbol{Symbol: "2330", Market: string(market.MarketTaiwanStock)}, true, nil).Once()
@@ -1343,9 +1343,9 @@ func steadyRatios(t *testing.T, report string) string {
 	})
 }
 
-// TestSinglePositionReportKeepsItsJson compares with reports captured before accumulation existed, so not one key may
-// appear, vanish or move.
-func TestSinglePositionReportKeepsItsJson(t *testing.T) {
+// TestBacktestUseCase_SinglePositionReportKeepsItsJson compares with reports captured before accumulation existed, so
+// not one key may appear, vanish or move.
+func TestBacktestUseCase_SinglePositionReportKeepsItsJson(t *testing.T) {
 	testCases := []struct {
 		name       string
 		goldenFile string

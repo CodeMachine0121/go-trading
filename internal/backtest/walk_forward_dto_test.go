@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestBacktestRunRequestReplaysOnlyAStretch(t *testing.T) {
+func TestBacktestRequestPartsDomain_BacktestRunRequestReplaysOnlyAStretch(t *testing.T) {
 	submittedStart, submittedEnd := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC), time.Date(2025, 12, 31, 0, 0, 0, 0, time.UTC)
 	validationStart := time.Date(2025, 6, 1, 0, 0, 0, 0, time.UTC)
 	stretchStart, stretchEnd := time.Date(2025, 6, 30, 0, 0, 0, 0, time.UTC), time.Date(2025, 7, 29, 23, 0, 0, 0, time.UTC)
@@ -68,7 +68,7 @@ func TestBacktestRunRequestReplaysOnlyAStretch(t *testing.T) {
 	}
 }
 
-func TestABacktestRunResultWritesAWalkForwardValidationAsItself(t *testing.T) {
+func TestBacktestRunResultDto_WritesAWalkForwardValidationAsItself(t *testing.T) {
 	combined := 0.045
 	resultDto := BacktestRunResultDto{
 		ParameterSweep: &ParameterSweepResultDto{},
@@ -104,7 +104,7 @@ func TestABacktestRunResultWritesAWalkForwardValidationAsItself(t *testing.T) {
 	assert.Equal(t, 0.1, window["validationSummary"].(map[string]any)["totalReturnRate"])
 }
 
-func TestAListedRunLeavesOutAWalkForwardValidationItIsNot(t *testing.T) {
+func TestBacktestRunDto_LeavesOutAWalkForwardValidationItIsNot(t *testing.T) {
 	written, err := json.Marshal(BacktestRunDto{})
 
 	require.NoError(t, err)

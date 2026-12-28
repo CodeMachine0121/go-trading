@@ -9,7 +9,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
-func TestRunSubjectDomainTakesOneOrTheOther(t *testing.T) {
+func TestRunSubjectDomain_TakesOneOrTheOther(t *testing.T) {
 	testCases := []struct {
 		name             string
 		strategyScriptID uint
@@ -38,7 +38,7 @@ func TestRunSubjectDomainTakesOneOrTheOther(t *testing.T) {
 	}
 }
 
-func TestRunSubjectDomainSaysWhichStrategyScriptWasNamed(t *testing.T) {
+func TestRunSubjectDomain_SaysWhichStrategyScriptWasNamed(t *testing.T) {
 	runSubjectDomain, err := NewRunSubjectDomain(7, "", "", nil)
 	require.NoError(t, err)
 
@@ -48,7 +48,7 @@ func TestRunSubjectDomainSaysWhichStrategyScriptWasNamed(t *testing.T) {
 	assert.Equal(t, uint(7), strategyScriptID)
 }
 
-func TestRunSubjectDomainHandsOverAnUnsavedAlgorithmToRun(t *testing.T) {
+func TestRunSubjectDomain_HandsOverAnUnsavedAlgorithmToRun(t *testing.T) {
 	// With no strategy script, the result type and parameters come from the caller.
 	runSubjectDomain, err := NewRunSubjectDomain(
 		0, "func Calculate() {}", "floatList",
@@ -86,7 +86,7 @@ func anOwnedStrategyScript() StrategyScript {
 	}
 }
 
-func TestStrategyScriptAccessDomainRecognisesItsOwner(t *testing.T) {
+func TestStrategyScriptAccessDomain_RecognisesItsOwner(t *testing.T) {
 	testCases := []struct {
 		name          string
 		viewerID      uint
@@ -113,7 +113,7 @@ func TestStrategyScriptAccessDomainRecognisesItsOwner(t *testing.T) {
 	}
 }
 
-func TestStrategyScriptAccessDomainSaysWhoMayRunIt(t *testing.T) {
+func TestStrategyScriptAccessDomain_SaysWhoMayRunIt(t *testing.T) {
 	testCases := []struct {
 		name             string
 		viewerID         uint
@@ -146,7 +146,7 @@ func TestStrategyScriptAccessDomainSaysWhoMayRunIt(t *testing.T) {
 	}
 }
 
-func TestStrategyScriptAccessDomainHandsTheWholeStrategyScriptToItsOwner(t *testing.T) {
+func TestStrategyScriptAccessDomain_HandsTheWholeStrategyScriptToItsOwner(t *testing.T) {
 	accessDomain := NewStrategyScriptAccessDomain(anOwnedStrategyScript(), accessOwnerID, false)
 
 	strategyScriptDto, err := accessDomain.ToOwnerDto()
@@ -159,7 +159,7 @@ func TestStrategyScriptAccessDomainHandsTheWholeStrategyScriptToItsOwner(t *test
 	assert.Equal(t, "lookback", strategyScriptDto.Parameters[0].Name)
 }
 
-func TestStrategyScriptAccessDomainRefusesEveryoneElseWithTheOneRefusal(t *testing.T) {
+func TestStrategyScriptAccessDomain_RefusesEveryoneElseWithTheOneRefusal(t *testing.T) {
 	// Reading, changing and running an unpublished script all give the same refusal so
 	// identifiers cannot be probed.
 	strangerReading := NewStrategyScriptAccessDomain(anOwnedStrategyScript(), accessStrangerID, false)
@@ -180,7 +180,7 @@ func TestStrategyScriptAccessDomainRefusesEveryoneElseWithTheOneRefusal(t *testi
 	assert.Equal(t, readError.Error(), runError.Error())
 }
 
-func TestStrategyScriptAccessDomainResolvesWhatARunNeeds(t *testing.T) {
+func TestStrategyScriptAccessDomain_ResolvesWhatARunNeeds(t *testing.T) {
 	t.Run("for the owner", func(t *testing.T) {
 		accessDomain := NewStrategyScriptAccessDomain(anOwnedStrategyScript(), accessOwnerID, false)
 

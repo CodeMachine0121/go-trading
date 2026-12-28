@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestRunsStoredBeforeAccumulationAndPortfoliosStillDecode(t *testing.T) {
+func TestBacktestRunRequestDto_StoredBeforeAccumulationAndPortfoliosStillDecodes(t *testing.T) {
 	request := BacktestRunRequestDto{}
 	require.NoError(t, json.Unmarshal(
 		[]byte(`{"spotScript":{"Symbol":"BTCUSDT","InitialCapital":"10000","PositionSizingMode":"allIn"}}`), &request))
@@ -25,7 +25,7 @@ func TestRunsStoredBeforeAccumulationAndPortfoliosStillDecode(t *testing.T) {
 	assert.Empty(t, result.ClosedTrades[0].Symbol)
 }
 
-func TestAPortfolioRequestSurvivesBeingStored(t *testing.T) {
+func TestBacktestRunRequestDto_APortfolioRequestSurvivesBeingStored(t *testing.T) {
 	stated := `{"spotScript":null,"portfolio":{"symbols":["0050","2330"],"weights":["0.6","0.4"]}}`
 	request := BacktestRunRequestDto{}
 	require.NoError(t, json.Unmarshal([]byte(stated), &request))

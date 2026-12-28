@@ -23,7 +23,7 @@ func aContractSignalScript() strategyscript.RunnableStrategyScriptDto {
 	}
 }
 
-func TestSymbolScreeningProfileFillsTheDefaults(t *testing.T) {
+func TestSymbolScreeningProfileDomain_FillsTheDefaults(t *testing.T) {
 	profile, err := NewSymbolScreeningProfileDomain(7, aScreeningProfileWrite())
 
 	require.NoError(t, err)
@@ -39,7 +39,7 @@ func TestSymbolScreeningProfileFillsTheDefaults(t *testing.T) {
 	assert.Empty(t, stored.BaselineSymbols)
 }
 
-func TestSymbolScreeningProfileRefusesFiguresScreeningCannotUse(t *testing.T) {
+func TestSymbolScreeningProfileDomain_RefusesFiguresScreeningCannotUse(t *testing.T) {
 	oneSegment := 1
 	testCases := []struct {
 		name            string
@@ -70,7 +70,7 @@ func TestSymbolScreeningProfileRefusesFiguresScreeningCannotUse(t *testing.T) {
 	}
 }
 
-func TestSymbolScreeningProfileAcceptsOnlyAContractSignalScriptWithoutOrderFlow(t *testing.T) {
+func TestSymbolScreeningProfileDomain_AcceptsOnlyAContractSignalScriptWithoutOrderFlow(t *testing.T) {
 	testCases := []struct {
 		name            string
 		change          func(script *strategyscript.RunnableStrategyScriptDto)
@@ -110,7 +110,7 @@ func TestSymbolScreeningProfileAcceptsOnlyAContractSignalScriptWithoutOrderFlow(
 	})
 }
 
-func TestSymbolScreeningProfileSnapshotCarriesTheScriptAsItIsNow(t *testing.T) {
+func TestSymbolScreeningProfileDomain_SnapshotCarriesTheScriptAsItIsNow(t *testing.T) {
 	profile, err := NewSymbolScreeningProfileDomain(7, aScreeningProfileWrite())
 	require.NoError(t, err)
 
@@ -121,7 +121,7 @@ func TestSymbolScreeningProfileSnapshotCarriesTheScriptAsItIsNow(t *testing.T) {
 	assert.Equal(t, "趨勢 V3", snapshot.ProfileName)
 }
 
-func TestSymbolScreeningProfileRefusesAChartScript(t *testing.T) {
+func TestSymbolScreeningProfileDomain_RefusesAChartScript(t *testing.T) {
 	profile, err := NewSymbolScreeningProfileDomain(7, aScreeningProfileWrite())
 	require.NoError(t, err)
 	script := aContractSignalScript()
@@ -134,7 +134,7 @@ func TestSymbolScreeningProfileRefusesAChartScript(t *testing.T) {
 }
 
 // A stored usage no one can read is refused too, rather than read as either usage.
-func TestAnUnreadableStoredUsageIsRefusedForScreening(t *testing.T) {
+func TestSymbolScreeningProfileDomain_AnUnreadableStoredUsageIsRefusedForScreening(t *testing.T) {
 	profile, err := NewSymbolScreeningProfileDomain(7, aScreeningProfileWrite())
 	require.NoError(t, err)
 	script := aContractSignalScript()
@@ -152,7 +152,7 @@ func distinctSymbols(count int) string {
 	return strings.Join(symbols, ",")
 }
 
-func TestSymbolScreeningSymbolListTidiesWhatWasPasted(t *testing.T) {
+func TestSymbolScreeningSymbolListDomain_TidiesWhatWasPasted(t *testing.T) {
 	testCases := []struct {
 		name            string
 		pasted          string
@@ -173,7 +173,7 @@ func TestSymbolScreeningSymbolListTidiesWhatWasPasted(t *testing.T) {
 	}
 }
 
-func TestSymbolScreeningSymbolListRefusesWhatCannotBeScreened(t *testing.T) {
+func TestSymbolScreeningSymbolListDomain_RefusesWhatCannotBeScreened(t *testing.T) {
 	testCases := []struct {
 		name            string
 		pasted          string
@@ -194,14 +194,14 @@ func TestSymbolScreeningSymbolListRefusesWhatCannotBeScreened(t *testing.T) {
 	}
 }
 
-func TestSymbolScreeningSymbolListAcceptsExactlyTheLimit(t *testing.T) {
+func TestSymbolScreeningSymbolListDomain_AcceptsExactlyTheLimit(t *testing.T) {
 	symbolList, err := NewSymbolScreeningSymbolListDomain(distinctSymbols(20), 20, false)
 
 	require.NoError(t, err)
 	assert.Len(t, symbolList.Symbols(), 20)
 }
 
-func TestSymbolScreeningSymbolListMayBeEmptyForABaseline(t *testing.T) {
+func TestSymbolScreeningSymbolListDomain_MayBeEmptyForABaseline(t *testing.T) {
 	symbolList, err := NewSymbolScreeningSymbolListDomain("", 10, true)
 
 	require.NoError(t, err)

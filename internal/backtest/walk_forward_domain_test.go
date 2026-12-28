@@ -41,7 +41,7 @@ func walkForwardDays(dayCount int, validation WalkForwardValidationDto) Backtest
 	return walkForwardSpotRequest(firstDay, firstDay.AddDate(0, 0, dayCount).Add(-time.Nanosecond), validation)
 }
 
-func TestWalkForwardValidationCutsRollingWindowsByUtcDay(t *testing.T) {
+func TestWalkForwardValidationDomain_CutsRollingWindowsByUtcDay(t *testing.T) {
 	yearRequest := walkForwardSpotRequest(walkForwardDate(2025, 1, 1), walkForwardDayEnd(2025, 12, 31),
 		WalkForwardValidationDto{TuningStretchDays: 180, ValidationStretchDays: 30})
 
@@ -64,7 +64,7 @@ func TestWalkForwardValidationCutsRollingWindowsByUtcDay(t *testing.T) {
 	assert.Equal(t, walkForwardDayEnd(2025, 12, 26), windows[5].ValidationEndTime)
 }
 
-func TestWalkForwardValidationCountsTheWindowsAStretchHolds(t *testing.T) {
+func TestWalkForwardValidationDomain_CountsTheWindowsAStretchHolds(t *testing.T) {
 	stretchOf := func(tuningDays int, validationDays int) WalkForwardValidationDto {
 		return WalkForwardValidationDto{TuningStretchDays: tuningDays, ValidationStretchDays: validationDays}
 	}
@@ -93,7 +93,7 @@ func TestWalkForwardValidationCountsTheWindowsAStretchHolds(t *testing.T) {
 	}
 }
 
-func TestWalkForwardValidationAcceptsWithinItsCaps(t *testing.T) {
+func TestWalkForwardValidationDomain_AcceptsWithinItsCaps(t *testing.T) {
 	testCases := []struct {
 		name      string
 		dayCount  int
@@ -118,7 +118,7 @@ func TestWalkForwardValidationAcceptsWithinItsCaps(t *testing.T) {
 	}
 }
 
-func TestWalkForwardValidationRefusesWhatCannotRun(t *testing.T) {
+func TestWalkForwardValidationDomain_RefusesWhatCannotRun(t *testing.T) {
 	stretchOf := func(tuningDays int, validationDays int, metric string) WalkForwardValidationDto {
 		return WalkForwardValidationDto{TuningStretchDays: tuningDays, ValidationStretchDays: validationDays, SelectionMetric: metric}
 	}
@@ -175,7 +175,7 @@ func TestWalkForwardValidationRefusesWhatCannotRun(t *testing.T) {
 	}
 }
 
-func TestWalkForwardValidationChecksNoTrialCountForARunAlreadyAccepted(t *testing.T) {
+func TestWalkForwardValidationDomain_ChecksNoTrialCountForARunAlreadyAccepted(t *testing.T) {
 	request := walkForwardDays(6, WalkForwardValidationDto{TuningStretchDays: 1, ValidationStretchDays: 1})
 
 	walkForwardDomain, err := NewWalkForwardValidationDomain(BacktestRunSpotScript, request, 25, 0, walkForwardCutAt)
@@ -184,7 +184,7 @@ func TestWalkForwardValidationChecksNoTrialCountForARunAlreadyAccepted(t *testin
 	assert.Equal(t, 5, walkForwardDomain.WindowCount())
 }
 
-func TestWalkForwardValidationReadsItsSelectionMetric(t *testing.T) {
+func TestWalkForwardValidationDomain_ReadsItsSelectionMetric(t *testing.T) {
 	testCases := []struct {
 		submitted string
 		expected  WalkForwardSelectionMetricVo
@@ -207,7 +207,7 @@ func TestWalkForwardValidationReadsItsSelectionMetric(t *testing.T) {
 	}
 }
 
-func TestWalkForwardValidationCutsEveryKindOfRequest(t *testing.T) {
+func TestWalkForwardValidationDomain_CutsEveryKindOfRequest(t *testing.T) {
 	stretch := func(request BacktestRunRequestDto) BacktestRunRequestDto {
 		startTime, endTime := walkForwardDate(2025, 1, 1), walkForwardDayEnd(2025, 7, 29)
 		switch {
@@ -242,7 +242,7 @@ func TestWalkForwardValidationCutsEveryKindOfRequest(t *testing.T) {
 	}
 }
 
-func TestWalkForwardValidationBuildsEachStretchSweep(t *testing.T) {
+func TestWalkForwardValidationDomain_BuildsEachStretchSweep(t *testing.T) {
 	request := walkForwardSpotRequest(walkForwardDate(2025, 1, 1), walkForwardDayEnd(2025, 12, 31),
 		WalkForwardValidationDto{TuningStretchDays: 180, ValidationStretchDays: 30})
 	from, to, step := decimal.NewFromInt(10), decimal.NewFromInt(30), decimal.NewFromInt(10)
@@ -287,7 +287,7 @@ func walkForwardWindowRow(tuningReturnRate float64, validationReturnRate float64
 	}
 }
 
-func TestWalkForwardValidationAddsUpTheWindows(t *testing.T) {
+func TestWalkForwardValidationDomain_AddsUpTheWindows(t *testing.T) {
 	noSelectable := WalkForwardWindowDto{NoSelectableValues: true}
 	failedValidation := walkForwardWindowRow(0.9, 0)
 	failedValidation.ValidationSummary, failedValidation.FailureReason = nil, "腳本出錯"
@@ -378,7 +378,7 @@ func assertWalkForwardFigure(t *testing.T, expected *float64, actual *float64) {
 	assert.InDelta(t, *expected, *actual, 1e-9*max(1, math.Abs(*expected)))
 }
 
-func TestWalkForwardValidationDescribesItselfForAList(t *testing.T) {
+func TestWalkForwardValidationDomain_DescribesItselfForAList(t *testing.T) {
 	request := walkForwardDays(365, WalkForwardValidationDto{
 		TuningStretchDays: 180, ValidationStretchDays: 30, SelectionMetric: "winRate"})
 	walkForwardDomain, err := NewWalkForwardValidationDomain(BacktestRunSpotScript, request, 2, 100, walkForwardCutAt)
@@ -407,7 +407,7 @@ func failedTunedCell(fastLine string) ParameterSweepCellDto {
 	return ParameterSweepCellDto{Values: sweepDecimals(fastLine), FailureReason: "腳本在第 2 根 K 線出錯"}
 }
 
-func TestWalkForwardTuningChoosesTheBestCell(t *testing.T) {
+func TestWalkForwardTuningDomain_ChoosesTheBestCell(t *testing.T) {
 	testCases := []struct {
 		name           string
 		metric         WalkForwardSelectionMetricVo
@@ -457,7 +457,7 @@ func TestWalkForwardTuningChoosesTheBestCell(t *testing.T) {
 	}
 }
 
-func TestWalkForwardTuningChoosesTheSameCellEveryTime(t *testing.T) {
+func TestWalkForwardTuningDomain_ChoosesTheSameCellEveryTime(t *testing.T) {
 	cells := []ParameterSweepCellDto{tunedCell("10", 0.18, 0.1, nil, 2), tunedCell("20", 0.18, 0.1, nil, 2)}
 
 	first, _ := NewWalkForwardTuningDomain(ParameterSweepResultDto{Cells: cells}, WalkForwardSelectionTotalReturnRate).ChosenCell()
@@ -467,7 +467,7 @@ func TestWalkForwardTuningChoosesTheSameCellEveryTime(t *testing.T) {
 	assert.Equal(t, sweepDecimals("10"), again.Values)
 }
 
-func TestWalkForwardTuningWithNothingToChoose(t *testing.T) {
+func TestWalkForwardTuningDomain_WithNothingToChoose(t *testing.T) {
 	window := WalkForwardWindowVo{
 		TuningStartTime: walkForwardDate(2025, 1, 1), TuningEndTime: walkForwardDayEnd(2025, 6, 29),
 		ValidationStartTime: walkForwardDate(2025, 6, 30), ValidationEndTime: walkForwardDayEnd(2025, 7, 29),
@@ -487,7 +487,7 @@ func TestWalkForwardTuningWithNothingToChoose(t *testing.T) {
 	}, windowDto)
 }
 
-func TestWalkForwardTuningLaysOutTheWindowRow(t *testing.T) {
+func TestWalkForwardTuningDomain_LaysOutTheWindowRow(t *testing.T) {
 	window := WalkForwardWindowVo{
 		TuningStartTime: walkForwardDate(2025, 1, 1), TuningEndTime: walkForwardDayEnd(2025, 6, 29),
 		ValidationStartTime: walkForwardDate(2025, 6, 30), ValidationEndTime: walkForwardDayEnd(2025, 7, 29),

@@ -71,7 +71,7 @@ func carryingALookback() strategyscript.RunSubjectDto {
 		Parameters: []strategyscript.StrategyScriptParameterWriteDto{{Name: "均線週期", Kind: "lookbackCount", DefaultValue: 10}}}
 }
 
-func TestSubmitBacktestWithAParameterSweep(t *testing.T) {
+func TestBacktestSubmissionUseCase_SubmitBacktestWithAParameterSweep(t *testing.T) {
 	t.Run("a two-axis sweep is queued at once as one run describing its axes and cells", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
 		saved := fixture.runQueue.acceptsOneRun(0)
@@ -179,7 +179,7 @@ func TestSubmitBacktestWithAParameterSweep(t *testing.T) {
 	})
 }
 
-func TestSubmitContractBacktestWithAParameterSweep(t *testing.T) {
+func TestBacktestSubmissionUseCase_SubmitContractBacktestWithAParameterSweep(t *testing.T) {
 	t.Run("one leverage axis is one row of three cells", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
 		fixture.runQueue.acceptsOneRun(0)
@@ -213,7 +213,7 @@ func TestSubmitContractBacktestWithAParameterSweep(t *testing.T) {
 	})
 }
 
-func TestSubmitContractBacktestJudgesEveryCombinationOfAParameterSweep(t *testing.T) {
+func TestBacktestSubmissionUseCase_SubmitContractBacktestJudgesEveryCombinationOfAParameterSweep(t *testing.T) {
 	stakingNinetyPercent := func() ContractBacktestRequestDto {
 		requestDto := contractBacktestRequestDto()
 		requestDto.Leverage = decimal.NewFromInt(1)
@@ -255,7 +255,7 @@ func TestSubmitContractBacktestJudgesEveryCombinationOfAParameterSweep(t *testin
 	})
 }
 
-func TestSubmitContractTradingStrategyBacktestJudgesEveryCombinationOfAParameterSweep(t *testing.T) {
+func TestTradingStrategyBacktestUseCase_SubmitContractTradingStrategyBacktestJudgesEveryCombinationOfAParameterSweep(t *testing.T) {
 	stakingNinetyPercent := contractTradingStrategyBacktestRequestDto()
 	stakingNinetyPercent.Leverage = decimal.NewFromInt(1)
 	stakingNinetyPercent.EntryCostPercentage = decimal.RequireFromString("0.05")
@@ -296,7 +296,7 @@ func TestSubmitContractTradingStrategyBacktestJudgesEveryCombinationOfAParameter
 	})
 }
 
-func TestSubmitTradingStrategyBacktestWithAParameterSweep(t *testing.T) {
+func TestTradingStrategyBacktestUseCase_SubmitTradingStrategyBacktestWithAParameterSweep(t *testing.T) {
 	t.Run("a contract trading strategy sweep is queued", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
 		fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, contractReplayTradingStrategyID).
@@ -485,7 +485,7 @@ func sweptSpotTradingStrategy() TradingStrategyBacktestRequestDto {
 	}
 }
 
-func TestParameterSweepUseCaseRunsEveryCellAsASingleReplayWould(t *testing.T) {
+func TestBacktestParameterSweepUseCase_RunsEveryCellAsASingleReplayWould(t *testing.T) {
 	fixture := newParameterSweepUseCaseUnderTest(t, sellingAfterThreshold, func(contractBacktestUseCaseMocks) {})
 	requestDto := sweptSpotScript()
 	requestDto.TimeAllowance = time.Minute
@@ -523,7 +523,7 @@ func TestParameterSweepUseCaseRunsEveryCellAsASingleReplayWould(t *testing.T) {
 	assert.Equal(t, singleResult.Summary, *resultDto.Cells[3].Summary.Spot)
 }
 
-func TestParameterSweepUseCaseRecordsAFailingCellAndRunsTheRest(t *testing.T) {
+func TestBacktestParameterSweepUseCase_RecordsAFailingCellAndRunsTheRest(t *testing.T) {
 	fixture := newParameterSweepUseCaseUnderTest(t, sellingAfterThreshold, func(contractBacktestUseCaseMocks) {})
 	requestDto := sweptSpotScript()
 
@@ -547,7 +547,7 @@ func TestParameterSweepUseCaseRecordsAFailingCellAndRunsTheRest(t *testing.T) {
 	}
 }
 
-func TestParameterSweepUseCaseCarriesTheInSampleAndValidationSummaries(t *testing.T) {
+func TestBacktestParameterSweepUseCase_CarriesTheInSampleAndValidationSummaries(t *testing.T) {
 	fixture := newParameterSweepUseCaseUnderTest(t, sellingAfterThreshold, func(contractBacktestUseCaseMocks) {})
 	requestDto := sweptSpotScript()
 	requestDto.ValidationStartTime = contractBacktestUseCaseStart.Add(time.Hour)
@@ -563,7 +563,7 @@ func TestParameterSweepUseCaseCarriesTheInSampleAndValidationSummaries(t *testin
 	assert.NotNil(t, resultDto.Cells[0].ValidationSummary)
 }
 
-func TestParameterSweepUseCaseRunsEveryKind(t *testing.T) {
+func TestBacktestParameterSweepUseCase_RunsEveryKind(t *testing.T) {
 	contractScript := contractBacktestUseCaseRequest()
 	contractStrategy := contractTradingStrategyBacktestUseCaseRequest()
 	spotStrategy := sweptSpotTradingStrategy()
@@ -599,7 +599,7 @@ func TestParameterSweepUseCaseRunsEveryKind(t *testing.T) {
 	}
 }
 
-func TestParameterSweepUseCaseRunsAnAcceptedSweepEvenOverTheCurrentCap(t *testing.T) {
+func TestBacktestParameterSweepUseCase_RunsAnAcceptedSweepEvenOverTheCurrentCap(t *testing.T) {
 	fixture := newParameterSweepUseCaseUnderTest(t, sellingAfterThreshold, func(contractBacktestUseCaseMocks) {})
 	requestDto := sweptSpotScript()
 	stopLosses, takeProfits := []int64{}, []int64{}
@@ -622,7 +622,7 @@ func TestParameterSweepUseCaseRunsAnAcceptedSweepEvenOverTheCurrentCap(t *testin
 	assert.Len(t, resultDto.Cells, 110)
 }
 
-func TestParameterSweepUseCaseRefusesASweepItCannotRead(t *testing.T) {
+func TestBacktestParameterSweepUseCase_RefusesASweepItCannotRead(t *testing.T) {
 	fixture := newParameterSweepUseCaseUnderTest(t, sellingAfterThreshold, func(contractBacktestUseCaseMocks) {})
 	requestDto := sweptSpotScript()
 
@@ -633,7 +633,7 @@ func TestParameterSweepUseCaseRefusesASweepItCannotRead(t *testing.T) {
 	assert.ErrorIs(t, err, ErrParameterSweepInvalid)
 }
 
-func TestParameterSweepUseCaseReplaysOneCellAtATime(t *testing.T) {
+func TestBacktestParameterSweepUseCase_ReplaysOneCellAtATime(t *testing.T) {
 	replaying, mostAtOnce := atomic.Int32{}, atomic.Int32{}
 	fixture := newParameterSweepUseCaseUnderTest(t, func(
 		ctx context.Context, threshold float64, kCandles []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
@@ -657,7 +657,7 @@ func TestParameterSweepUseCaseReplaysOneCellAtATime(t *testing.T) {
 	assert.Equal(t, int32(1), mostAtOnce.Load())
 }
 
-func TestParameterSweepUseCaseReportsProgressAsAShareOfEveryCell(t *testing.T) {
+func TestBacktestParameterSweepUseCase_ReportsProgressAsAShareOfEveryCell(t *testing.T) {
 	progress := indicator.NewMockReplayProgressSink(t)
 	reportsMutex := sync.Mutex{}
 	reports := [][2]int{}
@@ -686,7 +686,7 @@ func TestParameterSweepUseCaseReportsProgressAsAShareOfEveryCell(t *testing.T) {
 	}
 }
 
-func TestParameterSweepUseCaseEndsWithNoMatrixWhenStopped(t *testing.T) {
+func TestBacktestParameterSweepUseCase_EndsWithNoMatrixWhenStopped(t *testing.T) {
 	blockedUntilTheEnd := func(
 		ctx context.Context, _ float64, _ []kcandle.KCandleVo, _ indicator.IReplayProgressSink,
 	) ([]map[string]indicator.IndicatorValueVo, error) {
@@ -737,7 +737,7 @@ func withBitcoinLeverageCappedAt(maximumLeverage int) func(contractBacktestUseCa
 	}
 }
 
-func TestParameterSweepUseCaseJudgesEveryValueAtSubmit(t *testing.T) {
+func TestBacktestParameterSweepUseCase_JudgesEveryValueAtSubmit(t *testing.T) {
 	lookbackScript := sweptSpotScript()
 	lookbackScript.Parameters = []strategyscript.StrategyScriptParameterWriteDto{{Name: "均線週期", Kind: "lookbackCount", DefaultValue: 10}}
 	lookbackStrategy := sweptSpotTradingStrategy()
@@ -822,7 +822,7 @@ func axisBound(value string) *decimal.Decimal {
 	return &parsed
 }
 
-func TestParameterSweepUseCasePassesOnAFailureToReadTheVenueRules(t *testing.T) {
+func TestBacktestParameterSweepUseCase_PassesOnAFailureToReadTheVenueRules(t *testing.T) {
 	contractScript := contractBacktestUseCaseRequest()
 	contractStrategy := contractTradingStrategyBacktestUseCaseRequest()
 	testCases := []struct {
@@ -860,7 +860,7 @@ func sweptSpotScriptRun(stopLossPercentages ...int64) BacktestRunRequestDto {
 	return run
 }
 
-func TestBacktestRunnerStoresASweepsMatrixInPlaceOfAReport(t *testing.T) {
+func TestBacktestRunUseCase_BacktestRunnerStoresASweepsMatrixInPlaceOfAReport(t *testing.T) {
 	fixture := newBacktestRunUseCaseUnderTest(t, time.Minute, 1, buyingThenSelling)
 	fixture.queueHolds(BacktestRunSpotScript, sweptSpotScriptRun(50, 60))
 	stored := BacktestRunResult{}
@@ -887,7 +887,7 @@ func TestBacktestRunnerStoresASweepsMatrixInPlaceOfAReport(t *testing.T) {
 	assert.Equal(t, 6, ending.TotalBarCount)
 }
 
-func TestBacktestRunnerFailsASweepPastItsAllowanceWithNoMatrix(t *testing.T) {
+func TestBacktestRunUseCase_BacktestRunnerFailsASweepPastItsAllowanceWithNoMatrix(t *testing.T) {
 	started := make(chan struct{})
 	// The single-run allowance is long, so only the sweep's own allowance can end it.
 	fixture := newBacktestRunUseCaseAllowing(t, time.Minute, time.Hour, 30*time.Millisecond, 1, waitingForTheEnd(started))
@@ -899,7 +899,7 @@ func TestBacktestRunnerFailsASweepPastItsAllowanceWithNoMatrix(t *testing.T) {
 	assert.Equal(t, "超過時間上限", ending.FailureReason)
 }
 
-func TestBacktestRunnerStoresNoMatrixForACancelledSweep(t *testing.T) {
+func TestBacktestRunUseCase_BacktestRunnerStoresNoMatrixForACancelledSweep(t *testing.T) {
 	started := make(chan struct{})
 	fixture := newBacktestRunUseCaseUnderTest(t, time.Minute, 1, waitingForTheEnd(started))
 	fixture.stillRunning = func(BacktestRun) bool { return false }
@@ -914,7 +914,7 @@ func TestBacktestRunnerStoresNoMatrixForACancelledSweep(t *testing.T) {
 	}
 }
 
-func TestBacktestRunnerGivesASweepItsOwnAllowanceRatherThanASingleRuns(t *testing.T) {
+func TestBacktestRunUseCase_BacktestRunnerGivesASweepItsOwnAllowanceRatherThanASingleRuns(t *testing.T) {
 	fixture := newBacktestRunUseCaseAllowing(t, time.Minute, 30*time.Millisecond, time.Minute, 1,
 		func(ctx context.Context, kCandles []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
 		) ([]map[string]indicator.IndicatorValueVo, error) {
@@ -929,7 +929,7 @@ func TestBacktestRunnerGivesASweepItsOwnAllowanceRatherThanASingleRuns(t *testin
 	assert.Equal(t, "succeeded", ending.Status)
 }
 
-func TestBacktestRunnerCompletesASweepWhoseCellsFail(t *testing.T) {
+func TestBacktestRunUseCase_BacktestRunnerCompletesASweepWhoseCellsFail(t *testing.T) {
 	testCases := []struct {
 		name             string
 		failingStopLoss  map[string]bool

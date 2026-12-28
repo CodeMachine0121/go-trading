@@ -116,7 +116,7 @@ func aBotFollowingTheRules(name string, runState strategybot.StrategyBotRunState
 	}
 }
 
-func TestTradingStrategyUseCaseCreateResolvesEveryNamedScriptThroughTheGates(t *testing.T) {
+func TestTradingStrategyUseCase_CreateResolvesEveryNamedScriptThroughTheGates(t *testing.T) {
 	underTest := newTradingStrategyUseCaseUnderTest(t)
 
 	underTest.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(9)).
@@ -142,7 +142,7 @@ func TestTradingStrategyUseCaseCreateResolvesEveryNamedScriptThroughTheGates(t *
 	assert.Equal(t, "A", tradingStrategyDto.SignalSources[0].Label)
 }
 
-func TestTradingStrategyUseCaseCreateRefusesAScriptThisPersonCannotSee(t *testing.T) {
+func TestTradingStrategyUseCase_CreateRefusesAScriptThisPersonCannotSee(t *testing.T) {
 	underTest := newTradingStrategyUseCaseUnderTest(t)
 
 	strangersScript := aScriptOwnedByTheCaller(9)
@@ -159,7 +159,7 @@ func TestTradingStrategyUseCaseCreateRefusesAScriptThisPersonCannotSee(t *testin
 	require.ErrorIs(t, err, strategyscript.ErrStrategyScriptNotFound)
 }
 
-func TestTradingStrategyUseCaseCreateRefusesAValueOnAKnobNobodyDeclared(t *testing.T) {
+func TestTradingStrategyUseCase_CreateRefusesAValueOnAKnobNobodyDeclared(t *testing.T) {
 	underTest := newTradingStrategyUseCaseUnderTest(t)
 
 	underTest.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(9)).
@@ -178,7 +178,7 @@ func TestTradingStrategyUseCaseCreateRefusesAValueOnAKnobNobodyDeclared(t *testi
 	assert.ErrorContains(t, err, "沒有宣告這個名字")
 }
 
-func TestTradingStrategyUseCaseReadsAndListsOnlyThisPersons(t *testing.T) {
+func TestTradingStrategyUseCase_ReadsAndListsOnlyThisPersons(t *testing.T) {
 	underTest := newTradingStrategyUseCaseUnderTest(t)
 
 	underTest.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, tradingStrategyID).
@@ -197,7 +197,7 @@ func TestTradingStrategyUseCaseReadsAndListsOnlyThisPersons(t *testing.T) {
 	require.ErrorIs(t, err, tradingstrategy.ErrTradingStrategyNotFound)
 }
 
-func TestTradingStrategyUseCaseListHandsBackAnEmptyListRatherThanARefusal(t *testing.T) {
+func TestTradingStrategyUseCase_ListHandsBackAnEmptyListRatherThanARefusal(t *testing.T) {
 	underTest := newTradingStrategyUseCaseUnderTest(t)
 
 	underTest.tradingStrategyRepository.EXPECT().
@@ -212,7 +212,7 @@ func TestTradingStrategyUseCaseListHandsBackAnEmptyListRatherThanARefusal(t *tes
 	assert.Empty(t, tradingStrategyDtos)
 }
 
-func TestTradingStrategyUseCaseUpdateRefusesWhileABotFollowingItIsRunning(t *testing.T) {
+func TestTradingStrategyUseCase_UpdateRefusesWhileABotFollowingItIsRunning(t *testing.T) {
 	underTest := newTradingStrategyUseCaseUnderTest(t)
 
 	underTest.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, tradingStrategyID).
@@ -232,7 +232,7 @@ func TestTradingStrategyUseCaseUpdateRefusesWhileABotFollowingItIsRunning(t *tes
 	assert.ErrorContains(t, err, "幣安盯盤")
 }
 
-func TestTradingStrategyUseCaseUpdateGoesAheadWhenEveryFollowingBotIsStopped(t *testing.T) {
+func TestTradingStrategyUseCase_UpdateGoesAheadWhenEveryFollowingBotIsStopped(t *testing.T) {
 	underTest := newTradingStrategyUseCaseUnderTest(t)
 
 	// Read twice: here to confirm ownership before revealing bots, and again inside the writing
@@ -255,7 +255,7 @@ func TestTradingStrategyUseCaseUpdateGoesAheadWhenEveryFollowingBotIsStopped(t *
 	require.NoError(t, err)
 }
 
-func TestTradingStrategyUseCaseDeleteRefusesWhileAnyBotFollowsIt(t *testing.T) {
+func TestTradingStrategyUseCase_DeleteRefusesWhileAnyBotFollowsIt(t *testing.T) {
 	testCases := []struct {
 		name     string
 		runState strategybot.StrategyBotRunStateVo
@@ -283,7 +283,7 @@ func TestTradingStrategyUseCaseDeleteRefusesWhileAnyBotFollowsIt(t *testing.T) {
 	}
 }
 
-func TestTradingStrategyUseCaseDeleteGoesAheadWhenNothingFollowsIt(t *testing.T) {
+func TestTradingStrategyUseCase_DeleteGoesAheadWhenNothingFollowsIt(t *testing.T) {
 	underTest := newTradingStrategyUseCaseUnderTest(t)
 
 	underTest.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, tradingStrategyID).
@@ -298,7 +298,7 @@ func TestTradingStrategyUseCaseDeleteGoesAheadWhenNothingFollowsIt(t *testing.T)
 	require.NoError(t, err)
 }
 
-func TestTradingStrategyUseCaseRefusesToTouchSomebodyElses(t *testing.T) {
+func TestTradingStrategyUseCase_RefusesToTouchSomebodyElses(t *testing.T) {
 	testCases := []struct {
 		name string
 		act  func(underTest tradingStrategyUseCaseUnderTest) error
@@ -336,7 +336,7 @@ func TestTradingStrategyUseCaseRefusesToTouchSomebodyElses(t *testing.T) {
 	}
 }
 
-func TestTradingStrategyUseCaseReportsStorageThatCouldNotAnswer(t *testing.T) {
+func TestTradingStrategyUseCase_ReportsStorageThatCouldNotAnswer(t *testing.T) {
 	testCases := []struct {
 		name    string
 		arrange func(underTest tradingStrategyUseCaseUnderTest)
@@ -417,7 +417,7 @@ func aMixedCoarsenessTradingStrategy() tradingstrategy.TradingStrategy {
 
 // Rules saved before the coarseness rule read back unchanged; silently fixing them would go
 // unnoticed.
-func TestTradingStrategyUseCaseReadsAMixedOneBackUnchanged(t *testing.T) {
+func TestTradingStrategyUseCase_ReadsAMixedOneBackUnchanged(t *testing.T) {
 	underTest := newTradingStrategyUseCaseUnderTest(t)
 	underTest.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, tradingStrategyID).
 		Return(aMixedCoarsenessTradingStrategy(), nil).Once()
@@ -431,7 +431,7 @@ func TestTradingStrategyUseCaseReadsAMixedOneBackUnchanged(t *testing.T) {
 	assert.Equal(t, "5m", tradingStrategyDto.SignalSources[1].AggregationInterval)
 }
 
-func TestTradingStrategyUseCaseUpdateAcceptsSourcesOnTheSameInterval(t *testing.T) {
+func TestTradingStrategyUseCase_UpdateAcceptsSourcesOnTheSameInterval(t *testing.T) {
 	underTest := newTradingStrategyUseCaseUnderTest(t)
 	underTest.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, tradingStrategyID).
 		Return(aMixedCoarsenessTradingStrategy(), nil).Times(2)
@@ -453,7 +453,7 @@ func TestTradingStrategyUseCaseUpdateAcceptsSourcesOnTheSameInterval(t *testing.
 	require.NoError(t, err)
 }
 
-func TestTradingStrategyUseCaseBuildsOnlyOnThisPersonsOwnScripts(t *testing.T) {
+func TestTradingStrategyUseCase_BuildsOnlyOnThisPersonsOwnScripts(t *testing.T) {
 	strangersPublishedScript := aScriptOwnedByTheCaller(9)
 	strangersPublishedScript.OwnerID = tradingStrategyStrangerID
 	strangersPublishedScript.Publication = &strategyscript.PublishedStrategyScript{StrategyScriptID: 9}
@@ -492,7 +492,7 @@ func TestTradingStrategyUseCaseBuildsOnlyOnThisPersonsOwnScripts(t *testing.T) {
 	}
 }
 
-func TestTradingStrategyUseCaseRewriteRefusesSomeoneElsesScript(t *testing.T) {
+func TestTradingStrategyUseCase_RewriteRefusesSomeoneElsesScript(t *testing.T) {
 	// Save is unstubbed: nothing may be written.
 	underTest := newTradingStrategyUseCaseUnderTest(t)
 	strangersPublishedScript := aScriptOwnedByTheCaller(9)
@@ -513,7 +513,7 @@ func TestTradingStrategyUseCaseRewriteRefusesSomeoneElsesScript(t *testing.T) {
 	assert.Contains(t, err.Error(), "不是你的，請先把它加入你的策略腳本")
 }
 
-func TestTradingStrategyUseCaseCreateRefusesAChartScriptAsASource(t *testing.T) {
+func TestTradingStrategyUseCase_CreateRefusesAChartScriptAsASource(t *testing.T) {
 	underTest := newTradingStrategyUseCaseUnderTest(t)
 	chartScript := aScriptOwnedByTheCaller(9)
 	chartScript.Usage = "chart"
@@ -534,7 +534,7 @@ func aContractScriptOwnedByTheCaller(id uint) strategyscript.StrategyScript {
 	return strategyScript
 }
 
-func TestTradingStrategyUseCaseCreatesAContractTradingStrategy(t *testing.T) {
+func TestTradingStrategyUseCase_CreatesAContractTradingStrategy(t *testing.T) {
 	underTest := newTradingStrategyUseCaseUnderTest(t)
 
 	underTest.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(9)).
@@ -559,7 +559,7 @@ func TestTradingStrategyUseCaseCreatesAContractTradingStrategy(t *testing.T) {
 	assert.Equal(t, "contractKCandle", tradingStrategyDto.MarketDataKind)
 }
 
-func TestTradingStrategyUseCaseRefusesATradingModeBeforeAnythingIsWritten(t *testing.T) {
+func TestTradingStrategyUseCase_RefusesATradingModeBeforeAnythingIsWritten(t *testing.T) {
 	testCases := []struct {
 		name    string
 		rewrite bool
@@ -601,7 +601,7 @@ func TestTradingStrategyUseCaseRefusesATradingModeBeforeAnythingIsWritten(t *tes
 	}
 }
 
-func TestTradingStrategyUseCaseRefusesAKCandleTradingStrategyOfContractScripts(t *testing.T) {
+func TestTradingStrategyUseCase_RefusesAKCandleTradingStrategyOfContractScripts(t *testing.T) {
 	underTest := newTradingStrategyUseCaseUnderTest(t)
 
 	underTest.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(9)).
@@ -614,7 +614,7 @@ func TestTradingStrategyUseCaseRefusesAKCandleTradingStrategyOfContractScripts(t
 	assert.ErrorContains(t, err, `信號來源 "A"`)
 }
 
-func TestTradingStrategyUseCaseKeepsTheKindOnARewrite(t *testing.T) {
+func TestTradingStrategyUseCase_KeepsTheKindOnARewrite(t *testing.T) {
 	storedContractStrategy := storedTradingStrategy()
 	storedContractStrategy.MarketDataKind = "contractKCandle"
 
@@ -663,7 +663,7 @@ func TestTradingStrategyUseCaseKeepsTheKindOnARewrite(t *testing.T) {
 	})
 }
 
-func TestTradingStrategyUseCaseRefusesARewriteOfAStoredStrategyOfAnUnreadableKind(t *testing.T) {
+func TestTradingStrategyUseCase_RefusesARewriteOfAStoredStrategyOfAnUnreadableKind(t *testing.T) {
 	underTest := newTradingStrategyUseCaseUnderTest(t)
 	unreadable := storedTradingStrategy()
 	unreadable.MarketDataKind = "option"
@@ -684,7 +684,7 @@ func TestTradingStrategyUseCaseRefusesARewriteOfAStoredStrategyOfAnUnreadableKin
 
 var errBotStorageUnreachable = errors.New("bot storage unreachable")
 
-func TestTradingStrategyUseCaseInspectRewriteAnswersWithoutWriting(t *testing.T) {
+func TestTradingStrategyUseCase_InspectRewriteAnswersWithoutWriting(t *testing.T) {
 	// Save is unstubbed: an inspection never writes.
 	underTest := newTradingStrategyUseCaseUnderTest(t)
 	stored := storedTradingStrategy()
@@ -706,7 +706,7 @@ func TestTradingStrategyUseCaseInspectRewriteAnswersWithoutWriting(t *testing.T)
 	assert.Equal(t, 1, target.BotReferenceCount)
 }
 
-func TestTradingStrategyUseCaseInspectRewriteRefuses(t *testing.T) {
+func TestTradingStrategyUseCase_InspectRewriteRefuses(t *testing.T) {
 	testCases := []struct {
 		name          string
 		arrange       func(underTest tradingStrategyUseCaseUnderTest)
@@ -774,7 +774,7 @@ func TestTradingStrategyUseCaseInspectRewriteRefuses(t *testing.T) {
 }
 
 // Each of these fails at a later step than the ownership check, so everything before it has already been asked.
-func TestTradingStrategyUseCaseStopsAtTheStepThatFails(t *testing.T) {
+func TestTradingStrategyUseCase_StopsAtTheStepThatFails(t *testing.T) {
 	storageFailure := errors.New("the database went away")
 	writeDto := aTradingStrategyWrite()
 	writeDto.ID = tradingStrategyID

@@ -19,7 +19,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-func TestSymbolScreeningProfileRefusesTheRestOfWhatItCannotUse(t *testing.T) {
+func TestSymbolScreeningProfileDomain_RefusesTheRestOfWhatItCannotUse(t *testing.T) {
 	halfLeverage := decimal.RequireFromString("0.5")
 	tooCostly := decimal.NewFromInt(101)
 	testCases := []struct {
@@ -57,7 +57,7 @@ func TestSymbolScreeningProfileRefusesTheRestOfWhatItCannotUse(t *testing.T) {
 	}
 }
 
-func TestSymbolScreeningProfileRefusesKnobsTheScriptDoesNotHave(t *testing.T) {
+func TestSymbolScreeningProfileDomain_RefusesKnobsTheScriptDoesNotHave(t *testing.T) {
 	writeDto := aScreeningProfileWrite()
 	writeDto.ParameterValues = []strategyscript.StrategyScriptParameterValueDto{{Name: "沒有這個旋鈕", Value: 3}}
 	profile, err := NewSymbolScreeningProfileDomain(7, writeDto)
@@ -69,7 +69,7 @@ func TestSymbolScreeningProfileRefusesKnobsTheScriptDoesNotHave(t *testing.T) {
 	assert.ErrorIs(t, profile.AcceptScript(badlyDeclared), ErrSymbolScreeningValidation)
 }
 
-func TestSymbolScreeningRunReadsAndWordsEveryState(t *testing.T) {
+func TestSymbolScreeningRunDomain_ReadsAndWordsEveryState(t *testing.T) {
 	assert.Equal(t, "failed", NewSymbolScreeningRunDomain(SymbolScreeningRun{Status: "exploded"}).ToDto().Status)
 	assert.Equal(t, 0, NewSymbolScreeningRunDomain(SymbolScreeningRun{Status: "running"}).ProgressPercent())
 	assert.Equal(t, "第 3 行除以零",
@@ -84,7 +84,7 @@ func TestSymbolScreeningRunReadsAndWordsEveryState(t *testing.T) {
 	assert.Equal(t, screeningNow.Add(time.Hour), *finished.FinishedAt)
 }
 
-func TestSymbolScreeningCandidatesShowInPastedOrderUntilRanked(t *testing.T) {
+func TestSymbolScreeningRunDomain_CandidatesShowInPastedOrderUntilRanked(t *testing.T) {
 	candidates := []SymbolScreeningCandidate{
 		{Position: 2, Symbol: "B", Status: "waiting"}, {Position: 1, Symbol: "A", Status: "passed"},
 	}
@@ -95,7 +95,7 @@ func TestSymbolScreeningCandidatesShowInPastedOrderUntilRanked(t *testing.T) {
 	assert.Equal(t, "B", detail.Candidates[1].Symbol)
 }
 
-func TestSymbolScreeningRecommendationPutsAPassedCandidateFirstWhicheverSideItIsOn(t *testing.T) {
+func TestSymbolScreeningRecommendationDomain_PutsAPassedCandidateFirstWhicheverSideItIsOn(t *testing.T) {
 	assert.Equal(t, []string{"B", "A"}, rankedSymbols([]SymbolScreeningCandidate{
 		aRankedCandidate(1, "unfinished", nil, 0), aRankedCandidate(2, "passed", nil, 0.1),
 	}))
@@ -104,7 +104,7 @@ func TestSymbolScreeningRecommendationPutsAPassedCandidateFirstWhicheverSideItIs
 	}))
 }
 
-func TestSymbolScreeningPortabilityFindsTheBestSegmentWhereverItIs(t *testing.T) {
+func TestSymbolScreeningPortabilityDomain_FindsTheBestSegmentWhereverItIs(t *testing.T) {
 	_, _, findings := NewSymbolScreeningPortabilityDomain(
 		aScreeningPeriod(730, 3).Segments(), segmentResults([]float64{0.01, 3.00, -0.08}, []int{3, 3, 3}), 6,
 	).Judge(SymbolScreeningFindingsDto{})
@@ -113,7 +113,7 @@ func TestSymbolScreeningPortabilityFindsTheBestSegmentWhereverItIs(t *testing.T)
 	assert.InDelta(t, -0.0708, *findings.ReturnWithoutBestSegment, 0.00001)
 }
 
-func TestSymbolScreeningTimelineKeepsOnlyHoldingsInsideThePeriod(t *testing.T) {
+func TestSymbolScreeningHoldingTimelineDomain_SymbolScreeningTimelineKeepsOnlyHoldingsInsideThePeriod(t *testing.T) {
 	periodStart := lastFinishedDayEnd.Add(-100 * 24 * time.Hour)
 	// Held from before the period to day 90, and from day 5 to after the period; one trade lies wholly before it.
 	candidate := NewSymbolScreeningHoldingTimelineDomain(append(holdingsFrom([2]int{120, 90}, [2]int{300, 200}),
@@ -129,7 +129,7 @@ func TestSymbolScreeningTimelineKeepsOnlyHoldingsInsideThePeriod(t *testing.T) {
 	assert.Equal(t, 85, contribution.CombinedLongestGapDays)
 }
 
-func TestSymbolScreeningPeriodFallsBackWhenTheSnapshotCannotSay(t *testing.T) {
+func TestSymbolScreeningPeriodDomain_FallsBackWhenTheSnapshotCannotSay(t *testing.T) {
 	snapshot := aScreeningSnapshot(180, 2)
 	snapshot.AggregationInterval = "15m"
 	snapshot.Parameters = []strategyscript.StrategyScriptParameterWriteDto{{Name: "x", Kind: "nonsense", DefaultValue: 1}}
@@ -140,7 +140,7 @@ func TestSymbolScreeningPeriodFallsBackWhenTheSnapshotCannotSay(t *testing.T) {
 	assert.Equal(t, "15m", period.FetchWindow("LINKUSDT").Interval)
 }
 
-func TestSymbolScreeningPeriodWarmsUpByTheScriptsOwnLookBack(t *testing.T) {
+func TestSymbolScreeningPeriodDomain_WarmsUpByTheScriptsOwnLookBack(t *testing.T) {
 	snapshot := aScreeningSnapshot(180, 2)
 	snapshot.Parameters = []strategyscript.StrategyScriptParameterWriteDto{{Name: "讀取根數", Kind: "lookbackCount", DefaultValue: 50}}
 	snapshot.ParameterValues = []strategyscript.StrategyScriptParameterValueDto{{Name: "讀取根數", Value: 60}}
@@ -150,7 +150,7 @@ func TestSymbolScreeningPeriodWarmsUpByTheScriptsOwnLookBack(t *testing.T) {
 	assert.Equal(t, period.StartTime().Add(-60*24*time.Hour), period.FetchStartTime())
 }
 
-func TestContractReplayInputFiltersWhatAReplayReads(t *testing.T) {
+func TestContractReplayInputDomain_FiltersWhatAReplayReads(t *testing.T) {
 	start := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
 	kCandles := []contractkcandle.ContractKCandle{{OpenTime: start}, {OpenTime: start.Add(4 * time.Hour)}, {OpenTime: start.Add(8 * time.Hour)}}
 	settlements := []contractmarketdata.ContractFundingRateSettlement{
@@ -180,7 +180,7 @@ func screeningSpecificationFor(symbol string) tradingsymbol.ContractTradingSpeci
 	}
 }
 
-func TestContractReplayInputTradingRules(t *testing.T) {
+func TestContractReplayInputDomain_TradingRules(t *testing.T) {
 	brokenSpecification := screeningSpecificationFor("LINKUSDT")
 	brokenSpecification.TickSize = decimal.Zero
 	_, brokenError := backtest.NewContractReplayInputDomain(
@@ -206,7 +206,7 @@ func TestContractReplayInputTradingRules(t *testing.T) {
 	assert.Equal(t, "tiers", ladderRules.MaintenanceMarginBasisDto().Kind)
 }
 
-func TestSymbolScreeningProfileAcceptsExactlyTheEdgesOfEachRange(t *testing.T) {
+func TestSymbolScreeningProfileDomain_AcceptsExactlyTheEdgesOfEachRange(t *testing.T) {
 	figure := func(value int) *int { return &value }
 	testCases := []struct {
 		name           string
@@ -253,7 +253,7 @@ func TestSymbolScreeningProfileAcceptsExactlyTheEdgesOfEachRange(t *testing.T) {
 	}
 }
 
-func TestAPositionStillHeldAtASegmentEndCountsAsHeldUntilThatEnd(t *testing.T) {
+func TestSymbolScreeningPeriodDomain_APositionStillHeldAtASegmentEndCountsAsHeldUntilThatEnd(t *testing.T) {
 	period := NewSymbolScreeningPeriodDomain(aScreeningSnapshot(100, 2), lastFinishedDayEnd.Add(time.Hour), 0)
 	firstSegmentEnd := period.Segments()[0].EndTime
 	openedInFirst := firstSegmentEnd.Add(-48 * time.Hour)
@@ -270,7 +270,7 @@ func TestAPositionStillHeldAtASegmentEndCountsAsHeldUntilThatEnd(t *testing.T) {
 	assert.Len(t, period.ClosedTradesOf([]backtest.ContractBacktestResultDto{{ClosedTrades: holdingsFrom([2]int{10, 8})}}), 1)
 }
 
-func TestSymbolScreeningContributionCountsAPositionHeldAtTheEndOfASegment(t *testing.T) {
+func TestSymbolScreeningBaselineDomain_SymbolScreeningContributionCountsAPositionHeldAtTheEndOfASegment(t *testing.T) {
 	period := NewSymbolScreeningPeriodDomain(aScreeningSnapshot(100, 1), lastFinishedDayEnd.Add(time.Hour), 0)
 	openedAt := lastFinishedDayEnd.Add(-40 * 24 * time.Hour)
 	baseline := NewSymbolScreeningBaselineDomain(period).
@@ -287,7 +287,7 @@ func TestSymbolScreeningContributionCountsAPositionHeldAtTheEndOfASegment(t *tes
 	assert.Equal(t, 20, compared[0].Findings.Contribution.CombinedLongestGapDays)
 }
 
-func TestSymbolScreeningBaselineThatCannotBeReplayedComparesNothing(t *testing.T) {
+func TestSymbolScreeningBaselineDomain_ThatCannotBeReplayedComparesNothing(t *testing.T) {
 	period := NewSymbolScreeningPeriodDomain(aScreeningSnapshot(100, 1), lastFinishedDayEnd.Add(time.Hour), 0)
 	candidates := []SymbolScreeningCandidate{
 		{Symbol: "LINKUSDT", Status: "passed"}, {Symbol: "FOOUSDT", Status: "rejected"},
@@ -333,7 +333,7 @@ func dailyCandlesSince(firstOpen time.Time, quoteVolume decimal.Decimal) []contr
 
 var tradingListing = tradingsymbol.ContractSymbolListingVo{IsListed: true, IsKnownToVenue: true}
 
-func TestSymbolScreeningBasicConditionInOrder(t *testing.T) {
+func TestSymbolScreeningBasicConditionDomain_InOrder(t *testing.T) {
 	fourYearsAgo := lastFinishedDayEnd.AddDate(-4, 0, 0)
 	plentiful := decimal.NewFromInt(300_000_000)
 	testCases := []struct {
@@ -392,7 +392,7 @@ func segmentResults(returnRates []float64, tradesPerSegment []int) []backtest.Co
 	return results
 }
 
-func TestSymbolScreeningPortabilityJudgesEverySegment(t *testing.T) {
+func TestSymbolScreeningPortabilityDomain_JudgesEverySegment(t *testing.T) {
 	testCases := []struct {
 		name                    string
 		returnRates             []float64
@@ -444,7 +444,7 @@ func TestSymbolScreeningPortabilityJudgesEverySegment(t *testing.T) {
 	}
 }
 
-func TestSymbolScreeningPeriodEndsAtTheLastFinishedDayAndCutsEqualSegments(t *testing.T) {
+func TestSymbolScreeningPeriodDomain_EndsAtTheLastFinishedDayAndCutsEqualSegments(t *testing.T) {
 	period := aScreeningPeriod(730, 3)
 
 	segments := period.Segments()
@@ -475,7 +475,7 @@ func holdingsFrom(spans ...[2]int) []position.ContractClosedTradeDto {
 	return trades
 }
 
-func TestSymbolScreeningContributionMeasuresTheShortenedGap(t *testing.T) {
+func TestSymbolScreeningHoldingTimelineDomain_SymbolScreeningContributionMeasuresTheShortenedGap(t *testing.T) {
 	periodStart := lastFinishedDayEnd.Add(-200 * 24 * time.Hour)
 	// The baseline holds from day 200 to day 105 and from day 10 on, so it sits out 95 days.
 	baseline := NewSymbolScreeningHoldingTimelineDomain(
@@ -514,7 +514,7 @@ func rankedSymbols(candidates []SymbolScreeningCandidate) []string {
 	return symbols
 }
 
-func TestSymbolScreeningRecommendationOrder(t *testing.T) {
+func TestSymbolScreeningRecommendationDomain_Order(t *testing.T) {
 	thirtyFive, ten, twenty := 35, 10, 20
 	testCases := []struct {
 		name            string
@@ -547,12 +547,12 @@ func aScreeningRunIn(status string) SymbolScreeningRunDomain {
 	return NewSymbolScreeningRunDomain(SymbolScreeningRun{ID: 3, Status: status, CandidateCount: 4})
 }
 
-func TestSymbolScreeningRunCountsProgressInCandidates(t *testing.T) {
+func TestSymbolScreeningRunDomain_CountsProgressInCandidates(t *testing.T) {
 	assert.Equal(t, 50, aScreeningRunIn("running").Advanced(2).ToDto().ProgressPercent)
 	assert.Equal(t, 100, aScreeningRunIn("running").Succeeded("", screeningNow).ToDto().ProgressPercent)
 }
 
-func TestSymbolScreeningRunCancelsOnlyWhileActive(t *testing.T) {
+func TestSymbolScreeningRunDomain_CancelsOnlyWhileActive(t *testing.T) {
 	_, runningError := aScreeningRunIn("running").Cancelled(screeningNow)
 	_, endedError := aScreeningRunIn("succeeded").Cancelled(screeningNow)
 
@@ -560,7 +560,7 @@ func TestSymbolScreeningRunCancelsOnlyWhileActive(t *testing.T) {
 	assert.ErrorIs(t, endedError, ErrSymbolScreeningRunAlreadyEnded)
 }
 
-func TestSymbolScreeningRunWordsWhyItFailed(t *testing.T) {
+func TestSymbolScreeningRunDomain_WordsWhyItFailed(t *testing.T) {
 	testCases := []struct {
 		name           string
 		failure        error
@@ -581,7 +581,7 @@ func TestSymbolScreeningRunWordsWhyItFailed(t *testing.T) {
 	}
 }
 
-func TestSymbolScreeningAdmissionAllowsOneActiveRunPerAdministrator(t *testing.T) {
+func TestSymbolScreeningAdmissionDomain_AllowsOneActiveRunPerAdministrator(t *testing.T) {
 	assert.NoError(t, NewSymbolScreeningAdmissionDomain().CheckActiveCount(0))
 	assert.ErrorIs(t, NewSymbolScreeningAdmissionDomain().CheckActiveCount(1), ErrSymbolScreeningRunAlreadyActive)
 }

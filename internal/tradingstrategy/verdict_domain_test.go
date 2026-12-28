@@ -8,7 +8,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
-func TestNewStrategyBotVerdictDomainReadsTwoConditionsAsOneConclusion(t *testing.T) {
+func TestStrategyBotVerdictDomain_ReadsTwoConditionsAsOneConclusion(t *testing.T) {
 	testCases := []struct {
 		name              string
 		buyConditionHolds bool
@@ -52,7 +52,7 @@ func TestNewStrategyBotVerdictDomainReadsTwoConditionsAsOneConclusion(t *testing
 	}
 }
 
-func TestStrategyBotVerdictShouldSend(t *testing.T) {
+func TestStrategyBotVerdictDomain_ShouldSend(t *testing.T) {
 	testCases := []struct {
 		name              string
 		buyConditionHolds bool

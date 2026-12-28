@@ -37,7 +37,7 @@ func describedWindowCount(t *testing.T, responseBody []byte) float64 {
 	return walkForward["windowCount"].(float64)
 }
 
-func TestBacktestEndpointsTakeAWalkForwardValidation(t *testing.T) {
+func TestBacktestHandler_EndpointsTakeAWalkForwardValidation(t *testing.T) {
 	t.Run("a spot script walk-forward validation is queued as one run", func(t *testing.T) {
 		fixture := newBacktestRouterUnderTest(t)
 		saved := fixture.runs.expectQueued()
@@ -103,7 +103,7 @@ func TestBacktestEndpointsTakeAWalkForwardValidation(t *testing.T) {
 	})
 }
 
-func TestGetBacktestRunEndpointAnswersAWalkForwardValidationsWindows(t *testing.T) {
+func TestBacktestRunHandler_GetBacktestRunEndpointAnswersAWalkForwardValidationsWindows(t *testing.T) {
 	fixture := newBacktestRunRouterUnderTest(t)
 	fixture.now = func() time.Time { return backtestRouterNow }
 	combined, efficiency := 0.045, 0.5

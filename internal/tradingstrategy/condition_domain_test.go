@@ -29,7 +29,7 @@ func nestedToDepth(depth int) TradingStrategyConditionDto {
 	return condition
 }
 
-func TestTradingStrategyConditionHolds(t *testing.T) {
+func TestTradingStrategyConditionDomain_Holds(t *testing.T) {
 	testCases := []struct {
 		name           string
 		condition      TradingStrategyConditionDto
@@ -111,7 +111,7 @@ func TestTradingStrategyConditionHolds(t *testing.T) {
 	}
 }
 
-func TestNewTradingStrategyConditionDomainRefusals(t *testing.T) {
+func TestTradingStrategyConditionDomain_Refusals(t *testing.T) {
 	testCases := []struct {
 		name            string
 		condition       TradingStrategyConditionDto
@@ -166,7 +166,7 @@ func TestNewTradingStrategyConditionDomainRefusals(t *testing.T) {
 	}
 }
 
-func TestNewTradingStrategyConditionDomainAcceptsTheDeepestAllowedNesting(t *testing.T) {
+func TestTradingStrategyConditionDomain_AcceptsTheDeepestAllowedNesting(t *testing.T) {
 	condition, err := NewTradingStrategyConditionDomain(
 		nestedToDepth(5), []string{"A", "B"})
 
@@ -174,7 +174,7 @@ func TestNewTradingStrategyConditionDomainAcceptsTheDeepestAllowedNesting(t *tes
 	assert.Equal(t, 5, condition.Depth())
 }
 
-func TestNewTradingStrategyConditionDomainRefusesATreeWithTooManyNodes(t *testing.T) {
+func TestTradingStrategyConditionDomain_RefusesATreeWithTooManyNodes(t *testing.T) {
 	// 32 comparisons in one group is 33 nodes: one over the ceiling at only two levels deep.
 	comparisons := make([]TradingStrategyConditionDto, 0, 32)
 	for range 32 {
@@ -188,7 +188,7 @@ func TestNewTradingStrategyConditionDomainRefusesATreeWithTooManyNodes(t *testin
 	assert.ErrorContains(t, err, "節點數上限是 32 個")
 }
 
-func TestTradingStrategyConditionNodeCountCountsEveryConditionIncludingItself(t *testing.T) {
+func TestTradingStrategyConditionDomain_NodeCountCountsEveryConditionIncludingItself(t *testing.T) {
 	condition, err := NewTradingStrategyConditionDomain(
 		joining(ConditionOperatorOr,
 			joining(ConditionOperatorAnd, comparing("A", position.SignalBuy), comparing("B", position.SignalBuy)),
@@ -199,7 +199,7 @@ func TestTradingStrategyConditionNodeCountCountsEveryConditionIncludingItself(t 
 	assert.Equal(t, 5, condition.NodeCount())
 }
 
-func TestTradingStrategyConditionToEntityKeepsTheShapeAndTheOrder(t *testing.T) {
+func TestTradingStrategyConditionNode_TradingStrategyConditionToEntityKeepsTheShapeAndTheOrder(t *testing.T) {
 	condition, err := NewTradingStrategyConditionDomain(
 		joining(ConditionOperatorOr, comparing("A", position.SignalBuy), comparing("B", position.SignalSell)),
 		[]string{"A", "B"})
@@ -223,7 +223,7 @@ func TestTradingStrategyConditionToEntityKeepsTheShapeAndTheOrder(t *testing.T) 
 }
 
 // A group is refused for what is wrong inside it, before its own depth or size is looked at.
-func TestAConditionGroupIsRefusedForTheFirstConditionInsideThatIsWrong(t *testing.T) {
+func TestTradingStrategyConditionDomain_AConditionGroupIsRefusedForTheFirstConditionInsideThatIsWrong(t *testing.T) {
 	_, err := NewTradingStrategyConditionDomain(TradingStrategyConditionDto{
 		Operator: "and",
 		Conditions: []TradingStrategyConditionDto{

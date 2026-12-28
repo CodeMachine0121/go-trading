@@ -9,7 +9,7 @@ import (
 )
 
 // A report stored before risk-adjusted returns existed is read back unchanged, without recomputing them.
-func TestAStoredReportWithoutRiskAdjustedReturnsReadsThemAsNotApplicable(t *testing.T) {
+func TestBacktestRunResult_AStoredReportWithoutRiskAdjustedReturnsReadsThemAsNotApplicable(t *testing.T) {
 	testCases := []struct {
 		name         string
 		storedResult string
@@ -47,7 +47,7 @@ func TestAStoredReportWithoutRiskAdjustedReturnsReadsThemAsNotApplicable(t *test
 }
 
 // The connector and the web page read the three figures by these names, null meaning not applicable.
-func TestAReportStoresEveryRiskAdjustedReturnByName(t *testing.T) {
+func TestBacktestRunResult_StoresEveryRiskAdjustedReturnByName(t *testing.T) {
 	testCases := []struct {
 		name      string
 		runResult BacktestRunResult

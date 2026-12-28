@@ -37,7 +37,7 @@ func aTradingStrategyWriteDto() TradingStrategyWriteDto {
 	}
 }
 
-func TestNewTradingStrategyDomainAcceptsAWellFormedOne(t *testing.T) {
+func TestTradingStrategyDomain_AcceptsAWellFormedOne(t *testing.T) {
 	tradingStrategy, err := NewTradingStrategyDomain(aTradingStrategyWriteDto())
 	require.NoError(t, err)
 
@@ -53,7 +53,7 @@ func TestNewTradingStrategyDomainAcceptsAWellFormedOne(t *testing.T) {
 		string(TradingStrategyConditionSideSell), tradingStrategyEntity.ConditionNodes[1].Side)
 }
 
-func TestNewTradingStrategyDomainKeepsNoBlanks(t *testing.T) {
+func TestTradingStrategyDomain_KeepsNoBlanks(t *testing.T) {
 	writeDto := aTradingStrategyWriteDto()
 	writeDto.Name = "  黃金交叉  "
 	writeDto.SignalSources[0].Label = "  A  "
@@ -67,7 +67,7 @@ func TestNewTradingStrategyDomainKeepsNoBlanks(t *testing.T) {
 }
 
 // A trading strategy holds no market, interval or run state, so several bots can follow it.
-func TestNewTradingStrategyDomainHoldsNothingAboutAnyMachine(t *testing.T) {
+func TestTradingStrategyDomain_HoldsNothingAboutAnyMachine(t *testing.T) {
 	tradingStrategy, err := NewTradingStrategyDomain(aTradingStrategyWriteDto())
 	require.NoError(t, err)
 
@@ -78,7 +78,7 @@ func TestNewTradingStrategyDomainHoldsNothingAboutAnyMachine(t *testing.T) {
 	assert.NotEmpty(t, tradingStrategyEntity.ConditionNodes)
 }
 
-func TestNewTradingStrategyDomainRefusals(t *testing.T) {
+func TestTradingStrategyDomain_Refusals(t *testing.T) {
 	testCases := []struct {
 		name            string
 		mutate          func(writeDto *TradingStrategyWriteDto)
@@ -196,7 +196,7 @@ func TestNewTradingStrategyDomainRefusals(t *testing.T) {
 	}
 }
 
-func TestNewTradingStrategyDomainRefusesMoreSignalSourcesThanAllowed(t *testing.T) {
+func TestTradingStrategyDomain_RefusesMoreSignalSourcesThanAllowed(t *testing.T) {
 	writeDto := aTradingStrategyWriteDto()
 	writeDto.SignalSources = nil
 	for index := range 11 {
@@ -210,7 +210,7 @@ func TestNewTradingStrategyDomainRefusesMoreSignalSourcesThanAllowed(t *testing.
 	assert.ErrorContains(t, err, "信號來源上限是 10 個")
 }
 
-func TestNewTradingStrategyDomainLetsOneStrategyScriptBeTwoSources(t *testing.T) {
+func TestTradingStrategyDomain_LetsOneStrategyScriptBeTwoSources(t *testing.T) {
 	writeDto := aTradingStrategyWriteDto()
 	writeDto.SignalSources = []TradingStrategySignalSourceWriteDto{
 		sourceNamed("A", 1), sourceNamed("B", 1),
@@ -230,7 +230,7 @@ func TestNewTradingStrategyDomainLetsOneStrategyScriptBeTwoSources(t *testing.T)
 }
 
 // Only signal-kind scripts produce buy, sell or hold, so other kinds are refused as sources.
-func TestNewTradingStrategyDomainRefusesASourceThatDoesNotSpeakInSignals(t *testing.T) {
+func TestTradingStrategyDomain_RefusesASourceThatDoesNotSpeakInSignals(t *testing.T) {
 	for _, testCase := range []struct {
 		name       string
 		resultType string
@@ -255,7 +255,7 @@ func TestNewTradingStrategyDomainRefusesASourceThatDoesNotSpeakInSignals(t *test
 	}
 }
 
-func TestNewTradingStrategyDomainKeepsEachSourcesOwnInterval(t *testing.T) {
+func TestTradingStrategyDomain_KeepsEachSourcesOwnInterval(t *testing.T) {
 	testCases := []struct {
 		name              string
 		intervals         []market.AggregationIntervalVo
@@ -297,7 +297,7 @@ func TestNewTradingStrategyDomainKeepsEachSourcesOwnInterval(t *testing.T) {
 	}
 }
 
-func TestNewTradingStrategyDomainRefusesAnIntervalOutsideTheSix(t *testing.T) {
+func TestTradingStrategyDomain_RefusesAnIntervalOutsideTheSix(t *testing.T) {
 	writeDto := aTradingStrategyWriteDto()
 	writeDto.SignalSources[1].AggregationInterval = "3h"
 
@@ -308,7 +308,7 @@ func TestNewTradingStrategyDomainRefusesAnIntervalOutsideTheSix(t *testing.T) {
 	assert.ErrorContains(t, err, "1m、5m、15m、1h、4h、1d")
 }
 
-func TestNewTradingStrategyDomainAcceptsASingleSourceWhateverItReads(t *testing.T) {
+func TestTradingStrategyDomain_AcceptsASingleSourceWhateverItReads(t *testing.T) {
 	writeDto := aTradingStrategyWriteDto()
 	writeDto.SignalSources = []TradingStrategySignalSourceWriteDto{sourceNamed("A", 1)}
 	writeDto.SignalSources[0].AggregationInterval = string(market.AggregationIntervalFiveMinutes)
@@ -323,7 +323,7 @@ func TestNewTradingStrategyDomainAcceptsASingleSourceWhateverItReads(t *testing.
 }
 
 // Saying nothing about a mode is the only acceptable thing to say: blanks read as nothing.
-func TestNewTradingStrategyDomainAcceptsOnlySilenceAboutAMode(t *testing.T) {
+func TestTradingStrategyDomain_AcceptsOnlySilenceAboutAMode(t *testing.T) {
 	for _, declaredMode := range []string{"", "   "} {
 		writeDto := aTradingStrategyWriteDto()
 		writeDto.DeclaredTradingMode = declaredMode
@@ -336,7 +336,7 @@ func TestNewTradingStrategyDomainAcceptsOnlySilenceAboutAMode(t *testing.T) {
 
 // Even spot, which used to be accepted on a K candle strategy, is refused: a strategy no longer holds a mode of any
 // kind.
-func TestNewTradingStrategyDomainRefusesEveryMode(t *testing.T) {
+func TestTradingStrategyDomain_RefusesEveryMode(t *testing.T) {
 	for _, declaredMode := range []string{"spot", "SPOT", "longShort", "shortOnly", "dayTrade"} {
 		writeDto := aTradingStrategyWriteDto()
 		writeDto.DeclaredTradingMode = declaredMode
@@ -349,7 +349,7 @@ func TestNewTradingStrategyDomainRefusesEveryMode(t *testing.T) {
 	}
 }
 
-func TestNewTradingStrategyDomainRefusesAChartScriptAsASignalSource(t *testing.T) {
+func TestTradingStrategyDomain_RefusesAChartScriptAsASignalSource(t *testing.T) {
 	testCases := []struct {
 		name         string
 		usage        string
@@ -377,7 +377,7 @@ func TestNewTradingStrategyDomainRefusesAChartScriptAsASignalSource(t *testing.T
 }
 
 // The kind rule is checked first, so a calculation script that does not speak in signals keeps its old refusal.
-func TestNewTradingStrategyDomainRefusesACalculationScriptWithoutSignalsAsBefore(t *testing.T) {
+func TestTradingStrategyDomain_RefusesACalculationScriptWithoutSignalsAsBefore(t *testing.T) {
 	writeDto := aTradingStrategyWriteDto()
 	writeDto.SignalSources[0].DeclaredUsage = "calculation"
 	writeDto.SignalSources[0].DeclaredResultType = string(strategyscript.IndicatorResultTypeFloatList)
@@ -390,7 +390,7 @@ func TestNewTradingStrategyDomainRefusesACalculationScriptWithoutSignalsAsBefore
 }
 
 // A stored usage no one can read is refused too, rather than read as either usage.
-func TestAnUnreadableStoredUsageIsRefusedAsASignalSource(t *testing.T) {
+func TestTradingStrategyDomain_AnUnreadableStoredUsageIsRefusedAsASignalSource(t *testing.T) {
 	writeDto := aTradingStrategyWriteDto()
 	writeDto.SignalSources[0].DeclaredUsage = "sideways"
 
@@ -417,7 +417,7 @@ func aContractTradingStrategyWriteDto() TradingStrategyWriteDto {
 	return writeDto
 }
 
-func TestTradingStrategyMarketDataKind(t *testing.T) {
+func TestTradingStrategyDomain_MarketDataKind(t *testing.T) {
 	t.Run("a contract trading strategy of contract sources is accepted", func(t *testing.T) {
 		tradingStrategy, err := NewTradingStrategyDomain(aContractTradingStrategyWriteDto())
 
@@ -477,7 +477,7 @@ func TestTradingStrategyMarketDataKind(t *testing.T) {
 }
 
 // A trading strategy only answers buy, sell or hold; a trading mode sent with it is refused, never dropped in silence.
-func TestTradingStrategyRefusesATradingMode(t *testing.T) {
+func TestTradingStrategyDomain_RefusesATradingMode(t *testing.T) {
 	testCases := []struct {
 		name         string
 		writeDto     func() TradingStrategyWriteDto
@@ -507,7 +507,7 @@ func TestTradingStrategyRefusesATradingMode(t *testing.T) {
 	})
 }
 
-func TestMarketDataKindOfARewrittenTradingStrategy(t *testing.T) {
+func TestTradingStrategyMarketDataKindDomain_MarketDataKindOfARewrittenTradingStrategy(t *testing.T) {
 	kCandleKind, err := market.NewMarketDataKindDomain("kCandle")
 	require.NoError(t, err)
 	contractKind, err := market.NewMarketDataKindDomain("contractKCandle")
@@ -535,7 +535,7 @@ func TestMarketDataKindOfARewrittenTradingStrategy(t *testing.T) {
 	})
 }
 
-func TestATradingStrategyOfAnUnknownKindIsRefused(t *testing.T) {
+func TestTradingStrategyMarketDataKindDomain_ATradingStrategyOfAnUnknownKindIsRefused(t *testing.T) {
 	t.Run("a trading strategy saved with a source of an unknown kind", func(t *testing.T) {
 		writeDto := aTradingStrategyWriteDto()
 		writeDto.SignalSources[0].DeclaredMarketDataKind = "option"
@@ -556,7 +556,7 @@ func TestATradingStrategyOfAnUnknownKindIsRefused(t *testing.T) {
 }
 
 // Where a signal source breaks several rules at once, the first in this order is the one the owner reads.
-func TestASignalSourceReportsTheFirstRuleItBreaks(t *testing.T) {
+func TestTradingStrategySignalSourcesDomain_ASignalSourceReportsTheFirstRuleItBreaks(t *testing.T) {
 	breaksEverythingAfter := func(settle func(source *TradingStrategySignalSourceWriteDto)) TradingStrategySignalSourceWriteDto {
 		source := TradingStrategySignalSourceWriteDto{
 			AggregationInterval: "7m", DeclaredResultType: "picture", DeclaredUsage: "somewhere",

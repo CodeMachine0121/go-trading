@@ -111,7 +111,7 @@ func (i indicatorRouterUnderTest) expectTwoUsableCandles() {
 		}, nil).Once()
 }
 
-func TestCalculateIndicatorResponses(t *testing.T) {
+func TestIndicatorCalculationHandler_CalculateIndicatorResponses(t *testing.T) {
 	t.Run("reports success with the indicator values", func(t *testing.T) {
 		fixture := newIndicatorRouterUnderTest(t)
 		fixture.expectTwoUsableCandles()
@@ -292,7 +292,7 @@ func TestCalculateIndicatorResponses(t *testing.T) {
 
 // Every failure is answered by what the user has to change; a name that does not match is the request's own mistake,
 // not a fault of the system.
-func TestCalculateIndicatorTellsAMismatchedParameterNameApartFromEverythingElse(t *testing.T) {
+func TestIndicatorCalculationHandler_CalculateIndicatorTellsAMismatchedParameterNameApartFromEverythingElse(t *testing.T) {
 	fixture := newIndicatorRouterUnderTest(t)
 	fixture.expectTwoUsableCandles()
 	fixture.indicatorScriptProxy.EXPECT().
@@ -309,7 +309,7 @@ func TestCalculateIndicatorTellsAMismatchedParameterNameApartFromEverythingElse(
 
 // The way out of this failure is a shorter stretch or a coarser interval; the caller must recognise it by a field, not
 // by a sentence.
-func TestCalculateIndicatorNamesTheInputWhenTheSpanNeedsMoreCandlesThanOneCallMayRead(t *testing.T) {
+func TestIndicatorCalculationHandler_CalculateIndicatorNamesTheInputWhenTheSpanNeedsMoreCandlesThanOneCallMayRead(t *testing.T) {
 	fixture := newIndicatorRouterUnderTest(t)
 
 	// At one minute, more minutes than the limit are more buckets than the limit.
@@ -327,7 +327,7 @@ func TestCalculateIndicatorNamesTheInputWhenTheSpanNeedsMoreCandlesThanOneCallMa
 		"人讀的那一句仍然說得出用到幾根與上限是多少")
 }
 
-func TestCalculateIndicatorReportsTheDeclaredResultType(t *testing.T) {
+func TestIndicatorCalculationHandler_CalculateIndicatorReportsTheDeclaredResultType(t *testing.T) {
 	t.Run("writes a series out as a series", func(t *testing.T) {
 		fixture := newIndicatorRouterRunning(t, "floatList")
 		fixture.expectTwoUsableCandles()
@@ -400,7 +400,7 @@ func TestCalculateIndicatorReportsTheDeclaredResultType(t *testing.T) {
 
 // Calculating an indicator also names a symbol, so an unstorable one must be refused here rather than reported as a
 // server failure.
-func TestIndicatorCalculationRouterRefusesAnUnstorableSymbol(t *testing.T) {
+func TestIndicatorCalculationHandler_RefusesAnUnstorableSymbol(t *testing.T) {
 	// No expectation is set on the repository: nothing may reach storage.
 	fixture := newIndicatorRouterUnderTest(t)
 
@@ -413,7 +413,7 @@ func TestIndicatorCalculationRouterRefusesAnUnstorableSymbol(t *testing.T) {
 
 // Nothing traded, too much asked for and too few candles have different ways out (no interval makes a Saturday trade),
 // so the caller must be able to tell them apart.
-func TestCalculateIndicatorNamesAStretchThatHoldsNoMarketAsItsOwnKind(t *testing.T) {
+func TestIndicatorCalculationHandler_CalculateIndicatorNamesAStretchThatHoldsNoMarketAsItsOwnKind(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	tradingSymbolReader := NewMockTradingSymbolReader(t)
 	tradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, "2330").
@@ -463,7 +463,7 @@ func TestCalculateIndicatorNamesAStretchThatHoldsNoMarketAsItsOwnKind(t *testing
 		"這不是湊得太薄——兩者的出路正好相反")
 }
 
-func TestCalculateIndicatorTurnsAwayARequestCarryingNoProof(t *testing.T) {
+func TestIndicatorCalculationHandler_CalculateIndicatorTurnsAwayARequestCarryingNoProof(t *testing.T) {
 	// Nothing is stubbed on the market store: an unproven request must not reach the script or its candles.
 	fixture := newIndicatorRouterUnderTest(t)
 
@@ -477,7 +477,7 @@ func TestCalculateIndicatorTurnsAwayARequestCarryingNoProof(t *testing.T) {
 }
 
 // Values travel with the request and settle the knobs of the caller's own script for this run alone.
-func TestCalculateIndicatorRunsTheCallersOwnScriptWithTheValuesItCarries(t *testing.T) {
+func TestIndicatorCalculationHandler_CalculateIndicatorRunsTheCallersOwnScriptWithTheValuesItCarries(t *testing.T) {
 	fixture := newIndicatorRouterUnderTest(t)
 	fixture.expectTwoUsableCandles()
 	fixture.indicatorScriptProxy.EXPECT().
@@ -501,7 +501,7 @@ func TestCalculateIndicatorRunsTheCallersOwnScriptWithTheValuesItCarries(t *test
 	assert.Equal(t, http.StatusOK, recorder.Code)
 }
 
-func TestCalculateIndicatorRefusesKnobsTheCallerDeclaredOrSetWrongly(t *testing.T) {
+func TestIndicatorCalculationHandler_CalculateIndicatorRefusesKnobsTheCallerDeclaredOrSetWrongly(t *testing.T) {
 	testCases := []struct {
 		name            string
 		knobs           string
@@ -525,7 +525,7 @@ func TestCalculateIndicatorRefusesKnobsTheCallerDeclaredOrSetWrongly(t *testing.
 }
 
 // Naming a script and carrying an algorithm at once, or neither, is refused before anything is read.
-func TestCalculateIndicatorRefusesARunThatIsNotExactlyOneThing(t *testing.T) {
+func TestIndicatorCalculationHandler_CalculateIndicatorRefusesARunThatIsNotExactlyOneThing(t *testing.T) {
 	testCases := []struct {
 		name            string
 		subject         string

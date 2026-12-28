@@ -12,7 +12,7 @@ import (
 
 // Parameter values must serialize with the names they are read by, since bots round-trip
 // them and unknown names are refused.
-func TestTradingStrategySignalSourceDtoIsWrittenInTheShapeItIsReadIn(t *testing.T) {
+func TestTradingStrategySignalSourceDto_IsWrittenInTheShapeItIsReadIn(t *testing.T) {
 	signalSource := TradingStrategySignalSourceDto{
 		Label:               "A",
 		StrategyScriptID:    30,

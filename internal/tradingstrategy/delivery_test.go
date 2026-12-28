@@ -127,7 +127,7 @@ func aStoredTradingStrategyRow() tradingstrategy.TradingStrategy {
 	}
 }
 
-func TestTradingStrategyRouterCreatesOneAndAnswersWithIt(t *testing.T) {
+func TestTradingStrategyHandler_CreatesOneAndAnswersWithIt(t *testing.T) {
 	fixture := newTradingStrategyRouterUnderTest(t)
 	fixture.expectResolvableStrategyScript()
 
@@ -155,7 +155,7 @@ func TestTradingStrategyRouterCreatesOneAndAnswersWithIt(t *testing.T) {
 	assert.NotContains(t, answer, "ownerId")
 }
 
-func TestTradingStrategyRouterListsAndReadsThem(t *testing.T) {
+func TestTradingStrategyHandler_ListsAndReadsThem(t *testing.T) {
 	fixture := newTradingStrategyRouterUnderTest(t)
 
 	fixture.tradingStrategyRepository.EXPECT().ListByOwner(mock.Anything, testsupport.SignedInViewerID).
@@ -179,7 +179,7 @@ func TestTradingStrategyRouterListsAndReadsThem(t *testing.T) {
 	assert.NotNil(t, answer["sellCondition"])
 }
 
-func TestTradingStrategyRouterRewritesAndDeletes(t *testing.T) {
+func TestTradingStrategyHandler_RewritesAndDeletes(t *testing.T) {
 	fixture := newTradingStrategyRouterUnderTest(t)
 	fixture.expectResolvableStrategyScript()
 
@@ -200,7 +200,7 @@ func TestTradingStrategyRouterRewritesAndDeletes(t *testing.T) {
 	assert.Equal(t, http.StatusNoContent, deleteResponse.Code)
 }
 
-func TestTradingStrategyRouterMapsEachRefusalOntoItsOwnStatus(t *testing.T) {
+func TestTradingStrategyHandler_MapsEachRefusalOntoItsOwnStatus(t *testing.T) {
 	testCases := []struct {
 		name           string
 		arrange        func(fixture tradingStrategyRouterUnderTest)
@@ -338,7 +338,7 @@ func TestTradingStrategyRouterMapsEachRefusalOntoItsOwnStatus(t *testing.T) {
 	}
 }
 
-func TestTradingStrategyRouterRefusesAnUnreadableIdentifier(t *testing.T) {
+func TestTradingStrategyHandler_RefusesAnUnreadableIdentifier(t *testing.T) {
 	fixture := newTradingStrategyRouterUnderTest(t)
 
 	for _, target := range []string{"/trading-strategies/abc", "/trading-strategies/0"} {
@@ -350,7 +350,7 @@ func TestTradingStrategyRouterRefusesAnUnreadableIdentifier(t *testing.T) {
 	}
 }
 
-func TestTradingStrategyRouterRefusesAnUnreadableBody(t *testing.T) {
+func TestTradingStrategyHandler_RefusesAnUnreadableBody(t *testing.T) {
 	fixture := newTradingStrategyRouterUnderTest(t)
 
 	response := fixture.send(http.MethodPost, "/trading-strategies", `{"name":`)
@@ -359,7 +359,7 @@ func TestTradingStrategyRouterRefusesAnUnreadableBody(t *testing.T) {
 }
 
 // A trading strategy answers without a mode, whatever its kind.
-func TestTradingStrategyRouterAnswersWithoutAMode(t *testing.T) {
+func TestTradingStrategyHandler_AnswersWithoutAMode(t *testing.T) {
 	fixture := newTradingStrategyRouterUnderTest(t)
 	fixture.expectResolvableStrategyScript()
 
@@ -375,7 +375,7 @@ func TestTradingStrategyRouterAnswersWithoutAMode(t *testing.T) {
 }
 
 // Any mode, spot included, is refused: the direction is the bot's or the replay's to say.
-func TestTradingStrategyRouterRefusesATradingMode(t *testing.T) {
+func TestTradingStrategyHandler_RefusesATradingMode(t *testing.T) {
 	for _, declaredMode := range []string{"spot", "longShort"} {
 		t.Run(declaredMode, func(t *testing.T) {
 			fixture := newTradingStrategyRouterUnderTest(t)
@@ -395,7 +395,7 @@ func TestTradingStrategyRouterRefusesATradingMode(t *testing.T) {
 
 // The refusal comes from a rule that several features share. What a caller of the API receives keeps the status and the
 // whole body of the feature that was asked.
-func TestTradingStrategyRouterRefusesAnotherKindOfMarketWordForWord(t *testing.T) {
+func TestTradingStrategyHandler_RefusesAnotherKindOfMarketWordForWord(t *testing.T) {
 	fixture := newTradingStrategyRouterUnderTest(t)
 	fixture.expectResolvableStrategyScript()
 	fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, uint(11)).
@@ -412,7 +412,7 @@ func TestTradingStrategyRouterRefusesAnotherKindOfMarketWordForWord(t *testing.T
 		response.Body.String())
 }
 
-func TestTradingStrategyRouterRefusesARewriteItCannotRead(t *testing.T) {
+func TestTradingStrategyHandler_RefusesARewriteItCannotRead(t *testing.T) {
 	fixture := newTradingStrategyRouterUnderTest(t)
 
 	response := fixture.send(http.MethodPut, "/trading-strategies/11", "{")
