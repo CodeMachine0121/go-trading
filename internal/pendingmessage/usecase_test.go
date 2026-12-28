@@ -46,8 +46,8 @@ func newPendingMessageDispatchUnderTest(t *testing.T) pendingMessageDispatchUnde
 	strategyBotRepository := strategybot.NewMockStrategyBotRepository(t)
 	transactionRepository := strategybot.NewMockTransactionRepository(t)
 	transactionRepository.EXPECT().Atomically(mock.Anything, mock.Anything).
-		RunAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
-			return work(context.WithValue(executionContext, insideTransaction{}, true))
+		RunAndReturn(func(ctx context.Context, work func(context.Context) error) error {
+			return work(context.WithValue(ctx, insideTransaction{}, true))
 		}).Maybe()
 	telegramDeliveryRepository := telegramdelivery.NewMockTelegramDeliveryRepository(t)
 	secretSealProxy := telegramdelivery.NewMockSecretSealProxy(t)
@@ -228,14 +228,14 @@ func TestPendingMessageDispatchHaltsTheBotOnARefusalThatWillNotFixItself(t *test
 					Return(telegramdelivery.TelegramDelivery{}, telegramdelivery.ErrTelegramDeliveryNotConfigured).Once()
 			}
 			underTest.strategyBotRepository.EXPECT().FindByIDLocked(mock.Anything, queuedBotID).
-				RunAndReturn(func(executionContext context.Context, _ uint) (strategybot.StrategyBot, error) {
-					assert.True(t, isInsideTransaction(executionContext), "the bot is locked outside the halt's transaction")
+				RunAndReturn(func(ctx context.Context, _ uint) (strategybot.StrategyBot, error) {
+					assert.True(t, isInsideTransaction(ctx), "the bot is locked outside the halt's transaction")
 
 					return aBotThatIs(strategybot.StrategyBotRunning), nil
 				}).Once()
 			halted := underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).
-				RunAndReturn(func(executionContext context.Context, halted strategybot.StrategyBot) error {
-					assert.True(t, isInsideTransaction(executionContext), "the bot is halted outside its transaction")
+				RunAndReturn(func(ctx context.Context, halted strategybot.StrategyBot) error {
+					assert.True(t, isInsideTransaction(ctx), "the bot is halted outside its transaction")
 					assert.Equal(t, string(strategybot.StrategyBotStopped), halted.RunState)
 					assert.Equal(t, string(testCase.expectedHaltReason), halted.HaltReason)
 

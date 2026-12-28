@@ -40,10 +40,10 @@ func NewContractTradeOpeningUseCase(
 // Open copies the round a journal link named onto the trade; a round that can no longer be read or belongs to the spot
 // journal simply leaves no source.
 func (u *ContractTradeOpeningUseCase) Open(
-	executionContext context.Context, viewerID uint, writeDto ContractTradeRecordWriteDto,
+	ctx context.Context, viewerID uint, writeDto ContractTradeRecordWriteDto,
 ) (ContractTradeRecordDomain, error) {
 	linkRound := u.tradeJournalLinkUseCase.GetOwnedRoundIfRemembered(
-		executionContext, viewerID, writeDto.JournalLinkIdentifier)
+		ctx, viewerID, writeDto.JournalLinkIdentifier)
 
 	contractSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(writeDto.Symbol))
 	if symbolError != nil {
@@ -51,7 +51,7 @@ func (u *ContractTradeOpeningUseCase) Open(
 	}
 
 	_, isRegistered, symbolFindError := u.contractTradingSymbolReader.FindBySymbol(
-		executionContext, contractSymbol.Value())
+		ctx, contractSymbol.Value())
 	if symbolFindError != nil {
 		return ContractTradeRecordDomain{}, symbolFindError
 	}
@@ -62,7 +62,7 @@ func (u *ContractTradeOpeningUseCase) Open(
 
 	if writeDto.TradingStrategyID != nil {
 		readsContracts, strategyError := u.followedStrategyUseCase.ReadsContracts(
-			executionContext, viewerID, *writeDto.TradingStrategyID)
+			ctx, viewerID, *writeDto.TradingStrategyID)
 		if strategyError != nil {
 			return ContractTradeRecordDomain{}, strategyError
 		}
@@ -71,12 +71,12 @@ func (u *ContractTradeOpeningUseCase) Open(
 		}
 	}
 
-	setupTags, tagError := u.ownedTradeTagUseCase.ListByIDs(executionContext, viewerID, writeDto.SetupTagIDs)
+	setupTags, tagError := u.ownedTradeTagUseCase.ListByIDs(ctx, viewerID, writeDto.SetupTagIDs)
 	if tagError != nil {
 		return ContractTradeRecordDomain{}, tagError
 	}
 
-	setting, _, settingError := u.tradeJournalSettingRepository.FindByUser(executionContext, viewerID)
+	setting, _, settingError := u.tradeJournalSettingRepository.FindByUser(ctx, viewerID)
 	if settingError != nil {
 		return ContractTradeRecordDomain{}, settingError
 	}

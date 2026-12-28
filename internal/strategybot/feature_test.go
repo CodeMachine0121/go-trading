@@ -443,35 +443,35 @@ func storedHistory(journal *botJournal) {
 }
 
 func askEverything(journal *botJournal) {
-	askContext := journal.t.Context()
+	ctx := journal.t.Context()
 	ask := func(question string, answer any, askError error) {
 		journal.writeDown("%s answers %s, %v", question, journalJSON(answer), askError)
 	}
-	following, followingError := journal.questions.GetReferencesTo(askContext, 4)
+	following, followingError := journal.questions.GetReferencesTo(ctx, 4)
 	ask("who follows", following, followingError)
-	running, runningError := journal.questions.GetReferencesToStrategyScript(askContext, journalOwnerID, 9)
+	running, runningError := journal.questions.GetReferencesToStrategyScript(ctx, journalOwnerID, 9)
 	ask("who runs", running, runningError)
 	for _, symbol := range []string{"ETHUSDT", "SOLUSDT"} {
-		orderBot, orderBotError := journal.questions.GetAutoOrderBot(askContext, journalBotID, symbol)
+		orderBot, orderBotError := journal.questions.GetAutoOrderBot(ctx, journalBotID, symbol)
 		ask("whose order on "+symbol, orderBot, orderBotError)
 	}
-	missingBot, missingError := journal.questions.GetAutoOrderBot(askContext, 99, "BTCUSDT")
+	missingBot, missingError := journal.questions.GetAutoOrderBot(ctx, 99, "BTCUSDT")
 	ask("whose order is missing", missingBot, missingError)
-	ask("forget", nil, journal.questions.ForgetSentSignal(askContext, journalBotID, "BTCUSDT", at(9, 0)))
+	ask("forget", nil, journal.questions.ForgetSentSignal(ctx, journalBotID, "BTCUSDT", at(9, 0)))
 	for _, refusal := range []pendingmessage.PendingMessageAbandonReasonVo{
 		pendingmessage.PendingMessageAbandonedExpired, pendingmessage.PendingMessageAbandonedDestinationNotFound, pendingmessage.PendingMessageAbandonedCredentialRejected,
 	} {
-		ask("halt for "+string(refusal), nil, journal.questions.HaltForRefusedMessage(askContext, journalBotID, refusal, at(9, 20)))
+		ask("halt for "+string(refusal), nil, journal.questions.HaltForRefusedMessage(ctx, journalBotID, refusal, at(9, 20)))
 	}
-	ask("halt a missing bot", nil, journal.questions.HaltForRefusedMessage(askContext, 99, pendingmessage.PendingMessageAbandonedCredentialRejected, at(9, 20)))
+	ask("halt a missing bot", nil, journal.questions.HaltForRefusedMessage(ctx, 99, pendingmessage.PendingMessageAbandonedCredentialRejected, at(9, 20)))
 	for _, step := range []string{"list bots following strategy", "list bots running script", "lock bot"} {
 		journal.failures[step] = errJournalBroken
 	}
-	following, followingError = journal.questions.GetReferencesTo(askContext, 4)
+	following, followingError = journal.questions.GetReferencesTo(ctx, 4)
 	ask("who follows", following, followingError)
-	running, runningError = journal.questions.GetReferencesToStrategyScript(askContext, journalOwnerID, 9)
+	running, runningError = journal.questions.GetReferencesToStrategyScript(ctx, journalOwnerID, 9)
 	ask("who runs", running, runningError)
-	ask("halt", nil, journal.questions.HaltForRefusedMessage(askContext, journalBotID, pendingmessage.PendingMessageAbandonedCredentialRejected, at(9, 20)))
+	ask("halt", nil, journal.questions.HaltForRefusedMessage(ctx, journalBotID, pendingmessage.PendingMessageAbandonedCredentialRejected, at(9, 20)))
 }
 
 // Everything a round and a press of a button read, write, queue, log and answer, in order.

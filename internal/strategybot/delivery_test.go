@@ -104,13 +104,13 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 		}).Maybe()
 	transactionRepository := NewMockTransactionRepository(t)
 	transactionRepository.EXPECT().Atomically(mock.Anything, mock.Anything).
-		RunAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
-			return work(executionContext)
+		RunAndReturn(func(ctx context.Context, work func(context.Context) error) error {
+			return work(ctx)
 		}).Maybe()
 	// The locked read answers whatever the plain read is set up to answer in each test.
 	strategyBotRepository.EXPECT().FindByIDLocked(mock.Anything, mock.Anything).
-		RunAndReturn(func(executionContext context.Context, id uint) (StrategyBot, error) {
-			return strategyBotRepository.FindByID(executionContext, id)
+		RunAndReturn(func(ctx context.Context, id uint) (StrategyBot, error) {
+			return strategyBotRepository.FindByID(ctx, id)
 		}).Maybe()
 	strategyBotAccessUseCase := NewStrategyBotAccessUseCase(strategyBotRepository, transactionRepository)
 	strategyScriptAccessUseCase := strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository)

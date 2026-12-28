@@ -17,27 +17,27 @@ type watchedSymbolRoundWriter struct {
 
 // write appends the history first, since its number is what the message and the auto order name.
 func (w watchedSymbolRoundWriter) write(
-	transactionContext context.Context, booking StrategyBotWatchedSymbolRoundBookingDomain,
+	ctx context.Context, booking StrategyBotWatchedSymbolRoundBookingDomain,
 ) error {
-	runNumber, appendError := w.strategyBotRunRecordRepository.Append(transactionContext, booking.RunRecord())
+	runNumber, appendError := w.strategyBotRunRecordRepository.Append(ctx, booking.RunRecord())
 	if appendError != nil {
 		return appendError
 	}
 
 	if roundMessage, speaks := booking.RoundMessage(runNumber); speaks {
-		if enqueueError := w.pendingMessageRepository.Enqueue(transactionContext, roundMessage); enqueueError != nil {
+		if enqueueError := w.pendingMessageRepository.Enqueue(ctx, roundMessage); enqueueError != nil {
 			return enqueueError
 		}
 	}
 
 	if autoOrder, sendsAutoOrder := booking.AutoOrder(runNumber); sendsAutoOrder {
-		if enqueueError := w.contractAutoOrderRepository.Enqueue(transactionContext, autoOrder); enqueueError != nil {
+		if enqueueError := w.contractAutoOrderRepository.Enqueue(ctx, autoOrder); enqueueError != nil {
 			return enqueueError
 		}
 	}
 
 	if haltedMessage, tellsHalt := booking.HaltedMessage(); tellsHalt {
-		return w.pendingMessageRepository.Enqueue(transactionContext, haltedMessage)
+		return w.pendingMessageRepository.Enqueue(ctx, haltedMessage)
 	}
 
 	return nil

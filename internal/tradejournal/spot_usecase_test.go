@@ -801,9 +801,9 @@ func TestSpotTradeLiveComparisonUseCase(t *testing.T) {
 		strategyScriptRepository.EXPECT().FindByID(mock.Anything, spotScriptID).Return(strategyscript.StrategyScript{
 			ID: spotScriptID, OwnerID: comparisonViewerID, Script: "the script", MarketDataKind: "kCandle"}, nil).Maybe()
 		kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
-			RunAndReturn(func(executionContext context.Context, _ kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
-				<-executionContext.Done()
-				return nil, executionContext.Err()
+			RunAndReturn(func(ctx context.Context, _ kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
+				<-ctx.Done()
+				return nil, ctx.Err()
 			}).Once()
 
 		comparison, err := comparisonUseCase.CompareWithBacktest(context.Background(), comparisonViewerID, spotTradingStrategyID)

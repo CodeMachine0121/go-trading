@@ -11,57 +11,57 @@ type closeStep struct {
 	run *orderRun
 }
 
-func (c closeStep) take(callContext context.Context) (contractAutoOrderStepOutcome, error) {
+func (c closeStep) take(ctx context.Context) (contractAutoOrderStepOutcome, error) {
 	run := c.run
 	if run.hasCredential {
 		fill, findCall := run.useCase.contractOrderProxy.FindMarketOrder(
-			callContext, run.credential, run.order.Symbol(), run.order.CloseClientOrderID())
+			ctx, run.credential, run.order.Symbol(), run.order.CloseClientOrderID())
 		if findCall.Failure == ContractOrderFailureNone {
 			closedOrder, closedPosition := run.order.AfterClose(run.position, fill)
 
-			return c.takeDownGuards(callContext, closedOrder, closedPosition)
+			return c.takeDownGuards(ctx, closedOrder, closedPosition)
 		}
 		if findCall.Failure != ContractOrderFailureNotFound {
-			return run.fail(callContext, findCall)
+			return run.fail(ctx, findCall)
 		}
 	}
 
-	if outcome, refuseError := run.refuseToSend(callContext); outcome != stepContinues || refuseError != nil {
+	if outcome, refuseError := run.refuseToSend(ctx); outcome != stepContinues || refuseError != nil {
 		return outcome, refuseError
 	}
 
-	exchangePosition, positionCall := run.useCase.contractOrderProxy.ReadPosition(callContext, run.credential, run.order.Symbol())
+	exchangePosition, positionCall := run.useCase.contractOrderProxy.ReadPosition(ctx, run.credential, run.order.Symbol())
 	if positionCall.Failure != ContractOrderFailureNone {
-		return run.fail(callContext, positionCall)
+		return run.fail(ctx, positionCall)
 	}
 
 	closeOrder, hasSomethingToClose := run.order.CloseOrderFor(run.position, exchangePosition)
 	if !hasSomethingToClose {
 		closedOrder, closedPosition := run.order.AfterCloseVanished(run.position)
 
-		return c.takeDownGuards(callContext, closedOrder, closedPosition)
+		return c.takeDownGuards(ctx, closedOrder, closedPosition)
 	}
 
-	fill, placeCall := run.useCase.contractOrderProxy.PlaceMarketOrder(callContext, run.credential, closeOrder)
+	fill, placeCall := run.useCase.contractOrderProxy.PlaceMarketOrder(ctx, run.credential, closeOrder)
 	if placeCall.Failure != ContractOrderFailureNone {
-		return run.fail(callContext, placeCall)
+		return run.fail(ctx, placeCall)
 	}
 	closedOrder, closedPosition := run.order.AfterClose(run.position, fill)
 
-	return c.takeDownGuards(callContext, closedOrder, closedPosition)
+	return c.takeDownGuards(ctx, closedOrder, closedPosition)
 }
 
 // takeDownGuards cancels the orders that guarded a position already gone at the venue, then records the close.
 // A cancel that may not have gone through is retried: the close is found again by its id, and a guard left behind could later close a new position on the same side.
 // A cancel the venue refuses outright is left to the owner, since the close itself went through and must be recorded.
 func (c closeStep) takeDownGuards(
-	callContext context.Context, closedOrder ContractAutoOrderDomain, closedPosition AutoOrderPositionVo,
+	ctx context.Context, closedOrder ContractAutoOrderDomain, closedPosition AutoOrderPositionVo,
 ) (contractAutoOrderStepOutcome, error) {
 	run := c.run
 	for _, clientID := range run.order.ProtectiveClientIDsOf(run.position) {
-		cancelCall := run.useCase.contractOrderProxy.CancelProtectiveOrder(callContext, run.credential, run.order.Symbol(), clientID)
+		cancelCall := run.useCase.contractOrderProxy.CancelProtectiveOrder(ctx, run.credential, run.order.Symbol(), clientID)
 		if cancelCall.Failure == ContractOrderFailureUncertain {
-			return run.reschedule(callContext)
+			return run.reschedule(ctx)
 		}
 		if cancelCall.Failure != ContractOrderFailureNone {
 			log.Printf("contract auto order %d: a guard of the closed position was not taken down: %s %s %s",
@@ -69,5 +69,5 @@ func (c closeStep) takeDownGuards(
 		}
 	}
 
-	return run.record(callContext, closedOrder, closedPosition)
+	return run.record(ctx, closedOrder, closedPosition)
 }

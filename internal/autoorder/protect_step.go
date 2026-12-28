@@ -11,7 +11,7 @@ type protectStep struct {
 	run *orderRun
 }
 
-func (p protectStep) take(callContext context.Context) (contractAutoOrderStepOutcome, error) {
+func (p protectStep) take(ctx context.Context) (contractAutoOrderStepOutcome, error) {
 	run := p.run
 	placed := map[ContractProtectiveOrderKindVo]bool{}
 	unconfirmed := map[ContractProtectiveOrderKindVo]bool{}
@@ -22,16 +22,16 @@ func (p protectStep) take(callContext context.Context) (contractAutoOrderStepOut
 		}
 
 		call := run.useCase.contractOrderProxy.FindProtectiveOrder(
-			callContext, run.credential, protectiveOrder.Symbol, protectiveOrder.ClientOrderID)
+			ctx, run.credential, protectiveOrder.Symbol, protectiveOrder.ClientOrderID)
 		if call.Failure == ContractOrderFailureNotFound {
-			call = run.useCase.contractOrderProxy.PlaceProtectiveOrder(callContext, run.credential, protectiveOrder)
+			call = run.useCase.contractOrderProxy.PlaceProtectiveOrder(ctx, run.credential, protectiveOrder)
 		}
 
 		switch {
 		case call.Failure == ContractOrderFailureNone:
 			placed[protectiveOrder.Kind] = true
 		case call.Failure == ContractOrderFailureUncertain && run.order.MayKeepTryingProtectionAt(run.useCase.now()):
-			return run.reschedule(callContext)
+			return run.reschedule(ctx)
 		default:
 			unconfirmed[protectiveOrder.Kind] = call.Failure == ContractOrderFailureUncertain
 			log.Printf("contract auto order %d: a protective order was not placed: %s %s",
@@ -41,5 +41,5 @@ func (p protectStep) take(callContext context.Context) (contractAutoOrderStepOut
 
 	protectedOrder, protectedPosition := run.order.AfterProtection(run.position, placed, unconfirmed)
 
-	return run.record(callContext, protectedOrder, protectedPosition)
+	return run.record(ctx, protectedOrder, protectedPosition)
 }

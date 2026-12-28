@@ -76,10 +76,10 @@ func NewContractAutoOrderUseCase(
 // ExecuteDue carries out each bot's oldest due order and reports how many it settled.
 // A failure on one order is logged and left for its claim to run out, so it never stops the others.
 func (u *ContractAutoOrderUseCase) ExecuteDue(
-	executionContext context.Context,
+	ctx context.Context,
 ) (int, error) {
 	candidates, findError := u.contractAutoOrderRepository.ListDispatchCandidates(
-		executionContext, contractAutoOrderReadLimit)
+		ctx, contractAutoOrderReadLimit)
 	if findError != nil {
 		return 0, findError
 	}
@@ -103,7 +103,7 @@ func (u *ContractAutoOrderUseCase) ExecuteDue(
 			defer func() { <-executionSlots }()
 
 			run := &orderRun{useCase: u, order: order}
-			settled, executeError := run.carryOut(executionContext)
+			settled, executeError := run.carryOut(ctx)
 			if executeError != nil {
 				log.Printf("contract auto order %d stopped for now: %v", order.ID(), executeError)
 

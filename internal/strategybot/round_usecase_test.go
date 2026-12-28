@@ -44,8 +44,8 @@ var botRoundClaimedUntil = at(9, 16).Add(15 * time.Second)
 // insideTransaction marks the context the mocked transaction hands its work, so a write made outside the transaction shows.
 type insideTransaction struct{}
 
-func isInsideTransaction(executionContext context.Context) bool {
-	marked, isMarked := executionContext.Value(insideTransaction{}).(bool)
+func isInsideTransaction(ctx context.Context) bool {
+	marked, isMarked := ctx.Value(insideTransaction{}).(bool)
 
 	return isMarked && marked
 }
@@ -144,8 +144,8 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 	enqueueFailure := error(nil)
 	strategyBotRunRecordRepository.EXPECT().
 		Append(mock.Anything, mock.Anything).
-		RunAndReturn(func(executionContext context.Context, writeDto strategybot.StrategyBotRunRecordWriteDto) (int, error) {
-			assert.True(t, isInsideTransaction(executionContext), "a round's history is written outside its transaction")
+		RunAndReturn(func(ctx context.Context, writeDto strategybot.StrategyBotRunRecordWriteDto) (int, error) {
+			assert.True(t, isInsideTransaction(ctx), "a round's history is written outside its transaction")
 			if appendFailure != nil {
 				return 0, appendFailure
 			}
@@ -160,8 +160,8 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 	queue := newRoundMessageQueue(t)
 	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(t)
 	pendingMessageRepository.EXPECT().Enqueue(mock.Anything, mock.Anything).
-		RunAndReturn(func(executionContext context.Context, pendingMessage pendingmessage.PendingMessage) error {
-			assert.True(t, isInsideTransaction(executionContext), "a round's message is queued outside its transaction")
+		RunAndReturn(func(ctx context.Context, pendingMessage pendingmessage.PendingMessage) error {
+			assert.True(t, isInsideTransaction(ctx), "a round's message is queued outside its transaction")
 			if enqueueFailure != nil {
 				return enqueueFailure
 			}
@@ -173,19 +173,19 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 	transactionRepository := strategybot.NewMockTransactionRepository(t)
 	bookedOnACancelledContext := false
 	transactionRepository.EXPECT().Atomically(mock.Anything, mock.Anything).
-		RunAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
-			if executionContext.Err() != nil {
+		RunAndReturn(func(ctx context.Context, work func(context.Context) error) error {
+			if ctx.Err() != nil {
 				bookedOnACancelledContext = true
 			}
 
-			return work(context.WithValue(executionContext, insideTransaction{}, true))
+			return work(context.WithValue(ctx, insideTransaction{}, true))
 		}).Maybe()
 	// The locked read answers whatever the plain read is set up to answer in each test.
 	strategyBotRepository.EXPECT().FindByIDLocked(mock.Anything, mock.Anything).
-		RunAndReturn(func(executionContext context.Context, id uint) (strategybot.StrategyBot, error) {
-			assert.True(t, isInsideTransaction(executionContext), "the bot is locked outside the round's transaction")
+		RunAndReturn(func(ctx context.Context, id uint) (strategybot.StrategyBot, error) {
+			assert.True(t, isInsideTransaction(ctx), "the bot is locked outside the round's transaction")
 
-			return strategyBotRepository.FindByID(executionContext, id)
+			return strategyBotRepository.FindByID(ctx, id)
 		}).Maybe()
 
 	now := func() time.Time { return botRunNow }
@@ -261,8 +261,8 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 	autoOrderEnqueueFailure := error(nil)
 	contractAutoOrderRepository := autoorder.NewMockContractAutoOrderRepository(t)
 	contractAutoOrderRepository.EXPECT().Enqueue(mock.Anything, mock.Anything).
-		RunAndReturn(func(executionContext context.Context, contractAutoOrder autoorder.ContractAutoOrder) error {
-			assert.True(t, isInsideTransaction(executionContext), "an auto order is queued outside its round's transaction")
+		RunAndReturn(func(ctx context.Context, contractAutoOrder autoorder.ContractAutoOrder) error {
+			assert.True(t, isInsideTransaction(ctx), "an auto order is queued outside its round's transaction")
 			if autoOrderEnqueueFailure != nil {
 				return autoOrderEnqueueFailure
 			}
@@ -1313,10 +1313,10 @@ func TestStrategyBotRoundUseCaseBooksAHandPressedRoundTheCallerGaveUpOn(t *testi
 	underTest.expectSources(position.SignalHold, position.SignalHold)
 	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).Return(aDueBot(""), nil).Maybe()
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Maybe()
-	requestContext, giveUp := context.WithCancel(t.Context())
+	ctx, giveUp := context.WithCancel(t.Context())
 	giveUp()
 
-	_, _ = underTest.strategyBotRoundUseCase.RunRoundNow(requestContext, strategyBotOwnerID, strategyBotID)
+	_, _ = underTest.strategyBotRoundUseCase.RunRoundNow(ctx, strategyBotOwnerID, strategyBotID)
 
 	assert.False(t, *underTest.bookedOnACancelledContext,
 		"the round must be booked on its own deadline, or its claim would be kept from every replica")

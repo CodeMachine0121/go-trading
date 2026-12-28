@@ -44,16 +44,16 @@ func NewSpotTradeJournalUseCase(
 
 // RecordTrade refuses a second open trade of the same symbol.
 func (u *SpotTradeJournalUseCase) RecordTrade(
-	executionContext context.Context, viewerID uint, writeDto SpotTradeRecordWriteDto,
+	ctx context.Context, viewerID uint, writeDto SpotTradeRecordWriteDto,
 ) (SpotTradeRecordDto, error) {
-	recordDomain, openingError := u.openingUseCase.Open(executionContext, viewerID, writeDto)
+	recordDomain, openingError := u.openingUseCase.Open(ctx, viewerID, writeDto)
 	if openingError != nil {
 		return SpotTradeRecordDto{}, openingError
 	}
 
 	openedTrade := recordDomain.ToEntity()
 	openTrade, hasOpenTrade, openFindError := u.spotTradeRecordRepository.FindOpenByOwnerSymbol(
-		executionContext, viewerID, openedTrade.Symbol)
+		ctx, viewerID, openedTrade.Symbol)
 	if openFindError != nil {
 		return SpotTradeRecordDto{}, openFindError
 	}
@@ -61,18 +61,18 @@ func (u *SpotTradeJournalUseCase) RecordTrade(
 		return SpotTradeRecordDto{}, SpotTradeOpenHoldingExists(openedTrade.Symbol, openTrade.ID)
 	}
 
-	createdRecord, createError := u.spotTradeRecordRepository.Create(executionContext, openedTrade)
+	createdRecord, createError := u.spotTradeRecordRepository.Create(ctx, openedTrade)
 	if createError != nil {
 		return SpotTradeRecordDto{}, createError
 	}
 
-	return u.figuresUseCase.DetailOf(executionContext, createdRecord), nil
+	return u.figuresUseCase.DetailOf(ctx, createdRecord), nil
 }
 
 func (u *SpotTradeJournalUseCase) AddFill(
-	executionContext context.Context, viewerID uint, id uint, fillDto SpotTradeFillWriteDto,
+	ctx context.Context, viewerID uint, id uint, fillDto SpotTradeFillWriteDto,
 ) (SpotTradeRecordDto, error) {
-	return u.changeTrade(executionContext, viewerID, id,
+	return u.changeTrade(ctx, viewerID, id,
 		func(recordDomain *SpotTradeRecordDomain, now time.Time) error {
 			return recordDomain.AddFill(fillDto.ToEntity(now), now)
 		})
@@ -80,9 +80,9 @@ func (u *SpotTradeJournalUseCase) AddFill(
 
 // AddFills stores every fill in one save or none of them.
 func (u *SpotTradeJournalUseCase) AddFills(
-	executionContext context.Context, viewerID uint, id uint, fillDtos []SpotTradeFillWriteDto,
+	ctx context.Context, viewerID uint, id uint, fillDtos []SpotTradeFillWriteDto,
 ) (SpotTradeRecordDto, error) {
-	return u.changeTrade(executionContext, viewerID, id,
+	return u.changeTrade(ctx, viewerID, id,
 		func(recordDomain *SpotTradeRecordDomain, now time.Time) error {
 			fills := make([]SpotTradeFill, 0, len(fillDtos))
 			for _, fillDto := range fillDtos {
@@ -94,91 +94,91 @@ func (u *SpotTradeJournalUseCase) AddFills(
 }
 
 func (u *SpotTradeJournalUseCase) AmendFill(
-	executionContext context.Context, viewerID uint, id uint, fillID uint, fillDto SpotTradeFillWriteDto,
+	ctx context.Context, viewerID uint, id uint, fillID uint, fillDto SpotTradeFillWriteDto,
 ) (SpotTradeRecordDto, error) {
-	return u.changeTrade(executionContext, viewerID, id,
+	return u.changeTrade(ctx, viewerID, id,
 		func(recordDomain *SpotTradeRecordDomain, now time.Time) error {
 			return recordDomain.AmendFill(fillID, fillDto.ToEntity(now), now)
 		})
 }
 
 func (u *SpotTradeJournalUseCase) RemoveFill(
-	executionContext context.Context, viewerID uint, id uint, fillID uint,
+	ctx context.Context, viewerID uint, id uint, fillID uint,
 ) (SpotTradeRecordDto, error) {
-	return u.changeTrade(executionContext, viewerID, id,
+	return u.changeTrade(ctx, viewerID, id,
 		func(recordDomain *SpotTradeRecordDomain, now time.Time) error {
 			return recordDomain.RemoveFill(fillID, now)
 		})
 }
 
 func (u *SpotTradeJournalUseCase) AmendPlan(
-	executionContext context.Context, viewerID uint, id uint, planDto TradePlanWriteDto,
+	ctx context.Context, viewerID uint, id uint, planDto TradePlanWriteDto,
 ) (SpotTradeRecordDto, error) {
-	return u.changeTrade(executionContext, viewerID, id,
+	return u.changeTrade(ctx, viewerID, id,
 		func(recordDomain *SpotTradeRecordDomain, _ time.Time) error {
 			return recordDomain.AmendPlan(planDto)
 		})
 }
 
 func (u *SpotTradeJournalUseCase) AddNote(
-	executionContext context.Context, viewerID uint, id uint, content string,
+	ctx context.Context, viewerID uint, id uint, content string,
 ) (SpotTradeRecordDto, error) {
-	return u.changeTrade(executionContext, viewerID, id,
+	return u.changeTrade(ctx, viewerID, id,
 		func(recordDomain *SpotTradeRecordDomain, now time.Time) error {
 			return recordDomain.AddNote(content, now)
 		})
 }
 
 func (u *SpotTradeJournalUseCase) WriteReview(
-	executionContext context.Context, viewerID uint, id uint, reviewDto TradeReviewWriteDto,
+	ctx context.Context, viewerID uint, id uint, reviewDto TradeReviewWriteDto,
 ) (SpotTradeRecordDto, error) {
-	mistakeTags, tagError := u.ownedTradeTagUseCase.ListByIDs(executionContext, viewerID, reviewDto.MistakeTagIDs)
+	mistakeTags, tagError := u.ownedTradeTagUseCase.ListByIDs(ctx, viewerID, reviewDto.MistakeTagIDs)
 	if tagError != nil {
 		return SpotTradeRecordDto{}, tagError
 	}
 
-	return u.changeTrade(executionContext, viewerID, id,
+	return u.changeTrade(ctx, viewerID, id,
 		func(recordDomain *SpotTradeRecordDomain, now time.Time) error {
 			return recordDomain.WriteReview(reviewDto, mistakeTags, now)
 		})
 }
 
 func (u *SpotTradeJournalUseCase) AssignSetupTags(
-	executionContext context.Context, viewerID uint, id uint, setupTagIDs []uint,
+	ctx context.Context, viewerID uint, id uint, setupTagIDs []uint,
 ) (SpotTradeRecordDto, error) {
-	setupTags, tagError := u.ownedTradeTagUseCase.ListByIDs(executionContext, viewerID, setupTagIDs)
+	setupTags, tagError := u.ownedTradeTagUseCase.ListByIDs(ctx, viewerID, setupTagIDs)
 	if tagError != nil {
 		return SpotTradeRecordDto{}, tagError
 	}
 
-	return u.changeTrade(executionContext, viewerID, id,
+	return u.changeTrade(ctx, viewerID, id,
 		func(recordDomain *SpotTradeRecordDomain, _ time.Time) error {
 			return recordDomain.AssignSetupTags(setupTags)
 		})
 }
 
-func (u *SpotTradeJournalUseCase) DeleteTrade(executionContext context.Context, viewerID uint, id uint) error {
-	if _, findError := u.findOwnedTrade(executionContext, viewerID, id); findError != nil {
+func (u *SpotTradeJournalUseCase) DeleteTrade(ctx context.Context, viewerID uint, id uint) error {
+	if _, findError := u.findOwnedTrade(ctx, viewerID, id); findError != nil {
 		return findError
 	}
 
-	return u.spotTradeRecordRepository.MarkDeleted(executionContext, id, u.now().UTC())
+	return u.spotTradeRecordRepository.MarkDeleted(ctx, id, u.now().UTC())
 }
 
 func (u *SpotTradeJournalUseCase) GetTrade(
-	executionContext context.Context, viewerID uint, id uint,
+	ctx context.Context, viewerID uint, id uint,
 ) (SpotTradeRecordDto, error) {
-	record, findError := u.findOwnedTrade(executionContext, viewerID, id)
+	record, findError := u.findOwnedTrade(ctx, viewerID, id)
 	if findError != nil {
 		return SpotTradeRecordDto{}, findError
 	}
 
-	return u.figuresUseCase.DetailOf(executionContext, record), nil
+	return u.figuresUseCase.DetailOf(ctx, record), nil
 }
 
 // ListTrades works out each trade's money figures but not its excursions, which only the detail needs.
 func (u *SpotTradeJournalUseCase) ListTrades(
-	executionContext context.Context, viewerID uint, queryDto TradeListQueryDto,
+	ctx context.Context, viewerID uint, queryDto TradeListQueryDto,
 ) (SpotTradeRecordPageDto, error) {
 	filter, queryError := NewTradeListQueryDomain(queryDto, ErrSpotTradeValidation).Filter(u.now)
 	if queryError != nil {
@@ -186,7 +186,7 @@ func (u *SpotTradeJournalUseCase) ListTrades(
 	}
 
 	records, totalCount, findError := u.spotTradeRecordRepository.ListPageByOwner(
-		executionContext, viewerID, filter)
+		ctx, viewerID, filter)
 	if findError != nil {
 		return SpotTradeRecordPageDto{}, findError
 	}
@@ -195,17 +195,17 @@ func (u *SpotTradeJournalUseCase) ListTrades(
 	for _, record := range records {
 		tradingStrategyIDs = append(tradingStrategyIDs, record.TradingStrategyID)
 	}
-	tradingStrategyNames := u.followedStrategyUseCase.NamesOf(executionContext, viewerID, tradingStrategyIDs)
+	tradingStrategyNames := u.followedStrategyUseCase.NamesOf(ctx, viewerID, tradingStrategyIDs)
 
 	return SpotTradeRecordPageDto{
-		Trades:     u.figuresUseCase.SummariesOf(executionContext, records, tradingStrategyNames),
+		Trades:     u.figuresUseCase.SummariesOf(ctx, records, tradingStrategyNames),
 		TotalCount: totalCount,
 	}, nil
 }
 
 // GetStatistics counts trades by when they closed, one group per market.
 func (u *SpotTradeJournalUseCase) GetStatistics(
-	executionContext context.Context, viewerID uint, period string,
+	ctx context.Context, viewerID uint, period string,
 ) (SpotTradeStatisticsDto, error) {
 	periodDomain, periodError := NewTradeStatisticsPeriodDomain(period, ErrSpotTradeValidation)
 	if periodError != nil {
@@ -213,33 +213,33 @@ func (u *SpotTradeJournalUseCase) GetStatistics(
 	}
 
 	records, findError := u.spotTradeRecordRepository.ListClosedByOwner(
-		executionContext, viewerID, periodDomain.Since(u.now()))
+		ctx, viewerID, periodDomain.Since(u.now()))
 	if findError != nil {
 		return SpotTradeStatisticsDto{}, findError
 	}
 
-	return NewSpotTradeStatisticsDomain(periodDomain.Value(), u.figuresUseCase.SummariesOf(executionContext, records, tradingstrategy.NewTradingStrategyNamesDomain(nil, false))).
+	return NewSpotTradeStatisticsDomain(periodDomain.Value(), u.figuresUseCase.SummariesOf(ctx, records, tradingstrategy.NewTradingStrategyNamesDomain(nil, false))).
 		Statistics(), nil
 }
 
 // PlanLiveComparison groups the person's closed spot trades that followed a strategy by symbol, each with the replay to set beside it.
 func (u *SpotTradeJournalUseCase) PlanLiveComparison(
-	executionContext context.Context, viewerID uint, tradingStrategyID uint,
+	ctx context.Context, viewerID uint, tradingStrategyID uint,
 ) (SpotTradeComparisonPlanDto, error) {
 	records, findError := u.spotTradeRecordRepository.ListClosedByOwnerAndTradingStrategy(
-		executionContext, viewerID, tradingStrategyID)
+		ctx, viewerID, tradingStrategyID)
 	if findError != nil {
 		return SpotTradeComparisonPlanDto{}, findError
 	}
 
-	return NewSpotTradeLiveComparisonDomain(u.figuresUseCase.SummariesOf(executionContext, records, tradingstrategy.NewTradingStrategyNamesDomain(nil, false))).Plan(), nil
+	return NewSpotTradeLiveComparisonDomain(u.figuresUseCase.SummariesOf(ctx, records, tradingstrategy.NewTradingStrategyNamesDomain(nil, false))).Plan(), nil
 }
 
 // PrepareJournalLink reads what a spot bot round's link prefills and records nothing.
 func (u *SpotTradeJournalUseCase) PrepareJournalLink(
-	executionContext context.Context, viewerID uint, journalLinkIdentifier string,
+	ctx context.Context, viewerID uint, journalLinkIdentifier string,
 ) (SpotTradePrefillDto, error) {
-	linkRound, linkError := u.tradeJournalLinkUseCase.GetOwnedRound(executionContext, viewerID, journalLinkIdentifier)
+	linkRound, linkError := u.tradeJournalLinkUseCase.GetOwnedRound(ctx, viewerID, journalLinkIdentifier)
 	if linkError != nil {
 		return SpotTradePrefillDto{}, linkError
 	}
@@ -247,13 +247,13 @@ func (u *SpotTradeJournalUseCase) PrepareJournalLink(
 		return SpotTradePrefillDto{}, fmt.Errorf("%w: 這條連結屬於合約交易日誌", ErrJournalLinkNotFound)
 	}
 
-	tradingSymbol, _, symbolError := u.tradingSymbolReader.FindBySymbol(executionContext, linkRound.Symbol)
+	tradingSymbol, _, symbolError := u.tradingSymbolReader.FindBySymbol(ctx, linkRound.Symbol)
 	if symbolError != nil {
 		return SpotTradePrefillDto{}, symbolError
 	}
 
 	openTrade, hasOpenTrade, openFindError := u.spotTradeRecordRepository.FindOpenByOwnerSymbol(
-		executionContext, viewerID, linkRound.Symbol)
+		ctx, viewerID, linkRound.Symbol)
 	if openFindError != nil {
 		return SpotTradePrefillDto{}, openFindError
 	}
@@ -263,10 +263,10 @@ func (u *SpotTradeJournalUseCase) PrepareJournalLink(
 
 // changeTrade is the one path every edit takes: read as the owner, change through the domain, save, and answer with the fresh detail.
 func (u *SpotTradeJournalUseCase) changeTrade(
-	executionContext context.Context, viewerID uint, id uint,
+	ctx context.Context, viewerID uint, id uint,
 	change func(recordDomain *SpotTradeRecordDomain, now time.Time) error,
 ) (SpotTradeRecordDto, error) {
-	record, findError := u.findOwnedTrade(executionContext, viewerID, id)
+	record, findError := u.findOwnedTrade(ctx, viewerID, id)
 	if findError != nil {
 		return SpotTradeRecordDto{}, findError
 	}
@@ -276,18 +276,18 @@ func (u *SpotTradeJournalUseCase) changeTrade(
 		return SpotTradeRecordDto{}, changeError
 	}
 
-	savedRecord, saveError := u.spotTradeRecordRepository.Save(executionContext, recordDomain.ToEntity())
+	savedRecord, saveError := u.spotTradeRecordRepository.Save(ctx, recordDomain.ToEntity())
 	if saveError != nil {
 		return SpotTradeRecordDto{}, saveError
 	}
 
-	return u.figuresUseCase.DetailOf(executionContext, savedRecord), nil
+	return u.figuresUseCase.DetailOf(ctx, savedRecord), nil
 }
 
 func (u *SpotTradeJournalUseCase) findOwnedTrade(
-	executionContext context.Context, viewerID uint, id uint,
+	ctx context.Context, viewerID uint, id uint,
 ) (SpotTradeRecord, error) {
-	record, findError := u.spotTradeRecordRepository.FindByID(executionContext, id)
+	record, findError := u.spotTradeRecordRepository.FindByID(ctx, id)
 	if findError != nil {
 		return SpotTradeRecord{}, findError
 	}

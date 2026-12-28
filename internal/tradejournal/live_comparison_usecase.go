@@ -38,10 +38,10 @@ func NewContractTradeLiveComparisonUseCase(
 
 // CompareWithBacktest replays one symbol at a time so a slow replay never multiplies; a failed replay costs only its own row.
 func (u *ContractTradeLiveComparisonUseCase) CompareWithBacktest(
-	executionContext context.Context, viewerID uint, tradingStrategyID uint,
+	ctx context.Context, viewerID uint, tradingStrategyID uint,
 ) (ContractTradeLiveComparisonDto, error) {
 	plan, planError := u.contractTradeJournalUseCase.PlanLiveComparison(
-		executionContext, viewerID, tradingStrategyID)
+		ctx, viewerID, tradingStrategyID)
 	if planError != nil {
 		return ContractTradeLiveComparisonDto{}, planError
 	}
@@ -55,7 +55,7 @@ func (u *ContractTradeLiveComparisonUseCase) CompareWithBacktest(
 	}
 
 	tradingStrategyDto, strategyError := u.tradingStrategyUseCase.Get(
-		executionContext, viewerID, tradingStrategyID)
+		ctx, viewerID, tradingStrategyID)
 	// Live trades still pointing at the strategy prove it was the person's, so a missing one was deleted.
 	if errors.Is(strategyError, tradingstrategy.ErrTradingStrategyNotFound) && len(groups) > 0 {
 		comparisonDto.TradingStrategyDeleted = true
@@ -69,7 +69,7 @@ func (u *ContractTradeLiveComparisonUseCase) CompareWithBacktest(
 	comparisonDto.TradingStrategyName = tradingStrategyDto.Name
 
 	resolvedSources, authorship, resolveError := u.signalSourceUseCase.ResolveSignalSources(
-		executionContext, viewerID, tradingStrategyDto)
+		ctx, viewerID, tradingStrategyDto)
 
 	attempts := make([]ContractTradeBacktestAttemptDto, 0, len(groups))
 	for _, group := range groups {
@@ -79,7 +79,7 @@ func (u *ContractTradeLiveComparisonUseCase) CompareWithBacktest(
 		}
 
 		resultDto, replayError := u.contractBacktestUseCase.RunTradingStrategy(
-			executionContext, group.RequestFor(tradingStrategyDto, resolvedSources, u.onDemandAllowance), nil)
+			ctx, group.RequestFor(tradingStrategyDto, resolvedSources, u.onDemandAllowance), nil)
 		if replayError != nil {
 			attempts = append(attempts, ContractTradeBacktestAttemptDto{
 				FailureReason: authorship.AttributeFailure(replayError).Error(),
@@ -121,10 +121,10 @@ func NewSpotTradeLiveComparisonUseCase(
 
 // CompareWithBacktest replays one symbol at a time so a slow replay never multiplies; a failed replay costs only its own row.
 func (u *SpotTradeLiveComparisonUseCase) CompareWithBacktest(
-	executionContext context.Context, viewerID uint, tradingStrategyID uint,
+	ctx context.Context, viewerID uint, tradingStrategyID uint,
 ) (SpotTradeLiveComparisonDto, error) {
 	plan, planError := u.spotTradeJournalUseCase.PlanLiveComparison(
-		executionContext, viewerID, tradingStrategyID)
+		ctx, viewerID, tradingStrategyID)
 	if planError != nil {
 		return SpotTradeLiveComparisonDto{}, planError
 	}
@@ -138,7 +138,7 @@ func (u *SpotTradeLiveComparisonUseCase) CompareWithBacktest(
 	}
 
 	tradingStrategyDto, strategyError := u.tradingStrategyUseCase.Get(
-		executionContext, viewerID, tradingStrategyID)
+		ctx, viewerID, tradingStrategyID)
 	// Live trades still pointing at the strategy prove it was the person's, so a missing one was deleted.
 	if errors.Is(strategyError, tradingstrategy.ErrTradingStrategyNotFound) && len(groups) > 0 {
 		comparisonDto.TradingStrategyDeleted = true
@@ -152,7 +152,7 @@ func (u *SpotTradeLiveComparisonUseCase) CompareWithBacktest(
 	comparisonDto.TradingStrategyName = tradingStrategyDto.Name
 
 	resolvedSources, authorship, resolveError := u.signalSourceUseCase.ResolveSignalSources(
-		executionContext, viewerID, tradingStrategyDto)
+		ctx, viewerID, tradingStrategyDto)
 
 	attempts := make([]SpotTradeBacktestAttemptDto, 0, len(groups))
 	for _, group := range groups {
@@ -162,7 +162,7 @@ func (u *SpotTradeLiveComparisonUseCase) CompareWithBacktest(
 		}
 
 		resultDto, replayError := u.backtestUseCase.RunTradingStrategy(
-			executionContext, group.RequestFor(tradingStrategyDto, resolvedSources, u.onDemandAllowance), nil)
+			ctx, group.RequestFor(tradingStrategyDto, resolvedSources, u.onDemandAllowance), nil)
 		if replayError != nil {
 			attempts = append(attempts, SpotTradeBacktestAttemptDto{
 				FailureReason: authorship.AttributeFailure(replayError).Error(),

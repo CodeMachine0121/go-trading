@@ -109,13 +109,13 @@ func newStrategyBotUseCaseUnderTest(t *testing.T) strategyBotUseCaseUnderTest {
 	// A rewrite is one transaction; the mock runs it inline, so no test proves the real rollback.
 	transactionRepository := strategybot.NewMockTransactionRepository(t)
 	transactionRepository.EXPECT().Atomically(mock.Anything, mock.Anything).
-		RunAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
-			return work(executionContext)
+		RunAndReturn(func(ctx context.Context, work func(context.Context) error) error {
+			return work(ctx)
 		}).Maybe()
 	// The locked read answers whatever the plain read is set up to answer in each test.
 	strategyBotRepository.EXPECT().FindByIDLocked(mock.Anything, mock.Anything).
-		RunAndReturn(func(executionContext context.Context, id uint) (strategybot.StrategyBot, error) {
-			return strategyBotRepository.FindByID(executionContext, id)
+		RunAndReturn(func(ctx context.Context, id uint) (strategybot.StrategyBot, error) {
+			return strategyBotRepository.FindByID(ctx, id)
 		}).Maybe()
 
 	telegramDeliveryUseCase := telegramdelivery.NewTelegramDeliveryUseCase(
@@ -936,8 +936,8 @@ func TestHaltForRefusedMessageLeavesTheBotRunningForAReasonThatHaltsNothing(t *t
 		t.Run(testCase.name, func(t *testing.T) {
 			transactionRepository := strategybot.NewMockTransactionRepository(t)
 			transactionRepository.EXPECT().Atomically(mock.Anything, mock.Anything).
-				RunAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
-					return work(executionContext)
+				RunAndReturn(func(ctx context.Context, work func(context.Context) error) error {
+					return work(ctx)
 				}).Once()
 			strategyBotRepository := strategybot.NewMockStrategyBotRepository(t)
 			strategyBotRepository.EXPECT().FindByIDLocked(mock.Anything, uint(3)).

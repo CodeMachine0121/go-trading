@@ -25,7 +25,7 @@ type signalReader struct {
 // read asks every source at the same time and answers in the sources' order. It fails with the first source's failure, since a
 // condition read against partial signals would quietly come out false.
 func (s signalReader) read(
-	executionContext context.Context, round StrategyBotWatchedSymbolRoundDomain, rules StrategyBotRulesDto,
+	ctx context.Context, round StrategyBotWatchedSymbolRoundDomain, rules StrategyBotRulesDto,
 ) ([]StrategyBotSourceSignalDto, error) {
 	endTime := s.now()
 
@@ -40,7 +40,7 @@ func (s signalReader) read(
 	waitGroup := sync.WaitGroup{}
 	for index, signalSource := range rules.TradingStrategy.SignalSources {
 		waitGroup.Go(func() {
-			result, calculateError := calculateSignal(executionContext, indicator.IndicatorCalculationRequestDto{
+			result, calculateError := calculateSignal(ctx, indicator.IndicatorCalculationRequestDto{
 				Symbol:              round.Symbol(),
 				StartTime:           endTime.Add(-strategyBotObservationWindowLength),
 				EndTime:             endTime,

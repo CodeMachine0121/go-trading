@@ -48,8 +48,8 @@ func (_m *MockPendingMessageRepository) EXPECT() *MockPendingMessageRepository_E
 }
 
 // Abandon provides a mock function for the type MockPendingMessageRepository
-func (_mock *MockPendingMessageRepository) Abandon(executionContext context.Context, id uint, claimant string, reason PendingMessageAbandonReasonVo, settledAt time.Time) error {
-	ret := _mock.Called(executionContext, id, claimant, reason, settledAt)
+func (_mock *MockPendingMessageRepository) Abandon(ctx context.Context, id uint, claimant string, reason PendingMessageAbandonReasonVo, settledAt time.Time) error {
+	ret := _mock.Called(ctx, id, claimant, reason, settledAt)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Abandon")
@@ -57,7 +57,7 @@ func (_mock *MockPendingMessageRepository) Abandon(executionContext context.Cont
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string, PendingMessageAbandonReasonVo, time.Time) error); ok {
-		r0 = returnFunc(executionContext, id, claimant, reason, settledAt)
+		r0 = returnFunc(ctx, id, claimant, reason, settledAt)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -70,16 +70,16 @@ type MockPendingMessageRepository_Abandon_Call struct {
 }
 
 // Abandon is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - id uint
 //   - claimant string
 //   - reason PendingMessageAbandonReasonVo
 //   - settledAt time.Time
-func (_e *MockPendingMessageRepository_Expecter) Abandon(executionContext any, id any, claimant any, reason any, settledAt any) *MockPendingMessageRepository_Abandon_Call {
-	return &MockPendingMessageRepository_Abandon_Call{Call: _e.mock.On("Abandon", executionContext, id, claimant, reason, settledAt)}
+func (_e *MockPendingMessageRepository_Expecter) Abandon(ctx any, id any, claimant any, reason any, settledAt any) *MockPendingMessageRepository_Abandon_Call {
+	return &MockPendingMessageRepository_Abandon_Call{Call: _e.mock.On("Abandon", ctx, id, claimant, reason, settledAt)}
 }
 
-func (_c *MockPendingMessageRepository_Abandon_Call) Run(run func(executionContext context.Context, id uint, claimant string, reason PendingMessageAbandonReasonVo, settledAt time.Time)) *MockPendingMessageRepository_Abandon_Call {
+func (_c *MockPendingMessageRepository_Abandon_Call) Run(run func(ctx context.Context, id uint, claimant string, reason PendingMessageAbandonReasonVo, settledAt time.Time)) *MockPendingMessageRepository_Abandon_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -117,14 +117,14 @@ func (_c *MockPendingMessageRepository_Abandon_Call) Return(err error) *MockPend
 	return _c
 }
 
-func (_c *MockPendingMessageRepository_Abandon_Call) RunAndReturn(run func(executionContext context.Context, id uint, claimant string, reason PendingMessageAbandonReasonVo, settledAt time.Time) error) *MockPendingMessageRepository_Abandon_Call {
+func (_c *MockPendingMessageRepository_Abandon_Call) RunAndReturn(run func(ctx context.Context, id uint, claimant string, reason PendingMessageAbandonReasonVo, settledAt time.Time) error) *MockPendingMessageRepository_Abandon_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Claim provides a mock function for the type MockPendingMessageRepository
-func (_mock *MockPendingMessageRepository) Claim(executionContext context.Context, id uint, claimant string, moment time.Time, claimedUntil time.Time) (bool, error) {
-	ret := _mock.Called(executionContext, id, claimant, moment, claimedUntil)
+func (_mock *MockPendingMessageRepository) Claim(ctx context.Context, id uint, claimant string, moment time.Time, claimedUntil time.Time) (bool, error) {
+	ret := _mock.Called(ctx, id, claimant, moment, claimedUntil)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Claim")
@@ -133,15 +133,15 @@ func (_mock *MockPendingMessageRepository) Claim(executionContext context.Contex
 	var r0 bool
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string, time.Time, time.Time) (bool, error)); ok {
-		return returnFunc(executionContext, id, claimant, moment, claimedUntil)
+		return returnFunc(ctx, id, claimant, moment, claimedUntil)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string, time.Time, time.Time) bool); ok {
-		r0 = returnFunc(executionContext, id, claimant, moment, claimedUntil)
+		r0 = returnFunc(ctx, id, claimant, moment, claimedUntil)
 	} else {
 		r0 = ret.Get(0).(bool)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint, string, time.Time, time.Time) error); ok {
-		r1 = returnFunc(executionContext, id, claimant, moment, claimedUntil)
+		r1 = returnFunc(ctx, id, claimant, moment, claimedUntil)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -154,16 +154,16 @@ type MockPendingMessageRepository_Claim_Call struct {
 }
 
 // Claim is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - id uint
 //   - claimant string
 //   - moment time.Time
 //   - claimedUntil time.Time
-func (_e *MockPendingMessageRepository_Expecter) Claim(executionContext any, id any, claimant any, moment any, claimedUntil any) *MockPendingMessageRepository_Claim_Call {
-	return &MockPendingMessageRepository_Claim_Call{Call: _e.mock.On("Claim", executionContext, id, claimant, moment, claimedUntil)}
+func (_e *MockPendingMessageRepository_Expecter) Claim(ctx any, id any, claimant any, moment any, claimedUntil any) *MockPendingMessageRepository_Claim_Call {
+	return &MockPendingMessageRepository_Claim_Call{Call: _e.mock.On("Claim", ctx, id, claimant, moment, claimedUntil)}
 }
 
-func (_c *MockPendingMessageRepository_Claim_Call) Run(run func(executionContext context.Context, id uint, claimant string, moment time.Time, claimedUntil time.Time)) *MockPendingMessageRepository_Claim_Call {
+func (_c *MockPendingMessageRepository_Claim_Call) Run(run func(ctx context.Context, id uint, claimant string, moment time.Time, claimedUntil time.Time)) *MockPendingMessageRepository_Claim_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -201,14 +201,14 @@ func (_c *MockPendingMessageRepository_Claim_Call) Return(b bool, err error) *Mo
 	return _c
 }
 
-func (_c *MockPendingMessageRepository_Claim_Call) RunAndReturn(run func(executionContext context.Context, id uint, claimant string, moment time.Time, claimedUntil time.Time) (bool, error)) *MockPendingMessageRepository_Claim_Call {
+func (_c *MockPendingMessageRepository_Claim_Call) RunAndReturn(run func(ctx context.Context, id uint, claimant string, moment time.Time, claimedUntil time.Time) (bool, error)) *MockPendingMessageRepository_Claim_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // DeleteSettledBefore provides a mock function for the type MockPendingMessageRepository
-func (_mock *MockPendingMessageRepository) DeleteSettledBefore(executionContext context.Context, cutoff time.Time) error {
-	ret := _mock.Called(executionContext, cutoff)
+func (_mock *MockPendingMessageRepository) DeleteSettledBefore(ctx context.Context, cutoff time.Time) error {
+	ret := _mock.Called(ctx, cutoff)
 
 	if len(ret) == 0 {
 		panic("no return value specified for DeleteSettledBefore")
@@ -216,7 +216,7 @@ func (_mock *MockPendingMessageRepository) DeleteSettledBefore(executionContext 
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, time.Time) error); ok {
-		r0 = returnFunc(executionContext, cutoff)
+		r0 = returnFunc(ctx, cutoff)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -229,13 +229,13 @@ type MockPendingMessageRepository_DeleteSettledBefore_Call struct {
 }
 
 // DeleteSettledBefore is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - cutoff time.Time
-func (_e *MockPendingMessageRepository_Expecter) DeleteSettledBefore(executionContext any, cutoff any) *MockPendingMessageRepository_DeleteSettledBefore_Call {
-	return &MockPendingMessageRepository_DeleteSettledBefore_Call{Call: _e.mock.On("DeleteSettledBefore", executionContext, cutoff)}
+func (_e *MockPendingMessageRepository_Expecter) DeleteSettledBefore(ctx any, cutoff any) *MockPendingMessageRepository_DeleteSettledBefore_Call {
+	return &MockPendingMessageRepository_DeleteSettledBefore_Call{Call: _e.mock.On("DeleteSettledBefore", ctx, cutoff)}
 }
 
-func (_c *MockPendingMessageRepository_DeleteSettledBefore_Call) Run(run func(executionContext context.Context, cutoff time.Time)) *MockPendingMessageRepository_DeleteSettledBefore_Call {
+func (_c *MockPendingMessageRepository_DeleteSettledBefore_Call) Run(run func(ctx context.Context, cutoff time.Time)) *MockPendingMessageRepository_DeleteSettledBefore_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -258,14 +258,14 @@ func (_c *MockPendingMessageRepository_DeleteSettledBefore_Call) Return(err erro
 	return _c
 }
 
-func (_c *MockPendingMessageRepository_DeleteSettledBefore_Call) RunAndReturn(run func(executionContext context.Context, cutoff time.Time) error) *MockPendingMessageRepository_DeleteSettledBefore_Call {
+func (_c *MockPendingMessageRepository_DeleteSettledBefore_Call) RunAndReturn(run func(ctx context.Context, cutoff time.Time) error) *MockPendingMessageRepository_DeleteSettledBefore_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Enqueue provides a mock function for the type MockPendingMessageRepository
-func (_mock *MockPendingMessageRepository) Enqueue(executionContext context.Context, pendingMessage PendingMessage) error {
-	ret := _mock.Called(executionContext, pendingMessage)
+func (_mock *MockPendingMessageRepository) Enqueue(ctx context.Context, pendingMessage PendingMessage) error {
+	ret := _mock.Called(ctx, pendingMessage)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Enqueue")
@@ -273,7 +273,7 @@ func (_mock *MockPendingMessageRepository) Enqueue(executionContext context.Cont
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, PendingMessage) error); ok {
-		r0 = returnFunc(executionContext, pendingMessage)
+		r0 = returnFunc(ctx, pendingMessage)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -286,13 +286,13 @@ type MockPendingMessageRepository_Enqueue_Call struct {
 }
 
 // Enqueue is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - pendingMessage PendingMessage
-func (_e *MockPendingMessageRepository_Expecter) Enqueue(executionContext any, pendingMessage any) *MockPendingMessageRepository_Enqueue_Call {
-	return &MockPendingMessageRepository_Enqueue_Call{Call: _e.mock.On("Enqueue", executionContext, pendingMessage)}
+func (_e *MockPendingMessageRepository_Expecter) Enqueue(ctx any, pendingMessage any) *MockPendingMessageRepository_Enqueue_Call {
+	return &MockPendingMessageRepository_Enqueue_Call{Call: _e.mock.On("Enqueue", ctx, pendingMessage)}
 }
 
-func (_c *MockPendingMessageRepository_Enqueue_Call) Run(run func(executionContext context.Context, pendingMessage PendingMessage)) *MockPendingMessageRepository_Enqueue_Call {
+func (_c *MockPendingMessageRepository_Enqueue_Call) Run(run func(ctx context.Context, pendingMessage PendingMessage)) *MockPendingMessageRepository_Enqueue_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -315,14 +315,14 @@ func (_c *MockPendingMessageRepository_Enqueue_Call) Return(err error) *MockPend
 	return _c
 }
 
-func (_c *MockPendingMessageRepository_Enqueue_Call) RunAndReturn(run func(executionContext context.Context, pendingMessage PendingMessage) error) *MockPendingMessageRepository_Enqueue_Call {
+func (_c *MockPendingMessageRepository_Enqueue_Call) RunAndReturn(run func(ctx context.Context, pendingMessage PendingMessage) error) *MockPendingMessageRepository_Enqueue_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListDispatchCandidates provides a mock function for the type MockPendingMessageRepository
-func (_mock *MockPendingMessageRepository) ListDispatchCandidates(executionContext context.Context, moment time.Time, limit int) ([]PendingMessage, error) {
-	ret := _mock.Called(executionContext, moment, limit)
+func (_mock *MockPendingMessageRepository) ListDispatchCandidates(ctx context.Context, moment time.Time, limit int) ([]PendingMessage, error) {
+	ret := _mock.Called(ctx, moment, limit)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListDispatchCandidates")
@@ -331,17 +331,17 @@ func (_mock *MockPendingMessageRepository) ListDispatchCandidates(executionConte
 	var r0 []PendingMessage
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, time.Time, int) ([]PendingMessage, error)); ok {
-		return returnFunc(executionContext, moment, limit)
+		return returnFunc(ctx, moment, limit)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, time.Time, int) []PendingMessage); ok {
-		r0 = returnFunc(executionContext, moment, limit)
+		r0 = returnFunc(ctx, moment, limit)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]PendingMessage)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, time.Time, int) error); ok {
-		r1 = returnFunc(executionContext, moment, limit)
+		r1 = returnFunc(ctx, moment, limit)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -354,14 +354,14 @@ type MockPendingMessageRepository_ListDispatchCandidates_Call struct {
 }
 
 // ListDispatchCandidates is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - moment time.Time
 //   - limit int
-func (_e *MockPendingMessageRepository_Expecter) ListDispatchCandidates(executionContext any, moment any, limit any) *MockPendingMessageRepository_ListDispatchCandidates_Call {
-	return &MockPendingMessageRepository_ListDispatchCandidates_Call{Call: _e.mock.On("ListDispatchCandidates", executionContext, moment, limit)}
+func (_e *MockPendingMessageRepository_Expecter) ListDispatchCandidates(ctx any, moment any, limit any) *MockPendingMessageRepository_ListDispatchCandidates_Call {
+	return &MockPendingMessageRepository_ListDispatchCandidates_Call{Call: _e.mock.On("ListDispatchCandidates", ctx, moment, limit)}
 }
 
-func (_c *MockPendingMessageRepository_ListDispatchCandidates_Call) Run(run func(executionContext context.Context, moment time.Time, limit int)) *MockPendingMessageRepository_ListDispatchCandidates_Call {
+func (_c *MockPendingMessageRepository_ListDispatchCandidates_Call) Run(run func(ctx context.Context, moment time.Time, limit int)) *MockPendingMessageRepository_ListDispatchCandidates_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -389,14 +389,14 @@ func (_c *MockPendingMessageRepository_ListDispatchCandidates_Call) Return(pendi
 	return _c
 }
 
-func (_c *MockPendingMessageRepository_ListDispatchCandidates_Call) RunAndReturn(run func(executionContext context.Context, moment time.Time, limit int) ([]PendingMessage, error)) *MockPendingMessageRepository_ListDispatchCandidates_Call {
+func (_c *MockPendingMessageRepository_ListDispatchCandidates_Call) RunAndReturn(run func(ctx context.Context, moment time.Time, limit int) ([]PendingMessage, error)) *MockPendingMessageRepository_ListDispatchCandidates_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // MarkSent provides a mock function for the type MockPendingMessageRepository
-func (_mock *MockPendingMessageRepository) MarkSent(executionContext context.Context, id uint, claimant string, settledAt time.Time) error {
-	ret := _mock.Called(executionContext, id, claimant, settledAt)
+func (_mock *MockPendingMessageRepository) MarkSent(ctx context.Context, id uint, claimant string, settledAt time.Time) error {
+	ret := _mock.Called(ctx, id, claimant, settledAt)
 
 	if len(ret) == 0 {
 		panic("no return value specified for MarkSent")
@@ -404,7 +404,7 @@ func (_mock *MockPendingMessageRepository) MarkSent(executionContext context.Con
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string, time.Time) error); ok {
-		r0 = returnFunc(executionContext, id, claimant, settledAt)
+		r0 = returnFunc(ctx, id, claimant, settledAt)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -417,15 +417,15 @@ type MockPendingMessageRepository_MarkSent_Call struct {
 }
 
 // MarkSent is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - id uint
 //   - claimant string
 //   - settledAt time.Time
-func (_e *MockPendingMessageRepository_Expecter) MarkSent(executionContext any, id any, claimant any, settledAt any) *MockPendingMessageRepository_MarkSent_Call {
-	return &MockPendingMessageRepository_MarkSent_Call{Call: _e.mock.On("MarkSent", executionContext, id, claimant, settledAt)}
+func (_e *MockPendingMessageRepository_Expecter) MarkSent(ctx any, id any, claimant any, settledAt any) *MockPendingMessageRepository_MarkSent_Call {
+	return &MockPendingMessageRepository_MarkSent_Call{Call: _e.mock.On("MarkSent", ctx, id, claimant, settledAt)}
 }
 
-func (_c *MockPendingMessageRepository_MarkSent_Call) Run(run func(executionContext context.Context, id uint, claimant string, settledAt time.Time)) *MockPendingMessageRepository_MarkSent_Call {
+func (_c *MockPendingMessageRepository_MarkSent_Call) Run(run func(ctx context.Context, id uint, claimant string, settledAt time.Time)) *MockPendingMessageRepository_MarkSent_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -458,14 +458,14 @@ func (_c *MockPendingMessageRepository_MarkSent_Call) Return(err error) *MockPen
 	return _c
 }
 
-func (_c *MockPendingMessageRepository_MarkSent_Call) RunAndReturn(run func(executionContext context.Context, id uint, claimant string, settledAt time.Time) error) *MockPendingMessageRepository_MarkSent_Call {
+func (_c *MockPendingMessageRepository_MarkSent_Call) RunAndReturn(run func(ctx context.Context, id uint, claimant string, settledAt time.Time) error) *MockPendingMessageRepository_MarkSent_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Reschedule provides a mock function for the type MockPendingMessageRepository
-func (_mock *MockPendingMessageRepository) Reschedule(executionContext context.Context, id uint, claimant string, attemptCount int, nextAttemptAt time.Time) error {
-	ret := _mock.Called(executionContext, id, claimant, attemptCount, nextAttemptAt)
+func (_mock *MockPendingMessageRepository) Reschedule(ctx context.Context, id uint, claimant string, attemptCount int, nextAttemptAt time.Time) error {
+	ret := _mock.Called(ctx, id, claimant, attemptCount, nextAttemptAt)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Reschedule")
@@ -473,7 +473,7 @@ func (_mock *MockPendingMessageRepository) Reschedule(executionContext context.C
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string, int, time.Time) error); ok {
-		r0 = returnFunc(executionContext, id, claimant, attemptCount, nextAttemptAt)
+		r0 = returnFunc(ctx, id, claimant, attemptCount, nextAttemptAt)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -486,16 +486,16 @@ type MockPendingMessageRepository_Reschedule_Call struct {
 }
 
 // Reschedule is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - id uint
 //   - claimant string
 //   - attemptCount int
 //   - nextAttemptAt time.Time
-func (_e *MockPendingMessageRepository_Expecter) Reschedule(executionContext any, id any, claimant any, attemptCount any, nextAttemptAt any) *MockPendingMessageRepository_Reschedule_Call {
-	return &MockPendingMessageRepository_Reschedule_Call{Call: _e.mock.On("Reschedule", executionContext, id, claimant, attemptCount, nextAttemptAt)}
+func (_e *MockPendingMessageRepository_Expecter) Reschedule(ctx any, id any, claimant any, attemptCount any, nextAttemptAt any) *MockPendingMessageRepository_Reschedule_Call {
+	return &MockPendingMessageRepository_Reschedule_Call{Call: _e.mock.On("Reschedule", ctx, id, claimant, attemptCount, nextAttemptAt)}
 }
 
-func (_c *MockPendingMessageRepository_Reschedule_Call) Run(run func(executionContext context.Context, id uint, claimant string, attemptCount int, nextAttemptAt time.Time)) *MockPendingMessageRepository_Reschedule_Call {
+func (_c *MockPendingMessageRepository_Reschedule_Call) Run(run func(ctx context.Context, id uint, claimant string, attemptCount int, nextAttemptAt time.Time)) *MockPendingMessageRepository_Reschedule_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -533,7 +533,7 @@ func (_c *MockPendingMessageRepository_Reschedule_Call) Return(err error) *MockP
 	return _c
 }
 
-func (_c *MockPendingMessageRepository_Reschedule_Call) RunAndReturn(run func(executionContext context.Context, id uint, claimant string, attemptCount int, nextAttemptAt time.Time) error) *MockPendingMessageRepository_Reschedule_Call {
+func (_c *MockPendingMessageRepository_Reschedule_Call) RunAndReturn(run func(ctx context.Context, id uint, claimant string, attemptCount int, nextAttemptAt time.Time) error) *MockPendingMessageRepository_Reschedule_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -575,8 +575,8 @@ func (_m *MockStrategyBotHalter) EXPECT() *MockStrategyBotHalter_Expecter {
 }
 
 // HaltForRefusedMessage provides a mock function for the type MockStrategyBotHalter
-func (_mock *MockStrategyBotHalter) HaltForRefusedMessage(executionContext context.Context, strategyBotID uint, refusal PendingMessageAbandonReasonVo, refusedAt time.Time) error {
-	ret := _mock.Called(executionContext, strategyBotID, refusal, refusedAt)
+func (_mock *MockStrategyBotHalter) HaltForRefusedMessage(ctx context.Context, strategyBotID uint, refusal PendingMessageAbandonReasonVo, refusedAt time.Time) error {
+	ret := _mock.Called(ctx, strategyBotID, refusal, refusedAt)
 
 	if len(ret) == 0 {
 		panic("no return value specified for HaltForRefusedMessage")
@@ -584,7 +584,7 @@ func (_mock *MockStrategyBotHalter) HaltForRefusedMessage(executionContext conte
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, PendingMessageAbandonReasonVo, time.Time) error); ok {
-		r0 = returnFunc(executionContext, strategyBotID, refusal, refusedAt)
+		r0 = returnFunc(ctx, strategyBotID, refusal, refusedAt)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -597,15 +597,15 @@ type MockStrategyBotHalter_HaltForRefusedMessage_Call struct {
 }
 
 // HaltForRefusedMessage is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - strategyBotID uint
 //   - refusal PendingMessageAbandonReasonVo
 //   - refusedAt time.Time
-func (_e *MockStrategyBotHalter_Expecter) HaltForRefusedMessage(executionContext any, strategyBotID any, refusal any, refusedAt any) *MockStrategyBotHalter_HaltForRefusedMessage_Call {
-	return &MockStrategyBotHalter_HaltForRefusedMessage_Call{Call: _e.mock.On("HaltForRefusedMessage", executionContext, strategyBotID, refusal, refusedAt)}
+func (_e *MockStrategyBotHalter_Expecter) HaltForRefusedMessage(ctx any, strategyBotID any, refusal any, refusedAt any) *MockStrategyBotHalter_HaltForRefusedMessage_Call {
+	return &MockStrategyBotHalter_HaltForRefusedMessage_Call{Call: _e.mock.On("HaltForRefusedMessage", ctx, strategyBotID, refusal, refusedAt)}
 }
 
-func (_c *MockStrategyBotHalter_HaltForRefusedMessage_Call) Run(run func(executionContext context.Context, strategyBotID uint, refusal PendingMessageAbandonReasonVo, refusedAt time.Time)) *MockStrategyBotHalter_HaltForRefusedMessage_Call {
+func (_c *MockStrategyBotHalter_HaltForRefusedMessage_Call) Run(run func(ctx context.Context, strategyBotID uint, refusal PendingMessageAbandonReasonVo, refusedAt time.Time)) *MockStrategyBotHalter_HaltForRefusedMessage_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -638,7 +638,7 @@ func (_c *MockStrategyBotHalter_HaltForRefusedMessage_Call) Return(err error) *M
 	return _c
 }
 
-func (_c *MockStrategyBotHalter_HaltForRefusedMessage_Call) RunAndReturn(run func(executionContext context.Context, strategyBotID uint, refusal PendingMessageAbandonReasonVo, refusedAt time.Time) error) *MockStrategyBotHalter_HaltForRefusedMessage_Call {
+func (_c *MockStrategyBotHalter_HaltForRefusedMessage_Call) RunAndReturn(run func(ctx context.Context, strategyBotID uint, refusal PendingMessageAbandonReasonVo, refusedAt time.Time) error) *MockStrategyBotHalter_HaltForRefusedMessage_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -680,8 +680,8 @@ func (_m *MockSentSignalForgetter) EXPECT() *MockSentSignalForgetter_Expecter {
 }
 
 // ForgetSentSignal provides a mock function for the type MockSentSignalForgetter
-func (_mock *MockSentSignalForgetter) ForgetSentSignal(executionContext context.Context, strategyBotID uint, symbol string, roundDueAt time.Time) error {
-	ret := _mock.Called(executionContext, strategyBotID, symbol, roundDueAt)
+func (_mock *MockSentSignalForgetter) ForgetSentSignal(ctx context.Context, strategyBotID uint, symbol string, roundDueAt time.Time) error {
+	ret := _mock.Called(ctx, strategyBotID, symbol, roundDueAt)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ForgetSentSignal")
@@ -689,7 +689,7 @@ func (_mock *MockSentSignalForgetter) ForgetSentSignal(executionContext context.
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string, time.Time) error); ok {
-		r0 = returnFunc(executionContext, strategyBotID, symbol, roundDueAt)
+		r0 = returnFunc(ctx, strategyBotID, symbol, roundDueAt)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -702,15 +702,15 @@ type MockSentSignalForgetter_ForgetSentSignal_Call struct {
 }
 
 // ForgetSentSignal is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - strategyBotID uint
 //   - symbol string
 //   - roundDueAt time.Time
-func (_e *MockSentSignalForgetter_Expecter) ForgetSentSignal(executionContext any, strategyBotID any, symbol any, roundDueAt any) *MockSentSignalForgetter_ForgetSentSignal_Call {
-	return &MockSentSignalForgetter_ForgetSentSignal_Call{Call: _e.mock.On("ForgetSentSignal", executionContext, strategyBotID, symbol, roundDueAt)}
+func (_e *MockSentSignalForgetter_Expecter) ForgetSentSignal(ctx any, strategyBotID any, symbol any, roundDueAt any) *MockSentSignalForgetter_ForgetSentSignal_Call {
+	return &MockSentSignalForgetter_ForgetSentSignal_Call{Call: _e.mock.On("ForgetSentSignal", ctx, strategyBotID, symbol, roundDueAt)}
 }
 
-func (_c *MockSentSignalForgetter_ForgetSentSignal_Call) Run(run func(executionContext context.Context, strategyBotID uint, symbol string, roundDueAt time.Time)) *MockSentSignalForgetter_ForgetSentSignal_Call {
+func (_c *MockSentSignalForgetter_ForgetSentSignal_Call) Run(run func(ctx context.Context, strategyBotID uint, symbol string, roundDueAt time.Time)) *MockSentSignalForgetter_ForgetSentSignal_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -743,7 +743,7 @@ func (_c *MockSentSignalForgetter_ForgetSentSignal_Call) Return(err error) *Mock
 	return _c
 }
 
-func (_c *MockSentSignalForgetter_ForgetSentSignal_Call) RunAndReturn(run func(executionContext context.Context, strategyBotID uint, symbol string, roundDueAt time.Time) error) *MockSentSignalForgetter_ForgetSentSignal_Call {
+func (_c *MockSentSignalForgetter_ForgetSentSignal_Call) RunAndReturn(run func(ctx context.Context, strategyBotID uint, symbol string, roundDueAt time.Time) error) *MockSentSignalForgetter_ForgetSentSignal_Call {
 	_c.Call.Return(run)
 	return _c
 }

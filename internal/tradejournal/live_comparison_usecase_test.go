@@ -144,9 +144,9 @@ func TestContractTradeLiveComparisonUseCase(t *testing.T) {
 			MaintenanceMarginRate: percentage("0.005"), SpecificationUpdatedAt: &specifiedAt,
 		}, true, nil).Maybe()
 		fixture.contractKCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
-			RunAndReturn(func(executionContext context.Context, _ kcandle.KCandleQueryDomain, _ int) ([]contractkcandle.ContractKCandle, error) {
-				<-executionContext.Done()
-				return nil, executionContext.Err()
+			RunAndReturn(func(ctx context.Context, _ kcandle.KCandleQueryDomain, _ int) ([]contractkcandle.ContractKCandle, error) {
+				<-ctx.Done()
+				return nil, ctx.Err()
 			}).Once()
 
 		comparison, err := fixture.useCase.CompareWithBacktest(

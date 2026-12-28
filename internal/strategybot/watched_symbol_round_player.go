@@ -21,14 +21,14 @@ type watchedSymbolRoundPlayer struct {
 
 // play logs every round that says nothing, because the history records "hold" whether it failed or concluded nothing.
 func (w watchedSymbolRoundPlayer) play(
-	executionContext context.Context, round StrategyBotWatchedSymbolRoundDomain, rules StrategyBotRulesDto,
+	ctx context.Context, round StrategyBotWatchedSymbolRoundDomain, rules StrategyBotRulesDto,
 ) StrategyBotWatchedSymbolRoundOutcomeDto {
 	// A contract's newest candle is read up front: it is both the staleness check (contracts trade round the clock) and the
 	// reference price; spot markets close, so a spot round reads it only for its price.
 	reference := StrategyBotReferencePriceDto{}
 	if round.IsOnContract() {
 		newestCandle, hasNewestCandle, candleError := w.contractKCandleUseCase.GetLatest(
-			executionContext, round.Symbol())
+			ctx, round.Symbol())
 		if candleError == nil && hasNewestCandle {
 			reference = StrategyBotReferencePriceDto{Price: newestCandle.Close, Time: newestCandle.OpenTime, IsKnown: true}
 		}
@@ -40,7 +40,7 @@ func (w watchedSymbolRoundPlayer) play(
 		}
 	}
 
-	sourceSignals, signalsError := w.signalReader.read(executionContext, round, rules)
+	sourceSignals, signalsError := w.signalReader.read(ctx, round, rules)
 	if signalsError != nil {
 		log.Printf("%s: round could not read its signals: %v", round.Subject(), signalsError)
 
@@ -66,12 +66,12 @@ func (w watchedSymbolRoundPlayer) play(
 
 	// A price that cannot be read still yields a message, since the conclusion matters more than the price.
 	if !round.IsOnContract() {
-		newestCandle, hasNewestCandle, candleError := w.kCandleUseCase.GetLatest(executionContext, round.Symbol())
+		newestCandle, hasNewestCandle, candleError := w.kCandleUseCase.GetLatest(ctx, round.Symbol())
 		if candleError == nil && hasNewestCandle {
 			reference = StrategyBotReferencePriceDto{Price: newestCandle.Close, Time: newestCandle.OpenTime, IsKnown: true}
 		}
 	}
 
 	// A bot deleted or restarted meanwhile is caught when the round is booked in, before anything is queued.
-	return decision.ToSuggestingOutcomeDto(w.positionSuggester.suggest(executionContext, decision.ToRoundDto(reference)))
+	return decision.ToSuggestingOutcomeDto(w.positionSuggester.suggest(ctx, decision.ToRoundDto(reference)))
 }

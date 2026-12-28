@@ -41,16 +41,16 @@ func NewContractTradeFiguresUseCase(
 
 // DetailOf reads everything one trade's outcome can use; a failed read only leaves its own figure unavailable.
 func (u *ContractTradeFiguresUseCase) DetailOf(
-	executionContext context.Context, record ContractTradeRecord,
+	ctx context.Context, record ContractTradeRecord,
 ) ContractTradeRecordDto {
 	recordDomain := record.ToDomain()
-	contractSymbols, symbolsError := u.contractSymbolsOf(executionContext, []string{record.Symbol})
+	contractSymbols, symbolsError := u.contractSymbolsOf(ctx, []string{record.Symbol})
 	facts := u.marketFactsUseCase.FactsOf(
-		executionContext, NewContractTradeHoldingsDomain([]ContractTradeRecord{record}), contractSymbols)[record.ID]
+		ctx, NewContractTradeHoldingsDomain([]ContractTradeRecord{record}), contractSymbols)[record.ID]
 
 	holdingEnd := recordDomain.HoldingEnd(u.now)
 	extremes, extremesError := u.contractKCandleRepository.FindPriceExtremesInRange(
-		executionContext, record.Symbol, recordDomain.Ledger().FirstEntryAt().Truncate(time.Minute), holdingEnd)
+		ctx, record.Symbol, recordDomain.Ledger().FirstEntryAt().Truncate(time.Minute), holdingEnd)
 	facts.ExtremesRequested = true
 	if extremesError == nil {
 		facts.PriceExtremes = extremes
@@ -60,7 +60,7 @@ func (u *ContractTradeFiguresUseCase) DetailOf(
 	if recordDomain.IsOpen() {
 		// The contract already read for the market facts is reused; an unreadable contract or tier list leaves the rules unavailable.
 		maintenanceMarginTiers, tierError := u.contractMaintenanceMarginTierRepository.ListBySymbol(
-			executionContext, record.Symbol)
+			ctx, record.Symbol)
 		contractTradingSymbol, isRegistered := contractSymbols[record.Symbol]
 		tradingRules, rulesError := position.NewContractTradingRulesDomain(
 			contractTradingSymbol, isRegistered, maintenanceMarginTiers)
@@ -72,19 +72,19 @@ func (u *ContractTradeFiguresUseCase) DetailOf(
 	recordDto.Outcome = outcomeDomain.Outcome()
 
 	recordDto.TradingStrategyName, recordDto.TradingStrategyDeleted = u.followedStrategyUseCase.NamesOf(
-		executionContext, record.OwnerID, []*uint{record.TradingStrategyID}).Describe(record.TradingStrategyID)
+		ctx, record.OwnerID, []*uint{record.TradingStrategyID}).Describe(record.TradingStrategyID)
 
 	return recordDto
 }
 
 // SummariesOf leaves out the excursion and the liquidation price, which only the detail reads.
 func (u *ContractTradeFiguresUseCase) SummariesOf(
-	executionContext context.Context, records []ContractTradeRecord, tradingStrategyNames tradingstrategy.TradingStrategyNamesDomain,
+	ctx context.Context, records []ContractTradeRecord, tradingStrategyNames tradingstrategy.TradingStrategyNamesDomain,
 ) []ContractTradeRecordDto {
 	holdings := NewContractTradeHoldingsDomain(records)
 	// An unreadable contract list only leaves each funding schedule unknown, as the market facts already allow.
-	contractSymbols, _ := u.contractSymbolsOf(executionContext, holdings.Symbols())
-	factsByRecord := u.marketFactsUseCase.FactsOf(executionContext, holdings, contractSymbols)
+	contractSymbols, _ := u.contractSymbolsOf(ctx, holdings.Symbols())
+	factsByRecord := u.marketFactsUseCase.FactsOf(ctx, holdings, contractSymbols)
 
 	summaries := make([]ContractTradeRecordDto, 0, len(records))
 	for _, record := range records {
@@ -102,9 +102,9 @@ func (u *ContractTradeFiguresUseCase) SummariesOf(
 
 // contractSymbolsOf reads every named contract in one call, keyed by symbol; an unregistered symbol is simply absent.
 func (u *ContractTradeFiguresUseCase) contractSymbolsOf(
-	executionContext context.Context, symbols []string,
+	ctx context.Context, symbols []string,
 ) (map[string]tradingsymbol.ContractTradingSymbol, error) {
-	contractTradingSymbols, findError := u.contractTradingSymbolReader.ListBySymbols(executionContext, symbols)
+	contractTradingSymbols, findError := u.contractTradingSymbolReader.ListBySymbols(ctx, symbols)
 	if findError != nil {
 		return map[string]tradingsymbol.ContractTradingSymbol{}, findError
 	}

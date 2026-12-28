@@ -21,9 +21,9 @@ type orderRunPreparer struct {
 
 // prepare fills the run in and fails for a bot it cannot read; a missing bot means it was deleted and its orders with it, so there is nothing left to do.
 // The position is the order's own symbol's, so one symbol's orders never touch another's; a symbol no longer watched holds nothing, since one with an unsettled order cannot be removed.
-func (o orderRunPreparer) prepare(executionContext context.Context, run *orderRun) error {
+func (o orderRunPreparer) prepare(ctx context.Context, run *orderRun) error {
 	bot, findBotError := o.autoOrderBotReader.GetAutoOrderBot(
-		executionContext, run.order.StrategyBotID(), run.order.Symbol())
+		ctx, run.order.StrategyBotID(), run.order.Symbol())
 	if findBotError != nil {
 		return findBotError
 	}
@@ -31,13 +31,13 @@ func (o orderRunPreparer) prepare(executionContext context.Context, run *orderRu
 	run.bot, run.position, run.tickSize = bot, bot.Position, decimal.Zero
 
 	contractTradingSymbol, isRegistered, findSymbolError := o.contractTradingSymbolRepository.
-		FindBySymbol(executionContext, run.order.Symbol())
+		FindBySymbol(ctx, run.order.Symbol())
 	if findSymbolError == nil && isRegistered && contractTradingSymbol.TickSize.Valid {
 		run.tickSize = contractTradingSymbol.TickSize.Decimal
 	}
 
 	binanceTradingKey, findKeyError := o.binanceTradingKeyRepository.FindByUser(
-		executionContext, run.order.OwnerUserID())
+		ctx, run.order.OwnerUserID())
 	if errors.Is(findKeyError, binancetradingkey.ErrBinanceTradingKeyNotConfigured) {
 		return nil
 	}

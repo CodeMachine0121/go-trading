@@ -50,8 +50,8 @@ func (_m *MockStrategyBotRepository) EXPECT() *MockStrategyBotRepository_Expecte
 }
 
 // ClaimDue provides a mock function for the type MockStrategyBotRepository
-func (_mock *MockStrategyBotRepository) ClaimDue(executionContext context.Context, moment time.Time, limit int, claimant string, claimedUntil time.Time) ([]StrategyBot, error) {
-	ret := _mock.Called(executionContext, moment, limit, claimant, claimedUntil)
+func (_mock *MockStrategyBotRepository) ClaimDue(ctx context.Context, moment time.Time, limit int, claimant string, claimedUntil time.Time) ([]StrategyBot, error) {
+	ret := _mock.Called(ctx, moment, limit, claimant, claimedUntil)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ClaimDue")
@@ -60,17 +60,17 @@ func (_mock *MockStrategyBotRepository) ClaimDue(executionContext context.Contex
 	var r0 []StrategyBot
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, time.Time, int, string, time.Time) ([]StrategyBot, error)); ok {
-		return returnFunc(executionContext, moment, limit, claimant, claimedUntil)
+		return returnFunc(ctx, moment, limit, claimant, claimedUntil)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, time.Time, int, string, time.Time) []StrategyBot); ok {
-		r0 = returnFunc(executionContext, moment, limit, claimant, claimedUntil)
+		r0 = returnFunc(ctx, moment, limit, claimant, claimedUntil)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]StrategyBot)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, time.Time, int, string, time.Time) error); ok {
-		r1 = returnFunc(executionContext, moment, limit, claimant, claimedUntil)
+		r1 = returnFunc(ctx, moment, limit, claimant, claimedUntil)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -83,16 +83,16 @@ type MockStrategyBotRepository_ClaimDue_Call struct {
 }
 
 // ClaimDue is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - moment time.Time
 //   - limit int
 //   - claimant string
 //   - claimedUntil time.Time
-func (_e *MockStrategyBotRepository_Expecter) ClaimDue(executionContext any, moment any, limit any, claimant any, claimedUntil any) *MockStrategyBotRepository_ClaimDue_Call {
-	return &MockStrategyBotRepository_ClaimDue_Call{Call: _e.mock.On("ClaimDue", executionContext, moment, limit, claimant, claimedUntil)}
+func (_e *MockStrategyBotRepository_Expecter) ClaimDue(ctx any, moment any, limit any, claimant any, claimedUntil any) *MockStrategyBotRepository_ClaimDue_Call {
+	return &MockStrategyBotRepository_ClaimDue_Call{Call: _e.mock.On("ClaimDue", ctx, moment, limit, claimant, claimedUntil)}
 }
 
-func (_c *MockStrategyBotRepository_ClaimDue_Call) Run(run func(executionContext context.Context, moment time.Time, limit int, claimant string, claimedUntil time.Time)) *MockStrategyBotRepository_ClaimDue_Call {
+func (_c *MockStrategyBotRepository_ClaimDue_Call) Run(run func(ctx context.Context, moment time.Time, limit int, claimant string, claimedUntil time.Time)) *MockStrategyBotRepository_ClaimDue_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -130,14 +130,14 @@ func (_c *MockStrategyBotRepository_ClaimDue_Call) Return(strategyBots []Strateg
 	return _c
 }
 
-func (_c *MockStrategyBotRepository_ClaimDue_Call) RunAndReturn(run func(executionContext context.Context, moment time.Time, limit int, claimant string, claimedUntil time.Time) ([]StrategyBot, error)) *MockStrategyBotRepository_ClaimDue_Call {
+func (_c *MockStrategyBotRepository_ClaimDue_Call) RunAndReturn(run func(ctx context.Context, moment time.Time, limit int, claimant string, claimedUntil time.Time) ([]StrategyBot, error)) *MockStrategyBotRepository_ClaimDue_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ClaimOne provides a mock function for the type MockStrategyBotRepository
-func (_mock *MockStrategyBotRepository) ClaimOne(executionContext context.Context, id uint, claimant string, moment time.Time, claimedUntil time.Time) (bool, error) {
-	ret := _mock.Called(executionContext, id, claimant, moment, claimedUntil)
+func (_mock *MockStrategyBotRepository) ClaimOne(ctx context.Context, id uint, claimant string, moment time.Time, claimedUntil time.Time) (bool, error) {
+	ret := _mock.Called(ctx, id, claimant, moment, claimedUntil)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ClaimOne")
@@ -146,15 +146,15 @@ func (_mock *MockStrategyBotRepository) ClaimOne(executionContext context.Contex
 	var r0 bool
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string, time.Time, time.Time) (bool, error)); ok {
-		return returnFunc(executionContext, id, claimant, moment, claimedUntil)
+		return returnFunc(ctx, id, claimant, moment, claimedUntil)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string, time.Time, time.Time) bool); ok {
-		r0 = returnFunc(executionContext, id, claimant, moment, claimedUntil)
+		r0 = returnFunc(ctx, id, claimant, moment, claimedUntil)
 	} else {
 		r0 = ret.Get(0).(bool)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint, string, time.Time, time.Time) error); ok {
-		r1 = returnFunc(executionContext, id, claimant, moment, claimedUntil)
+		r1 = returnFunc(ctx, id, claimant, moment, claimedUntil)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -167,16 +167,16 @@ type MockStrategyBotRepository_ClaimOne_Call struct {
 }
 
 // ClaimOne is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - id uint
 //   - claimant string
 //   - moment time.Time
 //   - claimedUntil time.Time
-func (_e *MockStrategyBotRepository_Expecter) ClaimOne(executionContext any, id any, claimant any, moment any, claimedUntil any) *MockStrategyBotRepository_ClaimOne_Call {
-	return &MockStrategyBotRepository_ClaimOne_Call{Call: _e.mock.On("ClaimOne", executionContext, id, claimant, moment, claimedUntil)}
+func (_e *MockStrategyBotRepository_Expecter) ClaimOne(ctx any, id any, claimant any, moment any, claimedUntil any) *MockStrategyBotRepository_ClaimOne_Call {
+	return &MockStrategyBotRepository_ClaimOne_Call{Call: _e.mock.On("ClaimOne", ctx, id, claimant, moment, claimedUntil)}
 }
 
-func (_c *MockStrategyBotRepository_ClaimOne_Call) Run(run func(executionContext context.Context, id uint, claimant string, moment time.Time, claimedUntil time.Time)) *MockStrategyBotRepository_ClaimOne_Call {
+func (_c *MockStrategyBotRepository_ClaimOne_Call) Run(run func(ctx context.Context, id uint, claimant string, moment time.Time, claimedUntil time.Time)) *MockStrategyBotRepository_ClaimOne_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -214,14 +214,14 @@ func (_c *MockStrategyBotRepository_ClaimOne_Call) Return(b bool, err error) *Mo
 	return _c
 }
 
-func (_c *MockStrategyBotRepository_ClaimOne_Call) RunAndReturn(run func(executionContext context.Context, id uint, claimant string, moment time.Time, claimedUntil time.Time) (bool, error)) *MockStrategyBotRepository_ClaimOne_Call {
+func (_c *MockStrategyBotRepository_ClaimOne_Call) RunAndReturn(run func(ctx context.Context, id uint, claimant string, moment time.Time, claimedUntil time.Time) (bool, error)) *MockStrategyBotRepository_ClaimOne_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // CountRunningByOwner provides a mock function for the type MockStrategyBotRepository
-func (_mock *MockStrategyBotRepository) CountRunningByOwner(executionContext context.Context, ownerID uint) (int, error) {
-	ret := _mock.Called(executionContext, ownerID)
+func (_mock *MockStrategyBotRepository) CountRunningByOwner(ctx context.Context, ownerID uint) (int, error) {
+	ret := _mock.Called(ctx, ownerID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for CountRunningByOwner")
@@ -230,15 +230,15 @@ func (_mock *MockStrategyBotRepository) CountRunningByOwner(executionContext con
 	var r0 int
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) (int, error)); ok {
-		return returnFunc(executionContext, ownerID)
+		return returnFunc(ctx, ownerID)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) int); ok {
-		r0 = returnFunc(executionContext, ownerID)
+		r0 = returnFunc(ctx, ownerID)
 	} else {
 		r0 = ret.Get(0).(int)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
-		r1 = returnFunc(executionContext, ownerID)
+		r1 = returnFunc(ctx, ownerID)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -251,13 +251,13 @@ type MockStrategyBotRepository_CountRunningByOwner_Call struct {
 }
 
 // CountRunningByOwner is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - ownerID uint
-func (_e *MockStrategyBotRepository_Expecter) CountRunningByOwner(executionContext any, ownerID any) *MockStrategyBotRepository_CountRunningByOwner_Call {
-	return &MockStrategyBotRepository_CountRunningByOwner_Call{Call: _e.mock.On("CountRunningByOwner", executionContext, ownerID)}
+func (_e *MockStrategyBotRepository_Expecter) CountRunningByOwner(ctx any, ownerID any) *MockStrategyBotRepository_CountRunningByOwner_Call {
+	return &MockStrategyBotRepository_CountRunningByOwner_Call{Call: _e.mock.On("CountRunningByOwner", ctx, ownerID)}
 }
 
-func (_c *MockStrategyBotRepository_CountRunningByOwner_Call) Run(run func(executionContext context.Context, ownerID uint)) *MockStrategyBotRepository_CountRunningByOwner_Call {
+func (_c *MockStrategyBotRepository_CountRunningByOwner_Call) Run(run func(ctx context.Context, ownerID uint)) *MockStrategyBotRepository_CountRunningByOwner_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -280,14 +280,14 @@ func (_c *MockStrategyBotRepository_CountRunningByOwner_Call) Return(n int, err 
 	return _c
 }
 
-func (_c *MockStrategyBotRepository_CountRunningByOwner_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint) (int, error)) *MockStrategyBotRepository_CountRunningByOwner_Call {
+func (_c *MockStrategyBotRepository_CountRunningByOwner_Call) RunAndReturn(run func(ctx context.Context, ownerID uint) (int, error)) *MockStrategyBotRepository_CountRunningByOwner_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Delete provides a mock function for the type MockStrategyBotRepository
-func (_mock *MockStrategyBotRepository) Delete(executionContext context.Context, id uint) error {
-	ret := _mock.Called(executionContext, id)
+func (_mock *MockStrategyBotRepository) Delete(ctx context.Context, id uint) error {
+	ret := _mock.Called(ctx, id)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Delete")
@@ -295,7 +295,7 @@ func (_mock *MockStrategyBotRepository) Delete(executionContext context.Context,
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) error); ok {
-		r0 = returnFunc(executionContext, id)
+		r0 = returnFunc(ctx, id)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -308,13 +308,13 @@ type MockStrategyBotRepository_Delete_Call struct {
 }
 
 // Delete is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - id uint
-func (_e *MockStrategyBotRepository_Expecter) Delete(executionContext any, id any) *MockStrategyBotRepository_Delete_Call {
-	return &MockStrategyBotRepository_Delete_Call{Call: _e.mock.On("Delete", executionContext, id)}
+func (_e *MockStrategyBotRepository_Expecter) Delete(ctx any, id any) *MockStrategyBotRepository_Delete_Call {
+	return &MockStrategyBotRepository_Delete_Call{Call: _e.mock.On("Delete", ctx, id)}
 }
 
-func (_c *MockStrategyBotRepository_Delete_Call) Run(run func(executionContext context.Context, id uint)) *MockStrategyBotRepository_Delete_Call {
+func (_c *MockStrategyBotRepository_Delete_Call) Run(run func(ctx context.Context, id uint)) *MockStrategyBotRepository_Delete_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -337,14 +337,14 @@ func (_c *MockStrategyBotRepository_Delete_Call) Return(err error) *MockStrategy
 	return _c
 }
 
-func (_c *MockStrategyBotRepository_Delete_Call) RunAndReturn(run func(executionContext context.Context, id uint) error) *MockStrategyBotRepository_Delete_Call {
+func (_c *MockStrategyBotRepository_Delete_Call) RunAndReturn(run func(ctx context.Context, id uint) error) *MockStrategyBotRepository_Delete_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // DisableAutoOrder provides a mock function for the type MockStrategyBotRepository
-func (_mock *MockStrategyBotRepository) DisableAutoOrder(executionContext context.Context, id uint) error {
-	ret := _mock.Called(executionContext, id)
+func (_mock *MockStrategyBotRepository) DisableAutoOrder(ctx context.Context, id uint) error {
+	ret := _mock.Called(ctx, id)
 
 	if len(ret) == 0 {
 		panic("no return value specified for DisableAutoOrder")
@@ -352,7 +352,7 @@ func (_mock *MockStrategyBotRepository) DisableAutoOrder(executionContext contex
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) error); ok {
-		r0 = returnFunc(executionContext, id)
+		r0 = returnFunc(ctx, id)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -365,13 +365,13 @@ type MockStrategyBotRepository_DisableAutoOrder_Call struct {
 }
 
 // DisableAutoOrder is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - id uint
-func (_e *MockStrategyBotRepository_Expecter) DisableAutoOrder(executionContext any, id any) *MockStrategyBotRepository_DisableAutoOrder_Call {
-	return &MockStrategyBotRepository_DisableAutoOrder_Call{Call: _e.mock.On("DisableAutoOrder", executionContext, id)}
+func (_e *MockStrategyBotRepository_Expecter) DisableAutoOrder(ctx any, id any) *MockStrategyBotRepository_DisableAutoOrder_Call {
+	return &MockStrategyBotRepository_DisableAutoOrder_Call{Call: _e.mock.On("DisableAutoOrder", ctx, id)}
 }
 
-func (_c *MockStrategyBotRepository_DisableAutoOrder_Call) Run(run func(executionContext context.Context, id uint)) *MockStrategyBotRepository_DisableAutoOrder_Call {
+func (_c *MockStrategyBotRepository_DisableAutoOrder_Call) Run(run func(ctx context.Context, id uint)) *MockStrategyBotRepository_DisableAutoOrder_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -394,14 +394,14 @@ func (_c *MockStrategyBotRepository_DisableAutoOrder_Call) Return(err error) *Mo
 	return _c
 }
 
-func (_c *MockStrategyBotRepository_DisableAutoOrder_Call) RunAndReturn(run func(executionContext context.Context, id uint) error) *MockStrategyBotRepository_DisableAutoOrder_Call {
+func (_c *MockStrategyBotRepository_DisableAutoOrder_Call) RunAndReturn(run func(ctx context.Context, id uint) error) *MockStrategyBotRepository_DisableAutoOrder_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // DisableAutoOrderByOwner provides a mock function for the type MockStrategyBotRepository
-func (_mock *MockStrategyBotRepository) DisableAutoOrderByOwner(executionContext context.Context, ownerID uint, marketDataKinds []string) error {
-	ret := _mock.Called(executionContext, ownerID, marketDataKinds)
+func (_mock *MockStrategyBotRepository) DisableAutoOrderByOwner(ctx context.Context, ownerID uint, marketDataKinds []string) error {
+	ret := _mock.Called(ctx, ownerID, marketDataKinds)
 
 	if len(ret) == 0 {
 		panic("no return value specified for DisableAutoOrderByOwner")
@@ -409,7 +409,7 @@ func (_mock *MockStrategyBotRepository) DisableAutoOrderByOwner(executionContext
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, []string) error); ok {
-		r0 = returnFunc(executionContext, ownerID, marketDataKinds)
+		r0 = returnFunc(ctx, ownerID, marketDataKinds)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -422,14 +422,14 @@ type MockStrategyBotRepository_DisableAutoOrderByOwner_Call struct {
 }
 
 // DisableAutoOrderByOwner is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - ownerID uint
 //   - marketDataKinds []string
-func (_e *MockStrategyBotRepository_Expecter) DisableAutoOrderByOwner(executionContext any, ownerID any, marketDataKinds any) *MockStrategyBotRepository_DisableAutoOrderByOwner_Call {
-	return &MockStrategyBotRepository_DisableAutoOrderByOwner_Call{Call: _e.mock.On("DisableAutoOrderByOwner", executionContext, ownerID, marketDataKinds)}
+func (_e *MockStrategyBotRepository_Expecter) DisableAutoOrderByOwner(ctx any, ownerID any, marketDataKinds any) *MockStrategyBotRepository_DisableAutoOrderByOwner_Call {
+	return &MockStrategyBotRepository_DisableAutoOrderByOwner_Call{Call: _e.mock.On("DisableAutoOrderByOwner", ctx, ownerID, marketDataKinds)}
 }
 
-func (_c *MockStrategyBotRepository_DisableAutoOrderByOwner_Call) Run(run func(executionContext context.Context, ownerID uint, marketDataKinds []string)) *MockStrategyBotRepository_DisableAutoOrderByOwner_Call {
+func (_c *MockStrategyBotRepository_DisableAutoOrderByOwner_Call) Run(run func(ctx context.Context, ownerID uint, marketDataKinds []string)) *MockStrategyBotRepository_DisableAutoOrderByOwner_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -457,14 +457,14 @@ func (_c *MockStrategyBotRepository_DisableAutoOrderByOwner_Call) Return(err err
 	return _c
 }
 
-func (_c *MockStrategyBotRepository_DisableAutoOrderByOwner_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint, marketDataKinds []string) error) *MockStrategyBotRepository_DisableAutoOrderByOwner_Call {
+func (_c *MockStrategyBotRepository_DisableAutoOrderByOwner_Call) RunAndReturn(run func(ctx context.Context, ownerID uint, marketDataKinds []string) error) *MockStrategyBotRepository_DisableAutoOrderByOwner_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // EnableAutoOrder provides a mock function for the type MockStrategyBotRepository
-func (_mock *MockStrategyBotRepository) EnableAutoOrder(executionContext context.Context, id uint, ownerID uint, binanceTradingKeyConfiguredAt time.Time) error {
-	ret := _mock.Called(executionContext, id, ownerID, binanceTradingKeyConfiguredAt)
+func (_mock *MockStrategyBotRepository) EnableAutoOrder(ctx context.Context, id uint, ownerID uint, binanceTradingKeyConfiguredAt time.Time) error {
+	ret := _mock.Called(ctx, id, ownerID, binanceTradingKeyConfiguredAt)
 
 	if len(ret) == 0 {
 		panic("no return value specified for EnableAutoOrder")
@@ -472,7 +472,7 @@ func (_mock *MockStrategyBotRepository) EnableAutoOrder(executionContext context
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, uint, time.Time) error); ok {
-		r0 = returnFunc(executionContext, id, ownerID, binanceTradingKeyConfiguredAt)
+		r0 = returnFunc(ctx, id, ownerID, binanceTradingKeyConfiguredAt)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -485,15 +485,15 @@ type MockStrategyBotRepository_EnableAutoOrder_Call struct {
 }
 
 // EnableAutoOrder is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - id uint
 //   - ownerID uint
 //   - binanceTradingKeyConfiguredAt time.Time
-func (_e *MockStrategyBotRepository_Expecter) EnableAutoOrder(executionContext any, id any, ownerID any, binanceTradingKeyConfiguredAt any) *MockStrategyBotRepository_EnableAutoOrder_Call {
-	return &MockStrategyBotRepository_EnableAutoOrder_Call{Call: _e.mock.On("EnableAutoOrder", executionContext, id, ownerID, binanceTradingKeyConfiguredAt)}
+func (_e *MockStrategyBotRepository_Expecter) EnableAutoOrder(ctx any, id any, ownerID any, binanceTradingKeyConfiguredAt any) *MockStrategyBotRepository_EnableAutoOrder_Call {
+	return &MockStrategyBotRepository_EnableAutoOrder_Call{Call: _e.mock.On("EnableAutoOrder", ctx, id, ownerID, binanceTradingKeyConfiguredAt)}
 }
 
-func (_c *MockStrategyBotRepository_EnableAutoOrder_Call) Run(run func(executionContext context.Context, id uint, ownerID uint, binanceTradingKeyConfiguredAt time.Time)) *MockStrategyBotRepository_EnableAutoOrder_Call {
+func (_c *MockStrategyBotRepository_EnableAutoOrder_Call) Run(run func(ctx context.Context, id uint, ownerID uint, binanceTradingKeyConfiguredAt time.Time)) *MockStrategyBotRepository_EnableAutoOrder_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -526,14 +526,14 @@ func (_c *MockStrategyBotRepository_EnableAutoOrder_Call) Return(err error) *Moc
 	return _c
 }
 
-func (_c *MockStrategyBotRepository_EnableAutoOrder_Call) RunAndReturn(run func(executionContext context.Context, id uint, ownerID uint, binanceTradingKeyConfiguredAt time.Time) error) *MockStrategyBotRepository_EnableAutoOrder_Call {
+func (_c *MockStrategyBotRepository_EnableAutoOrder_Call) RunAndReturn(run func(ctx context.Context, id uint, ownerID uint, binanceTradingKeyConfiguredAt time.Time) error) *MockStrategyBotRepository_EnableAutoOrder_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // FindByID provides a mock function for the type MockStrategyBotRepository
-func (_mock *MockStrategyBotRepository) FindByID(executionContext context.Context, id uint) (StrategyBot, error) {
-	ret := _mock.Called(executionContext, id)
+func (_mock *MockStrategyBotRepository) FindByID(ctx context.Context, id uint) (StrategyBot, error) {
+	ret := _mock.Called(ctx, id)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindByID")
@@ -542,15 +542,15 @@ func (_mock *MockStrategyBotRepository) FindByID(executionContext context.Contex
 	var r0 StrategyBot
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) (StrategyBot, error)); ok {
-		return returnFunc(executionContext, id)
+		return returnFunc(ctx, id)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) StrategyBot); ok {
-		r0 = returnFunc(executionContext, id)
+		r0 = returnFunc(ctx, id)
 	} else {
 		r0 = ret.Get(0).(StrategyBot)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
-		r1 = returnFunc(executionContext, id)
+		r1 = returnFunc(ctx, id)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -563,13 +563,13 @@ type MockStrategyBotRepository_FindByID_Call struct {
 }
 
 // FindByID is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - id uint
-func (_e *MockStrategyBotRepository_Expecter) FindByID(executionContext any, id any) *MockStrategyBotRepository_FindByID_Call {
-	return &MockStrategyBotRepository_FindByID_Call{Call: _e.mock.On("FindByID", executionContext, id)}
+func (_e *MockStrategyBotRepository_Expecter) FindByID(ctx any, id any) *MockStrategyBotRepository_FindByID_Call {
+	return &MockStrategyBotRepository_FindByID_Call{Call: _e.mock.On("FindByID", ctx, id)}
 }
 
-func (_c *MockStrategyBotRepository_FindByID_Call) Run(run func(executionContext context.Context, id uint)) *MockStrategyBotRepository_FindByID_Call {
+func (_c *MockStrategyBotRepository_FindByID_Call) Run(run func(ctx context.Context, id uint)) *MockStrategyBotRepository_FindByID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -592,14 +592,14 @@ func (_c *MockStrategyBotRepository_FindByID_Call) Return(strategyBot StrategyBo
 	return _c
 }
 
-func (_c *MockStrategyBotRepository_FindByID_Call) RunAndReturn(run func(executionContext context.Context, id uint) (StrategyBot, error)) *MockStrategyBotRepository_FindByID_Call {
+func (_c *MockStrategyBotRepository_FindByID_Call) RunAndReturn(run func(ctx context.Context, id uint) (StrategyBot, error)) *MockStrategyBotRepository_FindByID_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // FindByIDLocked provides a mock function for the type MockStrategyBotRepository
-func (_mock *MockStrategyBotRepository) FindByIDLocked(executionContext context.Context, id uint) (StrategyBot, error) {
-	ret := _mock.Called(executionContext, id)
+func (_mock *MockStrategyBotRepository) FindByIDLocked(ctx context.Context, id uint) (StrategyBot, error) {
+	ret := _mock.Called(ctx, id)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindByIDLocked")
@@ -608,15 +608,15 @@ func (_mock *MockStrategyBotRepository) FindByIDLocked(executionContext context.
 	var r0 StrategyBot
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) (StrategyBot, error)); ok {
-		return returnFunc(executionContext, id)
+		return returnFunc(ctx, id)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) StrategyBot); ok {
-		r0 = returnFunc(executionContext, id)
+		r0 = returnFunc(ctx, id)
 	} else {
 		r0 = ret.Get(0).(StrategyBot)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
-		r1 = returnFunc(executionContext, id)
+		r1 = returnFunc(ctx, id)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -629,13 +629,13 @@ type MockStrategyBotRepository_FindByIDLocked_Call struct {
 }
 
 // FindByIDLocked is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - id uint
-func (_e *MockStrategyBotRepository_Expecter) FindByIDLocked(executionContext any, id any) *MockStrategyBotRepository_FindByIDLocked_Call {
-	return &MockStrategyBotRepository_FindByIDLocked_Call{Call: _e.mock.On("FindByIDLocked", executionContext, id)}
+func (_e *MockStrategyBotRepository_Expecter) FindByIDLocked(ctx any, id any) *MockStrategyBotRepository_FindByIDLocked_Call {
+	return &MockStrategyBotRepository_FindByIDLocked_Call{Call: _e.mock.On("FindByIDLocked", ctx, id)}
 }
 
-func (_c *MockStrategyBotRepository_FindByIDLocked_Call) Run(run func(executionContext context.Context, id uint)) *MockStrategyBotRepository_FindByIDLocked_Call {
+func (_c *MockStrategyBotRepository_FindByIDLocked_Call) Run(run func(ctx context.Context, id uint)) *MockStrategyBotRepository_FindByIDLocked_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -658,14 +658,14 @@ func (_c *MockStrategyBotRepository_FindByIDLocked_Call) Return(strategyBot Stra
 	return _c
 }
 
-func (_c *MockStrategyBotRepository_FindByIDLocked_Call) RunAndReturn(run func(executionContext context.Context, id uint) (StrategyBot, error)) *MockStrategyBotRepository_FindByIDLocked_Call {
+func (_c *MockStrategyBotRepository_FindByIDLocked_Call) RunAndReturn(run func(ctx context.Context, id uint) (StrategyBot, error)) *MockStrategyBotRepository_FindByIDLocked_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ForgetSentSignal provides a mock function for the type MockStrategyBotRepository
-func (_mock *MockStrategyBotRepository) ForgetSentSignal(executionContext context.Context, id uint, symbol string, roundDueAt time.Time) error {
-	ret := _mock.Called(executionContext, id, symbol, roundDueAt)
+func (_mock *MockStrategyBotRepository) ForgetSentSignal(ctx context.Context, id uint, symbol string, roundDueAt time.Time) error {
+	ret := _mock.Called(ctx, id, symbol, roundDueAt)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ForgetSentSignal")
@@ -673,7 +673,7 @@ func (_mock *MockStrategyBotRepository) ForgetSentSignal(executionContext contex
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string, time.Time) error); ok {
-		r0 = returnFunc(executionContext, id, symbol, roundDueAt)
+		r0 = returnFunc(ctx, id, symbol, roundDueAt)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -686,15 +686,15 @@ type MockStrategyBotRepository_ForgetSentSignal_Call struct {
 }
 
 // ForgetSentSignal is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - id uint
 //   - symbol string
 //   - roundDueAt time.Time
-func (_e *MockStrategyBotRepository_Expecter) ForgetSentSignal(executionContext any, id any, symbol any, roundDueAt any) *MockStrategyBotRepository_ForgetSentSignal_Call {
-	return &MockStrategyBotRepository_ForgetSentSignal_Call{Call: _e.mock.On("ForgetSentSignal", executionContext, id, symbol, roundDueAt)}
+func (_e *MockStrategyBotRepository_Expecter) ForgetSentSignal(ctx any, id any, symbol any, roundDueAt any) *MockStrategyBotRepository_ForgetSentSignal_Call {
+	return &MockStrategyBotRepository_ForgetSentSignal_Call{Call: _e.mock.On("ForgetSentSignal", ctx, id, symbol, roundDueAt)}
 }
 
-func (_c *MockStrategyBotRepository_ForgetSentSignal_Call) Run(run func(executionContext context.Context, id uint, symbol string, roundDueAt time.Time)) *MockStrategyBotRepository_ForgetSentSignal_Call {
+func (_c *MockStrategyBotRepository_ForgetSentSignal_Call) Run(run func(ctx context.Context, id uint, symbol string, roundDueAt time.Time)) *MockStrategyBotRepository_ForgetSentSignal_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -727,14 +727,14 @@ func (_c *MockStrategyBotRepository_ForgetSentSignal_Call) Return(err error) *Mo
 	return _c
 }
 
-func (_c *MockStrategyBotRepository_ForgetSentSignal_Call) RunAndReturn(run func(executionContext context.Context, id uint, symbol string, roundDueAt time.Time) error) *MockStrategyBotRepository_ForgetSentSignal_Call {
+func (_c *MockStrategyBotRepository_ForgetSentSignal_Call) RunAndReturn(run func(ctx context.Context, id uint, symbol string, roundDueAt time.Time) error) *MockStrategyBotRepository_ForgetSentSignal_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListByOwner provides a mock function for the type MockStrategyBotRepository
-func (_mock *MockStrategyBotRepository) ListByOwner(executionContext context.Context, ownerID uint) ([]StrategyBot, error) {
-	ret := _mock.Called(executionContext, ownerID)
+func (_mock *MockStrategyBotRepository) ListByOwner(ctx context.Context, ownerID uint) ([]StrategyBot, error) {
+	ret := _mock.Called(ctx, ownerID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListByOwner")
@@ -743,17 +743,17 @@ func (_mock *MockStrategyBotRepository) ListByOwner(executionContext context.Con
 	var r0 []StrategyBot
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) ([]StrategyBot, error)); ok {
-		return returnFunc(executionContext, ownerID)
+		return returnFunc(ctx, ownerID)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) []StrategyBot); ok {
-		r0 = returnFunc(executionContext, ownerID)
+		r0 = returnFunc(ctx, ownerID)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]StrategyBot)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
-		r1 = returnFunc(executionContext, ownerID)
+		r1 = returnFunc(ctx, ownerID)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -766,13 +766,13 @@ type MockStrategyBotRepository_ListByOwner_Call struct {
 }
 
 // ListByOwner is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - ownerID uint
-func (_e *MockStrategyBotRepository_Expecter) ListByOwner(executionContext any, ownerID any) *MockStrategyBotRepository_ListByOwner_Call {
-	return &MockStrategyBotRepository_ListByOwner_Call{Call: _e.mock.On("ListByOwner", executionContext, ownerID)}
+func (_e *MockStrategyBotRepository_Expecter) ListByOwner(ctx any, ownerID any) *MockStrategyBotRepository_ListByOwner_Call {
+	return &MockStrategyBotRepository_ListByOwner_Call{Call: _e.mock.On("ListByOwner", ctx, ownerID)}
 }
 
-func (_c *MockStrategyBotRepository_ListByOwner_Call) Run(run func(executionContext context.Context, ownerID uint)) *MockStrategyBotRepository_ListByOwner_Call {
+func (_c *MockStrategyBotRepository_ListByOwner_Call) Run(run func(ctx context.Context, ownerID uint)) *MockStrategyBotRepository_ListByOwner_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -795,14 +795,14 @@ func (_c *MockStrategyBotRepository_ListByOwner_Call) Return(strategyBots []Stra
 	return _c
 }
 
-func (_c *MockStrategyBotRepository_ListByOwner_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint) ([]StrategyBot, error)) *MockStrategyBotRepository_ListByOwner_Call {
+func (_c *MockStrategyBotRepository_ListByOwner_Call) RunAndReturn(run func(ctx context.Context, ownerID uint) ([]StrategyBot, error)) *MockStrategyBotRepository_ListByOwner_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListByStrategyScript provides a mock function for the type MockStrategyBotRepository
-func (_mock *MockStrategyBotRepository) ListByStrategyScript(executionContext context.Context, strategyScriptID uint) ([]StrategyBot, error) {
-	ret := _mock.Called(executionContext, strategyScriptID)
+func (_mock *MockStrategyBotRepository) ListByStrategyScript(ctx context.Context, strategyScriptID uint) ([]StrategyBot, error) {
+	ret := _mock.Called(ctx, strategyScriptID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListByStrategyScript")
@@ -811,17 +811,17 @@ func (_mock *MockStrategyBotRepository) ListByStrategyScript(executionContext co
 	var r0 []StrategyBot
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) ([]StrategyBot, error)); ok {
-		return returnFunc(executionContext, strategyScriptID)
+		return returnFunc(ctx, strategyScriptID)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) []StrategyBot); ok {
-		r0 = returnFunc(executionContext, strategyScriptID)
+		r0 = returnFunc(ctx, strategyScriptID)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]StrategyBot)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
-		r1 = returnFunc(executionContext, strategyScriptID)
+		r1 = returnFunc(ctx, strategyScriptID)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -834,13 +834,13 @@ type MockStrategyBotRepository_ListByStrategyScript_Call struct {
 }
 
 // ListByStrategyScript is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - strategyScriptID uint
-func (_e *MockStrategyBotRepository_Expecter) ListByStrategyScript(executionContext any, strategyScriptID any) *MockStrategyBotRepository_ListByStrategyScript_Call {
-	return &MockStrategyBotRepository_ListByStrategyScript_Call{Call: _e.mock.On("ListByStrategyScript", executionContext, strategyScriptID)}
+func (_e *MockStrategyBotRepository_Expecter) ListByStrategyScript(ctx any, strategyScriptID any) *MockStrategyBotRepository_ListByStrategyScript_Call {
+	return &MockStrategyBotRepository_ListByStrategyScript_Call{Call: _e.mock.On("ListByStrategyScript", ctx, strategyScriptID)}
 }
 
-func (_c *MockStrategyBotRepository_ListByStrategyScript_Call) Run(run func(executionContext context.Context, strategyScriptID uint)) *MockStrategyBotRepository_ListByStrategyScript_Call {
+func (_c *MockStrategyBotRepository_ListByStrategyScript_Call) Run(run func(ctx context.Context, strategyScriptID uint)) *MockStrategyBotRepository_ListByStrategyScript_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -863,14 +863,14 @@ func (_c *MockStrategyBotRepository_ListByStrategyScript_Call) Return(strategyBo
 	return _c
 }
 
-func (_c *MockStrategyBotRepository_ListByStrategyScript_Call) RunAndReturn(run func(executionContext context.Context, strategyScriptID uint) ([]StrategyBot, error)) *MockStrategyBotRepository_ListByStrategyScript_Call {
+func (_c *MockStrategyBotRepository_ListByStrategyScript_Call) RunAndReturn(run func(ctx context.Context, strategyScriptID uint) ([]StrategyBot, error)) *MockStrategyBotRepository_ListByStrategyScript_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListByTradingStrategy provides a mock function for the type MockStrategyBotRepository
-func (_mock *MockStrategyBotRepository) ListByTradingStrategy(executionContext context.Context, tradingStrategyID uint) ([]StrategyBot, error) {
-	ret := _mock.Called(executionContext, tradingStrategyID)
+func (_mock *MockStrategyBotRepository) ListByTradingStrategy(ctx context.Context, tradingStrategyID uint) ([]StrategyBot, error) {
+	ret := _mock.Called(ctx, tradingStrategyID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListByTradingStrategy")
@@ -879,17 +879,17 @@ func (_mock *MockStrategyBotRepository) ListByTradingStrategy(executionContext c
 	var r0 []StrategyBot
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) ([]StrategyBot, error)); ok {
-		return returnFunc(executionContext, tradingStrategyID)
+		return returnFunc(ctx, tradingStrategyID)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) []StrategyBot); ok {
-		r0 = returnFunc(executionContext, tradingStrategyID)
+		r0 = returnFunc(ctx, tradingStrategyID)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]StrategyBot)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
-		r1 = returnFunc(executionContext, tradingStrategyID)
+		r1 = returnFunc(ctx, tradingStrategyID)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -902,13 +902,13 @@ type MockStrategyBotRepository_ListByTradingStrategy_Call struct {
 }
 
 // ListByTradingStrategy is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - tradingStrategyID uint
-func (_e *MockStrategyBotRepository_Expecter) ListByTradingStrategy(executionContext any, tradingStrategyID any) *MockStrategyBotRepository_ListByTradingStrategy_Call {
-	return &MockStrategyBotRepository_ListByTradingStrategy_Call{Call: _e.mock.On("ListByTradingStrategy", executionContext, tradingStrategyID)}
+func (_e *MockStrategyBotRepository_Expecter) ListByTradingStrategy(ctx any, tradingStrategyID any) *MockStrategyBotRepository_ListByTradingStrategy_Call {
+	return &MockStrategyBotRepository_ListByTradingStrategy_Call{Call: _e.mock.On("ListByTradingStrategy", ctx, tradingStrategyID)}
 }
 
-func (_c *MockStrategyBotRepository_ListByTradingStrategy_Call) Run(run func(executionContext context.Context, tradingStrategyID uint)) *MockStrategyBotRepository_ListByTradingStrategy_Call {
+func (_c *MockStrategyBotRepository_ListByTradingStrategy_Call) Run(run func(ctx context.Context, tradingStrategyID uint)) *MockStrategyBotRepository_ListByTradingStrategy_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -931,14 +931,14 @@ func (_c *MockStrategyBotRepository_ListByTradingStrategy_Call) Return(strategyB
 	return _c
 }
 
-func (_c *MockStrategyBotRepository_ListByTradingStrategy_Call) RunAndReturn(run func(executionContext context.Context, tradingStrategyID uint) ([]StrategyBot, error)) *MockStrategyBotRepository_ListByTradingStrategy_Call {
+func (_c *MockStrategyBotRepository_ListByTradingStrategy_Call) RunAndReturn(run func(ctx context.Context, tradingStrategyID uint) ([]StrategyBot, error)) *MockStrategyBotRepository_ListByTradingStrategy_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ReleaseRoundClaim provides a mock function for the type MockStrategyBotRepository
-func (_mock *MockStrategyBotRepository) ReleaseRoundClaim(executionContext context.Context, id uint, claimant string) error {
-	ret := _mock.Called(executionContext, id, claimant)
+func (_mock *MockStrategyBotRepository) ReleaseRoundClaim(ctx context.Context, id uint, claimant string) error {
+	ret := _mock.Called(ctx, id, claimant)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ReleaseRoundClaim")
@@ -946,7 +946,7 @@ func (_mock *MockStrategyBotRepository) ReleaseRoundClaim(executionContext conte
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string) error); ok {
-		r0 = returnFunc(executionContext, id, claimant)
+		r0 = returnFunc(ctx, id, claimant)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -959,14 +959,14 @@ type MockStrategyBotRepository_ReleaseRoundClaim_Call struct {
 }
 
 // ReleaseRoundClaim is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - id uint
 //   - claimant string
-func (_e *MockStrategyBotRepository_Expecter) ReleaseRoundClaim(executionContext any, id any, claimant any) *MockStrategyBotRepository_ReleaseRoundClaim_Call {
-	return &MockStrategyBotRepository_ReleaseRoundClaim_Call{Call: _e.mock.On("ReleaseRoundClaim", executionContext, id, claimant)}
+func (_e *MockStrategyBotRepository_Expecter) ReleaseRoundClaim(ctx any, id any, claimant any) *MockStrategyBotRepository_ReleaseRoundClaim_Call {
+	return &MockStrategyBotRepository_ReleaseRoundClaim_Call{Call: _e.mock.On("ReleaseRoundClaim", ctx, id, claimant)}
 }
 
-func (_c *MockStrategyBotRepository_ReleaseRoundClaim_Call) Run(run func(executionContext context.Context, id uint, claimant string)) *MockStrategyBotRepository_ReleaseRoundClaim_Call {
+func (_c *MockStrategyBotRepository_ReleaseRoundClaim_Call) Run(run func(ctx context.Context, id uint, claimant string)) *MockStrategyBotRepository_ReleaseRoundClaim_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -994,14 +994,14 @@ func (_c *MockStrategyBotRepository_ReleaseRoundClaim_Call) Return(err error) *M
 	return _c
 }
 
-func (_c *MockStrategyBotRepository_ReleaseRoundClaim_Call) RunAndReturn(run func(executionContext context.Context, id uint, claimant string) error) *MockStrategyBotRepository_ReleaseRoundClaim_Call {
+func (_c *MockStrategyBotRepository_ReleaseRoundClaim_Call) RunAndReturn(run func(ctx context.Context, id uint, claimant string) error) *MockStrategyBotRepository_ReleaseRoundClaim_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Save provides a mock function for the type MockStrategyBotRepository
-func (_mock *MockStrategyBotRepository) Save(executionContext context.Context, bot StrategyBot) (StrategyBot, error) {
-	ret := _mock.Called(executionContext, bot)
+func (_mock *MockStrategyBotRepository) Save(ctx context.Context, bot StrategyBot) (StrategyBot, error) {
+	ret := _mock.Called(ctx, bot)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Save")
@@ -1010,15 +1010,15 @@ func (_mock *MockStrategyBotRepository) Save(executionContext context.Context, b
 	var r0 StrategyBot
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, StrategyBot) (StrategyBot, error)); ok {
-		return returnFunc(executionContext, bot)
+		return returnFunc(ctx, bot)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, StrategyBot) StrategyBot); ok {
-		r0 = returnFunc(executionContext, bot)
+		r0 = returnFunc(ctx, bot)
 	} else {
 		r0 = ret.Get(0).(StrategyBot)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, StrategyBot) error); ok {
-		r1 = returnFunc(executionContext, bot)
+		r1 = returnFunc(ctx, bot)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1031,13 +1031,13 @@ type MockStrategyBotRepository_Save_Call struct {
 }
 
 // Save is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - bot StrategyBot
-func (_e *MockStrategyBotRepository_Expecter) Save(executionContext any, bot any) *MockStrategyBotRepository_Save_Call {
-	return &MockStrategyBotRepository_Save_Call{Call: _e.mock.On("Save", executionContext, bot)}
+func (_e *MockStrategyBotRepository_Expecter) Save(ctx any, bot any) *MockStrategyBotRepository_Save_Call {
+	return &MockStrategyBotRepository_Save_Call{Call: _e.mock.On("Save", ctx, bot)}
 }
 
-func (_c *MockStrategyBotRepository_Save_Call) Run(run func(executionContext context.Context, bot StrategyBot)) *MockStrategyBotRepository_Save_Call {
+func (_c *MockStrategyBotRepository_Save_Call) Run(run func(ctx context.Context, bot StrategyBot)) *MockStrategyBotRepository_Save_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1060,14 +1060,14 @@ func (_c *MockStrategyBotRepository_Save_Call) Return(strategyBot StrategyBot, e
 	return _c
 }
 
-func (_c *MockStrategyBotRepository_Save_Call) RunAndReturn(run func(executionContext context.Context, bot StrategyBot) (StrategyBot, error)) *MockStrategyBotRepository_Save_Call {
+func (_c *MockStrategyBotRepository_Save_Call) RunAndReturn(run func(ctx context.Context, bot StrategyBot) (StrategyBot, error)) *MockStrategyBotRepository_Save_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // UpdateAutoOrderPosition provides a mock function for the type MockStrategyBotRepository
-func (_mock *MockStrategyBotRepository) UpdateAutoOrderPosition(executionContext context.Context, id uint, symbol string, position autoorder.AutoOrderPositionVo) error {
-	ret := _mock.Called(executionContext, id, symbol, position)
+func (_mock *MockStrategyBotRepository) UpdateAutoOrderPosition(ctx context.Context, id uint, symbol string, position autoorder.AutoOrderPositionVo) error {
+	ret := _mock.Called(ctx, id, symbol, position)
 
 	if len(ret) == 0 {
 		panic("no return value specified for UpdateAutoOrderPosition")
@@ -1075,7 +1075,7 @@ func (_mock *MockStrategyBotRepository) UpdateAutoOrderPosition(executionContext
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string, autoorder.AutoOrderPositionVo) error); ok {
-		r0 = returnFunc(executionContext, id, symbol, position)
+		r0 = returnFunc(ctx, id, symbol, position)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -1088,15 +1088,15 @@ type MockStrategyBotRepository_UpdateAutoOrderPosition_Call struct {
 }
 
 // UpdateAutoOrderPosition is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - id uint
 //   - symbol string
 //   - position autoorder.AutoOrderPositionVo
-func (_e *MockStrategyBotRepository_Expecter) UpdateAutoOrderPosition(executionContext any, id any, symbol any, position any) *MockStrategyBotRepository_UpdateAutoOrderPosition_Call {
-	return &MockStrategyBotRepository_UpdateAutoOrderPosition_Call{Call: _e.mock.On("UpdateAutoOrderPosition", executionContext, id, symbol, position)}
+func (_e *MockStrategyBotRepository_Expecter) UpdateAutoOrderPosition(ctx any, id any, symbol any, position any) *MockStrategyBotRepository_UpdateAutoOrderPosition_Call {
+	return &MockStrategyBotRepository_UpdateAutoOrderPosition_Call{Call: _e.mock.On("UpdateAutoOrderPosition", ctx, id, symbol, position)}
 }
 
-func (_c *MockStrategyBotRepository_UpdateAutoOrderPosition_Call) Run(run func(executionContext context.Context, id uint, symbol string, position autoorder.AutoOrderPositionVo)) *MockStrategyBotRepository_UpdateAutoOrderPosition_Call {
+func (_c *MockStrategyBotRepository_UpdateAutoOrderPosition_Call) Run(run func(ctx context.Context, id uint, symbol string, position autoorder.AutoOrderPositionVo)) *MockStrategyBotRepository_UpdateAutoOrderPosition_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1129,14 +1129,14 @@ func (_c *MockStrategyBotRepository_UpdateAutoOrderPosition_Call) Return(err err
 	return _c
 }
 
-func (_c *MockStrategyBotRepository_UpdateAutoOrderPosition_Call) RunAndReturn(run func(executionContext context.Context, id uint, symbol string, position autoorder.AutoOrderPositionVo) error) *MockStrategyBotRepository_UpdateAutoOrderPosition_Call {
+func (_c *MockStrategyBotRepository_UpdateAutoOrderPosition_Call) RunAndReturn(run func(ctx context.Context, id uint, symbol string, position autoorder.AutoOrderPositionVo) error) *MockStrategyBotRepository_UpdateAutoOrderPosition_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // UpdateRunState provides a mock function for the type MockStrategyBotRepository
-func (_mock *MockStrategyBotRepository) UpdateRunState(executionContext context.Context, bot StrategyBot) error {
-	ret := _mock.Called(executionContext, bot)
+func (_mock *MockStrategyBotRepository) UpdateRunState(ctx context.Context, bot StrategyBot) error {
+	ret := _mock.Called(ctx, bot)
 
 	if len(ret) == 0 {
 		panic("no return value specified for UpdateRunState")
@@ -1144,7 +1144,7 @@ func (_mock *MockStrategyBotRepository) UpdateRunState(executionContext context.
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, StrategyBot) error); ok {
-		r0 = returnFunc(executionContext, bot)
+		r0 = returnFunc(ctx, bot)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -1157,13 +1157,13 @@ type MockStrategyBotRepository_UpdateRunState_Call struct {
 }
 
 // UpdateRunState is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - bot StrategyBot
-func (_e *MockStrategyBotRepository_Expecter) UpdateRunState(executionContext any, bot any) *MockStrategyBotRepository_UpdateRunState_Call {
-	return &MockStrategyBotRepository_UpdateRunState_Call{Call: _e.mock.On("UpdateRunState", executionContext, bot)}
+func (_e *MockStrategyBotRepository_Expecter) UpdateRunState(ctx any, bot any) *MockStrategyBotRepository_UpdateRunState_Call {
+	return &MockStrategyBotRepository_UpdateRunState_Call{Call: _e.mock.On("UpdateRunState", ctx, bot)}
 }
 
-func (_c *MockStrategyBotRepository_UpdateRunState_Call) Run(run func(executionContext context.Context, bot StrategyBot)) *MockStrategyBotRepository_UpdateRunState_Call {
+func (_c *MockStrategyBotRepository_UpdateRunState_Call) Run(run func(ctx context.Context, bot StrategyBot)) *MockStrategyBotRepository_UpdateRunState_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1186,7 +1186,7 @@ func (_c *MockStrategyBotRepository_UpdateRunState_Call) Return(err error) *Mock
 	return _c
 }
 
-func (_c *MockStrategyBotRepository_UpdateRunState_Call) RunAndReturn(run func(executionContext context.Context, bot StrategyBot) error) *MockStrategyBotRepository_UpdateRunState_Call {
+func (_c *MockStrategyBotRepository_UpdateRunState_Call) RunAndReturn(run func(ctx context.Context, bot StrategyBot) error) *MockStrategyBotRepository_UpdateRunState_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1228,8 +1228,8 @@ func (_m *MockStrategyBotRunRecordRepository) EXPECT() *MockStrategyBotRunRecord
 }
 
 // Append provides a mock function for the type MockStrategyBotRunRecordRepository
-func (_mock *MockStrategyBotRunRecordRepository) Append(executionContext context.Context, writeDto StrategyBotRunRecordWriteDto) (int, error) {
-	ret := _mock.Called(executionContext, writeDto)
+func (_mock *MockStrategyBotRunRecordRepository) Append(ctx context.Context, writeDto StrategyBotRunRecordWriteDto) (int, error) {
+	ret := _mock.Called(ctx, writeDto)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Append")
@@ -1238,15 +1238,15 @@ func (_mock *MockStrategyBotRunRecordRepository) Append(executionContext context
 	var r0 int
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, StrategyBotRunRecordWriteDto) (int, error)); ok {
-		return returnFunc(executionContext, writeDto)
+		return returnFunc(ctx, writeDto)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, StrategyBotRunRecordWriteDto) int); ok {
-		r0 = returnFunc(executionContext, writeDto)
+		r0 = returnFunc(ctx, writeDto)
 	} else {
 		r0 = ret.Get(0).(int)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, StrategyBotRunRecordWriteDto) error); ok {
-		r1 = returnFunc(executionContext, writeDto)
+		r1 = returnFunc(ctx, writeDto)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1259,13 +1259,13 @@ type MockStrategyBotRunRecordRepository_Append_Call struct {
 }
 
 // Append is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - writeDto StrategyBotRunRecordWriteDto
-func (_e *MockStrategyBotRunRecordRepository_Expecter) Append(executionContext any, writeDto any) *MockStrategyBotRunRecordRepository_Append_Call {
-	return &MockStrategyBotRunRecordRepository_Append_Call{Call: _e.mock.On("Append", executionContext, writeDto)}
+func (_e *MockStrategyBotRunRecordRepository_Expecter) Append(ctx any, writeDto any) *MockStrategyBotRunRecordRepository_Append_Call {
+	return &MockStrategyBotRunRecordRepository_Append_Call{Call: _e.mock.On("Append", ctx, writeDto)}
 }
 
-func (_c *MockStrategyBotRunRecordRepository_Append_Call) Run(run func(executionContext context.Context, writeDto StrategyBotRunRecordWriteDto)) *MockStrategyBotRunRecordRepository_Append_Call {
+func (_c *MockStrategyBotRunRecordRepository_Append_Call) Run(run func(ctx context.Context, writeDto StrategyBotRunRecordWriteDto)) *MockStrategyBotRunRecordRepository_Append_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1288,14 +1288,14 @@ func (_c *MockStrategyBotRunRecordRepository_Append_Call) Return(n int, err erro
 	return _c
 }
 
-func (_c *MockStrategyBotRunRecordRepository_Append_Call) RunAndReturn(run func(executionContext context.Context, writeDto StrategyBotRunRecordWriteDto) (int, error)) *MockStrategyBotRunRecordRepository_Append_Call {
+func (_c *MockStrategyBotRunRecordRepository_Append_Call) RunAndReturn(run func(ctx context.Context, writeDto StrategyBotRunRecordWriteDto) (int, error)) *MockStrategyBotRunRecordRepository_Append_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // FindByJournalLinkIdentifier provides a mock function for the type MockStrategyBotRunRecordRepository
-func (_mock *MockStrategyBotRunRecordRepository) FindByJournalLinkIdentifier(executionContext context.Context, journalLinkIdentifier string) (StrategyBotRunRecord, bool, error) {
-	ret := _mock.Called(executionContext, journalLinkIdentifier)
+func (_mock *MockStrategyBotRunRecordRepository) FindByJournalLinkIdentifier(ctx context.Context, journalLinkIdentifier string) (StrategyBotRunRecord, bool, error) {
+	ret := _mock.Called(ctx, journalLinkIdentifier)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindByJournalLinkIdentifier")
@@ -1305,20 +1305,20 @@ func (_mock *MockStrategyBotRunRecordRepository) FindByJournalLinkIdentifier(exe
 	var r1 bool
 	var r2 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (StrategyBotRunRecord, bool, error)); ok {
-		return returnFunc(executionContext, journalLinkIdentifier)
+		return returnFunc(ctx, journalLinkIdentifier)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string) StrategyBotRunRecord); ok {
-		r0 = returnFunc(executionContext, journalLinkIdentifier)
+		r0 = returnFunc(ctx, journalLinkIdentifier)
 	} else {
 		r0 = ret.Get(0).(StrategyBotRunRecord)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string) bool); ok {
-		r1 = returnFunc(executionContext, journalLinkIdentifier)
+		r1 = returnFunc(ctx, journalLinkIdentifier)
 	} else {
 		r1 = ret.Get(1).(bool)
 	}
 	if returnFunc, ok := ret.Get(2).(func(context.Context, string) error); ok {
-		r2 = returnFunc(executionContext, journalLinkIdentifier)
+		r2 = returnFunc(ctx, journalLinkIdentifier)
 	} else {
 		r2 = ret.Error(2)
 	}
@@ -1331,13 +1331,13 @@ type MockStrategyBotRunRecordRepository_FindByJournalLinkIdentifier_Call struct 
 }
 
 // FindByJournalLinkIdentifier is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - journalLinkIdentifier string
-func (_e *MockStrategyBotRunRecordRepository_Expecter) FindByJournalLinkIdentifier(executionContext any, journalLinkIdentifier any) *MockStrategyBotRunRecordRepository_FindByJournalLinkIdentifier_Call {
-	return &MockStrategyBotRunRecordRepository_FindByJournalLinkIdentifier_Call{Call: _e.mock.On("FindByJournalLinkIdentifier", executionContext, journalLinkIdentifier)}
+func (_e *MockStrategyBotRunRecordRepository_Expecter) FindByJournalLinkIdentifier(ctx any, journalLinkIdentifier any) *MockStrategyBotRunRecordRepository_FindByJournalLinkIdentifier_Call {
+	return &MockStrategyBotRunRecordRepository_FindByJournalLinkIdentifier_Call{Call: _e.mock.On("FindByJournalLinkIdentifier", ctx, journalLinkIdentifier)}
 }
 
-func (_c *MockStrategyBotRunRecordRepository_FindByJournalLinkIdentifier_Call) Run(run func(executionContext context.Context, journalLinkIdentifier string)) *MockStrategyBotRunRecordRepository_FindByJournalLinkIdentifier_Call {
+func (_c *MockStrategyBotRunRecordRepository_FindByJournalLinkIdentifier_Call) Run(run func(ctx context.Context, journalLinkIdentifier string)) *MockStrategyBotRunRecordRepository_FindByJournalLinkIdentifier_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1360,14 +1360,14 @@ func (_c *MockStrategyBotRunRecordRepository_FindByJournalLinkIdentifier_Call) R
 	return _c
 }
 
-func (_c *MockStrategyBotRunRecordRepository_FindByJournalLinkIdentifier_Call) RunAndReturn(run func(executionContext context.Context, journalLinkIdentifier string) (StrategyBotRunRecord, bool, error)) *MockStrategyBotRunRecordRepository_FindByJournalLinkIdentifier_Call {
+func (_c *MockStrategyBotRunRecordRepository_FindByJournalLinkIdentifier_Call) RunAndReturn(run func(ctx context.Context, journalLinkIdentifier string) (StrategyBotRunRecord, bool, error)) *MockStrategyBotRunRecordRepository_FindByJournalLinkIdentifier_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListLatestByBot provides a mock function for the type MockStrategyBotRunRecordRepository
-func (_mock *MockStrategyBotRunRecordRepository) ListLatestByBot(executionContext context.Context, strategyBotID uint, symbol string) ([]StrategyBotRunRecord, error) {
-	ret := _mock.Called(executionContext, strategyBotID, symbol)
+func (_mock *MockStrategyBotRunRecordRepository) ListLatestByBot(ctx context.Context, strategyBotID uint, symbol string) ([]StrategyBotRunRecord, error) {
+	ret := _mock.Called(ctx, strategyBotID, symbol)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListLatestByBot")
@@ -1376,17 +1376,17 @@ func (_mock *MockStrategyBotRunRecordRepository) ListLatestByBot(executionContex
 	var r0 []StrategyBotRunRecord
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string) ([]StrategyBotRunRecord, error)); ok {
-		return returnFunc(executionContext, strategyBotID, symbol)
+		return returnFunc(ctx, strategyBotID, symbol)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string) []StrategyBotRunRecord); ok {
-		r0 = returnFunc(executionContext, strategyBotID, symbol)
+		r0 = returnFunc(ctx, strategyBotID, symbol)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]StrategyBotRunRecord)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint, string) error); ok {
-		r1 = returnFunc(executionContext, strategyBotID, symbol)
+		r1 = returnFunc(ctx, strategyBotID, symbol)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1399,14 +1399,14 @@ type MockStrategyBotRunRecordRepository_ListLatestByBot_Call struct {
 }
 
 // ListLatestByBot is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - strategyBotID uint
 //   - symbol string
-func (_e *MockStrategyBotRunRecordRepository_Expecter) ListLatestByBot(executionContext any, strategyBotID any, symbol any) *MockStrategyBotRunRecordRepository_ListLatestByBot_Call {
-	return &MockStrategyBotRunRecordRepository_ListLatestByBot_Call{Call: _e.mock.On("ListLatestByBot", executionContext, strategyBotID, symbol)}
+func (_e *MockStrategyBotRunRecordRepository_Expecter) ListLatestByBot(ctx any, strategyBotID any, symbol any) *MockStrategyBotRunRecordRepository_ListLatestByBot_Call {
+	return &MockStrategyBotRunRecordRepository_ListLatestByBot_Call{Call: _e.mock.On("ListLatestByBot", ctx, strategyBotID, symbol)}
 }
 
-func (_c *MockStrategyBotRunRecordRepository_ListLatestByBot_Call) Run(run func(executionContext context.Context, strategyBotID uint, symbol string)) *MockStrategyBotRunRecordRepository_ListLatestByBot_Call {
+func (_c *MockStrategyBotRunRecordRepository_ListLatestByBot_Call) Run(run func(ctx context.Context, strategyBotID uint, symbol string)) *MockStrategyBotRunRecordRepository_ListLatestByBot_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1434,7 +1434,7 @@ func (_c *MockStrategyBotRunRecordRepository_ListLatestByBot_Call) Return(strate
 	return _c
 }
 
-func (_c *MockStrategyBotRunRecordRepository_ListLatestByBot_Call) RunAndReturn(run func(executionContext context.Context, strategyBotID uint, symbol string) ([]StrategyBotRunRecord, error)) *MockStrategyBotRunRecordRepository_ListLatestByBot_Call {
+func (_c *MockStrategyBotRunRecordRepository_ListLatestByBot_Call) RunAndReturn(run func(ctx context.Context, strategyBotID uint, symbol string) ([]StrategyBotRunRecord, error)) *MockStrategyBotRunRecordRepository_ListLatestByBot_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1563,8 +1563,8 @@ func (_m *MockContractTradingSymbolReader) EXPECT() *MockContractTradingSymbolRe
 }
 
 // FindBySymbol provides a mock function for the type MockContractTradingSymbolReader
-func (_mock *MockContractTradingSymbolReader) FindBySymbol(executionContext context.Context, symbol string) (tradingsymbol.ContractTradingSymbol, bool, error) {
-	ret := _mock.Called(executionContext, symbol)
+func (_mock *MockContractTradingSymbolReader) FindBySymbol(ctx context.Context, symbol string) (tradingsymbol.ContractTradingSymbol, bool, error) {
+	ret := _mock.Called(ctx, symbol)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindBySymbol")
@@ -1574,20 +1574,20 @@ func (_mock *MockContractTradingSymbolReader) FindBySymbol(executionContext cont
 	var r1 bool
 	var r2 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (tradingsymbol.ContractTradingSymbol, bool, error)); ok {
-		return returnFunc(executionContext, symbol)
+		return returnFunc(ctx, symbol)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string) tradingsymbol.ContractTradingSymbol); ok {
-		r0 = returnFunc(executionContext, symbol)
+		r0 = returnFunc(ctx, symbol)
 	} else {
 		r0 = ret.Get(0).(tradingsymbol.ContractTradingSymbol)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string) bool); ok {
-		r1 = returnFunc(executionContext, symbol)
+		r1 = returnFunc(ctx, symbol)
 	} else {
 		r1 = ret.Get(1).(bool)
 	}
 	if returnFunc, ok := ret.Get(2).(func(context.Context, string) error); ok {
-		r2 = returnFunc(executionContext, symbol)
+		r2 = returnFunc(ctx, symbol)
 	} else {
 		r2 = ret.Error(2)
 	}
@@ -1600,13 +1600,13 @@ type MockContractTradingSymbolReader_FindBySymbol_Call struct {
 }
 
 // FindBySymbol is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - symbol string
-func (_e *MockContractTradingSymbolReader_Expecter) FindBySymbol(executionContext any, symbol any) *MockContractTradingSymbolReader_FindBySymbol_Call {
-	return &MockContractTradingSymbolReader_FindBySymbol_Call{Call: _e.mock.On("FindBySymbol", executionContext, symbol)}
+func (_e *MockContractTradingSymbolReader_Expecter) FindBySymbol(ctx any, symbol any) *MockContractTradingSymbolReader_FindBySymbol_Call {
+	return &MockContractTradingSymbolReader_FindBySymbol_Call{Call: _e.mock.On("FindBySymbol", ctx, symbol)}
 }
 
-func (_c *MockContractTradingSymbolReader_FindBySymbol_Call) Run(run func(executionContext context.Context, symbol string)) *MockContractTradingSymbolReader_FindBySymbol_Call {
+func (_c *MockContractTradingSymbolReader_FindBySymbol_Call) Run(run func(ctx context.Context, symbol string)) *MockContractTradingSymbolReader_FindBySymbol_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1629,7 +1629,7 @@ func (_c *MockContractTradingSymbolReader_FindBySymbol_Call) Return(contractTrad
 	return _c
 }
 
-func (_c *MockContractTradingSymbolReader_FindBySymbol_Call) RunAndReturn(run func(executionContext context.Context, symbol string) (tradingsymbol.ContractTradingSymbol, bool, error)) *MockContractTradingSymbolReader_FindBySymbol_Call {
+func (_c *MockContractTradingSymbolReader_FindBySymbol_Call) RunAndReturn(run func(ctx context.Context, symbol string) (tradingsymbol.ContractTradingSymbol, bool, error)) *MockContractTradingSymbolReader_FindBySymbol_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1671,7 +1671,7 @@ func (_m *MockTransactionRepository) EXPECT() *MockTransactionRepository_Expecte
 }
 
 // Atomically provides a mock function for the type MockTransactionRepository
-func (_mock *MockTransactionRepository) Atomically(executionContext context.Context, work func(transactionContext context.Context) error) error {
+func (_mock *MockTransactionRepository) Atomically(executionContext context.Context, work func(ctx context.Context) error) error {
 	ret := _mock.Called(executionContext, work)
 
 	if len(ret) == 0 {
@@ -1679,7 +1679,7 @@ func (_mock *MockTransactionRepository) Atomically(executionContext context.Cont
 	}
 
 	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, func(transactionContext context.Context) error) error); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, func(ctx context.Context) error) error); ok {
 		r0 = returnFunc(executionContext, work)
 	} else {
 		r0 = ret.Error(0)
@@ -1694,20 +1694,20 @@ type MockTransactionRepository_Atomically_Call struct {
 
 // Atomically is a helper method to define mock.On call
 //   - executionContext context.Context
-//   - work func(transactionContext context.Context) error
+//   - work func(ctx context.Context) error
 func (_e *MockTransactionRepository_Expecter) Atomically(executionContext any, work any) *MockTransactionRepository_Atomically_Call {
 	return &MockTransactionRepository_Atomically_Call{Call: _e.mock.On("Atomically", executionContext, work)}
 }
 
-func (_c *MockTransactionRepository_Atomically_Call) Run(run func(executionContext context.Context, work func(transactionContext context.Context) error)) *MockTransactionRepository_Atomically_Call {
+func (_c *MockTransactionRepository_Atomically_Call) Run(run func(executionContext context.Context, work func(ctx context.Context) error)) *MockTransactionRepository_Atomically_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 func(transactionContext context.Context) error
+		var arg1 func(ctx context.Context) error
 		if args[1] != nil {
-			arg1 = args[1].(func(transactionContext context.Context) error)
+			arg1 = args[1].(func(ctx context.Context) error)
 		}
 		run(
 			arg0,
@@ -1722,7 +1722,7 @@ func (_c *MockTransactionRepository_Atomically_Call) Return(err error) *MockTran
 	return _c
 }
 
-func (_c *MockTransactionRepository_Atomically_Call) RunAndReturn(run func(executionContext context.Context, work func(transactionContext context.Context) error) error) *MockTransactionRepository_Atomically_Call {
+func (_c *MockTransactionRepository_Atomically_Call) RunAndReturn(run func(executionContext context.Context, work func(ctx context.Context) error) error) *MockTransactionRepository_Atomically_Call {
 	_c.Call.Return(run)
 	return _c
 }

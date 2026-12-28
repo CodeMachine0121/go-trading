@@ -40,12 +40,12 @@ func NewStrategyBotRoundBookingUseCase(
 
 // ClaimDue claims for this replica up to limit running bots whose next round has come, oldest first, with no viewer since the clock asked; another replica's live claim keeps a bot out.
 func (u *StrategyBotRoundBookingUseCase) ClaimDue(
-	executionContext context.Context, limit int, claimant string, claimDuration time.Duration,
+	ctx context.Context, limit int, claimant string, claimDuration time.Duration,
 ) ([]StrategyBotDto, error) {
 	now := u.now()
 
 	bots, claimError := u.strategyBotRepository.ClaimDue(
-		executionContext, now, limit, claimant, now.Add(claimDuration))
+		ctx, now, limit, claimant, now.Add(claimDuration))
 	if claimError != nil {
 		return nil, claimError
 	}
@@ -60,12 +60,12 @@ func (u *StrategyBotRoundBookingUseCase) ClaimDue(
 
 // Claim claims one bot for a round asked for by hand; a bot some replica is already running refuses.
 func (u *StrategyBotRoundBookingUseCase) Claim(
-	executionContext context.Context, id uint, claimant string, claimDuration time.Duration,
+	ctx context.Context, id uint, claimant string, claimDuration time.Duration,
 ) error {
 	now := u.now()
 
 	claimed, claimError := u.strategyBotRepository.ClaimOne(
-		executionContext, id, claimant, now, now.Add(claimDuration))
+		ctx, id, claimant, now, now.Add(claimDuration))
 	if claimError != nil {
 		return claimError
 	}
@@ -78,19 +78,19 @@ func (u *StrategyBotRoundBookingUseCase) Claim(
 
 // ReleaseClaim frees claimant's claim on a bot whose round could not be booked in.
 func (u *StrategyBotRoundBookingUseCase) ReleaseClaim(
-	executionContext context.Context, id uint, claimant string,
+	ctx context.Context, id uint, claimant string,
 ) error {
-	return u.strategyBotRepository.ReleaseRoundClaim(executionContext, id, claimant)
+	return u.strategyBotRepository.ReleaseRoundClaim(ctx, id, claimant)
 }
 
 // RecordRound applies a whole round's outcome through one method, so no exit can forget to reschedule the bot and leave it due forever.
 // The bot's and its watched symbols' new state, each symbol's history, what the round has to say and the release of claimant's claim land in one transaction, so an owner is never told of a round the bot did not keep, nor kept in the dark about one it did, and no round lands on half its symbols.
 // It reports whether the outcome was applied; a bot that moved on meanwhile is left untouched.
 func (u *StrategyBotRoundBookingUseCase) RecordRound(
-	executionContext context.Context, id uint, dueAt time.Time, claimant string, outcomeDto StrategyBotRoundOutcomeDto,
+	ctx context.Context, id uint, dueAt time.Time, claimant string, outcomeDto StrategyBotRoundOutcomeDto,
 ) (bool, error) {
 	applied := false
-	transactionError := u.transactionRepository.Atomically(executionContext,
+	transactionError := u.transactionRepository.Atomically(ctx,
 		func(transactionContext context.Context) error {
 			// Locked so a halt from a failed send cannot interleave with this write.
 			storedBot, findError := u.strategyBotRepository.FindByIDLocked(transactionContext, id)

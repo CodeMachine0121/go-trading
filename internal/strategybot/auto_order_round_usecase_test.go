@@ -339,8 +339,8 @@ func TestStrategyBotRoundBookingUseCaseRecordRoundFailsWhenItsAutoOrderCannotBeQ
 	contractAutoOrderRepository.EXPECT().Enqueue(mock.Anything, mock.Anything).Return(queueFailure).Once()
 	transactionRepository := strategybot.NewMockTransactionRepository(t)
 	transactionRepository.EXPECT().Atomically(mock.Anything, mock.Anything).
-		RunAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
-			return work(executionContext)
+		RunAndReturn(func(ctx context.Context, work func(context.Context) error) error {
+			return work(ctx)
 		}).Once()
 	now := func() time.Time { return dueAt.Add(time.Second) }
 

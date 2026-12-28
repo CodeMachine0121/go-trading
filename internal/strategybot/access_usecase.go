@@ -27,9 +27,9 @@ func NewStrategyBotAccessUseCase(
 }
 
 func (u *StrategyBotAccessUseCase) Get(
-	executionContext context.Context, viewerID uint, id uint,
+	ctx context.Context, viewerID uint, id uint,
 ) (StrategyBotDto, error) {
-	bot, findError := u.findOwnedBot(executionContext, viewerID, id)
+	bot, findError := u.findOwnedBot(ctx, viewerID, id)
 	if findError != nil {
 		return StrategyBotDto{}, findError
 	}
@@ -40,10 +40,10 @@ func (u *StrategyBotAccessUseCase) Get(
 // GetReferencesTo counts the bots following a trading strategy and names the running ones, from one read so both refusals see the same moment.
 // The caller has already established ownership of the strategy.
 func (u *StrategyBotAccessUseCase) GetReferencesTo(
-	executionContext context.Context, tradingStrategyID uint,
+	ctx context.Context, tradingStrategyID uint,
 ) (tradingstrategy.TradingStrategyReferencesDto, error) {
 	bots, findError := u.strategyBotRepository.ListByTradingStrategy(
-		executionContext, tradingStrategyID)
+		ctx, tradingStrategyID)
 	if findError != nil {
 		return tradingstrategy.TradingStrategyReferencesDto{}, findError
 	}
@@ -63,10 +63,10 @@ func (u *StrategyBotAccessUseCase) GetReferencesTo(
 
 // GetReferencesToStrategyScript names only the owner's running bots, since those are the ones the owner can stop; bots only ever run their owner's scripts.
 func (u *StrategyBotAccessUseCase) GetReferencesToStrategyScript(
-	executionContext context.Context, ownerID uint, strategyScriptID uint,
+	ctx context.Context, ownerID uint, strategyScriptID uint,
 ) (strategyscript.StrategyScriptReferencesDto, error) {
 	bots, findError := u.strategyBotRepository.ListByStrategyScript(
-		executionContext, strategyScriptID)
+		ctx, strategyScriptID)
 	if findError != nil {
 		return strategyscript.StrategyScriptReferencesDto{}, findError
 	}
@@ -86,9 +86,9 @@ func (u *StrategyBotAccessUseCase) GetReferencesToStrategyScript(
 
 // GetAutoOrderBot answers for any owner's bot, since auto orders are carried out by the system rather than for a viewer.
 func (u *StrategyBotAccessUseCase) GetAutoOrderBot(
-	executionContext context.Context, strategyBotID uint, symbol string,
+	ctx context.Context, strategyBotID uint, symbol string,
 ) (autoorder.AutoOrderBotVo, error) {
-	bot, findError := u.strategyBotRepository.FindByID(executionContext, strategyBotID)
+	bot, findError := u.strategyBotRepository.FindByID(ctx, strategyBotID)
 	if findError != nil {
 		return autoorder.AutoOrderBotVo{}, findError
 	}
@@ -98,9 +98,9 @@ func (u *StrategyBotAccessUseCase) GetAutoOrderBot(
 
 // HaltForRefusedMessage halts under the row lock a round being booked also takes, so neither overwrites the other; a bot already stopped or gone is left as it is.
 func (u *StrategyBotAccessUseCase) HaltForRefusedMessage(
-	executionContext context.Context, strategyBotID uint, refusal pendingmessage.PendingMessageAbandonReasonVo, refusedAt time.Time,
+	ctx context.Context, strategyBotID uint, refusal pendingmessage.PendingMessageAbandonReasonVo, refusedAt time.Time,
 ) error {
-	return u.transactionRepository.Atomically(executionContext,
+	return u.transactionRepository.Atomically(ctx,
 		func(transactionContext context.Context) error {
 			bot, findError := u.strategyBotRepository.FindByIDLocked(transactionContext, strategyBotID)
 			if errors.Is(findError, ErrStrategyBotNotFound) {
@@ -125,16 +125,16 @@ func (u *StrategyBotAccessUseCase) HaltForRefusedMessage(
 }
 
 func (u *StrategyBotAccessUseCase) ForgetSentSignal(
-	executionContext context.Context, strategyBotID uint, symbol string, roundDueAt time.Time,
+	ctx context.Context, strategyBotID uint, symbol string, roundDueAt time.Time,
 ) error {
-	return u.strategyBotRepository.ForgetSentSignal(executionContext, strategyBotID, symbol, roundDueAt)
+	return u.strategyBotRepository.ForgetSentSignal(ctx, strategyBotID, symbol, roundDueAt)
 }
 
 // findOwnedBot answers a stranger exactly as for a missing bot, so identifiers cannot be probed for existence.
 func (u *StrategyBotAccessUseCase) findOwnedBot(
-	executionContext context.Context, viewerID uint, id uint,
+	ctx context.Context, viewerID uint, id uint,
 ) (StrategyBot, error) {
-	bot, findError := u.strategyBotRepository.FindByID(executionContext, id)
+	bot, findError := u.strategyBotRepository.FindByID(ctx, id)
 	if findError != nil {
 		return StrategyBot{}, findError
 	}

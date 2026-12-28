@@ -25,8 +25,8 @@ type contractAutoOrderProgressWriter struct {
 }
 
 // save writes the order alone.
-func (c contractAutoOrderProgressWriter) save(callContext context.Context, order ContractAutoOrderDomain) error {
-	writeContext, endWrite := context.WithTimeout(context.WithoutCancel(callContext), c.writeTimeout)
+func (c contractAutoOrderProgressWriter) save(ctx context.Context, order ContractAutoOrderDomain) error {
+	writeContext, endWrite := context.WithTimeout(context.WithoutCancel(ctx), c.writeTimeout)
 	defer endWrite()
 
 	return c.saveWhileHeld(writeContext, order)
@@ -34,9 +34,9 @@ func (c contractAutoOrderProgressWriter) save(callContext context.Context, order
 
 // saveWithPosition writes a finished step back with the bot's position in one transaction, so the two never disagree.
 func (c contractAutoOrderProgressWriter) saveWithPosition(
-	callContext context.Context, order ContractAutoOrderDomain, botPosition AutoOrderPositionVo,
+	ctx context.Context, order ContractAutoOrderDomain, botPosition AutoOrderPositionVo,
 ) error {
-	writeContext, endWrite := context.WithTimeout(context.WithoutCancel(callContext), c.writeTimeout)
+	writeContext, endWrite := context.WithTimeout(context.WithoutCancel(ctx), c.writeTimeout)
 	defer endWrite()
 
 	return c.transactionRepository.Atomically(writeContext, func(transactionContext context.Context) error {
@@ -51,9 +51,9 @@ func (c contractAutoOrderProgressWriter) saveWithPosition(
 
 // settle ends the order, switches off what the owner's key can no longer back, and tells the owner what happened, all in one transaction.
 func (c contractAutoOrderProgressWriter) settle(
-	callContext context.Context, settledOrder ContractAutoOrderDomain, botName string, switchOff AutoOrderSwitchOffVo,
+	ctx context.Context, settledOrder ContractAutoOrderDomain, botName string, switchOff AutoOrderSwitchOffVo,
 ) error {
-	writeContext, endWrite := context.WithTimeout(context.WithoutCancel(callContext), c.writeTimeout)
+	writeContext, endWrite := context.WithTimeout(context.WithoutCancel(ctx), c.writeTimeout)
 	defer endWrite()
 
 	now := c.now()
@@ -78,8 +78,8 @@ func (c contractAutoOrderProgressWriter) settle(
 }
 
 // saveWhileHeld fails once another replica holds the order, which undoes the transaction it stands in.
-func (c contractAutoOrderProgressWriter) saveWhileHeld(writeContext context.Context, order ContractAutoOrderDomain) error {
-	held, saveError := c.contractAutoOrderRepository.SaveProgress(writeContext, order.ToEntity(), c.replicaName)
+func (c contractAutoOrderProgressWriter) saveWhileHeld(ctx context.Context, order ContractAutoOrderDomain) error {
+	held, saveError := c.contractAutoOrderRepository.SaveProgress(ctx, order.ToEntity(), c.replicaName)
 	if saveError != nil {
 		return saveError
 	}

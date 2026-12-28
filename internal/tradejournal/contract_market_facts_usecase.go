@@ -32,12 +32,12 @@ func NewContractTradeMarketFactsUseCase(
 // a failed read leaves only its own facts unavailable, which the outcome reports as missing data rather than zero.
 // A contract absent from contractSymbols has an unknown settlement schedule.
 func (u *ContractTradeMarketFactsUseCase) FactsOf(
-	executionContext context.Context, holdings ContractTradeHoldingsDomain,
+	ctx context.Context, holdings ContractTradeHoldingsDomain,
 	contractSymbols map[string]tradingsymbol.ContractTradingSymbol,
 ) map[uint]ContractTradeMarketFactsVo {
 	settlementsBySymbol := map[string][]FundingSettlementVo{}
 	settlements, settlementsError := u.contractFundingRateSettlementRepository.ListInSymbolWindows(
-		executionContext, holdings.Windows(u.now))
+		ctx, holdings.Windows(u.now))
 	if settlementsError == nil {
 		for _, settlement := range settlements {
 			settlementsBySymbol[settlement.Symbol] = append(settlementsBySymbol[settlement.Symbol], FundingSettlementVo{
@@ -50,7 +50,7 @@ func (u *ContractTradeMarketFactsUseCase) FactsOf(
 
 	latestPricesBySymbol := map[string]ContractTradeMarketFactsVo{}
 	if openSymbols := holdings.OpenSymbols(); len(openSymbols) > 0 {
-		latestCandles, latestError := u.contractKCandleRepository.ListLatestBySymbols(executionContext, openSymbols)
+		latestCandles, latestError := u.contractKCandleRepository.ListLatestBySymbols(ctx, openSymbols)
 		if latestError == nil {
 			for _, latestCandle := range latestCandles {
 				latestPricesBySymbol[latestCandle.Symbol] = ContractTradeMarketFactsVo{

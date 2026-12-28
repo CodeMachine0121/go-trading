@@ -450,10 +450,10 @@ func TestAContractBotWhoseOrderFlowIsNotGatheredInTimeSkipsTheRound(t *testing.T
 	underTest.expectOrderFlowSources("5m", []time.Time{at(9, 5)})
 	// Today's trades come live, and this venue never finishes answering.
 	underTest.tradeHistoryProxy.EXPECT().VisitTradesBetween(mock.Anything, "BTCUSDT", mock.Anything, mock.Anything, mock.Anything).
-		RunAndReturn(func(executionContext context.Context, _ string, _ time.Time, _ time.Time, _ func(contractorderflow.ContractAggregatedTradeVo)) error {
-			<-executionContext.Done()
+		RunAndReturn(func(ctx context.Context, _ string, _ time.Time, _ time.Time, _ func(contractorderflow.ContractAggregatedTradeVo)) error {
+			<-ctx.Done()
 
-			return executionContext.Err()
+			return ctx.Err()
 		}).Maybe()
 	underTest.expectNoRoundMessage()
 	underTest.expectOneDueContractBotRound(t, func(bot strategybot.StrategyBot) {

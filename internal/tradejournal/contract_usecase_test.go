@@ -1094,9 +1094,9 @@ func TestContractTradeJournalUseCaseRecordsSeveralFillsAtOnce(t *testing.T) {
 				fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 					Return(ContractTradeRecord{}, false, nil).Times(testCase.expectedCreates)
 				fixture.contractTradeRecordRepository.EXPECT().Create(mock.Anything, mock.Anything).RunAndReturn(
-					func(executionContext context.Context, record ContractTradeRecord) (ContractTradeRecord, error) {
+					func(ctx context.Context, record ContractTradeRecord) (ContractTradeRecord, error) {
 						createdFillCount = len(record.Fills)
-						return echoCreated(executionContext, record)
+						return echoCreated(ctx, record)
 					}).Times(testCase.expectedCreates)
 			}
 			write := aLongWrite()

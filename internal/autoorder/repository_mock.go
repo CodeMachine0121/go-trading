@@ -49,8 +49,8 @@ func (_m *MockContractOrderProxy) EXPECT() *MockContractOrderProxy_Expecter {
 }
 
 // CancelOrder provides a mock function for the type MockContractOrderProxy
-func (_mock *MockContractOrderProxy) CancelOrder(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string) (ContractOrderStateVo, ContractOrderCallVo) {
-	ret := _mock.Called(executionContext, credential, symbol, clientOrderID)
+func (_mock *MockContractOrderProxy) CancelOrder(ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string) (ContractOrderStateVo, ContractOrderCallVo) {
+	ret := _mock.Called(ctx, credential, symbol, clientOrderID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for CancelOrder")
@@ -59,15 +59,15 @@ func (_mock *MockContractOrderProxy) CancelOrder(executionContext context.Contex
 	var r0 ContractOrderStateVo
 	var r1 ContractOrderCallVo
 	if returnFunc, ok := ret.Get(0).(func(context.Context, binancetradingkey.TradingKeyCredentialVo, string, string) (ContractOrderStateVo, ContractOrderCallVo)); ok {
-		return returnFunc(executionContext, credential, symbol, clientOrderID)
+		return returnFunc(ctx, credential, symbol, clientOrderID)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, binancetradingkey.TradingKeyCredentialVo, string, string) ContractOrderStateVo); ok {
-		r0 = returnFunc(executionContext, credential, symbol, clientOrderID)
+		r0 = returnFunc(ctx, credential, symbol, clientOrderID)
 	} else {
 		r0 = ret.Get(0).(ContractOrderStateVo)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, binancetradingkey.TradingKeyCredentialVo, string, string) ContractOrderCallVo); ok {
-		r1 = returnFunc(executionContext, credential, symbol, clientOrderID)
+		r1 = returnFunc(ctx, credential, symbol, clientOrderID)
 	} else {
 		r1 = ret.Get(1).(ContractOrderCallVo)
 	}
@@ -80,15 +80,15 @@ type MockContractOrderProxy_CancelOrder_Call struct {
 }
 
 // CancelOrder is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - credential binancetradingkey.TradingKeyCredentialVo
 //   - symbol string
 //   - clientOrderID string
-func (_e *MockContractOrderProxy_Expecter) CancelOrder(executionContext any, credential any, symbol any, clientOrderID any) *MockContractOrderProxy_CancelOrder_Call {
-	return &MockContractOrderProxy_CancelOrder_Call{Call: _e.mock.On("CancelOrder", executionContext, credential, symbol, clientOrderID)}
+func (_e *MockContractOrderProxy_Expecter) CancelOrder(ctx any, credential any, symbol any, clientOrderID any) *MockContractOrderProxy_CancelOrder_Call {
+	return &MockContractOrderProxy_CancelOrder_Call{Call: _e.mock.On("CancelOrder", ctx, credential, symbol, clientOrderID)}
 }
 
-func (_c *MockContractOrderProxy_CancelOrder_Call) Run(run func(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string)) *MockContractOrderProxy_CancelOrder_Call {
+func (_c *MockContractOrderProxy_CancelOrder_Call) Run(run func(ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string)) *MockContractOrderProxy_CancelOrder_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -121,14 +121,14 @@ func (_c *MockContractOrderProxy_CancelOrder_Call) Return(contractOrderStateVo C
 	return _c
 }
 
-func (_c *MockContractOrderProxy_CancelOrder_Call) RunAndReturn(run func(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string) (ContractOrderStateVo, ContractOrderCallVo)) *MockContractOrderProxy_CancelOrder_Call {
+func (_c *MockContractOrderProxy_CancelOrder_Call) RunAndReturn(run func(ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string) (ContractOrderStateVo, ContractOrderCallVo)) *MockContractOrderProxy_CancelOrder_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // CancelProtectiveOrder provides a mock function for the type MockContractOrderProxy
-func (_mock *MockContractOrderProxy) CancelProtectiveOrder(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string) ContractOrderCallVo {
-	ret := _mock.Called(executionContext, credential, symbol, clientOrderID)
+func (_mock *MockContractOrderProxy) CancelProtectiveOrder(ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string) ContractOrderCallVo {
+	ret := _mock.Called(ctx, credential, symbol, clientOrderID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for CancelProtectiveOrder")
@@ -136,7 +136,7 @@ func (_mock *MockContractOrderProxy) CancelProtectiveOrder(executionContext cont
 
 	var r0 ContractOrderCallVo
 	if returnFunc, ok := ret.Get(0).(func(context.Context, binancetradingkey.TradingKeyCredentialVo, string, string) ContractOrderCallVo); ok {
-		r0 = returnFunc(executionContext, credential, symbol, clientOrderID)
+		r0 = returnFunc(ctx, credential, symbol, clientOrderID)
 	} else {
 		r0 = ret.Get(0).(ContractOrderCallVo)
 	}
@@ -149,15 +149,15 @@ type MockContractOrderProxy_CancelProtectiveOrder_Call struct {
 }
 
 // CancelProtectiveOrder is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - credential binancetradingkey.TradingKeyCredentialVo
 //   - symbol string
 //   - clientOrderID string
-func (_e *MockContractOrderProxy_Expecter) CancelProtectiveOrder(executionContext any, credential any, symbol any, clientOrderID any) *MockContractOrderProxy_CancelProtectiveOrder_Call {
-	return &MockContractOrderProxy_CancelProtectiveOrder_Call{Call: _e.mock.On("CancelProtectiveOrder", executionContext, credential, symbol, clientOrderID)}
+func (_e *MockContractOrderProxy_Expecter) CancelProtectiveOrder(ctx any, credential any, symbol any, clientOrderID any) *MockContractOrderProxy_CancelProtectiveOrder_Call {
+	return &MockContractOrderProxy_CancelProtectiveOrder_Call{Call: _e.mock.On("CancelProtectiveOrder", ctx, credential, symbol, clientOrderID)}
 }
 
-func (_c *MockContractOrderProxy_CancelProtectiveOrder_Call) Run(run func(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string)) *MockContractOrderProxy_CancelProtectiveOrder_Call {
+func (_c *MockContractOrderProxy_CancelProtectiveOrder_Call) Run(run func(ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string)) *MockContractOrderProxy_CancelProtectiveOrder_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -190,14 +190,14 @@ func (_c *MockContractOrderProxy_CancelProtectiveOrder_Call) Return(contractOrde
 	return _c
 }
 
-func (_c *MockContractOrderProxy_CancelProtectiveOrder_Call) RunAndReturn(run func(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string) ContractOrderCallVo) *MockContractOrderProxy_CancelProtectiveOrder_Call {
+func (_c *MockContractOrderProxy_CancelProtectiveOrder_Call) RunAndReturn(run func(ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string) ContractOrderCallVo) *MockContractOrderProxy_CancelProtectiveOrder_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // FindMarketOrder provides a mock function for the type MockContractOrderProxy
-func (_mock *MockContractOrderProxy) FindMarketOrder(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string) (ContractOrderFillVo, ContractOrderCallVo) {
-	ret := _mock.Called(executionContext, credential, symbol, clientOrderID)
+func (_mock *MockContractOrderProxy) FindMarketOrder(ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string) (ContractOrderFillVo, ContractOrderCallVo) {
+	ret := _mock.Called(ctx, credential, symbol, clientOrderID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindMarketOrder")
@@ -206,15 +206,15 @@ func (_mock *MockContractOrderProxy) FindMarketOrder(executionContext context.Co
 	var r0 ContractOrderFillVo
 	var r1 ContractOrderCallVo
 	if returnFunc, ok := ret.Get(0).(func(context.Context, binancetradingkey.TradingKeyCredentialVo, string, string) (ContractOrderFillVo, ContractOrderCallVo)); ok {
-		return returnFunc(executionContext, credential, symbol, clientOrderID)
+		return returnFunc(ctx, credential, symbol, clientOrderID)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, binancetradingkey.TradingKeyCredentialVo, string, string) ContractOrderFillVo); ok {
-		r0 = returnFunc(executionContext, credential, symbol, clientOrderID)
+		r0 = returnFunc(ctx, credential, symbol, clientOrderID)
 	} else {
 		r0 = ret.Get(0).(ContractOrderFillVo)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, binancetradingkey.TradingKeyCredentialVo, string, string) ContractOrderCallVo); ok {
-		r1 = returnFunc(executionContext, credential, symbol, clientOrderID)
+		r1 = returnFunc(ctx, credential, symbol, clientOrderID)
 	} else {
 		r1 = ret.Get(1).(ContractOrderCallVo)
 	}
@@ -227,15 +227,15 @@ type MockContractOrderProxy_FindMarketOrder_Call struct {
 }
 
 // FindMarketOrder is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - credential binancetradingkey.TradingKeyCredentialVo
 //   - symbol string
 //   - clientOrderID string
-func (_e *MockContractOrderProxy_Expecter) FindMarketOrder(executionContext any, credential any, symbol any, clientOrderID any) *MockContractOrderProxy_FindMarketOrder_Call {
-	return &MockContractOrderProxy_FindMarketOrder_Call{Call: _e.mock.On("FindMarketOrder", executionContext, credential, symbol, clientOrderID)}
+func (_e *MockContractOrderProxy_Expecter) FindMarketOrder(ctx any, credential any, symbol any, clientOrderID any) *MockContractOrderProxy_FindMarketOrder_Call {
+	return &MockContractOrderProxy_FindMarketOrder_Call{Call: _e.mock.On("FindMarketOrder", ctx, credential, symbol, clientOrderID)}
 }
 
-func (_c *MockContractOrderProxy_FindMarketOrder_Call) Run(run func(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string)) *MockContractOrderProxy_FindMarketOrder_Call {
+func (_c *MockContractOrderProxy_FindMarketOrder_Call) Run(run func(ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string)) *MockContractOrderProxy_FindMarketOrder_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -268,14 +268,14 @@ func (_c *MockContractOrderProxy_FindMarketOrder_Call) Return(contractOrderFillV
 	return _c
 }
 
-func (_c *MockContractOrderProxy_FindMarketOrder_Call) RunAndReturn(run func(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string) (ContractOrderFillVo, ContractOrderCallVo)) *MockContractOrderProxy_FindMarketOrder_Call {
+func (_c *MockContractOrderProxy_FindMarketOrder_Call) RunAndReturn(run func(ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string) (ContractOrderFillVo, ContractOrderCallVo)) *MockContractOrderProxy_FindMarketOrder_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // FindOrder provides a mock function for the type MockContractOrderProxy
-func (_mock *MockContractOrderProxy) FindOrder(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string) (ContractOrderStateVo, ContractOrderCallVo) {
-	ret := _mock.Called(executionContext, credential, symbol, clientOrderID)
+func (_mock *MockContractOrderProxy) FindOrder(ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string) (ContractOrderStateVo, ContractOrderCallVo) {
+	ret := _mock.Called(ctx, credential, symbol, clientOrderID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindOrder")
@@ -284,15 +284,15 @@ func (_mock *MockContractOrderProxy) FindOrder(executionContext context.Context,
 	var r0 ContractOrderStateVo
 	var r1 ContractOrderCallVo
 	if returnFunc, ok := ret.Get(0).(func(context.Context, binancetradingkey.TradingKeyCredentialVo, string, string) (ContractOrderStateVo, ContractOrderCallVo)); ok {
-		return returnFunc(executionContext, credential, symbol, clientOrderID)
+		return returnFunc(ctx, credential, symbol, clientOrderID)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, binancetradingkey.TradingKeyCredentialVo, string, string) ContractOrderStateVo); ok {
-		r0 = returnFunc(executionContext, credential, symbol, clientOrderID)
+		r0 = returnFunc(ctx, credential, symbol, clientOrderID)
 	} else {
 		r0 = ret.Get(0).(ContractOrderStateVo)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, binancetradingkey.TradingKeyCredentialVo, string, string) ContractOrderCallVo); ok {
-		r1 = returnFunc(executionContext, credential, symbol, clientOrderID)
+		r1 = returnFunc(ctx, credential, symbol, clientOrderID)
 	} else {
 		r1 = ret.Get(1).(ContractOrderCallVo)
 	}
@@ -305,15 +305,15 @@ type MockContractOrderProxy_FindOrder_Call struct {
 }
 
 // FindOrder is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - credential binancetradingkey.TradingKeyCredentialVo
 //   - symbol string
 //   - clientOrderID string
-func (_e *MockContractOrderProxy_Expecter) FindOrder(executionContext any, credential any, symbol any, clientOrderID any) *MockContractOrderProxy_FindOrder_Call {
-	return &MockContractOrderProxy_FindOrder_Call{Call: _e.mock.On("FindOrder", executionContext, credential, symbol, clientOrderID)}
+func (_e *MockContractOrderProxy_Expecter) FindOrder(ctx any, credential any, symbol any, clientOrderID any) *MockContractOrderProxy_FindOrder_Call {
+	return &MockContractOrderProxy_FindOrder_Call{Call: _e.mock.On("FindOrder", ctx, credential, symbol, clientOrderID)}
 }
 
-func (_c *MockContractOrderProxy_FindOrder_Call) Run(run func(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string)) *MockContractOrderProxy_FindOrder_Call {
+func (_c *MockContractOrderProxy_FindOrder_Call) Run(run func(ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string)) *MockContractOrderProxy_FindOrder_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -346,14 +346,14 @@ func (_c *MockContractOrderProxy_FindOrder_Call) Return(contractOrderStateVo Con
 	return _c
 }
 
-func (_c *MockContractOrderProxy_FindOrder_Call) RunAndReturn(run func(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string) (ContractOrderStateVo, ContractOrderCallVo)) *MockContractOrderProxy_FindOrder_Call {
+func (_c *MockContractOrderProxy_FindOrder_Call) RunAndReturn(run func(ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string) (ContractOrderStateVo, ContractOrderCallVo)) *MockContractOrderProxy_FindOrder_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // FindProtectiveOrder provides a mock function for the type MockContractOrderProxy
-func (_mock *MockContractOrderProxy) FindProtectiveOrder(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string) ContractOrderCallVo {
-	ret := _mock.Called(executionContext, credential, symbol, clientOrderID)
+func (_mock *MockContractOrderProxy) FindProtectiveOrder(ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string) ContractOrderCallVo {
+	ret := _mock.Called(ctx, credential, symbol, clientOrderID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindProtectiveOrder")
@@ -361,7 +361,7 @@ func (_mock *MockContractOrderProxy) FindProtectiveOrder(executionContext contex
 
 	var r0 ContractOrderCallVo
 	if returnFunc, ok := ret.Get(0).(func(context.Context, binancetradingkey.TradingKeyCredentialVo, string, string) ContractOrderCallVo); ok {
-		r0 = returnFunc(executionContext, credential, symbol, clientOrderID)
+		r0 = returnFunc(ctx, credential, symbol, clientOrderID)
 	} else {
 		r0 = ret.Get(0).(ContractOrderCallVo)
 	}
@@ -374,15 +374,15 @@ type MockContractOrderProxy_FindProtectiveOrder_Call struct {
 }
 
 // FindProtectiveOrder is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - credential binancetradingkey.TradingKeyCredentialVo
 //   - symbol string
 //   - clientOrderID string
-func (_e *MockContractOrderProxy_Expecter) FindProtectiveOrder(executionContext any, credential any, symbol any, clientOrderID any) *MockContractOrderProxy_FindProtectiveOrder_Call {
-	return &MockContractOrderProxy_FindProtectiveOrder_Call{Call: _e.mock.On("FindProtectiveOrder", executionContext, credential, symbol, clientOrderID)}
+func (_e *MockContractOrderProxy_Expecter) FindProtectiveOrder(ctx any, credential any, symbol any, clientOrderID any) *MockContractOrderProxy_FindProtectiveOrder_Call {
+	return &MockContractOrderProxy_FindProtectiveOrder_Call{Call: _e.mock.On("FindProtectiveOrder", ctx, credential, symbol, clientOrderID)}
 }
 
-func (_c *MockContractOrderProxy_FindProtectiveOrder_Call) Run(run func(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string)) *MockContractOrderProxy_FindProtectiveOrder_Call {
+func (_c *MockContractOrderProxy_FindProtectiveOrder_Call) Run(run func(ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string)) *MockContractOrderProxy_FindProtectiveOrder_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -415,14 +415,14 @@ func (_c *MockContractOrderProxy_FindProtectiveOrder_Call) Return(contractOrderC
 	return _c
 }
 
-func (_c *MockContractOrderProxy_FindProtectiveOrder_Call) RunAndReturn(run func(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string) ContractOrderCallVo) *MockContractOrderProxy_FindProtectiveOrder_Call {
+func (_c *MockContractOrderProxy_FindProtectiveOrder_Call) RunAndReturn(run func(ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string) ContractOrderCallVo) *MockContractOrderProxy_FindProtectiveOrder_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // PlaceLimitOrder provides a mock function for the type MockContractOrderProxy
-func (_mock *MockContractOrderProxy) PlaceLimitOrder(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, order ContractLimitOrderVo) (ContractOrderStateVo, ContractOrderCallVo) {
-	ret := _mock.Called(executionContext, credential, order)
+func (_mock *MockContractOrderProxy) PlaceLimitOrder(ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo, order ContractLimitOrderVo) (ContractOrderStateVo, ContractOrderCallVo) {
+	ret := _mock.Called(ctx, credential, order)
 
 	if len(ret) == 0 {
 		panic("no return value specified for PlaceLimitOrder")
@@ -431,15 +431,15 @@ func (_mock *MockContractOrderProxy) PlaceLimitOrder(executionContext context.Co
 	var r0 ContractOrderStateVo
 	var r1 ContractOrderCallVo
 	if returnFunc, ok := ret.Get(0).(func(context.Context, binancetradingkey.TradingKeyCredentialVo, ContractLimitOrderVo) (ContractOrderStateVo, ContractOrderCallVo)); ok {
-		return returnFunc(executionContext, credential, order)
+		return returnFunc(ctx, credential, order)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, binancetradingkey.TradingKeyCredentialVo, ContractLimitOrderVo) ContractOrderStateVo); ok {
-		r0 = returnFunc(executionContext, credential, order)
+		r0 = returnFunc(ctx, credential, order)
 	} else {
 		r0 = ret.Get(0).(ContractOrderStateVo)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, binancetradingkey.TradingKeyCredentialVo, ContractLimitOrderVo) ContractOrderCallVo); ok {
-		r1 = returnFunc(executionContext, credential, order)
+		r1 = returnFunc(ctx, credential, order)
 	} else {
 		r1 = ret.Get(1).(ContractOrderCallVo)
 	}
@@ -452,14 +452,14 @@ type MockContractOrderProxy_PlaceLimitOrder_Call struct {
 }
 
 // PlaceLimitOrder is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - credential binancetradingkey.TradingKeyCredentialVo
 //   - order ContractLimitOrderVo
-func (_e *MockContractOrderProxy_Expecter) PlaceLimitOrder(executionContext any, credential any, order any) *MockContractOrderProxy_PlaceLimitOrder_Call {
-	return &MockContractOrderProxy_PlaceLimitOrder_Call{Call: _e.mock.On("PlaceLimitOrder", executionContext, credential, order)}
+func (_e *MockContractOrderProxy_Expecter) PlaceLimitOrder(ctx any, credential any, order any) *MockContractOrderProxy_PlaceLimitOrder_Call {
+	return &MockContractOrderProxy_PlaceLimitOrder_Call{Call: _e.mock.On("PlaceLimitOrder", ctx, credential, order)}
 }
 
-func (_c *MockContractOrderProxy_PlaceLimitOrder_Call) Run(run func(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, order ContractLimitOrderVo)) *MockContractOrderProxy_PlaceLimitOrder_Call {
+func (_c *MockContractOrderProxy_PlaceLimitOrder_Call) Run(run func(ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo, order ContractLimitOrderVo)) *MockContractOrderProxy_PlaceLimitOrder_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -487,14 +487,14 @@ func (_c *MockContractOrderProxy_PlaceLimitOrder_Call) Return(contractOrderState
 	return _c
 }
 
-func (_c *MockContractOrderProxy_PlaceLimitOrder_Call) RunAndReturn(run func(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, order ContractLimitOrderVo) (ContractOrderStateVo, ContractOrderCallVo)) *MockContractOrderProxy_PlaceLimitOrder_Call {
+func (_c *MockContractOrderProxy_PlaceLimitOrder_Call) RunAndReturn(run func(ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo, order ContractLimitOrderVo) (ContractOrderStateVo, ContractOrderCallVo)) *MockContractOrderProxy_PlaceLimitOrder_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // PlaceMarketOrder provides a mock function for the type MockContractOrderProxy
-func (_mock *MockContractOrderProxy) PlaceMarketOrder(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, order ContractMarketOrderVo) (ContractOrderFillVo, ContractOrderCallVo) {
-	ret := _mock.Called(executionContext, credential, order)
+func (_mock *MockContractOrderProxy) PlaceMarketOrder(ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo, order ContractMarketOrderVo) (ContractOrderFillVo, ContractOrderCallVo) {
+	ret := _mock.Called(ctx, credential, order)
 
 	if len(ret) == 0 {
 		panic("no return value specified for PlaceMarketOrder")
@@ -503,15 +503,15 @@ func (_mock *MockContractOrderProxy) PlaceMarketOrder(executionContext context.C
 	var r0 ContractOrderFillVo
 	var r1 ContractOrderCallVo
 	if returnFunc, ok := ret.Get(0).(func(context.Context, binancetradingkey.TradingKeyCredentialVo, ContractMarketOrderVo) (ContractOrderFillVo, ContractOrderCallVo)); ok {
-		return returnFunc(executionContext, credential, order)
+		return returnFunc(ctx, credential, order)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, binancetradingkey.TradingKeyCredentialVo, ContractMarketOrderVo) ContractOrderFillVo); ok {
-		r0 = returnFunc(executionContext, credential, order)
+		r0 = returnFunc(ctx, credential, order)
 	} else {
 		r0 = ret.Get(0).(ContractOrderFillVo)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, binancetradingkey.TradingKeyCredentialVo, ContractMarketOrderVo) ContractOrderCallVo); ok {
-		r1 = returnFunc(executionContext, credential, order)
+		r1 = returnFunc(ctx, credential, order)
 	} else {
 		r1 = ret.Get(1).(ContractOrderCallVo)
 	}
@@ -524,14 +524,14 @@ type MockContractOrderProxy_PlaceMarketOrder_Call struct {
 }
 
 // PlaceMarketOrder is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - credential binancetradingkey.TradingKeyCredentialVo
 //   - order ContractMarketOrderVo
-func (_e *MockContractOrderProxy_Expecter) PlaceMarketOrder(executionContext any, credential any, order any) *MockContractOrderProxy_PlaceMarketOrder_Call {
-	return &MockContractOrderProxy_PlaceMarketOrder_Call{Call: _e.mock.On("PlaceMarketOrder", executionContext, credential, order)}
+func (_e *MockContractOrderProxy_Expecter) PlaceMarketOrder(ctx any, credential any, order any) *MockContractOrderProxy_PlaceMarketOrder_Call {
+	return &MockContractOrderProxy_PlaceMarketOrder_Call{Call: _e.mock.On("PlaceMarketOrder", ctx, credential, order)}
 }
 
-func (_c *MockContractOrderProxy_PlaceMarketOrder_Call) Run(run func(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, order ContractMarketOrderVo)) *MockContractOrderProxy_PlaceMarketOrder_Call {
+func (_c *MockContractOrderProxy_PlaceMarketOrder_Call) Run(run func(ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo, order ContractMarketOrderVo)) *MockContractOrderProxy_PlaceMarketOrder_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -559,14 +559,14 @@ func (_c *MockContractOrderProxy_PlaceMarketOrder_Call) Return(contractOrderFill
 	return _c
 }
 
-func (_c *MockContractOrderProxy_PlaceMarketOrder_Call) RunAndReturn(run func(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, order ContractMarketOrderVo) (ContractOrderFillVo, ContractOrderCallVo)) *MockContractOrderProxy_PlaceMarketOrder_Call {
+func (_c *MockContractOrderProxy_PlaceMarketOrder_Call) RunAndReturn(run func(ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo, order ContractMarketOrderVo) (ContractOrderFillVo, ContractOrderCallVo)) *MockContractOrderProxy_PlaceMarketOrder_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // PlaceProtectiveOrder provides a mock function for the type MockContractOrderProxy
-func (_mock *MockContractOrderProxy) PlaceProtectiveOrder(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, order ContractProtectiveOrderVo) ContractOrderCallVo {
-	ret := _mock.Called(executionContext, credential, order)
+func (_mock *MockContractOrderProxy) PlaceProtectiveOrder(ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo, order ContractProtectiveOrderVo) ContractOrderCallVo {
+	ret := _mock.Called(ctx, credential, order)
 
 	if len(ret) == 0 {
 		panic("no return value specified for PlaceProtectiveOrder")
@@ -574,7 +574,7 @@ func (_mock *MockContractOrderProxy) PlaceProtectiveOrder(executionContext conte
 
 	var r0 ContractOrderCallVo
 	if returnFunc, ok := ret.Get(0).(func(context.Context, binancetradingkey.TradingKeyCredentialVo, ContractProtectiveOrderVo) ContractOrderCallVo); ok {
-		r0 = returnFunc(executionContext, credential, order)
+		r0 = returnFunc(ctx, credential, order)
 	} else {
 		r0 = ret.Get(0).(ContractOrderCallVo)
 	}
@@ -587,14 +587,14 @@ type MockContractOrderProxy_PlaceProtectiveOrder_Call struct {
 }
 
 // PlaceProtectiveOrder is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - credential binancetradingkey.TradingKeyCredentialVo
 //   - order ContractProtectiveOrderVo
-func (_e *MockContractOrderProxy_Expecter) PlaceProtectiveOrder(executionContext any, credential any, order any) *MockContractOrderProxy_PlaceProtectiveOrder_Call {
-	return &MockContractOrderProxy_PlaceProtectiveOrder_Call{Call: _e.mock.On("PlaceProtectiveOrder", executionContext, credential, order)}
+func (_e *MockContractOrderProxy_Expecter) PlaceProtectiveOrder(ctx any, credential any, order any) *MockContractOrderProxy_PlaceProtectiveOrder_Call {
+	return &MockContractOrderProxy_PlaceProtectiveOrder_Call{Call: _e.mock.On("PlaceProtectiveOrder", ctx, credential, order)}
 }
 
-func (_c *MockContractOrderProxy_PlaceProtectiveOrder_Call) Run(run func(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, order ContractProtectiveOrderVo)) *MockContractOrderProxy_PlaceProtectiveOrder_Call {
+func (_c *MockContractOrderProxy_PlaceProtectiveOrder_Call) Run(run func(ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo, order ContractProtectiveOrderVo)) *MockContractOrderProxy_PlaceProtectiveOrder_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -622,14 +622,14 @@ func (_c *MockContractOrderProxy_PlaceProtectiveOrder_Call) Return(contractOrder
 	return _c
 }
 
-func (_c *MockContractOrderProxy_PlaceProtectiveOrder_Call) RunAndReturn(run func(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, order ContractProtectiveOrderVo) ContractOrderCallVo) *MockContractOrderProxy_PlaceProtectiveOrder_Call {
+func (_c *MockContractOrderProxy_PlaceProtectiveOrder_Call) RunAndReturn(run func(ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo, order ContractProtectiveOrderVo) ContractOrderCallVo) *MockContractOrderProxy_PlaceProtectiveOrder_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // PrepareIsolatedLeverage provides a mock function for the type MockContractOrderProxy
-func (_mock *MockContractOrderProxy) PrepareIsolatedLeverage(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, leverage int) ContractOrderCallVo {
-	ret := _mock.Called(executionContext, credential, symbol, leverage)
+func (_mock *MockContractOrderProxy) PrepareIsolatedLeverage(ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, leverage int) ContractOrderCallVo {
+	ret := _mock.Called(ctx, credential, symbol, leverage)
 
 	if len(ret) == 0 {
 		panic("no return value specified for PrepareIsolatedLeverage")
@@ -637,7 +637,7 @@ func (_mock *MockContractOrderProxy) PrepareIsolatedLeverage(executionContext co
 
 	var r0 ContractOrderCallVo
 	if returnFunc, ok := ret.Get(0).(func(context.Context, binancetradingkey.TradingKeyCredentialVo, string, int) ContractOrderCallVo); ok {
-		r0 = returnFunc(executionContext, credential, symbol, leverage)
+		r0 = returnFunc(ctx, credential, symbol, leverage)
 	} else {
 		r0 = ret.Get(0).(ContractOrderCallVo)
 	}
@@ -650,15 +650,15 @@ type MockContractOrderProxy_PrepareIsolatedLeverage_Call struct {
 }
 
 // PrepareIsolatedLeverage is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - credential binancetradingkey.TradingKeyCredentialVo
 //   - symbol string
 //   - leverage int
-func (_e *MockContractOrderProxy_Expecter) PrepareIsolatedLeverage(executionContext any, credential any, symbol any, leverage any) *MockContractOrderProxy_PrepareIsolatedLeverage_Call {
-	return &MockContractOrderProxy_PrepareIsolatedLeverage_Call{Call: _e.mock.On("PrepareIsolatedLeverage", executionContext, credential, symbol, leverage)}
+func (_e *MockContractOrderProxy_Expecter) PrepareIsolatedLeverage(ctx any, credential any, symbol any, leverage any) *MockContractOrderProxy_PrepareIsolatedLeverage_Call {
+	return &MockContractOrderProxy_PrepareIsolatedLeverage_Call{Call: _e.mock.On("PrepareIsolatedLeverage", ctx, credential, symbol, leverage)}
 }
 
-func (_c *MockContractOrderProxy_PrepareIsolatedLeverage_Call) Run(run func(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, leverage int)) *MockContractOrderProxy_PrepareIsolatedLeverage_Call {
+func (_c *MockContractOrderProxy_PrepareIsolatedLeverage_Call) Run(run func(ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, leverage int)) *MockContractOrderProxy_PrepareIsolatedLeverage_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -691,14 +691,14 @@ func (_c *MockContractOrderProxy_PrepareIsolatedLeverage_Call) Return(contractOr
 	return _c
 }
 
-func (_c *MockContractOrderProxy_PrepareIsolatedLeverage_Call) RunAndReturn(run func(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, leverage int) ContractOrderCallVo) *MockContractOrderProxy_PrepareIsolatedLeverage_Call {
+func (_c *MockContractOrderProxy_PrepareIsolatedLeverage_Call) RunAndReturn(run func(ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, leverage int) ContractOrderCallVo) *MockContractOrderProxy_PrepareIsolatedLeverage_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ReadPosition provides a mock function for the type MockContractOrderProxy
-func (_mock *MockContractOrderProxy) ReadPosition(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string) (ContractExchangePositionVo, ContractOrderCallVo) {
-	ret := _mock.Called(executionContext, credential, symbol)
+func (_mock *MockContractOrderProxy) ReadPosition(ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string) (ContractExchangePositionVo, ContractOrderCallVo) {
+	ret := _mock.Called(ctx, credential, symbol)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ReadPosition")
@@ -707,15 +707,15 @@ func (_mock *MockContractOrderProxy) ReadPosition(executionContext context.Conte
 	var r0 ContractExchangePositionVo
 	var r1 ContractOrderCallVo
 	if returnFunc, ok := ret.Get(0).(func(context.Context, binancetradingkey.TradingKeyCredentialVo, string) (ContractExchangePositionVo, ContractOrderCallVo)); ok {
-		return returnFunc(executionContext, credential, symbol)
+		return returnFunc(ctx, credential, symbol)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, binancetradingkey.TradingKeyCredentialVo, string) ContractExchangePositionVo); ok {
-		r0 = returnFunc(executionContext, credential, symbol)
+		r0 = returnFunc(ctx, credential, symbol)
 	} else {
 		r0 = ret.Get(0).(ContractExchangePositionVo)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, binancetradingkey.TradingKeyCredentialVo, string) ContractOrderCallVo); ok {
-		r1 = returnFunc(executionContext, credential, symbol)
+		r1 = returnFunc(ctx, credential, symbol)
 	} else {
 		r1 = ret.Get(1).(ContractOrderCallVo)
 	}
@@ -728,14 +728,14 @@ type MockContractOrderProxy_ReadPosition_Call struct {
 }
 
 // ReadPosition is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - credential binancetradingkey.TradingKeyCredentialVo
 //   - symbol string
-func (_e *MockContractOrderProxy_Expecter) ReadPosition(executionContext any, credential any, symbol any) *MockContractOrderProxy_ReadPosition_Call {
-	return &MockContractOrderProxy_ReadPosition_Call{Call: _e.mock.On("ReadPosition", executionContext, credential, symbol)}
+func (_e *MockContractOrderProxy_Expecter) ReadPosition(ctx any, credential any, symbol any) *MockContractOrderProxy_ReadPosition_Call {
+	return &MockContractOrderProxy_ReadPosition_Call{Call: _e.mock.On("ReadPosition", ctx, credential, symbol)}
 }
 
-func (_c *MockContractOrderProxy_ReadPosition_Call) Run(run func(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string)) *MockContractOrderProxy_ReadPosition_Call {
+func (_c *MockContractOrderProxy_ReadPosition_Call) Run(run func(ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string)) *MockContractOrderProxy_ReadPosition_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -763,14 +763,14 @@ func (_c *MockContractOrderProxy_ReadPosition_Call) Return(contractExchangePosit
 	return _c
 }
 
-func (_c *MockContractOrderProxy_ReadPosition_Call) RunAndReturn(run func(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string) (ContractExchangePositionVo, ContractOrderCallVo)) *MockContractOrderProxy_ReadPosition_Call {
+func (_c *MockContractOrderProxy_ReadPosition_Call) RunAndReturn(run func(ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string) (ContractExchangePositionVo, ContractOrderCallVo)) *MockContractOrderProxy_ReadPosition_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ReadPositionMode provides a mock function for the type MockContractOrderProxy
-func (_mock *MockContractOrderProxy) ReadPositionMode(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo) (bool, ContractOrderCallVo) {
-	ret := _mock.Called(executionContext, credential)
+func (_mock *MockContractOrderProxy) ReadPositionMode(ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo) (bool, ContractOrderCallVo) {
+	ret := _mock.Called(ctx, credential)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ReadPositionMode")
@@ -779,15 +779,15 @@ func (_mock *MockContractOrderProxy) ReadPositionMode(executionContext context.C
 	var r0 bool
 	var r1 ContractOrderCallVo
 	if returnFunc, ok := ret.Get(0).(func(context.Context, binancetradingkey.TradingKeyCredentialVo) (bool, ContractOrderCallVo)); ok {
-		return returnFunc(executionContext, credential)
+		return returnFunc(ctx, credential)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, binancetradingkey.TradingKeyCredentialVo) bool); ok {
-		r0 = returnFunc(executionContext, credential)
+		r0 = returnFunc(ctx, credential)
 	} else {
 		r0 = ret.Get(0).(bool)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, binancetradingkey.TradingKeyCredentialVo) ContractOrderCallVo); ok {
-		r1 = returnFunc(executionContext, credential)
+		r1 = returnFunc(ctx, credential)
 	} else {
 		r1 = ret.Get(1).(ContractOrderCallVo)
 	}
@@ -800,13 +800,13 @@ type MockContractOrderProxy_ReadPositionMode_Call struct {
 }
 
 // ReadPositionMode is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - credential binancetradingkey.TradingKeyCredentialVo
-func (_e *MockContractOrderProxy_Expecter) ReadPositionMode(executionContext any, credential any) *MockContractOrderProxy_ReadPositionMode_Call {
-	return &MockContractOrderProxy_ReadPositionMode_Call{Call: _e.mock.On("ReadPositionMode", executionContext, credential)}
+func (_e *MockContractOrderProxy_Expecter) ReadPositionMode(ctx any, credential any) *MockContractOrderProxy_ReadPositionMode_Call {
+	return &MockContractOrderProxy_ReadPositionMode_Call{Call: _e.mock.On("ReadPositionMode", ctx, credential)}
 }
 
-func (_c *MockContractOrderProxy_ReadPositionMode_Call) Run(run func(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo)) *MockContractOrderProxy_ReadPositionMode_Call {
+func (_c *MockContractOrderProxy_ReadPositionMode_Call) Run(run func(ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo)) *MockContractOrderProxy_ReadPositionMode_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -829,7 +829,7 @@ func (_c *MockContractOrderProxy_ReadPositionMode_Call) Return(b bool, contractO
 	return _c
 }
 
-func (_c *MockContractOrderProxy_ReadPositionMode_Call) RunAndReturn(run func(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo) (bool, ContractOrderCallVo)) *MockContractOrderProxy_ReadPositionMode_Call {
+func (_c *MockContractOrderProxy_ReadPositionMode_Call) RunAndReturn(run func(ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo) (bool, ContractOrderCallVo)) *MockContractOrderProxy_ReadPositionMode_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -871,8 +871,8 @@ func (_m *MockContractAutoOrderRepository) EXPECT() *MockContractAutoOrderReposi
 }
 
 // Claim provides a mock function for the type MockContractAutoOrderRepository
-func (_mock *MockContractAutoOrderRepository) Claim(executionContext context.Context, id uint, claimant string, moment time.Time, claimedUntil time.Time) (bool, error) {
-	ret := _mock.Called(executionContext, id, claimant, moment, claimedUntil)
+func (_mock *MockContractAutoOrderRepository) Claim(ctx context.Context, id uint, claimant string, moment time.Time, claimedUntil time.Time) (bool, error) {
+	ret := _mock.Called(ctx, id, claimant, moment, claimedUntil)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Claim")
@@ -881,15 +881,15 @@ func (_mock *MockContractAutoOrderRepository) Claim(executionContext context.Con
 	var r0 bool
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string, time.Time, time.Time) (bool, error)); ok {
-		return returnFunc(executionContext, id, claimant, moment, claimedUntil)
+		return returnFunc(ctx, id, claimant, moment, claimedUntil)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string, time.Time, time.Time) bool); ok {
-		r0 = returnFunc(executionContext, id, claimant, moment, claimedUntil)
+		r0 = returnFunc(ctx, id, claimant, moment, claimedUntil)
 	} else {
 		r0 = ret.Get(0).(bool)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint, string, time.Time, time.Time) error); ok {
-		r1 = returnFunc(executionContext, id, claimant, moment, claimedUntil)
+		r1 = returnFunc(ctx, id, claimant, moment, claimedUntil)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -902,16 +902,16 @@ type MockContractAutoOrderRepository_Claim_Call struct {
 }
 
 // Claim is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - id uint
 //   - claimant string
 //   - moment time.Time
 //   - claimedUntil time.Time
-func (_e *MockContractAutoOrderRepository_Expecter) Claim(executionContext any, id any, claimant any, moment any, claimedUntil any) *MockContractAutoOrderRepository_Claim_Call {
-	return &MockContractAutoOrderRepository_Claim_Call{Call: _e.mock.On("Claim", executionContext, id, claimant, moment, claimedUntil)}
+func (_e *MockContractAutoOrderRepository_Expecter) Claim(ctx any, id any, claimant any, moment any, claimedUntil any) *MockContractAutoOrderRepository_Claim_Call {
+	return &MockContractAutoOrderRepository_Claim_Call{Call: _e.mock.On("Claim", ctx, id, claimant, moment, claimedUntil)}
 }
 
-func (_c *MockContractAutoOrderRepository_Claim_Call) Run(run func(executionContext context.Context, id uint, claimant string, moment time.Time, claimedUntil time.Time)) *MockContractAutoOrderRepository_Claim_Call {
+func (_c *MockContractAutoOrderRepository_Claim_Call) Run(run func(ctx context.Context, id uint, claimant string, moment time.Time, claimedUntil time.Time)) *MockContractAutoOrderRepository_Claim_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -949,14 +949,14 @@ func (_c *MockContractAutoOrderRepository_Claim_Call) Return(b bool, err error) 
 	return _c
 }
 
-func (_c *MockContractAutoOrderRepository_Claim_Call) RunAndReturn(run func(executionContext context.Context, id uint, claimant string, moment time.Time, claimedUntil time.Time) (bool, error)) *MockContractAutoOrderRepository_Claim_Call {
+func (_c *MockContractAutoOrderRepository_Claim_Call) RunAndReturn(run func(ctx context.Context, id uint, claimant string, moment time.Time, claimedUntil time.Time) (bool, error)) *MockContractAutoOrderRepository_Claim_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Enqueue provides a mock function for the type MockContractAutoOrderRepository
-func (_mock *MockContractAutoOrderRepository) Enqueue(executionContext context.Context, contractAutoOrder ContractAutoOrder) error {
-	ret := _mock.Called(executionContext, contractAutoOrder)
+func (_mock *MockContractAutoOrderRepository) Enqueue(ctx context.Context, contractAutoOrder ContractAutoOrder) error {
+	ret := _mock.Called(ctx, contractAutoOrder)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Enqueue")
@@ -964,7 +964,7 @@ func (_mock *MockContractAutoOrderRepository) Enqueue(executionContext context.C
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, ContractAutoOrder) error); ok {
-		r0 = returnFunc(executionContext, contractAutoOrder)
+		r0 = returnFunc(ctx, contractAutoOrder)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -977,13 +977,13 @@ type MockContractAutoOrderRepository_Enqueue_Call struct {
 }
 
 // Enqueue is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - contractAutoOrder ContractAutoOrder
-func (_e *MockContractAutoOrderRepository_Expecter) Enqueue(executionContext any, contractAutoOrder any) *MockContractAutoOrderRepository_Enqueue_Call {
-	return &MockContractAutoOrderRepository_Enqueue_Call{Call: _e.mock.On("Enqueue", executionContext, contractAutoOrder)}
+func (_e *MockContractAutoOrderRepository_Expecter) Enqueue(ctx any, contractAutoOrder any) *MockContractAutoOrderRepository_Enqueue_Call {
+	return &MockContractAutoOrderRepository_Enqueue_Call{Call: _e.mock.On("Enqueue", ctx, contractAutoOrder)}
 }
 
-func (_c *MockContractAutoOrderRepository_Enqueue_Call) Run(run func(executionContext context.Context, contractAutoOrder ContractAutoOrder)) *MockContractAutoOrderRepository_Enqueue_Call {
+func (_c *MockContractAutoOrderRepository_Enqueue_Call) Run(run func(ctx context.Context, contractAutoOrder ContractAutoOrder)) *MockContractAutoOrderRepository_Enqueue_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1006,14 +1006,14 @@ func (_c *MockContractAutoOrderRepository_Enqueue_Call) Return(err error) *MockC
 	return _c
 }
 
-func (_c *MockContractAutoOrderRepository_Enqueue_Call) RunAndReturn(run func(executionContext context.Context, contractAutoOrder ContractAutoOrder) error) *MockContractAutoOrderRepository_Enqueue_Call {
+func (_c *MockContractAutoOrderRepository_Enqueue_Call) RunAndReturn(run func(ctx context.Context, contractAutoOrder ContractAutoOrder) error) *MockContractAutoOrderRepository_Enqueue_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ExistsOutstandingEntry provides a mock function for the type MockContractAutoOrderRepository
-func (_mock *MockContractAutoOrderRepository) ExistsOutstandingEntry(executionContext context.Context, strategyBotID uint) (bool, error) {
-	ret := _mock.Called(executionContext, strategyBotID)
+func (_mock *MockContractAutoOrderRepository) ExistsOutstandingEntry(ctx context.Context, strategyBotID uint) (bool, error) {
+	ret := _mock.Called(ctx, strategyBotID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ExistsOutstandingEntry")
@@ -1022,15 +1022,15 @@ func (_mock *MockContractAutoOrderRepository) ExistsOutstandingEntry(executionCo
 	var r0 bool
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) (bool, error)); ok {
-		return returnFunc(executionContext, strategyBotID)
+		return returnFunc(ctx, strategyBotID)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) bool); ok {
-		r0 = returnFunc(executionContext, strategyBotID)
+		r0 = returnFunc(ctx, strategyBotID)
 	} else {
 		r0 = ret.Get(0).(bool)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
-		r1 = returnFunc(executionContext, strategyBotID)
+		r1 = returnFunc(ctx, strategyBotID)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1043,13 +1043,13 @@ type MockContractAutoOrderRepository_ExistsOutstandingEntry_Call struct {
 }
 
 // ExistsOutstandingEntry is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - strategyBotID uint
-func (_e *MockContractAutoOrderRepository_Expecter) ExistsOutstandingEntry(executionContext any, strategyBotID any) *MockContractAutoOrderRepository_ExistsOutstandingEntry_Call {
-	return &MockContractAutoOrderRepository_ExistsOutstandingEntry_Call{Call: _e.mock.On("ExistsOutstandingEntry", executionContext, strategyBotID)}
+func (_e *MockContractAutoOrderRepository_Expecter) ExistsOutstandingEntry(ctx any, strategyBotID any) *MockContractAutoOrderRepository_ExistsOutstandingEntry_Call {
+	return &MockContractAutoOrderRepository_ExistsOutstandingEntry_Call{Call: _e.mock.On("ExistsOutstandingEntry", ctx, strategyBotID)}
 }
 
-func (_c *MockContractAutoOrderRepository_ExistsOutstandingEntry_Call) Run(run func(executionContext context.Context, strategyBotID uint)) *MockContractAutoOrderRepository_ExistsOutstandingEntry_Call {
+func (_c *MockContractAutoOrderRepository_ExistsOutstandingEntry_Call) Run(run func(ctx context.Context, strategyBotID uint)) *MockContractAutoOrderRepository_ExistsOutstandingEntry_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1072,14 +1072,14 @@ func (_c *MockContractAutoOrderRepository_ExistsOutstandingEntry_Call) Return(b 
 	return _c
 }
 
-func (_c *MockContractAutoOrderRepository_ExistsOutstandingEntry_Call) RunAndReturn(run func(executionContext context.Context, strategyBotID uint) (bool, error)) *MockContractAutoOrderRepository_ExistsOutstandingEntry_Call {
+func (_c *MockContractAutoOrderRepository_ExistsOutstandingEntry_Call) RunAndReturn(run func(ctx context.Context, strategyBotID uint) (bool, error)) *MockContractAutoOrderRepository_ExistsOutstandingEntry_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ExistsUnsettled provides a mock function for the type MockContractAutoOrderRepository
-func (_mock *MockContractAutoOrderRepository) ExistsUnsettled(executionContext context.Context, strategyBotID uint, symbol string) (bool, error) {
-	ret := _mock.Called(executionContext, strategyBotID, symbol)
+func (_mock *MockContractAutoOrderRepository) ExistsUnsettled(ctx context.Context, strategyBotID uint, symbol string) (bool, error) {
+	ret := _mock.Called(ctx, strategyBotID, symbol)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ExistsUnsettled")
@@ -1088,15 +1088,15 @@ func (_mock *MockContractAutoOrderRepository) ExistsUnsettled(executionContext c
 	var r0 bool
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string) (bool, error)); ok {
-		return returnFunc(executionContext, strategyBotID, symbol)
+		return returnFunc(ctx, strategyBotID, symbol)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string) bool); ok {
-		r0 = returnFunc(executionContext, strategyBotID, symbol)
+		r0 = returnFunc(ctx, strategyBotID, symbol)
 	} else {
 		r0 = ret.Get(0).(bool)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint, string) error); ok {
-		r1 = returnFunc(executionContext, strategyBotID, symbol)
+		r1 = returnFunc(ctx, strategyBotID, symbol)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1109,14 +1109,14 @@ type MockContractAutoOrderRepository_ExistsUnsettled_Call struct {
 }
 
 // ExistsUnsettled is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - strategyBotID uint
 //   - symbol string
-func (_e *MockContractAutoOrderRepository_Expecter) ExistsUnsettled(executionContext any, strategyBotID any, symbol any) *MockContractAutoOrderRepository_ExistsUnsettled_Call {
-	return &MockContractAutoOrderRepository_ExistsUnsettled_Call{Call: _e.mock.On("ExistsUnsettled", executionContext, strategyBotID, symbol)}
+func (_e *MockContractAutoOrderRepository_Expecter) ExistsUnsettled(ctx any, strategyBotID any, symbol any) *MockContractAutoOrderRepository_ExistsUnsettled_Call {
+	return &MockContractAutoOrderRepository_ExistsUnsettled_Call{Call: _e.mock.On("ExistsUnsettled", ctx, strategyBotID, symbol)}
 }
 
-func (_c *MockContractAutoOrderRepository_ExistsUnsettled_Call) Run(run func(executionContext context.Context, strategyBotID uint, symbol string)) *MockContractAutoOrderRepository_ExistsUnsettled_Call {
+func (_c *MockContractAutoOrderRepository_ExistsUnsettled_Call) Run(run func(ctx context.Context, strategyBotID uint, symbol string)) *MockContractAutoOrderRepository_ExistsUnsettled_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1144,14 +1144,14 @@ func (_c *MockContractAutoOrderRepository_ExistsUnsettled_Call) Return(b bool, e
 	return _c
 }
 
-func (_c *MockContractAutoOrderRepository_ExistsUnsettled_Call) RunAndReturn(run func(executionContext context.Context, strategyBotID uint, symbol string) (bool, error)) *MockContractAutoOrderRepository_ExistsUnsettled_Call {
+func (_c *MockContractAutoOrderRepository_ExistsUnsettled_Call) RunAndReturn(run func(ctx context.Context, strategyBotID uint, symbol string) (bool, error)) *MockContractAutoOrderRepository_ExistsUnsettled_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ExistsUnsettledAfter provides a mock function for the type MockContractAutoOrderRepository
-func (_mock *MockContractAutoOrderRepository) ExistsUnsettledAfter(executionContext context.Context, strategyBotID uint, symbol string, id uint) (bool, error) {
-	ret := _mock.Called(executionContext, strategyBotID, symbol, id)
+func (_mock *MockContractAutoOrderRepository) ExistsUnsettledAfter(ctx context.Context, strategyBotID uint, symbol string, id uint) (bool, error) {
+	ret := _mock.Called(ctx, strategyBotID, symbol, id)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ExistsUnsettledAfter")
@@ -1160,15 +1160,15 @@ func (_mock *MockContractAutoOrderRepository) ExistsUnsettledAfter(executionCont
 	var r0 bool
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string, uint) (bool, error)); ok {
-		return returnFunc(executionContext, strategyBotID, symbol, id)
+		return returnFunc(ctx, strategyBotID, symbol, id)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string, uint) bool); ok {
-		r0 = returnFunc(executionContext, strategyBotID, symbol, id)
+		r0 = returnFunc(ctx, strategyBotID, symbol, id)
 	} else {
 		r0 = ret.Get(0).(bool)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint, string, uint) error); ok {
-		r1 = returnFunc(executionContext, strategyBotID, symbol, id)
+		r1 = returnFunc(ctx, strategyBotID, symbol, id)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1181,15 +1181,15 @@ type MockContractAutoOrderRepository_ExistsUnsettledAfter_Call struct {
 }
 
 // ExistsUnsettledAfter is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - strategyBotID uint
 //   - symbol string
 //   - id uint
-func (_e *MockContractAutoOrderRepository_Expecter) ExistsUnsettledAfter(executionContext any, strategyBotID any, symbol any, id any) *MockContractAutoOrderRepository_ExistsUnsettledAfter_Call {
-	return &MockContractAutoOrderRepository_ExistsUnsettledAfter_Call{Call: _e.mock.On("ExistsUnsettledAfter", executionContext, strategyBotID, symbol, id)}
+func (_e *MockContractAutoOrderRepository_Expecter) ExistsUnsettledAfter(ctx any, strategyBotID any, symbol any, id any) *MockContractAutoOrderRepository_ExistsUnsettledAfter_Call {
+	return &MockContractAutoOrderRepository_ExistsUnsettledAfter_Call{Call: _e.mock.On("ExistsUnsettledAfter", ctx, strategyBotID, symbol, id)}
 }
 
-func (_c *MockContractAutoOrderRepository_ExistsUnsettledAfter_Call) Run(run func(executionContext context.Context, strategyBotID uint, symbol string, id uint)) *MockContractAutoOrderRepository_ExistsUnsettledAfter_Call {
+func (_c *MockContractAutoOrderRepository_ExistsUnsettledAfter_Call) Run(run func(ctx context.Context, strategyBotID uint, symbol string, id uint)) *MockContractAutoOrderRepository_ExistsUnsettledAfter_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1222,14 +1222,14 @@ func (_c *MockContractAutoOrderRepository_ExistsUnsettledAfter_Call) Return(b bo
 	return _c
 }
 
-func (_c *MockContractAutoOrderRepository_ExistsUnsettledAfter_Call) RunAndReturn(run func(executionContext context.Context, strategyBotID uint, symbol string, id uint) (bool, error)) *MockContractAutoOrderRepository_ExistsUnsettledAfter_Call {
+func (_c *MockContractAutoOrderRepository_ExistsUnsettledAfter_Call) RunAndReturn(run func(ctx context.Context, strategyBotID uint, symbol string, id uint) (bool, error)) *MockContractAutoOrderRepository_ExistsUnsettledAfter_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListByBotRunNumbers provides a mock function for the type MockContractAutoOrderRepository
-func (_mock *MockContractAutoOrderRepository) ListByBotRunNumbers(executionContext context.Context, strategyBotID uint, runNumbers []int) ([]ContractAutoOrder, error) {
-	ret := _mock.Called(executionContext, strategyBotID, runNumbers)
+func (_mock *MockContractAutoOrderRepository) ListByBotRunNumbers(ctx context.Context, strategyBotID uint, runNumbers []int) ([]ContractAutoOrder, error) {
+	ret := _mock.Called(ctx, strategyBotID, runNumbers)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListByBotRunNumbers")
@@ -1238,17 +1238,17 @@ func (_mock *MockContractAutoOrderRepository) ListByBotRunNumbers(executionConte
 	var r0 []ContractAutoOrder
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, []int) ([]ContractAutoOrder, error)); ok {
-		return returnFunc(executionContext, strategyBotID, runNumbers)
+		return returnFunc(ctx, strategyBotID, runNumbers)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, []int) []ContractAutoOrder); ok {
-		r0 = returnFunc(executionContext, strategyBotID, runNumbers)
+		r0 = returnFunc(ctx, strategyBotID, runNumbers)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]ContractAutoOrder)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint, []int) error); ok {
-		r1 = returnFunc(executionContext, strategyBotID, runNumbers)
+		r1 = returnFunc(ctx, strategyBotID, runNumbers)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1261,14 +1261,14 @@ type MockContractAutoOrderRepository_ListByBotRunNumbers_Call struct {
 }
 
 // ListByBotRunNumbers is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - strategyBotID uint
 //   - runNumbers []int
-func (_e *MockContractAutoOrderRepository_Expecter) ListByBotRunNumbers(executionContext any, strategyBotID any, runNumbers any) *MockContractAutoOrderRepository_ListByBotRunNumbers_Call {
-	return &MockContractAutoOrderRepository_ListByBotRunNumbers_Call{Call: _e.mock.On("ListByBotRunNumbers", executionContext, strategyBotID, runNumbers)}
+func (_e *MockContractAutoOrderRepository_Expecter) ListByBotRunNumbers(ctx any, strategyBotID any, runNumbers any) *MockContractAutoOrderRepository_ListByBotRunNumbers_Call {
+	return &MockContractAutoOrderRepository_ListByBotRunNumbers_Call{Call: _e.mock.On("ListByBotRunNumbers", ctx, strategyBotID, runNumbers)}
 }
 
-func (_c *MockContractAutoOrderRepository_ListByBotRunNumbers_Call) Run(run func(executionContext context.Context, strategyBotID uint, runNumbers []int)) *MockContractAutoOrderRepository_ListByBotRunNumbers_Call {
+func (_c *MockContractAutoOrderRepository_ListByBotRunNumbers_Call) Run(run func(ctx context.Context, strategyBotID uint, runNumbers []int)) *MockContractAutoOrderRepository_ListByBotRunNumbers_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1296,14 +1296,14 @@ func (_c *MockContractAutoOrderRepository_ListByBotRunNumbers_Call) Return(contr
 	return _c
 }
 
-func (_c *MockContractAutoOrderRepository_ListByBotRunNumbers_Call) RunAndReturn(run func(executionContext context.Context, strategyBotID uint, runNumbers []int) ([]ContractAutoOrder, error)) *MockContractAutoOrderRepository_ListByBotRunNumbers_Call {
+func (_c *MockContractAutoOrderRepository_ListByBotRunNumbers_Call) RunAndReturn(run func(ctx context.Context, strategyBotID uint, runNumbers []int) ([]ContractAutoOrder, error)) *MockContractAutoOrderRepository_ListByBotRunNumbers_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListDispatchCandidates provides a mock function for the type MockContractAutoOrderRepository
-func (_mock *MockContractAutoOrderRepository) ListDispatchCandidates(executionContext context.Context, limit int) ([]ContractAutoOrder, error) {
-	ret := _mock.Called(executionContext, limit)
+func (_mock *MockContractAutoOrderRepository) ListDispatchCandidates(ctx context.Context, limit int) ([]ContractAutoOrder, error) {
+	ret := _mock.Called(ctx, limit)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListDispatchCandidates")
@@ -1312,17 +1312,17 @@ func (_mock *MockContractAutoOrderRepository) ListDispatchCandidates(executionCo
 	var r0 []ContractAutoOrder
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, int) ([]ContractAutoOrder, error)); ok {
-		return returnFunc(executionContext, limit)
+		return returnFunc(ctx, limit)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, int) []ContractAutoOrder); ok {
-		r0 = returnFunc(executionContext, limit)
+		r0 = returnFunc(ctx, limit)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]ContractAutoOrder)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, int) error); ok {
-		r1 = returnFunc(executionContext, limit)
+		r1 = returnFunc(ctx, limit)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1335,13 +1335,13 @@ type MockContractAutoOrderRepository_ListDispatchCandidates_Call struct {
 }
 
 // ListDispatchCandidates is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - limit int
-func (_e *MockContractAutoOrderRepository_Expecter) ListDispatchCandidates(executionContext any, limit any) *MockContractAutoOrderRepository_ListDispatchCandidates_Call {
-	return &MockContractAutoOrderRepository_ListDispatchCandidates_Call{Call: _e.mock.On("ListDispatchCandidates", executionContext, limit)}
+func (_e *MockContractAutoOrderRepository_Expecter) ListDispatchCandidates(ctx any, limit any) *MockContractAutoOrderRepository_ListDispatchCandidates_Call {
+	return &MockContractAutoOrderRepository_ListDispatchCandidates_Call{Call: _e.mock.On("ListDispatchCandidates", ctx, limit)}
 }
 
-func (_c *MockContractAutoOrderRepository_ListDispatchCandidates_Call) Run(run func(executionContext context.Context, limit int)) *MockContractAutoOrderRepository_ListDispatchCandidates_Call {
+func (_c *MockContractAutoOrderRepository_ListDispatchCandidates_Call) Run(run func(ctx context.Context, limit int)) *MockContractAutoOrderRepository_ListDispatchCandidates_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1364,14 +1364,14 @@ func (_c *MockContractAutoOrderRepository_ListDispatchCandidates_Call) Return(co
 	return _c
 }
 
-func (_c *MockContractAutoOrderRepository_ListDispatchCandidates_Call) RunAndReturn(run func(executionContext context.Context, limit int) ([]ContractAutoOrder, error)) *MockContractAutoOrderRepository_ListDispatchCandidates_Call {
+func (_c *MockContractAutoOrderRepository_ListDispatchCandidates_Call) RunAndReturn(run func(ctx context.Context, limit int) ([]ContractAutoOrder, error)) *MockContractAutoOrderRepository_ListDispatchCandidates_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SaveProgress provides a mock function for the type MockContractAutoOrderRepository
-func (_mock *MockContractAutoOrderRepository) SaveProgress(executionContext context.Context, contractAutoOrder ContractAutoOrder, claimant string) (bool, error) {
-	ret := _mock.Called(executionContext, contractAutoOrder, claimant)
+func (_mock *MockContractAutoOrderRepository) SaveProgress(ctx context.Context, contractAutoOrder ContractAutoOrder, claimant string) (bool, error) {
+	ret := _mock.Called(ctx, contractAutoOrder, claimant)
 
 	if len(ret) == 0 {
 		panic("no return value specified for SaveProgress")
@@ -1380,15 +1380,15 @@ func (_mock *MockContractAutoOrderRepository) SaveProgress(executionContext cont
 	var r0 bool
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, ContractAutoOrder, string) (bool, error)); ok {
-		return returnFunc(executionContext, contractAutoOrder, claimant)
+		return returnFunc(ctx, contractAutoOrder, claimant)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, ContractAutoOrder, string) bool); ok {
-		r0 = returnFunc(executionContext, contractAutoOrder, claimant)
+		r0 = returnFunc(ctx, contractAutoOrder, claimant)
 	} else {
 		r0 = ret.Get(0).(bool)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, ContractAutoOrder, string) error); ok {
-		r1 = returnFunc(executionContext, contractAutoOrder, claimant)
+		r1 = returnFunc(ctx, contractAutoOrder, claimant)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1401,14 +1401,14 @@ type MockContractAutoOrderRepository_SaveProgress_Call struct {
 }
 
 // SaveProgress is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - contractAutoOrder ContractAutoOrder
 //   - claimant string
-func (_e *MockContractAutoOrderRepository_Expecter) SaveProgress(executionContext any, contractAutoOrder any, claimant any) *MockContractAutoOrderRepository_SaveProgress_Call {
-	return &MockContractAutoOrderRepository_SaveProgress_Call{Call: _e.mock.On("SaveProgress", executionContext, contractAutoOrder, claimant)}
+func (_e *MockContractAutoOrderRepository_Expecter) SaveProgress(ctx any, contractAutoOrder any, claimant any) *MockContractAutoOrderRepository_SaveProgress_Call {
+	return &MockContractAutoOrderRepository_SaveProgress_Call{Call: _e.mock.On("SaveProgress", ctx, contractAutoOrder, claimant)}
 }
 
-func (_c *MockContractAutoOrderRepository_SaveProgress_Call) Run(run func(executionContext context.Context, contractAutoOrder ContractAutoOrder, claimant string)) *MockContractAutoOrderRepository_SaveProgress_Call {
+func (_c *MockContractAutoOrderRepository_SaveProgress_Call) Run(run func(ctx context.Context, contractAutoOrder ContractAutoOrder, claimant string)) *MockContractAutoOrderRepository_SaveProgress_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1436,7 +1436,7 @@ func (_c *MockContractAutoOrderRepository_SaveProgress_Call) Return(b bool, err 
 	return _c
 }
 
-func (_c *MockContractAutoOrderRepository_SaveProgress_Call) RunAndReturn(run func(executionContext context.Context, contractAutoOrder ContractAutoOrder, claimant string) (bool, error)) *MockContractAutoOrderRepository_SaveProgress_Call {
+func (_c *MockContractAutoOrderRepository_SaveProgress_Call) RunAndReturn(run func(ctx context.Context, contractAutoOrder ContractAutoOrder, claimant string) (bool, error)) *MockContractAutoOrderRepository_SaveProgress_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1478,7 +1478,7 @@ func (_m *MockTransactionRepository) EXPECT() *MockTransactionRepository_Expecte
 }
 
 // Atomically provides a mock function for the type MockTransactionRepository
-func (_mock *MockTransactionRepository) Atomically(executionContext context.Context, work func(transactionContext context.Context) error) error {
+func (_mock *MockTransactionRepository) Atomically(executionContext context.Context, work func(ctx context.Context) error) error {
 	ret := _mock.Called(executionContext, work)
 
 	if len(ret) == 0 {
@@ -1486,7 +1486,7 @@ func (_mock *MockTransactionRepository) Atomically(executionContext context.Cont
 	}
 
 	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, func(transactionContext context.Context) error) error); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, func(ctx context.Context) error) error); ok {
 		r0 = returnFunc(executionContext, work)
 	} else {
 		r0 = ret.Error(0)
@@ -1501,20 +1501,20 @@ type MockTransactionRepository_Atomically_Call struct {
 
 // Atomically is a helper method to define mock.On call
 //   - executionContext context.Context
-//   - work func(transactionContext context.Context) error
+//   - work func(ctx context.Context) error
 func (_e *MockTransactionRepository_Expecter) Atomically(executionContext any, work any) *MockTransactionRepository_Atomically_Call {
 	return &MockTransactionRepository_Atomically_Call{Call: _e.mock.On("Atomically", executionContext, work)}
 }
 
-func (_c *MockTransactionRepository_Atomically_Call) Run(run func(executionContext context.Context, work func(transactionContext context.Context) error)) *MockTransactionRepository_Atomically_Call {
+func (_c *MockTransactionRepository_Atomically_Call) Run(run func(executionContext context.Context, work func(ctx context.Context) error)) *MockTransactionRepository_Atomically_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 func(transactionContext context.Context) error
+		var arg1 func(ctx context.Context) error
 		if args[1] != nil {
-			arg1 = args[1].(func(transactionContext context.Context) error)
+			arg1 = args[1].(func(ctx context.Context) error)
 		}
 		run(
 			arg0,
@@ -1529,7 +1529,7 @@ func (_c *MockTransactionRepository_Atomically_Call) Return(err error) *MockTran
 	return _c
 }
 
-func (_c *MockTransactionRepository_Atomically_Call) RunAndReturn(run func(executionContext context.Context, work func(transactionContext context.Context) error) error) *MockTransactionRepository_Atomically_Call {
+func (_c *MockTransactionRepository_Atomically_Call) RunAndReturn(run func(executionContext context.Context, work func(ctx context.Context) error) error) *MockTransactionRepository_Atomically_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1571,8 +1571,8 @@ func (_m *MockAutoOrderBotReader) EXPECT() *MockAutoOrderBotReader_Expecter {
 }
 
 // GetAutoOrderBot provides a mock function for the type MockAutoOrderBotReader
-func (_mock *MockAutoOrderBotReader) GetAutoOrderBot(executionContext context.Context, strategyBotID uint, symbol string) (AutoOrderBotVo, error) {
-	ret := _mock.Called(executionContext, strategyBotID, symbol)
+func (_mock *MockAutoOrderBotReader) GetAutoOrderBot(ctx context.Context, strategyBotID uint, symbol string) (AutoOrderBotVo, error) {
+	ret := _mock.Called(ctx, strategyBotID, symbol)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetAutoOrderBot")
@@ -1581,15 +1581,15 @@ func (_mock *MockAutoOrderBotReader) GetAutoOrderBot(executionContext context.Co
 	var r0 AutoOrderBotVo
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string) (AutoOrderBotVo, error)); ok {
-		return returnFunc(executionContext, strategyBotID, symbol)
+		return returnFunc(ctx, strategyBotID, symbol)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string) AutoOrderBotVo); ok {
-		r0 = returnFunc(executionContext, strategyBotID, symbol)
+		r0 = returnFunc(ctx, strategyBotID, symbol)
 	} else {
 		r0 = ret.Get(0).(AutoOrderBotVo)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint, string) error); ok {
-		r1 = returnFunc(executionContext, strategyBotID, symbol)
+		r1 = returnFunc(ctx, strategyBotID, symbol)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1602,14 +1602,14 @@ type MockAutoOrderBotReader_GetAutoOrderBot_Call struct {
 }
 
 // GetAutoOrderBot is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - strategyBotID uint
 //   - symbol string
-func (_e *MockAutoOrderBotReader_Expecter) GetAutoOrderBot(executionContext any, strategyBotID any, symbol any) *MockAutoOrderBotReader_GetAutoOrderBot_Call {
-	return &MockAutoOrderBotReader_GetAutoOrderBot_Call{Call: _e.mock.On("GetAutoOrderBot", executionContext, strategyBotID, symbol)}
+func (_e *MockAutoOrderBotReader_Expecter) GetAutoOrderBot(ctx any, strategyBotID any, symbol any) *MockAutoOrderBotReader_GetAutoOrderBot_Call {
+	return &MockAutoOrderBotReader_GetAutoOrderBot_Call{Call: _e.mock.On("GetAutoOrderBot", ctx, strategyBotID, symbol)}
 }
 
-func (_c *MockAutoOrderBotReader_GetAutoOrderBot_Call) Run(run func(executionContext context.Context, strategyBotID uint, symbol string)) *MockAutoOrderBotReader_GetAutoOrderBot_Call {
+func (_c *MockAutoOrderBotReader_GetAutoOrderBot_Call) Run(run func(ctx context.Context, strategyBotID uint, symbol string)) *MockAutoOrderBotReader_GetAutoOrderBot_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1637,7 +1637,7 @@ func (_c *MockAutoOrderBotReader_GetAutoOrderBot_Call) Return(autoOrderBotVo Aut
 	return _c
 }
 
-func (_c *MockAutoOrderBotReader_GetAutoOrderBot_Call) RunAndReturn(run func(executionContext context.Context, strategyBotID uint, symbol string) (AutoOrderBotVo, error)) *MockAutoOrderBotReader_GetAutoOrderBot_Call {
+func (_c *MockAutoOrderBotReader_GetAutoOrderBot_Call) RunAndReturn(run func(ctx context.Context, strategyBotID uint, symbol string) (AutoOrderBotVo, error)) *MockAutoOrderBotReader_GetAutoOrderBot_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1679,8 +1679,8 @@ func (_m *MockStrategyBotPositionRecorder) EXPECT() *MockStrategyBotPositionReco
 }
 
 // UpdateAutoOrderPosition provides a mock function for the type MockStrategyBotPositionRecorder
-func (_mock *MockStrategyBotPositionRecorder) UpdateAutoOrderPosition(executionContext context.Context, id uint, symbol string, position AutoOrderPositionVo) error {
-	ret := _mock.Called(executionContext, id, symbol, position)
+func (_mock *MockStrategyBotPositionRecorder) UpdateAutoOrderPosition(ctx context.Context, id uint, symbol string, position AutoOrderPositionVo) error {
+	ret := _mock.Called(ctx, id, symbol, position)
 
 	if len(ret) == 0 {
 		panic("no return value specified for UpdateAutoOrderPosition")
@@ -1688,7 +1688,7 @@ func (_mock *MockStrategyBotPositionRecorder) UpdateAutoOrderPosition(executionC
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string, AutoOrderPositionVo) error); ok {
-		r0 = returnFunc(executionContext, id, symbol, position)
+		r0 = returnFunc(ctx, id, symbol, position)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -1701,15 +1701,15 @@ type MockStrategyBotPositionRecorder_UpdateAutoOrderPosition_Call struct {
 }
 
 // UpdateAutoOrderPosition is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - id uint
 //   - symbol string
 //   - position AutoOrderPositionVo
-func (_e *MockStrategyBotPositionRecorder_Expecter) UpdateAutoOrderPosition(executionContext any, id any, symbol any, position any) *MockStrategyBotPositionRecorder_UpdateAutoOrderPosition_Call {
-	return &MockStrategyBotPositionRecorder_UpdateAutoOrderPosition_Call{Call: _e.mock.On("UpdateAutoOrderPosition", executionContext, id, symbol, position)}
+func (_e *MockStrategyBotPositionRecorder_Expecter) UpdateAutoOrderPosition(ctx any, id any, symbol any, position any) *MockStrategyBotPositionRecorder_UpdateAutoOrderPosition_Call {
+	return &MockStrategyBotPositionRecorder_UpdateAutoOrderPosition_Call{Call: _e.mock.On("UpdateAutoOrderPosition", ctx, id, symbol, position)}
 }
 
-func (_c *MockStrategyBotPositionRecorder_UpdateAutoOrderPosition_Call) Run(run func(executionContext context.Context, id uint, symbol string, position AutoOrderPositionVo)) *MockStrategyBotPositionRecorder_UpdateAutoOrderPosition_Call {
+func (_c *MockStrategyBotPositionRecorder_UpdateAutoOrderPosition_Call) Run(run func(ctx context.Context, id uint, symbol string, position AutoOrderPositionVo)) *MockStrategyBotPositionRecorder_UpdateAutoOrderPosition_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1742,7 +1742,7 @@ func (_c *MockStrategyBotPositionRecorder_UpdateAutoOrderPosition_Call) Return(e
 	return _c
 }
 
-func (_c *MockStrategyBotPositionRecorder_UpdateAutoOrderPosition_Call) RunAndReturn(run func(executionContext context.Context, id uint, symbol string, position AutoOrderPositionVo) error) *MockStrategyBotPositionRecorder_UpdateAutoOrderPosition_Call {
+func (_c *MockStrategyBotPositionRecorder_UpdateAutoOrderPosition_Call) RunAndReturn(run func(ctx context.Context, id uint, symbol string, position AutoOrderPositionVo) error) *MockStrategyBotPositionRecorder_UpdateAutoOrderPosition_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1784,8 +1784,8 @@ func (_m *MockStrategyBotAutoOrderDisabler) EXPECT() *MockStrategyBotAutoOrderDi
 }
 
 // DisableAutoOrderByOwner provides a mock function for the type MockStrategyBotAutoOrderDisabler
-func (_mock *MockStrategyBotAutoOrderDisabler) DisableAutoOrderByOwner(executionContext context.Context, ownerID uint, marketDataKinds []string) error {
-	ret := _mock.Called(executionContext, ownerID, marketDataKinds)
+func (_mock *MockStrategyBotAutoOrderDisabler) DisableAutoOrderByOwner(ctx context.Context, ownerID uint, marketDataKinds []string) error {
+	ret := _mock.Called(ctx, ownerID, marketDataKinds)
 
 	if len(ret) == 0 {
 		panic("no return value specified for DisableAutoOrderByOwner")
@@ -1793,7 +1793,7 @@ func (_mock *MockStrategyBotAutoOrderDisabler) DisableAutoOrderByOwner(execution
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, []string) error); ok {
-		r0 = returnFunc(executionContext, ownerID, marketDataKinds)
+		r0 = returnFunc(ctx, ownerID, marketDataKinds)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -1806,14 +1806,14 @@ type MockStrategyBotAutoOrderDisabler_DisableAutoOrderByOwner_Call struct {
 }
 
 // DisableAutoOrderByOwner is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - ownerID uint
 //   - marketDataKinds []string
-func (_e *MockStrategyBotAutoOrderDisabler_Expecter) DisableAutoOrderByOwner(executionContext any, ownerID any, marketDataKinds any) *MockStrategyBotAutoOrderDisabler_DisableAutoOrderByOwner_Call {
-	return &MockStrategyBotAutoOrderDisabler_DisableAutoOrderByOwner_Call{Call: _e.mock.On("DisableAutoOrderByOwner", executionContext, ownerID, marketDataKinds)}
+func (_e *MockStrategyBotAutoOrderDisabler_Expecter) DisableAutoOrderByOwner(ctx any, ownerID any, marketDataKinds any) *MockStrategyBotAutoOrderDisabler_DisableAutoOrderByOwner_Call {
+	return &MockStrategyBotAutoOrderDisabler_DisableAutoOrderByOwner_Call{Call: _e.mock.On("DisableAutoOrderByOwner", ctx, ownerID, marketDataKinds)}
 }
 
-func (_c *MockStrategyBotAutoOrderDisabler_DisableAutoOrderByOwner_Call) Run(run func(executionContext context.Context, ownerID uint, marketDataKinds []string)) *MockStrategyBotAutoOrderDisabler_DisableAutoOrderByOwner_Call {
+func (_c *MockStrategyBotAutoOrderDisabler_DisableAutoOrderByOwner_Call) Run(run func(ctx context.Context, ownerID uint, marketDataKinds []string)) *MockStrategyBotAutoOrderDisabler_DisableAutoOrderByOwner_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1841,7 +1841,7 @@ func (_c *MockStrategyBotAutoOrderDisabler_DisableAutoOrderByOwner_Call) Return(
 	return _c
 }
 
-func (_c *MockStrategyBotAutoOrderDisabler_DisableAutoOrderByOwner_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint, marketDataKinds []string) error) *MockStrategyBotAutoOrderDisabler_DisableAutoOrderByOwner_Call {
+func (_c *MockStrategyBotAutoOrderDisabler_DisableAutoOrderByOwner_Call) RunAndReturn(run func(ctx context.Context, ownerID uint, marketDataKinds []string) error) *MockStrategyBotAutoOrderDisabler_DisableAutoOrderByOwner_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1883,8 +1883,8 @@ func (_m *MockContractAutoOrderStep) EXPECT() *MockContractAutoOrderStep_Expecte
 }
 
 // take provides a mock function for the type MockContractAutoOrderStep
-func (_mock *MockContractAutoOrderStep) take(callContext context.Context) (contractAutoOrderStepOutcome, error) {
-	ret := _mock.Called(callContext)
+func (_mock *MockContractAutoOrderStep) take(ctx context.Context) (contractAutoOrderStepOutcome, error) {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for take")
@@ -1893,15 +1893,15 @@ func (_mock *MockContractAutoOrderStep) take(callContext context.Context) (contr
 	var r0 contractAutoOrderStepOutcome
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context) (contractAutoOrderStepOutcome, error)); ok {
-		return returnFunc(callContext)
+		return returnFunc(ctx)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context) contractAutoOrderStepOutcome); ok {
-		r0 = returnFunc(callContext)
+		r0 = returnFunc(ctx)
 	} else {
 		r0 = ret.Get(0).(contractAutoOrderStepOutcome)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
-		r1 = returnFunc(callContext)
+		r1 = returnFunc(ctx)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1914,12 +1914,12 @@ type MockContractAutoOrderStep_take_Call struct {
 }
 
 // take is a helper method to define mock.On call
-//   - callContext context.Context
-func (_e *MockContractAutoOrderStep_Expecter) take(callContext any) *MockContractAutoOrderStep_take_Call {
-	return &MockContractAutoOrderStep_take_Call{Call: _e.mock.On("take", callContext)}
+//   - ctx context.Context
+func (_e *MockContractAutoOrderStep_Expecter) take(ctx any) *MockContractAutoOrderStep_take_Call {
+	return &MockContractAutoOrderStep_take_Call{Call: _e.mock.On("take", ctx)}
 }
 
-func (_c *MockContractAutoOrderStep_take_Call) Run(run func(callContext context.Context)) *MockContractAutoOrderStep_take_Call {
+func (_c *MockContractAutoOrderStep_take_Call) Run(run func(ctx context.Context)) *MockContractAutoOrderStep_take_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1937,7 +1937,7 @@ func (_c *MockContractAutoOrderStep_take_Call) Return(contractAutoOrderStepOutco
 	return _c
 }
 
-func (_c *MockContractAutoOrderStep_take_Call) RunAndReturn(run func(callContext context.Context) (contractAutoOrderStepOutcome, error)) *MockContractAutoOrderStep_take_Call {
+func (_c *MockContractAutoOrderStep_take_Call) RunAndReturn(run func(ctx context.Context) (contractAutoOrderStepOutcome, error)) *MockContractAutoOrderStep_take_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -7,6 +7,6 @@ type settleStep struct {
 	run *orderRun
 }
 
-func (s settleStep) take(callContext context.Context) (contractAutoOrderStepOutcome, error) {
-	return s.run.settle(callContext, s.run.order.Settled(s.run.position, s.run.useCase.now()))
+func (s settleStep) take(ctx context.Context) (contractAutoOrderStepOutcome, error) {
+	return s.run.settle(ctx, s.run.order.Settled(s.run.position, s.run.useCase.now()))
 }

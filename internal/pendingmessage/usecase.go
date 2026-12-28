@@ -51,9 +51,9 @@ func NewPendingMessageUseCase(
 
 // EnqueueLifecycleMessage queues what a bot says about itself, such as having started or stopped.
 func (u *PendingMessageUseCase) EnqueueLifecycleMessage(
-	executionContext context.Context, lifecycleMessage LifecycleMessageDto,
+	ctx context.Context, lifecycleMessage LifecycleMessageDto,
 ) error {
-	return u.pendingMessageRepository.Enqueue(executionContext,
+	return u.pendingMessageRepository.Enqueue(ctx,
 		NewLifecyclePendingMessageDomain(
 			lifecycleMessage.StrategyBotID, lifecycleMessage.RecipientUserID, lifecycleMessage.Text,
 			u.now()).ToEntity())
@@ -63,20 +63,20 @@ func (u *PendingMessageUseCase) EnqueueLifecycleMessage(
 // A failure on one message is logged and left for its claim to run out, so it never stops the others.
 // Each message reads the clock when its turn comes, so a long batch never claims with a deadline already past.
 func (u *PendingMessageUseCase) Dispatch(
-	executionContext context.Context,
+	ctx context.Context,
 ) (int, error) {
 	lookedAt := u.now()
 
 	// Trimmed here rather than by its own schedule, so there is no second job that could stop running.
 	if u.trimSchedule.takeTurn(lookedAt) {
 		if trimError := u.pendingMessageRepository.DeleteSettledBefore(
-			executionContext, lookedAt.Add(-PendingMessageRetention)); trimError != nil {
+			ctx, lookedAt.Add(-PendingMessageRetention)); trimError != nil {
 			return 0, trimError
 		}
 	}
 
 	candidates, findError := u.pendingMessageRepository.ListDispatchCandidates(
-		executionContext, lookedAt, pendingMessageReadLimit)
+		ctx, lookedAt, pendingMessageReadLimit)
 	if findError != nil {
 		return 0, findError
 	}
@@ -94,16 +94,16 @@ func (u *PendingMessageUseCase) Dispatch(
 			defer func() { <-deliverySlots }()
 
 			dispatch := pendingMessageDispatch{useCase: u, message: dueMessage}
-			claimedAt, claimed := dispatch.claim(executionContext)
+			claimedAt, claimed := dispatch.claim(ctx)
 			if !claimed {
 				return
 			}
 			if dueMessage.IsExpiredAt(claimedAt) {
-				dispatch.giveUpExpired(executionContext, claimedAt)
+				dispatch.giveUpExpired(ctx, claimedAt)
 
 				return
 			}
-			if dispatch.send(executionContext) {
+			if dispatch.send(ctx) {
 				deliveredCount.Add(1)
 			}
 		}()

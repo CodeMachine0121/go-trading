@@ -25,13 +25,13 @@ func NewSpotTradeFiguresUseCase(
 
 // DetailOf reads everything one trade's outcome can use; a failed read only leaves its own figure unavailable.
 func (u *SpotTradeFiguresUseCase) DetailOf(
-	executionContext context.Context, record SpotTradeRecord,
+	ctx context.Context, record SpotTradeRecord,
 ) SpotTradeRecordDto {
 	recordDomain := record.ToDomain()
-	facts := u.latestPricesOf(executionContext, []SpotTradeRecord{record})[record.Symbol]
+	facts := u.latestPricesOf(ctx, []SpotTradeRecord{record})[record.Symbol]
 
 	extremes, extremesError := u.kCandleRepository.FindPriceExtremesInRange(
-		executionContext, record.Symbol, recordDomain.Ledger().FirstEntryAt().Truncate(time.Minute),
+		ctx, record.Symbol, recordDomain.Ledger().FirstEntryAt().Truncate(time.Minute),
 		recordDomain.HoldingEnd(u.now))
 	facts.ExtremesRequested = true
 	if extremesError == nil {
@@ -42,16 +42,16 @@ func (u *SpotTradeFiguresUseCase) DetailOf(
 	recordDto.Outcome = NewSpotTradeOutcomeDomain(recordDomain, facts).Outcome()
 
 	recordDto.TradingStrategyName, recordDto.TradingStrategyDeleted = u.followedStrategyUseCase.NamesOf(
-		executionContext, record.OwnerID, []*uint{record.TradingStrategyID}).Describe(record.TradingStrategyID)
+		ctx, record.OwnerID, []*uint{record.TradingStrategyID}).Describe(record.TradingStrategyID)
 
 	return recordDto
 }
 
 // SummariesOf leaves out the excursion, which only the detail reads.
 func (u *SpotTradeFiguresUseCase) SummariesOf(
-	executionContext context.Context, records []SpotTradeRecord, tradingStrategyNames tradingstrategy.TradingStrategyNamesDomain,
+	ctx context.Context, records []SpotTradeRecord, tradingStrategyNames tradingstrategy.TradingStrategyNamesDomain,
 ) []SpotTradeRecordDto {
-	latestPrices := u.latestPricesOf(executionContext, records)
+	latestPrices := u.latestPricesOf(ctx, records)
 
 	summaries := make([]SpotTradeRecordDto, 0, len(records))
 	for _, record := range records {
@@ -69,7 +69,7 @@ func (u *SpotTradeFiguresUseCase) SummariesOf(
 
 // latestPricesOf reads every held symbol's latest price in one call; a failed read leaves each held symbol without one, never at zero.
 func (u *SpotTradeFiguresUseCase) latestPricesOf(
-	executionContext context.Context, records []SpotTradeRecord,
+	ctx context.Context, records []SpotTradeRecord,
 ) map[string]TradePriceFactsVo {
 	factsBySymbol := map[string]TradePriceFactsVo{}
 	heldSymbols := []string{}
@@ -84,7 +84,7 @@ func (u *SpotTradeFiguresUseCase) latestPricesOf(
 		return factsBySymbol
 	}
 
-	latestCandles, latestError := u.kCandleRepository.ListLatestBySymbols(executionContext, heldSymbols)
+	latestCandles, latestError := u.kCandleRepository.ListLatestBySymbols(ctx, heldSymbols)
 	if latestError != nil {
 		return factsBySymbol
 	}

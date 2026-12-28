@@ -37,10 +37,10 @@ func NewSpotTradeOpeningUseCase(
 // Open copies the round a journal link named onto the trade; a round that can no longer be read or belongs to the contract
 // journal simply leaves no source.
 func (u *SpotTradeOpeningUseCase) Open(
-	executionContext context.Context, viewerID uint, writeDto SpotTradeRecordWriteDto,
+	ctx context.Context, viewerID uint, writeDto SpotTradeRecordWriteDto,
 ) (SpotTradeRecordDomain, error) {
 	linkRound := u.tradeJournalLinkUseCase.GetOwnedRoundIfRemembered(
-		executionContext, viewerID, writeDto.JournalLinkIdentifier)
+		ctx, viewerID, writeDto.JournalLinkIdentifier)
 
 	spotSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(writeDto.Symbol))
 	if symbolError != nil {
@@ -48,7 +48,7 @@ func (u *SpotTradeOpeningUseCase) Open(
 	}
 
 	tradingSymbol, isRegistered, symbolFindError := u.tradingSymbolReader.FindBySymbol(
-		executionContext, spotSymbol.Value())
+		ctx, spotSymbol.Value())
 	if symbolFindError != nil {
 		return SpotTradeRecordDomain{}, symbolFindError
 	}
@@ -59,7 +59,7 @@ func (u *SpotTradeOpeningUseCase) Open(
 
 	if writeDto.TradingStrategyID != nil {
 		readsContracts, strategyError := u.followedStrategyUseCase.ReadsContracts(
-			executionContext, viewerID, *writeDto.TradingStrategyID)
+			ctx, viewerID, *writeDto.TradingStrategyID)
 		if strategyError != nil {
 			return SpotTradeRecordDomain{}, strategyError
 		}
@@ -68,7 +68,7 @@ func (u *SpotTradeOpeningUseCase) Open(
 		}
 	}
 
-	setupTags, tagError := u.ownedTradeTagUseCase.ListByIDs(executionContext, viewerID, writeDto.SetupTagIDs)
+	setupTags, tagError := u.ownedTradeTagUseCase.ListByIDs(ctx, viewerID, writeDto.SetupTagIDs)
 	if tagError != nil {
 		return SpotTradeRecordDomain{}, tagError
 	}

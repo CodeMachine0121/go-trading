@@ -49,8 +49,8 @@ func (_m *MockContractTradeRecordRepository) EXPECT() *MockContractTradeRecordRe
 }
 
 // CountByTag provides a mock function for the type MockContractTradeRecordRepository
-func (_mock *MockContractTradeRecordRepository) CountByTag(executionContext context.Context, tagID uint) (int64, error) {
-	ret := _mock.Called(executionContext, tagID)
+func (_mock *MockContractTradeRecordRepository) CountByTag(ctx context.Context, tagID uint) (int64, error) {
+	ret := _mock.Called(ctx, tagID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for CountByTag")
@@ -59,15 +59,15 @@ func (_mock *MockContractTradeRecordRepository) CountByTag(executionContext cont
 	var r0 int64
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) (int64, error)); ok {
-		return returnFunc(executionContext, tagID)
+		return returnFunc(ctx, tagID)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) int64); ok {
-		r0 = returnFunc(executionContext, tagID)
+		r0 = returnFunc(ctx, tagID)
 	} else {
 		r0 = ret.Get(0).(int64)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
-		r1 = returnFunc(executionContext, tagID)
+		r1 = returnFunc(ctx, tagID)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -80,13 +80,13 @@ type MockContractTradeRecordRepository_CountByTag_Call struct {
 }
 
 // CountByTag is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - tagID uint
-func (_e *MockContractTradeRecordRepository_Expecter) CountByTag(executionContext any, tagID any) *MockContractTradeRecordRepository_CountByTag_Call {
-	return &MockContractTradeRecordRepository_CountByTag_Call{Call: _e.mock.On("CountByTag", executionContext, tagID)}
+func (_e *MockContractTradeRecordRepository_Expecter) CountByTag(ctx any, tagID any) *MockContractTradeRecordRepository_CountByTag_Call {
+	return &MockContractTradeRecordRepository_CountByTag_Call{Call: _e.mock.On("CountByTag", ctx, tagID)}
 }
 
-func (_c *MockContractTradeRecordRepository_CountByTag_Call) Run(run func(executionContext context.Context, tagID uint)) *MockContractTradeRecordRepository_CountByTag_Call {
+func (_c *MockContractTradeRecordRepository_CountByTag_Call) Run(run func(ctx context.Context, tagID uint)) *MockContractTradeRecordRepository_CountByTag_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -109,14 +109,14 @@ func (_c *MockContractTradeRecordRepository_CountByTag_Call) Return(n int64, err
 	return _c
 }
 
-func (_c *MockContractTradeRecordRepository_CountByTag_Call) RunAndReturn(run func(executionContext context.Context, tagID uint) (int64, error)) *MockContractTradeRecordRepository_CountByTag_Call {
+func (_c *MockContractTradeRecordRepository_CountByTag_Call) RunAndReturn(run func(ctx context.Context, tagID uint) (int64, error)) *MockContractTradeRecordRepository_CountByTag_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Create provides a mock function for the type MockContractTradeRecordRepository
-func (_mock *MockContractTradeRecordRepository) Create(executionContext context.Context, record ContractTradeRecord) (ContractTradeRecord, error) {
-	ret := _mock.Called(executionContext, record)
+func (_mock *MockContractTradeRecordRepository) Create(ctx context.Context, record ContractTradeRecord) (ContractTradeRecord, error) {
+	ret := _mock.Called(ctx, record)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Create")
@@ -125,15 +125,15 @@ func (_mock *MockContractTradeRecordRepository) Create(executionContext context.
 	var r0 ContractTradeRecord
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, ContractTradeRecord) (ContractTradeRecord, error)); ok {
-		return returnFunc(executionContext, record)
+		return returnFunc(ctx, record)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, ContractTradeRecord) ContractTradeRecord); ok {
-		r0 = returnFunc(executionContext, record)
+		r0 = returnFunc(ctx, record)
 	} else {
 		r0 = ret.Get(0).(ContractTradeRecord)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, ContractTradeRecord) error); ok {
-		r1 = returnFunc(executionContext, record)
+		r1 = returnFunc(ctx, record)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -146,13 +146,13 @@ type MockContractTradeRecordRepository_Create_Call struct {
 }
 
 // Create is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - record ContractTradeRecord
-func (_e *MockContractTradeRecordRepository_Expecter) Create(executionContext any, record any) *MockContractTradeRecordRepository_Create_Call {
-	return &MockContractTradeRecordRepository_Create_Call{Call: _e.mock.On("Create", executionContext, record)}
+func (_e *MockContractTradeRecordRepository_Expecter) Create(ctx any, record any) *MockContractTradeRecordRepository_Create_Call {
+	return &MockContractTradeRecordRepository_Create_Call{Call: _e.mock.On("Create", ctx, record)}
 }
 
-func (_c *MockContractTradeRecordRepository_Create_Call) Run(run func(executionContext context.Context, record ContractTradeRecord)) *MockContractTradeRecordRepository_Create_Call {
+func (_c *MockContractTradeRecordRepository_Create_Call) Run(run func(ctx context.Context, record ContractTradeRecord)) *MockContractTradeRecordRepository_Create_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -175,14 +175,14 @@ func (_c *MockContractTradeRecordRepository_Create_Call) Return(contractTradeRec
 	return _c
 }
 
-func (_c *MockContractTradeRecordRepository_Create_Call) RunAndReturn(run func(executionContext context.Context, record ContractTradeRecord) (ContractTradeRecord, error)) *MockContractTradeRecordRepository_Create_Call {
+func (_c *MockContractTradeRecordRepository_Create_Call) RunAndReturn(run func(ctx context.Context, record ContractTradeRecord) (ContractTradeRecord, error)) *MockContractTradeRecordRepository_Create_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // FindByID provides a mock function for the type MockContractTradeRecordRepository
-func (_mock *MockContractTradeRecordRepository) FindByID(executionContext context.Context, id uint) (ContractTradeRecord, error) {
-	ret := _mock.Called(executionContext, id)
+func (_mock *MockContractTradeRecordRepository) FindByID(ctx context.Context, id uint) (ContractTradeRecord, error) {
+	ret := _mock.Called(ctx, id)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindByID")
@@ -191,15 +191,15 @@ func (_mock *MockContractTradeRecordRepository) FindByID(executionContext contex
 	var r0 ContractTradeRecord
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) (ContractTradeRecord, error)); ok {
-		return returnFunc(executionContext, id)
+		return returnFunc(ctx, id)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) ContractTradeRecord); ok {
-		r0 = returnFunc(executionContext, id)
+		r0 = returnFunc(ctx, id)
 	} else {
 		r0 = ret.Get(0).(ContractTradeRecord)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
-		r1 = returnFunc(executionContext, id)
+		r1 = returnFunc(ctx, id)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -212,13 +212,13 @@ type MockContractTradeRecordRepository_FindByID_Call struct {
 }
 
 // FindByID is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - id uint
-func (_e *MockContractTradeRecordRepository_Expecter) FindByID(executionContext any, id any) *MockContractTradeRecordRepository_FindByID_Call {
-	return &MockContractTradeRecordRepository_FindByID_Call{Call: _e.mock.On("FindByID", executionContext, id)}
+func (_e *MockContractTradeRecordRepository_Expecter) FindByID(ctx any, id any) *MockContractTradeRecordRepository_FindByID_Call {
+	return &MockContractTradeRecordRepository_FindByID_Call{Call: _e.mock.On("FindByID", ctx, id)}
 }
 
-func (_c *MockContractTradeRecordRepository_FindByID_Call) Run(run func(executionContext context.Context, id uint)) *MockContractTradeRecordRepository_FindByID_Call {
+func (_c *MockContractTradeRecordRepository_FindByID_Call) Run(run func(ctx context.Context, id uint)) *MockContractTradeRecordRepository_FindByID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -241,14 +241,14 @@ func (_c *MockContractTradeRecordRepository_FindByID_Call) Return(contractTradeR
 	return _c
 }
 
-func (_c *MockContractTradeRecordRepository_FindByID_Call) RunAndReturn(run func(executionContext context.Context, id uint) (ContractTradeRecord, error)) *MockContractTradeRecordRepository_FindByID_Call {
+func (_c *MockContractTradeRecordRepository_FindByID_Call) RunAndReturn(run func(ctx context.Context, id uint) (ContractTradeRecord, error)) *MockContractTradeRecordRepository_FindByID_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // FindOpenByOwnerSymbolDirection provides a mock function for the type MockContractTradeRecordRepository
-func (_mock *MockContractTradeRecordRepository) FindOpenByOwnerSymbolDirection(executionContext context.Context, ownerID uint, symbol string, direction string) (ContractTradeRecord, bool, error) {
-	ret := _mock.Called(executionContext, ownerID, symbol, direction)
+func (_mock *MockContractTradeRecordRepository) FindOpenByOwnerSymbolDirection(ctx context.Context, ownerID uint, symbol string, direction string) (ContractTradeRecord, bool, error) {
+	ret := _mock.Called(ctx, ownerID, symbol, direction)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindOpenByOwnerSymbolDirection")
@@ -258,20 +258,20 @@ func (_mock *MockContractTradeRecordRepository) FindOpenByOwnerSymbolDirection(e
 	var r1 bool
 	var r2 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string, string) (ContractTradeRecord, bool, error)); ok {
-		return returnFunc(executionContext, ownerID, symbol, direction)
+		return returnFunc(ctx, ownerID, symbol, direction)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string, string) ContractTradeRecord); ok {
-		r0 = returnFunc(executionContext, ownerID, symbol, direction)
+		r0 = returnFunc(ctx, ownerID, symbol, direction)
 	} else {
 		r0 = ret.Get(0).(ContractTradeRecord)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint, string, string) bool); ok {
-		r1 = returnFunc(executionContext, ownerID, symbol, direction)
+		r1 = returnFunc(ctx, ownerID, symbol, direction)
 	} else {
 		r1 = ret.Get(1).(bool)
 	}
 	if returnFunc, ok := ret.Get(2).(func(context.Context, uint, string, string) error); ok {
-		r2 = returnFunc(executionContext, ownerID, symbol, direction)
+		r2 = returnFunc(ctx, ownerID, symbol, direction)
 	} else {
 		r2 = ret.Error(2)
 	}
@@ -284,15 +284,15 @@ type MockContractTradeRecordRepository_FindOpenByOwnerSymbolDirection_Call struc
 }
 
 // FindOpenByOwnerSymbolDirection is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - ownerID uint
 //   - symbol string
 //   - direction string
-func (_e *MockContractTradeRecordRepository_Expecter) FindOpenByOwnerSymbolDirection(executionContext any, ownerID any, symbol any, direction any) *MockContractTradeRecordRepository_FindOpenByOwnerSymbolDirection_Call {
-	return &MockContractTradeRecordRepository_FindOpenByOwnerSymbolDirection_Call{Call: _e.mock.On("FindOpenByOwnerSymbolDirection", executionContext, ownerID, symbol, direction)}
+func (_e *MockContractTradeRecordRepository_Expecter) FindOpenByOwnerSymbolDirection(ctx any, ownerID any, symbol any, direction any) *MockContractTradeRecordRepository_FindOpenByOwnerSymbolDirection_Call {
+	return &MockContractTradeRecordRepository_FindOpenByOwnerSymbolDirection_Call{Call: _e.mock.On("FindOpenByOwnerSymbolDirection", ctx, ownerID, symbol, direction)}
 }
 
-func (_c *MockContractTradeRecordRepository_FindOpenByOwnerSymbolDirection_Call) Run(run func(executionContext context.Context, ownerID uint, symbol string, direction string)) *MockContractTradeRecordRepository_FindOpenByOwnerSymbolDirection_Call {
+func (_c *MockContractTradeRecordRepository_FindOpenByOwnerSymbolDirection_Call) Run(run func(ctx context.Context, ownerID uint, symbol string, direction string)) *MockContractTradeRecordRepository_FindOpenByOwnerSymbolDirection_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -325,14 +325,14 @@ func (_c *MockContractTradeRecordRepository_FindOpenByOwnerSymbolDirection_Call)
 	return _c
 }
 
-func (_c *MockContractTradeRecordRepository_FindOpenByOwnerSymbolDirection_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint, symbol string, direction string) (ContractTradeRecord, bool, error)) *MockContractTradeRecordRepository_FindOpenByOwnerSymbolDirection_Call {
+func (_c *MockContractTradeRecordRepository_FindOpenByOwnerSymbolDirection_Call) RunAndReturn(run func(ctx context.Context, ownerID uint, symbol string, direction string) (ContractTradeRecord, bool, error)) *MockContractTradeRecordRepository_FindOpenByOwnerSymbolDirection_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListClosedByOwner provides a mock function for the type MockContractTradeRecordRepository
-func (_mock *MockContractTradeRecordRepository) ListClosedByOwner(executionContext context.Context, ownerID uint, closedSince *time.Time) ([]ContractTradeRecord, error) {
-	ret := _mock.Called(executionContext, ownerID, closedSince)
+func (_mock *MockContractTradeRecordRepository) ListClosedByOwner(ctx context.Context, ownerID uint, closedSince *time.Time) ([]ContractTradeRecord, error) {
+	ret := _mock.Called(ctx, ownerID, closedSince)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListClosedByOwner")
@@ -341,17 +341,17 @@ func (_mock *MockContractTradeRecordRepository) ListClosedByOwner(executionConte
 	var r0 []ContractTradeRecord
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, *time.Time) ([]ContractTradeRecord, error)); ok {
-		return returnFunc(executionContext, ownerID, closedSince)
+		return returnFunc(ctx, ownerID, closedSince)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, *time.Time) []ContractTradeRecord); ok {
-		r0 = returnFunc(executionContext, ownerID, closedSince)
+		r0 = returnFunc(ctx, ownerID, closedSince)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]ContractTradeRecord)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint, *time.Time) error); ok {
-		r1 = returnFunc(executionContext, ownerID, closedSince)
+		r1 = returnFunc(ctx, ownerID, closedSince)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -364,14 +364,14 @@ type MockContractTradeRecordRepository_ListClosedByOwner_Call struct {
 }
 
 // ListClosedByOwner is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - ownerID uint
 //   - closedSince *time.Time
-func (_e *MockContractTradeRecordRepository_Expecter) ListClosedByOwner(executionContext any, ownerID any, closedSince any) *MockContractTradeRecordRepository_ListClosedByOwner_Call {
-	return &MockContractTradeRecordRepository_ListClosedByOwner_Call{Call: _e.mock.On("ListClosedByOwner", executionContext, ownerID, closedSince)}
+func (_e *MockContractTradeRecordRepository_Expecter) ListClosedByOwner(ctx any, ownerID any, closedSince any) *MockContractTradeRecordRepository_ListClosedByOwner_Call {
+	return &MockContractTradeRecordRepository_ListClosedByOwner_Call{Call: _e.mock.On("ListClosedByOwner", ctx, ownerID, closedSince)}
 }
 
-func (_c *MockContractTradeRecordRepository_ListClosedByOwner_Call) Run(run func(executionContext context.Context, ownerID uint, closedSince *time.Time)) *MockContractTradeRecordRepository_ListClosedByOwner_Call {
+func (_c *MockContractTradeRecordRepository_ListClosedByOwner_Call) Run(run func(ctx context.Context, ownerID uint, closedSince *time.Time)) *MockContractTradeRecordRepository_ListClosedByOwner_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -399,14 +399,14 @@ func (_c *MockContractTradeRecordRepository_ListClosedByOwner_Call) Return(contr
 	return _c
 }
 
-func (_c *MockContractTradeRecordRepository_ListClosedByOwner_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint, closedSince *time.Time) ([]ContractTradeRecord, error)) *MockContractTradeRecordRepository_ListClosedByOwner_Call {
+func (_c *MockContractTradeRecordRepository_ListClosedByOwner_Call) RunAndReturn(run func(ctx context.Context, ownerID uint, closedSince *time.Time) ([]ContractTradeRecord, error)) *MockContractTradeRecordRepository_ListClosedByOwner_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListClosedByOwnerAndTradingStrategy provides a mock function for the type MockContractTradeRecordRepository
-func (_mock *MockContractTradeRecordRepository) ListClosedByOwnerAndTradingStrategy(executionContext context.Context, ownerID uint, tradingStrategyID uint) ([]ContractTradeRecord, error) {
-	ret := _mock.Called(executionContext, ownerID, tradingStrategyID)
+func (_mock *MockContractTradeRecordRepository) ListClosedByOwnerAndTradingStrategy(ctx context.Context, ownerID uint, tradingStrategyID uint) ([]ContractTradeRecord, error) {
+	ret := _mock.Called(ctx, ownerID, tradingStrategyID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListClosedByOwnerAndTradingStrategy")
@@ -415,17 +415,17 @@ func (_mock *MockContractTradeRecordRepository) ListClosedByOwnerAndTradingStrat
 	var r0 []ContractTradeRecord
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, uint) ([]ContractTradeRecord, error)); ok {
-		return returnFunc(executionContext, ownerID, tradingStrategyID)
+		return returnFunc(ctx, ownerID, tradingStrategyID)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, uint) []ContractTradeRecord); ok {
-		r0 = returnFunc(executionContext, ownerID, tradingStrategyID)
+		r0 = returnFunc(ctx, ownerID, tradingStrategyID)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]ContractTradeRecord)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint, uint) error); ok {
-		r1 = returnFunc(executionContext, ownerID, tradingStrategyID)
+		r1 = returnFunc(ctx, ownerID, tradingStrategyID)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -438,14 +438,14 @@ type MockContractTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call 
 }
 
 // ListClosedByOwnerAndTradingStrategy is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - ownerID uint
 //   - tradingStrategyID uint
-func (_e *MockContractTradeRecordRepository_Expecter) ListClosedByOwnerAndTradingStrategy(executionContext any, ownerID any, tradingStrategyID any) *MockContractTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call {
-	return &MockContractTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call{Call: _e.mock.On("ListClosedByOwnerAndTradingStrategy", executionContext, ownerID, tradingStrategyID)}
+func (_e *MockContractTradeRecordRepository_Expecter) ListClosedByOwnerAndTradingStrategy(ctx any, ownerID any, tradingStrategyID any) *MockContractTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call {
+	return &MockContractTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call{Call: _e.mock.On("ListClosedByOwnerAndTradingStrategy", ctx, ownerID, tradingStrategyID)}
 }
 
-func (_c *MockContractTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call) Run(run func(executionContext context.Context, ownerID uint, tradingStrategyID uint)) *MockContractTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call {
+func (_c *MockContractTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call) Run(run func(ctx context.Context, ownerID uint, tradingStrategyID uint)) *MockContractTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -473,14 +473,14 @@ func (_c *MockContractTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_
 	return _c
 }
 
-func (_c *MockContractTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint, tradingStrategyID uint) ([]ContractTradeRecord, error)) *MockContractTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call {
+func (_c *MockContractTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call) RunAndReturn(run func(ctx context.Context, ownerID uint, tradingStrategyID uint) ([]ContractTradeRecord, error)) *MockContractTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListPageByOwner provides a mock function for the type MockContractTradeRecordRepository
-func (_mock *MockContractTradeRecordRepository) ListPageByOwner(executionContext context.Context, ownerID uint, filter TradeListFilterVo) ([]ContractTradeRecord, int64, error) {
-	ret := _mock.Called(executionContext, ownerID, filter)
+func (_mock *MockContractTradeRecordRepository) ListPageByOwner(ctx context.Context, ownerID uint, filter TradeListFilterVo) ([]ContractTradeRecord, int64, error) {
+	ret := _mock.Called(ctx, ownerID, filter)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListPageByOwner")
@@ -490,22 +490,22 @@ func (_mock *MockContractTradeRecordRepository) ListPageByOwner(executionContext
 	var r1 int64
 	var r2 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, TradeListFilterVo) ([]ContractTradeRecord, int64, error)); ok {
-		return returnFunc(executionContext, ownerID, filter)
+		return returnFunc(ctx, ownerID, filter)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, TradeListFilterVo) []ContractTradeRecord); ok {
-		r0 = returnFunc(executionContext, ownerID, filter)
+		r0 = returnFunc(ctx, ownerID, filter)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]ContractTradeRecord)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint, TradeListFilterVo) int64); ok {
-		r1 = returnFunc(executionContext, ownerID, filter)
+		r1 = returnFunc(ctx, ownerID, filter)
 	} else {
 		r1 = ret.Get(1).(int64)
 	}
 	if returnFunc, ok := ret.Get(2).(func(context.Context, uint, TradeListFilterVo) error); ok {
-		r2 = returnFunc(executionContext, ownerID, filter)
+		r2 = returnFunc(ctx, ownerID, filter)
 	} else {
 		r2 = ret.Error(2)
 	}
@@ -518,14 +518,14 @@ type MockContractTradeRecordRepository_ListPageByOwner_Call struct {
 }
 
 // ListPageByOwner is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - ownerID uint
 //   - filter TradeListFilterVo
-func (_e *MockContractTradeRecordRepository_Expecter) ListPageByOwner(executionContext any, ownerID any, filter any) *MockContractTradeRecordRepository_ListPageByOwner_Call {
-	return &MockContractTradeRecordRepository_ListPageByOwner_Call{Call: _e.mock.On("ListPageByOwner", executionContext, ownerID, filter)}
+func (_e *MockContractTradeRecordRepository_Expecter) ListPageByOwner(ctx any, ownerID any, filter any) *MockContractTradeRecordRepository_ListPageByOwner_Call {
+	return &MockContractTradeRecordRepository_ListPageByOwner_Call{Call: _e.mock.On("ListPageByOwner", ctx, ownerID, filter)}
 }
 
-func (_c *MockContractTradeRecordRepository_ListPageByOwner_Call) Run(run func(executionContext context.Context, ownerID uint, filter TradeListFilterVo)) *MockContractTradeRecordRepository_ListPageByOwner_Call {
+func (_c *MockContractTradeRecordRepository_ListPageByOwner_Call) Run(run func(ctx context.Context, ownerID uint, filter TradeListFilterVo)) *MockContractTradeRecordRepository_ListPageByOwner_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -553,14 +553,14 @@ func (_c *MockContractTradeRecordRepository_ListPageByOwner_Call) Return(contrac
 	return _c
 }
 
-func (_c *MockContractTradeRecordRepository_ListPageByOwner_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint, filter TradeListFilterVo) ([]ContractTradeRecord, int64, error)) *MockContractTradeRecordRepository_ListPageByOwner_Call {
+func (_c *MockContractTradeRecordRepository_ListPageByOwner_Call) RunAndReturn(run func(ctx context.Context, ownerID uint, filter TradeListFilterVo) ([]ContractTradeRecord, int64, error)) *MockContractTradeRecordRepository_ListPageByOwner_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // MarkDeleted provides a mock function for the type MockContractTradeRecordRepository
-func (_mock *MockContractTradeRecordRepository) MarkDeleted(executionContext context.Context, id uint, deletedAt time.Time) error {
-	ret := _mock.Called(executionContext, id, deletedAt)
+func (_mock *MockContractTradeRecordRepository) MarkDeleted(ctx context.Context, id uint, deletedAt time.Time) error {
+	ret := _mock.Called(ctx, id, deletedAt)
 
 	if len(ret) == 0 {
 		panic("no return value specified for MarkDeleted")
@@ -568,7 +568,7 @@ func (_mock *MockContractTradeRecordRepository) MarkDeleted(executionContext con
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, time.Time) error); ok {
-		r0 = returnFunc(executionContext, id, deletedAt)
+		r0 = returnFunc(ctx, id, deletedAt)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -581,14 +581,14 @@ type MockContractTradeRecordRepository_MarkDeleted_Call struct {
 }
 
 // MarkDeleted is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - id uint
 //   - deletedAt time.Time
-func (_e *MockContractTradeRecordRepository_Expecter) MarkDeleted(executionContext any, id any, deletedAt any) *MockContractTradeRecordRepository_MarkDeleted_Call {
-	return &MockContractTradeRecordRepository_MarkDeleted_Call{Call: _e.mock.On("MarkDeleted", executionContext, id, deletedAt)}
+func (_e *MockContractTradeRecordRepository_Expecter) MarkDeleted(ctx any, id any, deletedAt any) *MockContractTradeRecordRepository_MarkDeleted_Call {
+	return &MockContractTradeRecordRepository_MarkDeleted_Call{Call: _e.mock.On("MarkDeleted", ctx, id, deletedAt)}
 }
 
-func (_c *MockContractTradeRecordRepository_MarkDeleted_Call) Run(run func(executionContext context.Context, id uint, deletedAt time.Time)) *MockContractTradeRecordRepository_MarkDeleted_Call {
+func (_c *MockContractTradeRecordRepository_MarkDeleted_Call) Run(run func(ctx context.Context, id uint, deletedAt time.Time)) *MockContractTradeRecordRepository_MarkDeleted_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -616,14 +616,14 @@ func (_c *MockContractTradeRecordRepository_MarkDeleted_Call) Return(err error) 
 	return _c
 }
 
-func (_c *MockContractTradeRecordRepository_MarkDeleted_Call) RunAndReturn(run func(executionContext context.Context, id uint, deletedAt time.Time) error) *MockContractTradeRecordRepository_MarkDeleted_Call {
+func (_c *MockContractTradeRecordRepository_MarkDeleted_Call) RunAndReturn(run func(ctx context.Context, id uint, deletedAt time.Time) error) *MockContractTradeRecordRepository_MarkDeleted_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Save provides a mock function for the type MockContractTradeRecordRepository
-func (_mock *MockContractTradeRecordRepository) Save(executionContext context.Context, record ContractTradeRecord) (ContractTradeRecord, error) {
-	ret := _mock.Called(executionContext, record)
+func (_mock *MockContractTradeRecordRepository) Save(ctx context.Context, record ContractTradeRecord) (ContractTradeRecord, error) {
+	ret := _mock.Called(ctx, record)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Save")
@@ -632,15 +632,15 @@ func (_mock *MockContractTradeRecordRepository) Save(executionContext context.Co
 	var r0 ContractTradeRecord
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, ContractTradeRecord) (ContractTradeRecord, error)); ok {
-		return returnFunc(executionContext, record)
+		return returnFunc(ctx, record)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, ContractTradeRecord) ContractTradeRecord); ok {
-		r0 = returnFunc(executionContext, record)
+		r0 = returnFunc(ctx, record)
 	} else {
 		r0 = ret.Get(0).(ContractTradeRecord)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, ContractTradeRecord) error); ok {
-		r1 = returnFunc(executionContext, record)
+		r1 = returnFunc(ctx, record)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -653,13 +653,13 @@ type MockContractTradeRecordRepository_Save_Call struct {
 }
 
 // Save is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - record ContractTradeRecord
-func (_e *MockContractTradeRecordRepository_Expecter) Save(executionContext any, record any) *MockContractTradeRecordRepository_Save_Call {
-	return &MockContractTradeRecordRepository_Save_Call{Call: _e.mock.On("Save", executionContext, record)}
+func (_e *MockContractTradeRecordRepository_Expecter) Save(ctx any, record any) *MockContractTradeRecordRepository_Save_Call {
+	return &MockContractTradeRecordRepository_Save_Call{Call: _e.mock.On("Save", ctx, record)}
 }
 
-func (_c *MockContractTradeRecordRepository_Save_Call) Run(run func(executionContext context.Context, record ContractTradeRecord)) *MockContractTradeRecordRepository_Save_Call {
+func (_c *MockContractTradeRecordRepository_Save_Call) Run(run func(ctx context.Context, record ContractTradeRecord)) *MockContractTradeRecordRepository_Save_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -682,7 +682,7 @@ func (_c *MockContractTradeRecordRepository_Save_Call) Return(contractTradeRecor
 	return _c
 }
 
-func (_c *MockContractTradeRecordRepository_Save_Call) RunAndReturn(run func(executionContext context.Context, record ContractTradeRecord) (ContractTradeRecord, error)) *MockContractTradeRecordRepository_Save_Call {
+func (_c *MockContractTradeRecordRepository_Save_Call) RunAndReturn(run func(ctx context.Context, record ContractTradeRecord) (ContractTradeRecord, error)) *MockContractTradeRecordRepository_Save_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -724,8 +724,8 @@ func (_m *MockSpotTradeRecordRepository) EXPECT() *MockSpotTradeRecordRepository
 }
 
 // CountByTag provides a mock function for the type MockSpotTradeRecordRepository
-func (_mock *MockSpotTradeRecordRepository) CountByTag(executionContext context.Context, tagID uint) (int64, error) {
-	ret := _mock.Called(executionContext, tagID)
+func (_mock *MockSpotTradeRecordRepository) CountByTag(ctx context.Context, tagID uint) (int64, error) {
+	ret := _mock.Called(ctx, tagID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for CountByTag")
@@ -734,15 +734,15 @@ func (_mock *MockSpotTradeRecordRepository) CountByTag(executionContext context.
 	var r0 int64
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) (int64, error)); ok {
-		return returnFunc(executionContext, tagID)
+		return returnFunc(ctx, tagID)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) int64); ok {
-		r0 = returnFunc(executionContext, tagID)
+		r0 = returnFunc(ctx, tagID)
 	} else {
 		r0 = ret.Get(0).(int64)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
-		r1 = returnFunc(executionContext, tagID)
+		r1 = returnFunc(ctx, tagID)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -755,13 +755,13 @@ type MockSpotTradeRecordRepository_CountByTag_Call struct {
 }
 
 // CountByTag is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - tagID uint
-func (_e *MockSpotTradeRecordRepository_Expecter) CountByTag(executionContext any, tagID any) *MockSpotTradeRecordRepository_CountByTag_Call {
-	return &MockSpotTradeRecordRepository_CountByTag_Call{Call: _e.mock.On("CountByTag", executionContext, tagID)}
+func (_e *MockSpotTradeRecordRepository_Expecter) CountByTag(ctx any, tagID any) *MockSpotTradeRecordRepository_CountByTag_Call {
+	return &MockSpotTradeRecordRepository_CountByTag_Call{Call: _e.mock.On("CountByTag", ctx, tagID)}
 }
 
-func (_c *MockSpotTradeRecordRepository_CountByTag_Call) Run(run func(executionContext context.Context, tagID uint)) *MockSpotTradeRecordRepository_CountByTag_Call {
+func (_c *MockSpotTradeRecordRepository_CountByTag_Call) Run(run func(ctx context.Context, tagID uint)) *MockSpotTradeRecordRepository_CountByTag_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -784,14 +784,14 @@ func (_c *MockSpotTradeRecordRepository_CountByTag_Call) Return(n int64, err err
 	return _c
 }
 
-func (_c *MockSpotTradeRecordRepository_CountByTag_Call) RunAndReturn(run func(executionContext context.Context, tagID uint) (int64, error)) *MockSpotTradeRecordRepository_CountByTag_Call {
+func (_c *MockSpotTradeRecordRepository_CountByTag_Call) RunAndReturn(run func(ctx context.Context, tagID uint) (int64, error)) *MockSpotTradeRecordRepository_CountByTag_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Create provides a mock function for the type MockSpotTradeRecordRepository
-func (_mock *MockSpotTradeRecordRepository) Create(executionContext context.Context, record SpotTradeRecord) (SpotTradeRecord, error) {
-	ret := _mock.Called(executionContext, record)
+func (_mock *MockSpotTradeRecordRepository) Create(ctx context.Context, record SpotTradeRecord) (SpotTradeRecord, error) {
+	ret := _mock.Called(ctx, record)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Create")
@@ -800,15 +800,15 @@ func (_mock *MockSpotTradeRecordRepository) Create(executionContext context.Cont
 	var r0 SpotTradeRecord
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, SpotTradeRecord) (SpotTradeRecord, error)); ok {
-		return returnFunc(executionContext, record)
+		return returnFunc(ctx, record)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, SpotTradeRecord) SpotTradeRecord); ok {
-		r0 = returnFunc(executionContext, record)
+		r0 = returnFunc(ctx, record)
 	} else {
 		r0 = ret.Get(0).(SpotTradeRecord)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, SpotTradeRecord) error); ok {
-		r1 = returnFunc(executionContext, record)
+		r1 = returnFunc(ctx, record)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -821,13 +821,13 @@ type MockSpotTradeRecordRepository_Create_Call struct {
 }
 
 // Create is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - record SpotTradeRecord
-func (_e *MockSpotTradeRecordRepository_Expecter) Create(executionContext any, record any) *MockSpotTradeRecordRepository_Create_Call {
-	return &MockSpotTradeRecordRepository_Create_Call{Call: _e.mock.On("Create", executionContext, record)}
+func (_e *MockSpotTradeRecordRepository_Expecter) Create(ctx any, record any) *MockSpotTradeRecordRepository_Create_Call {
+	return &MockSpotTradeRecordRepository_Create_Call{Call: _e.mock.On("Create", ctx, record)}
 }
 
-func (_c *MockSpotTradeRecordRepository_Create_Call) Run(run func(executionContext context.Context, record SpotTradeRecord)) *MockSpotTradeRecordRepository_Create_Call {
+func (_c *MockSpotTradeRecordRepository_Create_Call) Run(run func(ctx context.Context, record SpotTradeRecord)) *MockSpotTradeRecordRepository_Create_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -850,14 +850,14 @@ func (_c *MockSpotTradeRecordRepository_Create_Call) Return(spotTradeRecord Spot
 	return _c
 }
 
-func (_c *MockSpotTradeRecordRepository_Create_Call) RunAndReturn(run func(executionContext context.Context, record SpotTradeRecord) (SpotTradeRecord, error)) *MockSpotTradeRecordRepository_Create_Call {
+func (_c *MockSpotTradeRecordRepository_Create_Call) RunAndReturn(run func(ctx context.Context, record SpotTradeRecord) (SpotTradeRecord, error)) *MockSpotTradeRecordRepository_Create_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // FindByID provides a mock function for the type MockSpotTradeRecordRepository
-func (_mock *MockSpotTradeRecordRepository) FindByID(executionContext context.Context, id uint) (SpotTradeRecord, error) {
-	ret := _mock.Called(executionContext, id)
+func (_mock *MockSpotTradeRecordRepository) FindByID(ctx context.Context, id uint) (SpotTradeRecord, error) {
+	ret := _mock.Called(ctx, id)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindByID")
@@ -866,15 +866,15 @@ func (_mock *MockSpotTradeRecordRepository) FindByID(executionContext context.Co
 	var r0 SpotTradeRecord
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) (SpotTradeRecord, error)); ok {
-		return returnFunc(executionContext, id)
+		return returnFunc(ctx, id)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) SpotTradeRecord); ok {
-		r0 = returnFunc(executionContext, id)
+		r0 = returnFunc(ctx, id)
 	} else {
 		r0 = ret.Get(0).(SpotTradeRecord)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
-		r1 = returnFunc(executionContext, id)
+		r1 = returnFunc(ctx, id)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -887,13 +887,13 @@ type MockSpotTradeRecordRepository_FindByID_Call struct {
 }
 
 // FindByID is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - id uint
-func (_e *MockSpotTradeRecordRepository_Expecter) FindByID(executionContext any, id any) *MockSpotTradeRecordRepository_FindByID_Call {
-	return &MockSpotTradeRecordRepository_FindByID_Call{Call: _e.mock.On("FindByID", executionContext, id)}
+func (_e *MockSpotTradeRecordRepository_Expecter) FindByID(ctx any, id any) *MockSpotTradeRecordRepository_FindByID_Call {
+	return &MockSpotTradeRecordRepository_FindByID_Call{Call: _e.mock.On("FindByID", ctx, id)}
 }
 
-func (_c *MockSpotTradeRecordRepository_FindByID_Call) Run(run func(executionContext context.Context, id uint)) *MockSpotTradeRecordRepository_FindByID_Call {
+func (_c *MockSpotTradeRecordRepository_FindByID_Call) Run(run func(ctx context.Context, id uint)) *MockSpotTradeRecordRepository_FindByID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -916,14 +916,14 @@ func (_c *MockSpotTradeRecordRepository_FindByID_Call) Return(spotTradeRecord Sp
 	return _c
 }
 
-func (_c *MockSpotTradeRecordRepository_FindByID_Call) RunAndReturn(run func(executionContext context.Context, id uint) (SpotTradeRecord, error)) *MockSpotTradeRecordRepository_FindByID_Call {
+func (_c *MockSpotTradeRecordRepository_FindByID_Call) RunAndReturn(run func(ctx context.Context, id uint) (SpotTradeRecord, error)) *MockSpotTradeRecordRepository_FindByID_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // FindOpenByOwnerSymbol provides a mock function for the type MockSpotTradeRecordRepository
-func (_mock *MockSpotTradeRecordRepository) FindOpenByOwnerSymbol(executionContext context.Context, ownerID uint, symbol string) (SpotTradeRecord, bool, error) {
-	ret := _mock.Called(executionContext, ownerID, symbol)
+func (_mock *MockSpotTradeRecordRepository) FindOpenByOwnerSymbol(ctx context.Context, ownerID uint, symbol string) (SpotTradeRecord, bool, error) {
+	ret := _mock.Called(ctx, ownerID, symbol)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindOpenByOwnerSymbol")
@@ -933,20 +933,20 @@ func (_mock *MockSpotTradeRecordRepository) FindOpenByOwnerSymbol(executionConte
 	var r1 bool
 	var r2 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string) (SpotTradeRecord, bool, error)); ok {
-		return returnFunc(executionContext, ownerID, symbol)
+		return returnFunc(ctx, ownerID, symbol)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string) SpotTradeRecord); ok {
-		r0 = returnFunc(executionContext, ownerID, symbol)
+		r0 = returnFunc(ctx, ownerID, symbol)
 	} else {
 		r0 = ret.Get(0).(SpotTradeRecord)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint, string) bool); ok {
-		r1 = returnFunc(executionContext, ownerID, symbol)
+		r1 = returnFunc(ctx, ownerID, symbol)
 	} else {
 		r1 = ret.Get(1).(bool)
 	}
 	if returnFunc, ok := ret.Get(2).(func(context.Context, uint, string) error); ok {
-		r2 = returnFunc(executionContext, ownerID, symbol)
+		r2 = returnFunc(ctx, ownerID, symbol)
 	} else {
 		r2 = ret.Error(2)
 	}
@@ -959,14 +959,14 @@ type MockSpotTradeRecordRepository_FindOpenByOwnerSymbol_Call struct {
 }
 
 // FindOpenByOwnerSymbol is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - ownerID uint
 //   - symbol string
-func (_e *MockSpotTradeRecordRepository_Expecter) FindOpenByOwnerSymbol(executionContext any, ownerID any, symbol any) *MockSpotTradeRecordRepository_FindOpenByOwnerSymbol_Call {
-	return &MockSpotTradeRecordRepository_FindOpenByOwnerSymbol_Call{Call: _e.mock.On("FindOpenByOwnerSymbol", executionContext, ownerID, symbol)}
+func (_e *MockSpotTradeRecordRepository_Expecter) FindOpenByOwnerSymbol(ctx any, ownerID any, symbol any) *MockSpotTradeRecordRepository_FindOpenByOwnerSymbol_Call {
+	return &MockSpotTradeRecordRepository_FindOpenByOwnerSymbol_Call{Call: _e.mock.On("FindOpenByOwnerSymbol", ctx, ownerID, symbol)}
 }
 
-func (_c *MockSpotTradeRecordRepository_FindOpenByOwnerSymbol_Call) Run(run func(executionContext context.Context, ownerID uint, symbol string)) *MockSpotTradeRecordRepository_FindOpenByOwnerSymbol_Call {
+func (_c *MockSpotTradeRecordRepository_FindOpenByOwnerSymbol_Call) Run(run func(ctx context.Context, ownerID uint, symbol string)) *MockSpotTradeRecordRepository_FindOpenByOwnerSymbol_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -994,14 +994,14 @@ func (_c *MockSpotTradeRecordRepository_FindOpenByOwnerSymbol_Call) Return(spotT
 	return _c
 }
 
-func (_c *MockSpotTradeRecordRepository_FindOpenByOwnerSymbol_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint, symbol string) (SpotTradeRecord, bool, error)) *MockSpotTradeRecordRepository_FindOpenByOwnerSymbol_Call {
+func (_c *MockSpotTradeRecordRepository_FindOpenByOwnerSymbol_Call) RunAndReturn(run func(ctx context.Context, ownerID uint, symbol string) (SpotTradeRecord, bool, error)) *MockSpotTradeRecordRepository_FindOpenByOwnerSymbol_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListClosedByOwner provides a mock function for the type MockSpotTradeRecordRepository
-func (_mock *MockSpotTradeRecordRepository) ListClosedByOwner(executionContext context.Context, ownerID uint, closedSince *time.Time) ([]SpotTradeRecord, error) {
-	ret := _mock.Called(executionContext, ownerID, closedSince)
+func (_mock *MockSpotTradeRecordRepository) ListClosedByOwner(ctx context.Context, ownerID uint, closedSince *time.Time) ([]SpotTradeRecord, error) {
+	ret := _mock.Called(ctx, ownerID, closedSince)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListClosedByOwner")
@@ -1010,17 +1010,17 @@ func (_mock *MockSpotTradeRecordRepository) ListClosedByOwner(executionContext c
 	var r0 []SpotTradeRecord
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, *time.Time) ([]SpotTradeRecord, error)); ok {
-		return returnFunc(executionContext, ownerID, closedSince)
+		return returnFunc(ctx, ownerID, closedSince)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, *time.Time) []SpotTradeRecord); ok {
-		r0 = returnFunc(executionContext, ownerID, closedSince)
+		r0 = returnFunc(ctx, ownerID, closedSince)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]SpotTradeRecord)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint, *time.Time) error); ok {
-		r1 = returnFunc(executionContext, ownerID, closedSince)
+		r1 = returnFunc(ctx, ownerID, closedSince)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1033,14 +1033,14 @@ type MockSpotTradeRecordRepository_ListClosedByOwner_Call struct {
 }
 
 // ListClosedByOwner is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - ownerID uint
 //   - closedSince *time.Time
-func (_e *MockSpotTradeRecordRepository_Expecter) ListClosedByOwner(executionContext any, ownerID any, closedSince any) *MockSpotTradeRecordRepository_ListClosedByOwner_Call {
-	return &MockSpotTradeRecordRepository_ListClosedByOwner_Call{Call: _e.mock.On("ListClosedByOwner", executionContext, ownerID, closedSince)}
+func (_e *MockSpotTradeRecordRepository_Expecter) ListClosedByOwner(ctx any, ownerID any, closedSince any) *MockSpotTradeRecordRepository_ListClosedByOwner_Call {
+	return &MockSpotTradeRecordRepository_ListClosedByOwner_Call{Call: _e.mock.On("ListClosedByOwner", ctx, ownerID, closedSince)}
 }
 
-func (_c *MockSpotTradeRecordRepository_ListClosedByOwner_Call) Run(run func(executionContext context.Context, ownerID uint, closedSince *time.Time)) *MockSpotTradeRecordRepository_ListClosedByOwner_Call {
+func (_c *MockSpotTradeRecordRepository_ListClosedByOwner_Call) Run(run func(ctx context.Context, ownerID uint, closedSince *time.Time)) *MockSpotTradeRecordRepository_ListClosedByOwner_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1068,14 +1068,14 @@ func (_c *MockSpotTradeRecordRepository_ListClosedByOwner_Call) Return(spotTrade
 	return _c
 }
 
-func (_c *MockSpotTradeRecordRepository_ListClosedByOwner_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint, closedSince *time.Time) ([]SpotTradeRecord, error)) *MockSpotTradeRecordRepository_ListClosedByOwner_Call {
+func (_c *MockSpotTradeRecordRepository_ListClosedByOwner_Call) RunAndReturn(run func(ctx context.Context, ownerID uint, closedSince *time.Time) ([]SpotTradeRecord, error)) *MockSpotTradeRecordRepository_ListClosedByOwner_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListClosedByOwnerAndTradingStrategy provides a mock function for the type MockSpotTradeRecordRepository
-func (_mock *MockSpotTradeRecordRepository) ListClosedByOwnerAndTradingStrategy(executionContext context.Context, ownerID uint, tradingStrategyID uint) ([]SpotTradeRecord, error) {
-	ret := _mock.Called(executionContext, ownerID, tradingStrategyID)
+func (_mock *MockSpotTradeRecordRepository) ListClosedByOwnerAndTradingStrategy(ctx context.Context, ownerID uint, tradingStrategyID uint) ([]SpotTradeRecord, error) {
+	ret := _mock.Called(ctx, ownerID, tradingStrategyID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListClosedByOwnerAndTradingStrategy")
@@ -1084,17 +1084,17 @@ func (_mock *MockSpotTradeRecordRepository) ListClosedByOwnerAndTradingStrategy(
 	var r0 []SpotTradeRecord
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, uint) ([]SpotTradeRecord, error)); ok {
-		return returnFunc(executionContext, ownerID, tradingStrategyID)
+		return returnFunc(ctx, ownerID, tradingStrategyID)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, uint) []SpotTradeRecord); ok {
-		r0 = returnFunc(executionContext, ownerID, tradingStrategyID)
+		r0 = returnFunc(ctx, ownerID, tradingStrategyID)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]SpotTradeRecord)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint, uint) error); ok {
-		r1 = returnFunc(executionContext, ownerID, tradingStrategyID)
+		r1 = returnFunc(ctx, ownerID, tradingStrategyID)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1107,14 +1107,14 @@ type MockSpotTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call stru
 }
 
 // ListClosedByOwnerAndTradingStrategy is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - ownerID uint
 //   - tradingStrategyID uint
-func (_e *MockSpotTradeRecordRepository_Expecter) ListClosedByOwnerAndTradingStrategy(executionContext any, ownerID any, tradingStrategyID any) *MockSpotTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call {
-	return &MockSpotTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call{Call: _e.mock.On("ListClosedByOwnerAndTradingStrategy", executionContext, ownerID, tradingStrategyID)}
+func (_e *MockSpotTradeRecordRepository_Expecter) ListClosedByOwnerAndTradingStrategy(ctx any, ownerID any, tradingStrategyID any) *MockSpotTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call {
+	return &MockSpotTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call{Call: _e.mock.On("ListClosedByOwnerAndTradingStrategy", ctx, ownerID, tradingStrategyID)}
 }
 
-func (_c *MockSpotTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call) Run(run func(executionContext context.Context, ownerID uint, tradingStrategyID uint)) *MockSpotTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call {
+func (_c *MockSpotTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call) Run(run func(ctx context.Context, ownerID uint, tradingStrategyID uint)) *MockSpotTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1142,14 +1142,14 @@ func (_c *MockSpotTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call
 	return _c
 }
 
-func (_c *MockSpotTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint, tradingStrategyID uint) ([]SpotTradeRecord, error)) *MockSpotTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call {
+func (_c *MockSpotTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call) RunAndReturn(run func(ctx context.Context, ownerID uint, tradingStrategyID uint) ([]SpotTradeRecord, error)) *MockSpotTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListPageByOwner provides a mock function for the type MockSpotTradeRecordRepository
-func (_mock *MockSpotTradeRecordRepository) ListPageByOwner(executionContext context.Context, ownerID uint, filter TradeListFilterVo) ([]SpotTradeRecord, int64, error) {
-	ret := _mock.Called(executionContext, ownerID, filter)
+func (_mock *MockSpotTradeRecordRepository) ListPageByOwner(ctx context.Context, ownerID uint, filter TradeListFilterVo) ([]SpotTradeRecord, int64, error) {
+	ret := _mock.Called(ctx, ownerID, filter)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListPageByOwner")
@@ -1159,22 +1159,22 @@ func (_mock *MockSpotTradeRecordRepository) ListPageByOwner(executionContext con
 	var r1 int64
 	var r2 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, TradeListFilterVo) ([]SpotTradeRecord, int64, error)); ok {
-		return returnFunc(executionContext, ownerID, filter)
+		return returnFunc(ctx, ownerID, filter)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, TradeListFilterVo) []SpotTradeRecord); ok {
-		r0 = returnFunc(executionContext, ownerID, filter)
+		r0 = returnFunc(ctx, ownerID, filter)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]SpotTradeRecord)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint, TradeListFilterVo) int64); ok {
-		r1 = returnFunc(executionContext, ownerID, filter)
+		r1 = returnFunc(ctx, ownerID, filter)
 	} else {
 		r1 = ret.Get(1).(int64)
 	}
 	if returnFunc, ok := ret.Get(2).(func(context.Context, uint, TradeListFilterVo) error); ok {
-		r2 = returnFunc(executionContext, ownerID, filter)
+		r2 = returnFunc(ctx, ownerID, filter)
 	} else {
 		r2 = ret.Error(2)
 	}
@@ -1187,14 +1187,14 @@ type MockSpotTradeRecordRepository_ListPageByOwner_Call struct {
 }
 
 // ListPageByOwner is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - ownerID uint
 //   - filter TradeListFilterVo
-func (_e *MockSpotTradeRecordRepository_Expecter) ListPageByOwner(executionContext any, ownerID any, filter any) *MockSpotTradeRecordRepository_ListPageByOwner_Call {
-	return &MockSpotTradeRecordRepository_ListPageByOwner_Call{Call: _e.mock.On("ListPageByOwner", executionContext, ownerID, filter)}
+func (_e *MockSpotTradeRecordRepository_Expecter) ListPageByOwner(ctx any, ownerID any, filter any) *MockSpotTradeRecordRepository_ListPageByOwner_Call {
+	return &MockSpotTradeRecordRepository_ListPageByOwner_Call{Call: _e.mock.On("ListPageByOwner", ctx, ownerID, filter)}
 }
 
-func (_c *MockSpotTradeRecordRepository_ListPageByOwner_Call) Run(run func(executionContext context.Context, ownerID uint, filter TradeListFilterVo)) *MockSpotTradeRecordRepository_ListPageByOwner_Call {
+func (_c *MockSpotTradeRecordRepository_ListPageByOwner_Call) Run(run func(ctx context.Context, ownerID uint, filter TradeListFilterVo)) *MockSpotTradeRecordRepository_ListPageByOwner_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1222,14 +1222,14 @@ func (_c *MockSpotTradeRecordRepository_ListPageByOwner_Call) Return(spotTradeRe
 	return _c
 }
 
-func (_c *MockSpotTradeRecordRepository_ListPageByOwner_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint, filter TradeListFilterVo) ([]SpotTradeRecord, int64, error)) *MockSpotTradeRecordRepository_ListPageByOwner_Call {
+func (_c *MockSpotTradeRecordRepository_ListPageByOwner_Call) RunAndReturn(run func(ctx context.Context, ownerID uint, filter TradeListFilterVo) ([]SpotTradeRecord, int64, error)) *MockSpotTradeRecordRepository_ListPageByOwner_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // MarkDeleted provides a mock function for the type MockSpotTradeRecordRepository
-func (_mock *MockSpotTradeRecordRepository) MarkDeleted(executionContext context.Context, id uint, deletedAt time.Time) error {
-	ret := _mock.Called(executionContext, id, deletedAt)
+func (_mock *MockSpotTradeRecordRepository) MarkDeleted(ctx context.Context, id uint, deletedAt time.Time) error {
+	ret := _mock.Called(ctx, id, deletedAt)
 
 	if len(ret) == 0 {
 		panic("no return value specified for MarkDeleted")
@@ -1237,7 +1237,7 @@ func (_mock *MockSpotTradeRecordRepository) MarkDeleted(executionContext context
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, time.Time) error); ok {
-		r0 = returnFunc(executionContext, id, deletedAt)
+		r0 = returnFunc(ctx, id, deletedAt)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -1250,14 +1250,14 @@ type MockSpotTradeRecordRepository_MarkDeleted_Call struct {
 }
 
 // MarkDeleted is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - id uint
 //   - deletedAt time.Time
-func (_e *MockSpotTradeRecordRepository_Expecter) MarkDeleted(executionContext any, id any, deletedAt any) *MockSpotTradeRecordRepository_MarkDeleted_Call {
-	return &MockSpotTradeRecordRepository_MarkDeleted_Call{Call: _e.mock.On("MarkDeleted", executionContext, id, deletedAt)}
+func (_e *MockSpotTradeRecordRepository_Expecter) MarkDeleted(ctx any, id any, deletedAt any) *MockSpotTradeRecordRepository_MarkDeleted_Call {
+	return &MockSpotTradeRecordRepository_MarkDeleted_Call{Call: _e.mock.On("MarkDeleted", ctx, id, deletedAt)}
 }
 
-func (_c *MockSpotTradeRecordRepository_MarkDeleted_Call) Run(run func(executionContext context.Context, id uint, deletedAt time.Time)) *MockSpotTradeRecordRepository_MarkDeleted_Call {
+func (_c *MockSpotTradeRecordRepository_MarkDeleted_Call) Run(run func(ctx context.Context, id uint, deletedAt time.Time)) *MockSpotTradeRecordRepository_MarkDeleted_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1285,14 +1285,14 @@ func (_c *MockSpotTradeRecordRepository_MarkDeleted_Call) Return(err error) *Moc
 	return _c
 }
 
-func (_c *MockSpotTradeRecordRepository_MarkDeleted_Call) RunAndReturn(run func(executionContext context.Context, id uint, deletedAt time.Time) error) *MockSpotTradeRecordRepository_MarkDeleted_Call {
+func (_c *MockSpotTradeRecordRepository_MarkDeleted_Call) RunAndReturn(run func(ctx context.Context, id uint, deletedAt time.Time) error) *MockSpotTradeRecordRepository_MarkDeleted_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Save provides a mock function for the type MockSpotTradeRecordRepository
-func (_mock *MockSpotTradeRecordRepository) Save(executionContext context.Context, record SpotTradeRecord) (SpotTradeRecord, error) {
-	ret := _mock.Called(executionContext, record)
+func (_mock *MockSpotTradeRecordRepository) Save(ctx context.Context, record SpotTradeRecord) (SpotTradeRecord, error) {
+	ret := _mock.Called(ctx, record)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Save")
@@ -1301,15 +1301,15 @@ func (_mock *MockSpotTradeRecordRepository) Save(executionContext context.Contex
 	var r0 SpotTradeRecord
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, SpotTradeRecord) (SpotTradeRecord, error)); ok {
-		return returnFunc(executionContext, record)
+		return returnFunc(ctx, record)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, SpotTradeRecord) SpotTradeRecord); ok {
-		r0 = returnFunc(executionContext, record)
+		r0 = returnFunc(ctx, record)
 	} else {
 		r0 = ret.Get(0).(SpotTradeRecord)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, SpotTradeRecord) error); ok {
-		r1 = returnFunc(executionContext, record)
+		r1 = returnFunc(ctx, record)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1322,13 +1322,13 @@ type MockSpotTradeRecordRepository_Save_Call struct {
 }
 
 // Save is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - record SpotTradeRecord
-func (_e *MockSpotTradeRecordRepository_Expecter) Save(executionContext any, record any) *MockSpotTradeRecordRepository_Save_Call {
-	return &MockSpotTradeRecordRepository_Save_Call{Call: _e.mock.On("Save", executionContext, record)}
+func (_e *MockSpotTradeRecordRepository_Expecter) Save(ctx any, record any) *MockSpotTradeRecordRepository_Save_Call {
+	return &MockSpotTradeRecordRepository_Save_Call{Call: _e.mock.On("Save", ctx, record)}
 }
 
-func (_c *MockSpotTradeRecordRepository_Save_Call) Run(run func(executionContext context.Context, record SpotTradeRecord)) *MockSpotTradeRecordRepository_Save_Call {
+func (_c *MockSpotTradeRecordRepository_Save_Call) Run(run func(ctx context.Context, record SpotTradeRecord)) *MockSpotTradeRecordRepository_Save_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1351,7 +1351,7 @@ func (_c *MockSpotTradeRecordRepository_Save_Call) Return(spotTradeRecord SpotTr
 	return _c
 }
 
-func (_c *MockSpotTradeRecordRepository_Save_Call) RunAndReturn(run func(executionContext context.Context, record SpotTradeRecord) (SpotTradeRecord, error)) *MockSpotTradeRecordRepository_Save_Call {
+func (_c *MockSpotTradeRecordRepository_Save_Call) RunAndReturn(run func(ctx context.Context, record SpotTradeRecord) (SpotTradeRecord, error)) *MockSpotTradeRecordRepository_Save_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1553,8 +1553,8 @@ func (_m *MockTradeJournalSettingRepository) EXPECT() *MockTradeJournalSettingRe
 }
 
 // FindByUser provides a mock function for the type MockTradeJournalSettingRepository
-func (_mock *MockTradeJournalSettingRepository) FindByUser(executionContext context.Context, userID uint) (TradeJournalSetting, bool, error) {
-	ret := _mock.Called(executionContext, userID)
+func (_mock *MockTradeJournalSettingRepository) FindByUser(ctx context.Context, userID uint) (TradeJournalSetting, bool, error) {
+	ret := _mock.Called(ctx, userID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindByUser")
@@ -1564,20 +1564,20 @@ func (_mock *MockTradeJournalSettingRepository) FindByUser(executionContext cont
 	var r1 bool
 	var r2 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) (TradeJournalSetting, bool, error)); ok {
-		return returnFunc(executionContext, userID)
+		return returnFunc(ctx, userID)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) TradeJournalSetting); ok {
-		r0 = returnFunc(executionContext, userID)
+		r0 = returnFunc(ctx, userID)
 	} else {
 		r0 = ret.Get(0).(TradeJournalSetting)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) bool); ok {
-		r1 = returnFunc(executionContext, userID)
+		r1 = returnFunc(ctx, userID)
 	} else {
 		r1 = ret.Get(1).(bool)
 	}
 	if returnFunc, ok := ret.Get(2).(func(context.Context, uint) error); ok {
-		r2 = returnFunc(executionContext, userID)
+		r2 = returnFunc(ctx, userID)
 	} else {
 		r2 = ret.Error(2)
 	}
@@ -1590,13 +1590,13 @@ type MockTradeJournalSettingRepository_FindByUser_Call struct {
 }
 
 // FindByUser is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - userID uint
-func (_e *MockTradeJournalSettingRepository_Expecter) FindByUser(executionContext any, userID any) *MockTradeJournalSettingRepository_FindByUser_Call {
-	return &MockTradeJournalSettingRepository_FindByUser_Call{Call: _e.mock.On("FindByUser", executionContext, userID)}
+func (_e *MockTradeJournalSettingRepository_Expecter) FindByUser(ctx any, userID any) *MockTradeJournalSettingRepository_FindByUser_Call {
+	return &MockTradeJournalSettingRepository_FindByUser_Call{Call: _e.mock.On("FindByUser", ctx, userID)}
 }
 
-func (_c *MockTradeJournalSettingRepository_FindByUser_Call) Run(run func(executionContext context.Context, userID uint)) *MockTradeJournalSettingRepository_FindByUser_Call {
+func (_c *MockTradeJournalSettingRepository_FindByUser_Call) Run(run func(ctx context.Context, userID uint)) *MockTradeJournalSettingRepository_FindByUser_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1619,14 +1619,14 @@ func (_c *MockTradeJournalSettingRepository_FindByUser_Call) Return(tradeJournal
 	return _c
 }
 
-func (_c *MockTradeJournalSettingRepository_FindByUser_Call) RunAndReturn(run func(executionContext context.Context, userID uint) (TradeJournalSetting, bool, error)) *MockTradeJournalSettingRepository_FindByUser_Call {
+func (_c *MockTradeJournalSettingRepository_FindByUser_Call) RunAndReturn(run func(ctx context.Context, userID uint) (TradeJournalSetting, bool, error)) *MockTradeJournalSettingRepository_FindByUser_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // MarkDefaultMistakeTagsSeeded provides a mock function for the type MockTradeJournalSettingRepository
-func (_mock *MockTradeJournalSettingRepository) MarkDefaultMistakeTagsSeeded(executionContext context.Context, userID uint, seededAt time.Time) error {
-	ret := _mock.Called(executionContext, userID, seededAt)
+func (_mock *MockTradeJournalSettingRepository) MarkDefaultMistakeTagsSeeded(ctx context.Context, userID uint, seededAt time.Time) error {
+	ret := _mock.Called(ctx, userID, seededAt)
 
 	if len(ret) == 0 {
 		panic("no return value specified for MarkDefaultMistakeTagsSeeded")
@@ -1634,7 +1634,7 @@ func (_mock *MockTradeJournalSettingRepository) MarkDefaultMistakeTagsSeeded(exe
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, time.Time) error); ok {
-		r0 = returnFunc(executionContext, userID, seededAt)
+		r0 = returnFunc(ctx, userID, seededAt)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -1647,14 +1647,14 @@ type MockTradeJournalSettingRepository_MarkDefaultMistakeTagsSeeded_Call struct 
 }
 
 // MarkDefaultMistakeTagsSeeded is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - userID uint
 //   - seededAt time.Time
-func (_e *MockTradeJournalSettingRepository_Expecter) MarkDefaultMistakeTagsSeeded(executionContext any, userID any, seededAt any) *MockTradeJournalSettingRepository_MarkDefaultMistakeTagsSeeded_Call {
-	return &MockTradeJournalSettingRepository_MarkDefaultMistakeTagsSeeded_Call{Call: _e.mock.On("MarkDefaultMistakeTagsSeeded", executionContext, userID, seededAt)}
+func (_e *MockTradeJournalSettingRepository_Expecter) MarkDefaultMistakeTagsSeeded(ctx any, userID any, seededAt any) *MockTradeJournalSettingRepository_MarkDefaultMistakeTagsSeeded_Call {
+	return &MockTradeJournalSettingRepository_MarkDefaultMistakeTagsSeeded_Call{Call: _e.mock.On("MarkDefaultMistakeTagsSeeded", ctx, userID, seededAt)}
 }
 
-func (_c *MockTradeJournalSettingRepository_MarkDefaultMistakeTagsSeeded_Call) Run(run func(executionContext context.Context, userID uint, seededAt time.Time)) *MockTradeJournalSettingRepository_MarkDefaultMistakeTagsSeeded_Call {
+func (_c *MockTradeJournalSettingRepository_MarkDefaultMistakeTagsSeeded_Call) Run(run func(ctx context.Context, userID uint, seededAt time.Time)) *MockTradeJournalSettingRepository_MarkDefaultMistakeTagsSeeded_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1682,14 +1682,14 @@ func (_c *MockTradeJournalSettingRepository_MarkDefaultMistakeTagsSeeded_Call) R
 	return _c
 }
 
-func (_c *MockTradeJournalSettingRepository_MarkDefaultMistakeTagsSeeded_Call) RunAndReturn(run func(executionContext context.Context, userID uint, seededAt time.Time) error) *MockTradeJournalSettingRepository_MarkDefaultMistakeTagsSeeded_Call {
+func (_c *MockTradeJournalSettingRepository_MarkDefaultMistakeTagsSeeded_Call) RunAndReturn(run func(ctx context.Context, userID uint, seededAt time.Time) error) *MockTradeJournalSettingRepository_MarkDefaultMistakeTagsSeeded_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SaveFeeRates provides a mock function for the type MockTradeJournalSettingRepository
-func (_mock *MockTradeJournalSettingRepository) SaveFeeRates(executionContext context.Context, setting TradeJournalSetting) (TradeJournalSetting, error) {
-	ret := _mock.Called(executionContext, setting)
+func (_mock *MockTradeJournalSettingRepository) SaveFeeRates(ctx context.Context, setting TradeJournalSetting) (TradeJournalSetting, error) {
+	ret := _mock.Called(ctx, setting)
 
 	if len(ret) == 0 {
 		panic("no return value specified for SaveFeeRates")
@@ -1698,15 +1698,15 @@ func (_mock *MockTradeJournalSettingRepository) SaveFeeRates(executionContext co
 	var r0 TradeJournalSetting
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, TradeJournalSetting) (TradeJournalSetting, error)); ok {
-		return returnFunc(executionContext, setting)
+		return returnFunc(ctx, setting)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, TradeJournalSetting) TradeJournalSetting); ok {
-		r0 = returnFunc(executionContext, setting)
+		r0 = returnFunc(ctx, setting)
 	} else {
 		r0 = ret.Get(0).(TradeJournalSetting)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, TradeJournalSetting) error); ok {
-		r1 = returnFunc(executionContext, setting)
+		r1 = returnFunc(ctx, setting)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1719,13 +1719,13 @@ type MockTradeJournalSettingRepository_SaveFeeRates_Call struct {
 }
 
 // SaveFeeRates is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - setting TradeJournalSetting
-func (_e *MockTradeJournalSettingRepository_Expecter) SaveFeeRates(executionContext any, setting any) *MockTradeJournalSettingRepository_SaveFeeRates_Call {
-	return &MockTradeJournalSettingRepository_SaveFeeRates_Call{Call: _e.mock.On("SaveFeeRates", executionContext, setting)}
+func (_e *MockTradeJournalSettingRepository_Expecter) SaveFeeRates(ctx any, setting any) *MockTradeJournalSettingRepository_SaveFeeRates_Call {
+	return &MockTradeJournalSettingRepository_SaveFeeRates_Call{Call: _e.mock.On("SaveFeeRates", ctx, setting)}
 }
 
-func (_c *MockTradeJournalSettingRepository_SaveFeeRates_Call) Run(run func(executionContext context.Context, setting TradeJournalSetting)) *MockTradeJournalSettingRepository_SaveFeeRates_Call {
+func (_c *MockTradeJournalSettingRepository_SaveFeeRates_Call) Run(run func(ctx context.Context, setting TradeJournalSetting)) *MockTradeJournalSettingRepository_SaveFeeRates_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1748,7 +1748,7 @@ func (_c *MockTradeJournalSettingRepository_SaveFeeRates_Call) Return(tradeJourn
 	return _c
 }
 
-func (_c *MockTradeJournalSettingRepository_SaveFeeRates_Call) RunAndReturn(run func(executionContext context.Context, setting TradeJournalSetting) (TradeJournalSetting, error)) *MockTradeJournalSettingRepository_SaveFeeRates_Call {
+func (_c *MockTradeJournalSettingRepository_SaveFeeRates_Call) RunAndReturn(run func(ctx context.Context, setting TradeJournalSetting) (TradeJournalSetting, error)) *MockTradeJournalSettingRepository_SaveFeeRates_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1790,8 +1790,8 @@ func (_m *MockTradeTagRepository) EXPECT() *MockTradeTagRepository_Expecter {
 }
 
 // Create provides a mock function for the type MockTradeTagRepository
-func (_mock *MockTradeTagRepository) Create(executionContext context.Context, tag TradeTag) (TradeTag, error) {
-	ret := _mock.Called(executionContext, tag)
+func (_mock *MockTradeTagRepository) Create(ctx context.Context, tag TradeTag) (TradeTag, error) {
+	ret := _mock.Called(ctx, tag)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Create")
@@ -1800,15 +1800,15 @@ func (_mock *MockTradeTagRepository) Create(executionContext context.Context, ta
 	var r0 TradeTag
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, TradeTag) (TradeTag, error)); ok {
-		return returnFunc(executionContext, tag)
+		return returnFunc(ctx, tag)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, TradeTag) TradeTag); ok {
-		r0 = returnFunc(executionContext, tag)
+		r0 = returnFunc(ctx, tag)
 	} else {
 		r0 = ret.Get(0).(TradeTag)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, TradeTag) error); ok {
-		r1 = returnFunc(executionContext, tag)
+		r1 = returnFunc(ctx, tag)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1821,13 +1821,13 @@ type MockTradeTagRepository_Create_Call struct {
 }
 
 // Create is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - tag TradeTag
-func (_e *MockTradeTagRepository_Expecter) Create(executionContext any, tag any) *MockTradeTagRepository_Create_Call {
-	return &MockTradeTagRepository_Create_Call{Call: _e.mock.On("Create", executionContext, tag)}
+func (_e *MockTradeTagRepository_Expecter) Create(ctx any, tag any) *MockTradeTagRepository_Create_Call {
+	return &MockTradeTagRepository_Create_Call{Call: _e.mock.On("Create", ctx, tag)}
 }
 
-func (_c *MockTradeTagRepository_Create_Call) Run(run func(executionContext context.Context, tag TradeTag)) *MockTradeTagRepository_Create_Call {
+func (_c *MockTradeTagRepository_Create_Call) Run(run func(ctx context.Context, tag TradeTag)) *MockTradeTagRepository_Create_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1850,14 +1850,14 @@ func (_c *MockTradeTagRepository_Create_Call) Return(tradeTag TradeTag, err erro
 	return _c
 }
 
-func (_c *MockTradeTagRepository_Create_Call) RunAndReturn(run func(executionContext context.Context, tag TradeTag) (TradeTag, error)) *MockTradeTagRepository_Create_Call {
+func (_c *MockTradeTagRepository_Create_Call) RunAndReturn(run func(ctx context.Context, tag TradeTag) (TradeTag, error)) *MockTradeTagRepository_Create_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // CreateIfAbsent provides a mock function for the type MockTradeTagRepository
-func (_mock *MockTradeTagRepository) CreateIfAbsent(executionContext context.Context, tags []TradeTag) error {
-	ret := _mock.Called(executionContext, tags)
+func (_mock *MockTradeTagRepository) CreateIfAbsent(ctx context.Context, tags []TradeTag) error {
+	ret := _mock.Called(ctx, tags)
 
 	if len(ret) == 0 {
 		panic("no return value specified for CreateIfAbsent")
@@ -1865,7 +1865,7 @@ func (_mock *MockTradeTagRepository) CreateIfAbsent(executionContext context.Con
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, []TradeTag) error); ok {
-		r0 = returnFunc(executionContext, tags)
+		r0 = returnFunc(ctx, tags)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -1878,13 +1878,13 @@ type MockTradeTagRepository_CreateIfAbsent_Call struct {
 }
 
 // CreateIfAbsent is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - tags []TradeTag
-func (_e *MockTradeTagRepository_Expecter) CreateIfAbsent(executionContext any, tags any) *MockTradeTagRepository_CreateIfAbsent_Call {
-	return &MockTradeTagRepository_CreateIfAbsent_Call{Call: _e.mock.On("CreateIfAbsent", executionContext, tags)}
+func (_e *MockTradeTagRepository_Expecter) CreateIfAbsent(ctx any, tags any) *MockTradeTagRepository_CreateIfAbsent_Call {
+	return &MockTradeTagRepository_CreateIfAbsent_Call{Call: _e.mock.On("CreateIfAbsent", ctx, tags)}
 }
 
-func (_c *MockTradeTagRepository_CreateIfAbsent_Call) Run(run func(executionContext context.Context, tags []TradeTag)) *MockTradeTagRepository_CreateIfAbsent_Call {
+func (_c *MockTradeTagRepository_CreateIfAbsent_Call) Run(run func(ctx context.Context, tags []TradeTag)) *MockTradeTagRepository_CreateIfAbsent_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1907,14 +1907,14 @@ func (_c *MockTradeTagRepository_CreateIfAbsent_Call) Return(err error) *MockTra
 	return _c
 }
 
-func (_c *MockTradeTagRepository_CreateIfAbsent_Call) RunAndReturn(run func(executionContext context.Context, tags []TradeTag) error) *MockTradeTagRepository_CreateIfAbsent_Call {
+func (_c *MockTradeTagRepository_CreateIfAbsent_Call) RunAndReturn(run func(ctx context.Context, tags []TradeTag) error) *MockTradeTagRepository_CreateIfAbsent_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Delete provides a mock function for the type MockTradeTagRepository
-func (_mock *MockTradeTagRepository) Delete(executionContext context.Context, id uint) error {
-	ret := _mock.Called(executionContext, id)
+func (_mock *MockTradeTagRepository) Delete(ctx context.Context, id uint) error {
+	ret := _mock.Called(ctx, id)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Delete")
@@ -1922,7 +1922,7 @@ func (_mock *MockTradeTagRepository) Delete(executionContext context.Context, id
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) error); ok {
-		r0 = returnFunc(executionContext, id)
+		r0 = returnFunc(ctx, id)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -1935,13 +1935,13 @@ type MockTradeTagRepository_Delete_Call struct {
 }
 
 // Delete is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - id uint
-func (_e *MockTradeTagRepository_Expecter) Delete(executionContext any, id any) *MockTradeTagRepository_Delete_Call {
-	return &MockTradeTagRepository_Delete_Call{Call: _e.mock.On("Delete", executionContext, id)}
+func (_e *MockTradeTagRepository_Expecter) Delete(ctx any, id any) *MockTradeTagRepository_Delete_Call {
+	return &MockTradeTagRepository_Delete_Call{Call: _e.mock.On("Delete", ctx, id)}
 }
 
-func (_c *MockTradeTagRepository_Delete_Call) Run(run func(executionContext context.Context, id uint)) *MockTradeTagRepository_Delete_Call {
+func (_c *MockTradeTagRepository_Delete_Call) Run(run func(ctx context.Context, id uint)) *MockTradeTagRepository_Delete_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1964,14 +1964,14 @@ func (_c *MockTradeTagRepository_Delete_Call) Return(err error) *MockTradeTagRep
 	return _c
 }
 
-func (_c *MockTradeTagRepository_Delete_Call) RunAndReturn(run func(executionContext context.Context, id uint) error) *MockTradeTagRepository_Delete_Call {
+func (_c *MockTradeTagRepository_Delete_Call) RunAndReturn(run func(ctx context.Context, id uint) error) *MockTradeTagRepository_Delete_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // FindByID provides a mock function for the type MockTradeTagRepository
-func (_mock *MockTradeTagRepository) FindByID(executionContext context.Context, id uint) (TradeTag, error) {
-	ret := _mock.Called(executionContext, id)
+func (_mock *MockTradeTagRepository) FindByID(ctx context.Context, id uint) (TradeTag, error) {
+	ret := _mock.Called(ctx, id)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindByID")
@@ -1980,15 +1980,15 @@ func (_mock *MockTradeTagRepository) FindByID(executionContext context.Context, 
 	var r0 TradeTag
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) (TradeTag, error)); ok {
-		return returnFunc(executionContext, id)
+		return returnFunc(ctx, id)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) TradeTag); ok {
-		r0 = returnFunc(executionContext, id)
+		r0 = returnFunc(ctx, id)
 	} else {
 		r0 = ret.Get(0).(TradeTag)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
-		r1 = returnFunc(executionContext, id)
+		r1 = returnFunc(ctx, id)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -2001,13 +2001,13 @@ type MockTradeTagRepository_FindByID_Call struct {
 }
 
 // FindByID is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - id uint
-func (_e *MockTradeTagRepository_Expecter) FindByID(executionContext any, id any) *MockTradeTagRepository_FindByID_Call {
-	return &MockTradeTagRepository_FindByID_Call{Call: _e.mock.On("FindByID", executionContext, id)}
+func (_e *MockTradeTagRepository_Expecter) FindByID(ctx any, id any) *MockTradeTagRepository_FindByID_Call {
+	return &MockTradeTagRepository_FindByID_Call{Call: _e.mock.On("FindByID", ctx, id)}
 }
 
-func (_c *MockTradeTagRepository_FindByID_Call) Run(run func(executionContext context.Context, id uint)) *MockTradeTagRepository_FindByID_Call {
+func (_c *MockTradeTagRepository_FindByID_Call) Run(run func(ctx context.Context, id uint)) *MockTradeTagRepository_FindByID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -2030,14 +2030,14 @@ func (_c *MockTradeTagRepository_FindByID_Call) Return(tradeTag TradeTag, err er
 	return _c
 }
 
-func (_c *MockTradeTagRepository_FindByID_Call) RunAndReturn(run func(executionContext context.Context, id uint) (TradeTag, error)) *MockTradeTagRepository_FindByID_Call {
+func (_c *MockTradeTagRepository_FindByID_Call) RunAndReturn(run func(ctx context.Context, id uint) (TradeTag, error)) *MockTradeTagRepository_FindByID_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListByIDs provides a mock function for the type MockTradeTagRepository
-func (_mock *MockTradeTagRepository) ListByIDs(executionContext context.Context, ids []uint) ([]TradeTag, error) {
-	ret := _mock.Called(executionContext, ids)
+func (_mock *MockTradeTagRepository) ListByIDs(ctx context.Context, ids []uint) ([]TradeTag, error) {
+	ret := _mock.Called(ctx, ids)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListByIDs")
@@ -2046,17 +2046,17 @@ func (_mock *MockTradeTagRepository) ListByIDs(executionContext context.Context,
 	var r0 []TradeTag
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, []uint) ([]TradeTag, error)); ok {
-		return returnFunc(executionContext, ids)
+		return returnFunc(ctx, ids)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, []uint) []TradeTag); ok {
-		r0 = returnFunc(executionContext, ids)
+		r0 = returnFunc(ctx, ids)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]TradeTag)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, []uint) error); ok {
-		r1 = returnFunc(executionContext, ids)
+		r1 = returnFunc(ctx, ids)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -2069,13 +2069,13 @@ type MockTradeTagRepository_ListByIDs_Call struct {
 }
 
 // ListByIDs is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - ids []uint
-func (_e *MockTradeTagRepository_Expecter) ListByIDs(executionContext any, ids any) *MockTradeTagRepository_ListByIDs_Call {
-	return &MockTradeTagRepository_ListByIDs_Call{Call: _e.mock.On("ListByIDs", executionContext, ids)}
+func (_e *MockTradeTagRepository_Expecter) ListByIDs(ctx any, ids any) *MockTradeTagRepository_ListByIDs_Call {
+	return &MockTradeTagRepository_ListByIDs_Call{Call: _e.mock.On("ListByIDs", ctx, ids)}
 }
 
-func (_c *MockTradeTagRepository_ListByIDs_Call) Run(run func(executionContext context.Context, ids []uint)) *MockTradeTagRepository_ListByIDs_Call {
+func (_c *MockTradeTagRepository_ListByIDs_Call) Run(run func(ctx context.Context, ids []uint)) *MockTradeTagRepository_ListByIDs_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -2098,14 +2098,14 @@ func (_c *MockTradeTagRepository_ListByIDs_Call) Return(tradeTags []TradeTag, er
 	return _c
 }
 
-func (_c *MockTradeTagRepository_ListByIDs_Call) RunAndReturn(run func(executionContext context.Context, ids []uint) ([]TradeTag, error)) *MockTradeTagRepository_ListByIDs_Call {
+func (_c *MockTradeTagRepository_ListByIDs_Call) RunAndReturn(run func(ctx context.Context, ids []uint) ([]TradeTag, error)) *MockTradeTagRepository_ListByIDs_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListByOwner provides a mock function for the type MockTradeTagRepository
-func (_mock *MockTradeTagRepository) ListByOwner(executionContext context.Context, ownerID uint) ([]TradeTag, error) {
-	ret := _mock.Called(executionContext, ownerID)
+func (_mock *MockTradeTagRepository) ListByOwner(ctx context.Context, ownerID uint) ([]TradeTag, error) {
+	ret := _mock.Called(ctx, ownerID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListByOwner")
@@ -2114,17 +2114,17 @@ func (_mock *MockTradeTagRepository) ListByOwner(executionContext context.Contex
 	var r0 []TradeTag
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) ([]TradeTag, error)); ok {
-		return returnFunc(executionContext, ownerID)
+		return returnFunc(ctx, ownerID)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) []TradeTag); ok {
-		r0 = returnFunc(executionContext, ownerID)
+		r0 = returnFunc(ctx, ownerID)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]TradeTag)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
-		r1 = returnFunc(executionContext, ownerID)
+		r1 = returnFunc(ctx, ownerID)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -2137,13 +2137,13 @@ type MockTradeTagRepository_ListByOwner_Call struct {
 }
 
 // ListByOwner is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - ownerID uint
-func (_e *MockTradeTagRepository_Expecter) ListByOwner(executionContext any, ownerID any) *MockTradeTagRepository_ListByOwner_Call {
-	return &MockTradeTagRepository_ListByOwner_Call{Call: _e.mock.On("ListByOwner", executionContext, ownerID)}
+func (_e *MockTradeTagRepository_Expecter) ListByOwner(ctx any, ownerID any) *MockTradeTagRepository_ListByOwner_Call {
+	return &MockTradeTagRepository_ListByOwner_Call{Call: _e.mock.On("ListByOwner", ctx, ownerID)}
 }
 
-func (_c *MockTradeTagRepository_ListByOwner_Call) Run(run func(executionContext context.Context, ownerID uint)) *MockTradeTagRepository_ListByOwner_Call {
+func (_c *MockTradeTagRepository_ListByOwner_Call) Run(run func(ctx context.Context, ownerID uint)) *MockTradeTagRepository_ListByOwner_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -2166,14 +2166,14 @@ func (_c *MockTradeTagRepository_ListByOwner_Call) Return(tradeTags []TradeTag, 
 	return _c
 }
 
-func (_c *MockTradeTagRepository_ListByOwner_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint) ([]TradeTag, error)) *MockTradeTagRepository_ListByOwner_Call {
+func (_c *MockTradeTagRepository_ListByOwner_Call) RunAndReturn(run func(ctx context.Context, ownerID uint) ([]TradeTag, error)) *MockTradeTagRepository_ListByOwner_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Rename provides a mock function for the type MockTradeTagRepository
-func (_mock *MockTradeTagRepository) Rename(executionContext context.Context, id uint, name string) (TradeTag, error) {
-	ret := _mock.Called(executionContext, id, name)
+func (_mock *MockTradeTagRepository) Rename(ctx context.Context, id uint, name string) (TradeTag, error) {
+	ret := _mock.Called(ctx, id, name)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Rename")
@@ -2182,15 +2182,15 @@ func (_mock *MockTradeTagRepository) Rename(executionContext context.Context, id
 	var r0 TradeTag
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string) (TradeTag, error)); ok {
-		return returnFunc(executionContext, id, name)
+		return returnFunc(ctx, id, name)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string) TradeTag); ok {
-		r0 = returnFunc(executionContext, id, name)
+		r0 = returnFunc(ctx, id, name)
 	} else {
 		r0 = ret.Get(0).(TradeTag)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint, string) error); ok {
-		r1 = returnFunc(executionContext, id, name)
+		r1 = returnFunc(ctx, id, name)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -2203,14 +2203,14 @@ type MockTradeTagRepository_Rename_Call struct {
 }
 
 // Rename is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - id uint
 //   - name string
-func (_e *MockTradeTagRepository_Expecter) Rename(executionContext any, id any, name any) *MockTradeTagRepository_Rename_Call {
-	return &MockTradeTagRepository_Rename_Call{Call: _e.mock.On("Rename", executionContext, id, name)}
+func (_e *MockTradeTagRepository_Expecter) Rename(ctx any, id any, name any) *MockTradeTagRepository_Rename_Call {
+	return &MockTradeTagRepository_Rename_Call{Call: _e.mock.On("Rename", ctx, id, name)}
 }
 
-func (_c *MockTradeTagRepository_Rename_Call) Run(run func(executionContext context.Context, id uint, name string)) *MockTradeTagRepository_Rename_Call {
+func (_c *MockTradeTagRepository_Rename_Call) Run(run func(ctx context.Context, id uint, name string)) *MockTradeTagRepository_Rename_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -2238,7 +2238,7 @@ func (_c *MockTradeTagRepository_Rename_Call) Return(tradeTag TradeTag, err erro
 	return _c
 }
 
-func (_c *MockTradeTagRepository_Rename_Call) RunAndReturn(run func(executionContext context.Context, id uint, name string) (TradeTag, error)) *MockTradeTagRepository_Rename_Call {
+func (_c *MockTradeTagRepository_Rename_Call) RunAndReturn(run func(ctx context.Context, id uint, name string) (TradeTag, error)) *MockTradeTagRepository_Rename_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -2280,8 +2280,8 @@ func (_m *MockContractTradingSymbolReader) EXPECT() *MockContractTradingSymbolRe
 }
 
 // FindBySymbol provides a mock function for the type MockContractTradingSymbolReader
-func (_mock *MockContractTradingSymbolReader) FindBySymbol(executionContext context.Context, symbol string) (tradingsymbol.ContractTradingSymbol, bool, error) {
-	ret := _mock.Called(executionContext, symbol)
+func (_mock *MockContractTradingSymbolReader) FindBySymbol(ctx context.Context, symbol string) (tradingsymbol.ContractTradingSymbol, bool, error) {
+	ret := _mock.Called(ctx, symbol)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindBySymbol")
@@ -2291,20 +2291,20 @@ func (_mock *MockContractTradingSymbolReader) FindBySymbol(executionContext cont
 	var r1 bool
 	var r2 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (tradingsymbol.ContractTradingSymbol, bool, error)); ok {
-		return returnFunc(executionContext, symbol)
+		return returnFunc(ctx, symbol)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string) tradingsymbol.ContractTradingSymbol); ok {
-		r0 = returnFunc(executionContext, symbol)
+		r0 = returnFunc(ctx, symbol)
 	} else {
 		r0 = ret.Get(0).(tradingsymbol.ContractTradingSymbol)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string) bool); ok {
-		r1 = returnFunc(executionContext, symbol)
+		r1 = returnFunc(ctx, symbol)
 	} else {
 		r1 = ret.Get(1).(bool)
 	}
 	if returnFunc, ok := ret.Get(2).(func(context.Context, string) error); ok {
-		r2 = returnFunc(executionContext, symbol)
+		r2 = returnFunc(ctx, symbol)
 	} else {
 		r2 = ret.Error(2)
 	}
@@ -2317,13 +2317,13 @@ type MockContractTradingSymbolReader_FindBySymbol_Call struct {
 }
 
 // FindBySymbol is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - symbol string
-func (_e *MockContractTradingSymbolReader_Expecter) FindBySymbol(executionContext any, symbol any) *MockContractTradingSymbolReader_FindBySymbol_Call {
-	return &MockContractTradingSymbolReader_FindBySymbol_Call{Call: _e.mock.On("FindBySymbol", executionContext, symbol)}
+func (_e *MockContractTradingSymbolReader_Expecter) FindBySymbol(ctx any, symbol any) *MockContractTradingSymbolReader_FindBySymbol_Call {
+	return &MockContractTradingSymbolReader_FindBySymbol_Call{Call: _e.mock.On("FindBySymbol", ctx, symbol)}
 }
 
-func (_c *MockContractTradingSymbolReader_FindBySymbol_Call) Run(run func(executionContext context.Context, symbol string)) *MockContractTradingSymbolReader_FindBySymbol_Call {
+func (_c *MockContractTradingSymbolReader_FindBySymbol_Call) Run(run func(ctx context.Context, symbol string)) *MockContractTradingSymbolReader_FindBySymbol_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -2346,14 +2346,14 @@ func (_c *MockContractTradingSymbolReader_FindBySymbol_Call) Return(contractTrad
 	return _c
 }
 
-func (_c *MockContractTradingSymbolReader_FindBySymbol_Call) RunAndReturn(run func(executionContext context.Context, symbol string) (tradingsymbol.ContractTradingSymbol, bool, error)) *MockContractTradingSymbolReader_FindBySymbol_Call {
+func (_c *MockContractTradingSymbolReader_FindBySymbol_Call) RunAndReturn(run func(ctx context.Context, symbol string) (tradingsymbol.ContractTradingSymbol, bool, error)) *MockContractTradingSymbolReader_FindBySymbol_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListBySymbols provides a mock function for the type MockContractTradingSymbolReader
-func (_mock *MockContractTradingSymbolReader) ListBySymbols(executionContext context.Context, symbols []string) ([]tradingsymbol.ContractTradingSymbol, error) {
-	ret := _mock.Called(executionContext, symbols)
+func (_mock *MockContractTradingSymbolReader) ListBySymbols(ctx context.Context, symbols []string) ([]tradingsymbol.ContractTradingSymbol, error) {
+	ret := _mock.Called(ctx, symbols)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListBySymbols")
@@ -2362,17 +2362,17 @@ func (_mock *MockContractTradingSymbolReader) ListBySymbols(executionContext con
 	var r0 []tradingsymbol.ContractTradingSymbol
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) ([]tradingsymbol.ContractTradingSymbol, error)); ok {
-		return returnFunc(executionContext, symbols)
+		return returnFunc(ctx, symbols)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) []tradingsymbol.ContractTradingSymbol); ok {
-		r0 = returnFunc(executionContext, symbols)
+		r0 = returnFunc(ctx, symbols)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]tradingsymbol.ContractTradingSymbol)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, []string) error); ok {
-		r1 = returnFunc(executionContext, symbols)
+		r1 = returnFunc(ctx, symbols)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -2385,13 +2385,13 @@ type MockContractTradingSymbolReader_ListBySymbols_Call struct {
 }
 
 // ListBySymbols is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - symbols []string
-func (_e *MockContractTradingSymbolReader_Expecter) ListBySymbols(executionContext any, symbols any) *MockContractTradingSymbolReader_ListBySymbols_Call {
-	return &MockContractTradingSymbolReader_ListBySymbols_Call{Call: _e.mock.On("ListBySymbols", executionContext, symbols)}
+func (_e *MockContractTradingSymbolReader_Expecter) ListBySymbols(ctx any, symbols any) *MockContractTradingSymbolReader_ListBySymbols_Call {
+	return &MockContractTradingSymbolReader_ListBySymbols_Call{Call: _e.mock.On("ListBySymbols", ctx, symbols)}
 }
 
-func (_c *MockContractTradingSymbolReader_ListBySymbols_Call) Run(run func(executionContext context.Context, symbols []string)) *MockContractTradingSymbolReader_ListBySymbols_Call {
+func (_c *MockContractTradingSymbolReader_ListBySymbols_Call) Run(run func(ctx context.Context, symbols []string)) *MockContractTradingSymbolReader_ListBySymbols_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -2414,7 +2414,7 @@ func (_c *MockContractTradingSymbolReader_ListBySymbols_Call) Return(contractTra
 	return _c
 }
 
-func (_c *MockContractTradingSymbolReader_ListBySymbols_Call) RunAndReturn(run func(executionContext context.Context, symbols []string) ([]tradingsymbol.ContractTradingSymbol, error)) *MockContractTradingSymbolReader_ListBySymbols_Call {
+func (_c *MockContractTradingSymbolReader_ListBySymbols_Call) RunAndReturn(run func(ctx context.Context, symbols []string) ([]tradingsymbol.ContractTradingSymbol, error)) *MockContractTradingSymbolReader_ListBySymbols_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -2456,8 +2456,8 @@ func (_m *MockTradingSymbolReader) EXPECT() *MockTradingSymbolReader_Expecter {
 }
 
 // FindBySymbol provides a mock function for the type MockTradingSymbolReader
-func (_mock *MockTradingSymbolReader) FindBySymbol(executionContext context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error) {
-	ret := _mock.Called(executionContext, symbol)
+func (_mock *MockTradingSymbolReader) FindBySymbol(ctx context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error) {
+	ret := _mock.Called(ctx, symbol)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindBySymbol")
@@ -2467,20 +2467,20 @@ func (_mock *MockTradingSymbolReader) FindBySymbol(executionContext context.Cont
 	var r1 bool
 	var r2 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (tradingsymbol.TradingSymbol, bool, error)); ok {
-		return returnFunc(executionContext, symbol)
+		return returnFunc(ctx, symbol)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string) tradingsymbol.TradingSymbol); ok {
-		r0 = returnFunc(executionContext, symbol)
+		r0 = returnFunc(ctx, symbol)
 	} else {
 		r0 = ret.Get(0).(tradingsymbol.TradingSymbol)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string) bool); ok {
-		r1 = returnFunc(executionContext, symbol)
+		r1 = returnFunc(ctx, symbol)
 	} else {
 		r1 = ret.Get(1).(bool)
 	}
 	if returnFunc, ok := ret.Get(2).(func(context.Context, string) error); ok {
-		r2 = returnFunc(executionContext, symbol)
+		r2 = returnFunc(ctx, symbol)
 	} else {
 		r2 = ret.Error(2)
 	}
@@ -2493,13 +2493,13 @@ type MockTradingSymbolReader_FindBySymbol_Call struct {
 }
 
 // FindBySymbol is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - symbol string
-func (_e *MockTradingSymbolReader_Expecter) FindBySymbol(executionContext any, symbol any) *MockTradingSymbolReader_FindBySymbol_Call {
-	return &MockTradingSymbolReader_FindBySymbol_Call{Call: _e.mock.On("FindBySymbol", executionContext, symbol)}
+func (_e *MockTradingSymbolReader_Expecter) FindBySymbol(ctx any, symbol any) *MockTradingSymbolReader_FindBySymbol_Call {
+	return &MockTradingSymbolReader_FindBySymbol_Call{Call: _e.mock.On("FindBySymbol", ctx, symbol)}
 }
 
-func (_c *MockTradingSymbolReader_FindBySymbol_Call) Run(run func(executionContext context.Context, symbol string)) *MockTradingSymbolReader_FindBySymbol_Call {
+func (_c *MockTradingSymbolReader_FindBySymbol_Call) Run(run func(ctx context.Context, symbol string)) *MockTradingSymbolReader_FindBySymbol_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -2522,7 +2522,7 @@ func (_c *MockTradingSymbolReader_FindBySymbol_Call) Return(tradingSymbol tradin
 	return _c
 }
 
-func (_c *MockTradingSymbolReader_FindBySymbol_Call) RunAndReturn(run func(executionContext context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error)) *MockTradingSymbolReader_FindBySymbol_Call {
+func (_c *MockTradingSymbolReader_FindBySymbol_Call) RunAndReturn(run func(ctx context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error)) *MockTradingSymbolReader_FindBySymbol_Call {
 	_c.Call.Return(run)
 	return _c
 }

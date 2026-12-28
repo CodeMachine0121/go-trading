@@ -24,22 +24,22 @@ type orderRun struct {
 }
 
 // carryOut claims the order and walks it through its steps until it settles or has to wait; it reports whether it settled.
-func (o *orderRun) carryOut(executionContext context.Context) (bool, error) {
+func (o *orderRun) carryOut(ctx context.Context) (bool, error) {
 	claimedAt := o.useCase.now()
 	claimedUntil := claimedAt.Add(o.useCase.executionTimeout)
 
 	claimed, claimError := o.useCase.contractAutoOrderRepository.Claim(
-		executionContext, o.order.ID(), o.useCase.replicaName, claimedAt, claimedUntil)
+		ctx, o.order.ID(), o.useCase.replicaName, claimedAt, claimedUntil)
 	if claimError != nil || !claimed {
 		return false, claimError
 	}
 	o.order = o.order.ClaimedBy(o.useCase.replicaName, claimedUntil)
 
 	// The venue calls stop short of the claim, so this replica never acts on an order another has taken over.
-	callContext, endCalls := context.WithDeadline(executionContext, claimedUntil.Add(-time.Second))
+	callContext, endCalls := context.WithDeadline(ctx, claimedUntil.Add(-time.Second))
 	defer endCalls()
 
-	if prepareError := o.useCase.runPreparer.prepare(executionContext, o); prepareError != nil {
+	if prepareError := o.useCase.runPreparer.prepare(ctx, o); prepareError != nil {
 		return false, prepareError
 	}
 
@@ -59,26 +59,26 @@ func (o *orderRun) carryOut(executionContext context.Context) (bool, error) {
 }
 
 // refuseToSend is asked right before a new order the venue has no record of; it settles the order when none may go out, and checks once that the account holds one net position.
-func (o *orderRun) refuseToSend(callContext context.Context) (contractAutoOrderStepOutcome, error) {
+func (o *orderRun) refuseToSend(ctx context.Context) (contractAutoOrderStepOutcome, error) {
 	now := o.useCase.now()
 	if o.unsealable {
-		return o.settle(callContext, o.order.SettledUnsealable(now))
+		return o.settle(ctx, o.order.SettledUnsealable(now))
 	}
 	if refused, isRefused := o.order.RefusalToSend(
 		now, o.bot.IsRunning, o.bot.AutoOrderEnabled, o.hasCredential); isRefused {
-		return o.settle(callContext, refused)
+		return o.settle(ctx, refused)
 	}
 
 	if o.accountChecked {
 		return stepContinues, nil
 	}
 
-	isHedgeMode, modeCall := o.useCase.contractOrderProxy.ReadPositionMode(callContext, o.credential)
+	isHedgeMode, modeCall := o.useCase.contractOrderProxy.ReadPositionMode(ctx, o.credential)
 	if modeCall.Failure != ContractOrderFailureNone {
-		return o.fail(callContext, modeCall)
+		return o.fail(ctx, modeCall)
 	}
 	if isHedgeMode {
-		return o.settle(callContext, o.order.SettledInHedgeMode(now))
+		return o.settle(ctx, o.order.SettledInHedgeMode(now))
 	}
 	o.accountChecked = true
 
@@ -86,18 +86,18 @@ func (o *orderRun) refuseToSend(callContext context.Context) (contractAutoOrderS
 }
 
 // fail waits on an answer that may come right and settles on a refusal; a rejected key is asked about once more to tell a dead key from a missing contract permission.
-func (o *orderRun) fail(callContext context.Context, call ContractOrderCallVo) (contractAutoOrderStepOutcome, error) {
+func (o *orderRun) fail(ctx context.Context, call ContractOrderCallVo) (contractAutoOrderStepOutcome, error) {
 	if call.Failure == ContractOrderFailureUncertain {
-		return o.reschedule(callContext)
+		return o.reschedule(ctx)
 	}
 
 	if call.Failure == ContractOrderFailureKeyRejected {
-		verification, verifyError := o.useCase.tradingKeyVerificationProxy.VerifyTradingKey(callContext, o.credential)
+		verification, verifyError := o.useCase.tradingKeyVerificationProxy.VerifyTradingKey(ctx, o.credential)
 		switch {
 		case verifyError != nil ||
 			verification.FailureReason == binancetradingkey.TradingKeyVerificationFailureUnreachable ||
 			verification.FailureReason == binancetradingkey.TradingKeyVerificationFailureTimedOut:
-			return o.reschedule(callContext)
+			return o.reschedule(ctx)
 		case verification.FailureReason == binancetradingkey.TradingKeyVerificationFailureNone && !verification.ContractTradingEnabled:
 			call.Failure = ContractOrderFailureNoContractPermission
 		case verification.FailureReason == binancetradingkey.TradingKeyVerificationFailureNone:
@@ -108,26 +108,26 @@ func (o *orderRun) fail(callContext context.Context, call ContractOrderCallVo) (
 
 	settledOrder, switchOff := o.order.SettledByFailure(call, o.useCase.now())
 
-	return stepSettled, o.useCase.progressWriter.settle(callContext, settledOrder, o.bot.Name, switchOff)
+	return stepSettled, o.useCase.progressWriter.settle(ctx, settledOrder, o.bot.Name, switchOff)
 }
 
 // reschedule hands the order back to wait, so the next look asks the venue under the same ids before sending anything again.
-func (o *orderRun) reschedule(callContext context.Context) (contractAutoOrderStepOutcome, error) {
-	return stepWaits, o.useCase.progressWriter.save(callContext, o.order.Rescheduled(o.useCase.now()))
+func (o *orderRun) reschedule(ctx context.Context) (contractAutoOrderStepOutcome, error) {
+	return stepWaits, o.useCase.progressWriter.save(ctx, o.order.Rescheduled(o.useCase.now()))
 }
 
 // record takes a finished step as where the order and the bot now stand, and writes both down together.
 func (o *orderRun) record(
-	callContext context.Context, order ContractAutoOrderDomain, botPosition AutoOrderPositionVo,
+	ctx context.Context, order ContractAutoOrderDomain, botPosition AutoOrderPositionVo,
 ) (contractAutoOrderStepOutcome, error) {
 	o.order, o.position = order, botPosition
 
-	return stepContinues, o.useCase.progressWriter.saveWithPosition(callContext, o.order, o.position)
+	return stepContinues, o.useCase.progressWriter.saveWithPosition(ctx, o.order, o.position)
 }
 
 // settle ends the order for a reason that says nothing against the owner's trading key.
 func (o *orderRun) settle(
-	callContext context.Context, settledOrder ContractAutoOrderDomain,
+	ctx context.Context, settledOrder ContractAutoOrderDomain,
 ) (contractAutoOrderStepOutcome, error) {
-	return stepSettled, o.useCase.progressWriter.settle(callContext, settledOrder, o.bot.Name, AutoOrderSwitchOffVo{})
+	return stepSettled, o.useCase.progressWriter.settle(ctx, settledOrder, o.bot.Name, AutoOrderSwitchOffVo{})
 }

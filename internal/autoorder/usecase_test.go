@@ -131,8 +131,8 @@ func newAutoOrderExecutionUnderTest(t *testing.T) autoOrderExecutionUnderTest {
 	strategyBotRepository.EXPECT().FindByID(mock.Anything, autoOrderBotID).
 		RunAndReturn(func(context.Context, uint) (strategybot.StrategyBot, error) { return bot, failures.findBot }).Maybe()
 	strategyBotRepository.EXPECT().UpdateAutoOrderPosition(mock.Anything, autoOrderBotID, "BTCUSDT", mock.Anything).
-		RunAndReturn(func(executionContext context.Context, _ uint, _ string, botPosition autoorder.AutoOrderPositionVo) error {
-			assert.True(t, isInsideTransaction(executionContext), "the bot's position is written outside the step's transaction")
+		RunAndReturn(func(ctx context.Context, _ uint, _ string, botPosition autoorder.AutoOrderPositionVo) error {
+			assert.True(t, isInsideTransaction(ctx), "the bot's position is written outside the step's transaction")
 			if failures.position != nil {
 				return failures.position
 			}
@@ -141,8 +141,8 @@ func newAutoOrderExecutionUnderTest(t *testing.T) autoOrderExecutionUnderTest {
 			return nil
 		}).Maybe()
 	strategyBotRepository.EXPECT().DisableAutoOrderByOwner(mock.Anything, autoOrderOwnerID, mock.Anything).
-		RunAndReturn(func(executionContext context.Context, _ uint, kinds []string) error {
-			assert.True(t, isInsideTransaction(executionContext), "auto order is switched off outside the settling transaction")
+		RunAndReturn(func(ctx context.Context, _ uint, kinds []string) error {
+			assert.True(t, isInsideTransaction(ctx), "auto order is switched off outside the settling transaction")
 			if failures.switchOff != nil {
 				return failures.switchOff
 			}
@@ -184,8 +184,8 @@ func newAutoOrderExecutionUnderTest(t *testing.T) autoOrderExecutionUnderTest {
 	messages := []pendingmessage.PendingMessage{}
 	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(t)
 	pendingMessageRepository.EXPECT().Enqueue(mock.Anything, mock.Anything).
-		RunAndReturn(func(executionContext context.Context, message pendingmessage.PendingMessage) error {
-			assert.True(t, isInsideTransaction(executionContext), "the result is queued outside the settling transaction")
+		RunAndReturn(func(ctx context.Context, message pendingmessage.PendingMessage) error {
+			assert.True(t, isInsideTransaction(ctx), "the result is queued outside the settling transaction")
 			if failures.enqueue != nil {
 				return failures.enqueue
 			}
@@ -196,8 +196,8 @@ func newAutoOrderExecutionUnderTest(t *testing.T) autoOrderExecutionUnderTest {
 
 	transactionRepository := autoorder.NewMockTransactionRepository(t)
 	transactionRepository.EXPECT().Atomically(mock.Anything, mock.Anything).
-		RunAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
-			return work(context.WithValue(executionContext, insideTransaction{}, true))
+		RunAndReturn(func(ctx context.Context, work func(context.Context) error) error {
+			return work(context.WithValue(ctx, insideTransaction{}, true))
 		}).Maybe()
 
 	contractOrderProxy := autoorder.NewMockContractOrderProxy(t)
