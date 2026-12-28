@@ -67,8 +67,8 @@ func TestTheAssistantIsAskedAndReadAsItAlwaysHas(t *testing.T) {
 	} {
 		fmt.Fprintf(&recorded, "=== %s\n", step.name)
 		server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-			sent, readError := io.ReadAll(request.Body)
-			assert.NoError(t, readError)
+			sent, err := io.ReadAll(request.Body)
+			assert.NoError(t, err)
 			indented := bytes.Buffer{}
 			assert.NoError(t, json.Indent(&indented, sent, "", " "))
 			fmt.Fprintf(&recorded, "%s %s key=%s version=%s\n%s\n", request.Method, request.URL,
@@ -78,9 +78,9 @@ func TestTheAssistantIsAskedAndReadAsItAlwaysHas(t *testing.T) {
 			_, _ = writer.Write([]byte(step.answer))
 		}))
 
-		reply, replyError := NewClaudeAssistantProxy("test-key", "claude-opus-5", "low", server.URL, 5*time.Second, nil).
+		reply, err := NewClaudeAssistantProxy("test-key", "claude-opus-5", "low", server.URL, 5*time.Second, nil).
 			Reply(t.Context(), step.request)
-		described := strings.ReplaceAll(fmt.Sprintf("%+v | %v", reply, replyError), server.URL, "claude")
+		described := strings.ReplaceAll(fmt.Sprintf("%+v | %v", reply, err), server.URL, "claude")
 		server.Close()
 		fmt.Fprintf(&recorded, "-> %s\n", described)
 	}
@@ -89,7 +89,7 @@ func TestTheAssistantIsAskedAndReadAsItAlwaysHas(t *testing.T) {
 		require.NoError(t, os.MkdirAll("testdata", 0o755))
 		require.NoError(t, os.WriteFile(assistantRequestsGolden, []byte(recorded.String()), 0o600))
 	}
-	golden, readError := os.ReadFile(assistantRequestsGolden)
-	require.NoError(t, readError)
+	golden, err := os.ReadFile(assistantRequestsGolden)
+	require.NoError(t, err)
 	assert.Equal(t, string(golden), recorded.String())
 }

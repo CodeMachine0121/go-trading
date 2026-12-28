@@ -39,8 +39,8 @@ func recordVenueCalls(t *testing.T, calls []venueCall, answers []venueAnswer) st
 		for _, answer := range answers {
 			requests := strings.Builder{}
 			server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-				dumped, dumpError := httputil.DumpRequest(request, true)
-				assert.NoError(t, dumpError)
+				dumped, err := httputil.DumpRequest(request, true)
+				assert.NoError(t, err)
 				requests.WriteString(strings.ReplaceAll(string(dumped), request.Host, "venue"))
 				if answer.statusCode == 0 {
 					panic(http.ErrAbortHandler)
@@ -79,7 +79,7 @@ func assertMatchesGolden(t *testing.T, path string, recorded string) {
 		require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o755))
 		require.NoError(t, os.WriteFile(path, []byte(recorded), 0o600))
 	}
-	golden, readError := os.ReadFile(path)
-	require.NoError(t, readError)
+	golden, err := os.ReadFile(path)
+	require.NoError(t, err)
 	assert.Equal(t, string(golden), recorded)
 }

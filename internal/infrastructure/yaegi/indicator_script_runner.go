@@ -87,13 +87,13 @@ func newPreparedScript[Input any](
 	_ = preparedScript.interpreter.Use(scriptSymbols)
 
 	// Goroutines and channels are rejected because they can outlive the allowance or crash the server with an uncatchable panic; the check fails closed, retrying scripts without a package clause as package main.
-	parsedScript, parseError := parser.ParseFile(token.NewFileSet(), "", script, 0)
-	if parseError != nil {
+	parsedScript, err := parser.ParseFile(token.NewFileSet(), "", script, 0)
+	if err != nil {
 		parsedAsMain, parseAsMainError := parser.ParseFile(
 			token.NewFileSet(), "", "package main\n"+script, 0)
 		if parseAsMainError != nil {
 			return nil, fmt.Errorf(
-				"%w: 算式無法解讀：%w", strategyscript.ErrIndicatorScriptFailed, parseError)
+				"%w: 算式無法解讀：%w", strategyscript.ErrIndicatorScriptFailed, err)
 		}
 		parsedScript = parsedAsMain
 	}
@@ -116,10 +116,10 @@ func newPreparedScript[Input any](
 			"%w: 算式無法解讀：%w", strategyscript.ErrIndicatorScriptFailed, evalError)
 	}
 
-	entryPoint, lookupError := preparedScript.interpreter.Eval(scriptEntryPoint)
-	if lookupError != nil {
+	entryPoint, err := preparedScript.interpreter.Eval(scriptEntryPoint)
+	if err != nil {
 		return nil, fmt.Errorf(
-			"%w: 算式必須提供 Calculate 進入點：%w", strategyscript.ErrIndicatorScriptFailed, lookupError)
+			"%w: 算式必須提供 Calculate 進入點：%w", strategyscript.ErrIndicatorScriptFailed, err)
 	}
 
 	if entryPoint.Type() != preparedScript.shape.entryPointType() {
@@ -130,10 +130,10 @@ func newPreparedScript[Input any](
 	}
 
 	// Compiled once: evaluating the call anew every run grows the interpreter's state, so a long replay slows quadratically and runs out of memory.
-	call, compileError := preparedScript.interpreter.Compile(scriptCall)
-	if compileError != nil {
+	call, err := preparedScript.interpreter.Compile(scriptCall)
+	if err != nil {
 		return nil, fmt.Errorf(
-			"%w: 算式必須提供 Calculate 進入點：%w", strategyscript.ErrIndicatorScriptFailed, compileError)
+			"%w: 算式必須提供 Calculate 進入點：%w", strategyscript.ErrIndicatorScriptFailed, err)
 	}
 	preparedScript.call = call
 
@@ -161,7 +161,7 @@ func (p *preparedScript[Input]) runOver(
 		ctx, p.executionTimeout, errScriptAllowanceSpent)
 	defer stopWaiting()
 
-	calculated, callError := p.interpreter.ExecuteWithContext(allowanceContext, p.call)
+	calculated, err := p.interpreter.ExecuteWithContext(allowanceContext, p.call)
 
 	// Checked first so an undeclared parameter is reported as such rather than as whatever error it caused.
 	if missingName, isMissing := p.parameterReader.missingName(); isMissing {
@@ -177,9 +177,9 @@ func (p *preparedScript[Input]) runOver(
 		return nil, fmt.Errorf(
 			"%w: 算式已中止，因為發動它的請求已經結束", strategyscript.ErrIndicatorScriptFailed)
 	}
-	if callError != nil {
+	if err != nil {
 		return nil, fmt.Errorf(
-			"%w: 算式執行失敗：%w", strategyscript.ErrIndicatorScriptFailed, callError)
+			"%w: 算式執行失敗：%w", strategyscript.ErrIndicatorScriptFailed, err)
 	}
 
 	return p.shape.readValues(calculated)
@@ -190,29 +190,29 @@ func (i indicatorScriptRunner[Input]) answer(
 	decoder *gob.Decoder, emitElement func(indicatorScriptResponse) error,
 ) indicatorScriptResponse {
 	var request indicatorScriptRequest[Input]
-	if decodeError := decoder.Decode(&request); decodeError != nil {
+	if err := decoder.Decode(&request); err != nil {
 		return newFailedIndicatorScriptResponse(fmt.Errorf(
-			"%w: 算式執行失敗：算式隔間讀不到要算的內容：%w", strategyscript.ErrIndicatorScriptFailed, decodeError))
+			"%w: 算式執行失敗：算式隔間讀不到要算的內容：%w", strategyscript.ErrIndicatorScriptFailed, err))
 	}
 
-	resultType, resultTypeError := strategyscript.NewIndicatorResultTypeDomain(request.ResultType)
-	if resultTypeError != nil {
-		return newFailedIndicatorScriptResponse(resultTypeError)
+	resultType, err := strategyscript.NewIndicatorResultTypeDomain(request.ResultType)
+	if err != nil {
+		return newFailedIndicatorScriptResponse(err)
 	}
 
 	parameterWrites := make([]strategyscript.StrategyScriptParameterWriteDto, 0, len(request.Parameters))
 	for _, parameter := range request.Parameters {
 		parameterWrites = append(parameterWrites, parameter.ToWriteDto())
 	}
-	parameters, parametersError := strategyscript.NewStrategyScriptParametersDomain(parameterWrites)
-	if parametersError != nil {
-		return newFailedIndicatorScriptResponse(parametersError)
+	parameters, err := strategyscript.NewStrategyScriptParametersDomain(parameterWrites)
+	if err != nil {
+		return newFailedIndicatorScriptResponse(err)
 	}
 
-	preparedScript, prepareError := newPreparedScript[Input](
+	preparedScript, err := newPreparedScript[Input](
 		i.input, i.executionTimeout, request.Script, resultType, parameters)
-	if prepareError != nil {
-		return newFailedIndicatorScriptResponse(prepareError)
+	if err != nil {
+		return newFailedIndicatorScriptResponse(err)
 	}
 
 	// A copy of exact length, so the script can neither mutate the request's input nor read past it.
@@ -238,9 +238,9 @@ func (i indicatorScriptRunner[Input]) answer(
 		return indicatorScriptResponse{}
 	}
 
-	indicatorValues, executionError := preparedScript.runOver(ctx, isolatedInput)
-	if executionError != nil {
-		return newFailedIndicatorScriptResponse(executionError)
+	indicatorValues, err := preparedScript.runOver(ctx, isolatedInput)
+	if err != nil {
+		return newFailedIndicatorScriptResponse(err)
 	}
 
 	return indicatorScriptResponse{Values: newIndicatorValuesWire(indicatorValues)}

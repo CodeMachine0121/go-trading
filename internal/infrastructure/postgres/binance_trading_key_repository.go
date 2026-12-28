@@ -45,7 +45,7 @@ func (r *BinanceTradingKeyRepository) Replace(
 	binanceTradingKey binancetradingkey.BinanceTradingKey,
 	uncoveredBotMarketDataKinds []string,
 ) (binancetradingkey.BinanceTradingKey, error) {
-	transactionError := r.database.WithContext(ctx).Transaction(
+	err := r.database.WithContext(ctx).Transaction(
 		func(transaction *gorm.DB) error {
 			upsertResult := transaction.
 				Clauses(clause.OnConflict{
@@ -80,8 +80,8 @@ func (r *BinanceTradingKeyRepository) Replace(
 
 			return nil
 		})
-	if transactionError != nil {
-		return binancetradingkey.BinanceTradingKey{}, transactionError
+	if err != nil {
+		return binancetradingkey.BinanceTradingKey{}, err
 	}
 
 	return binanceTradingKey, nil

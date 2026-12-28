@@ -42,22 +42,22 @@ type fugleTicker struct {
 func (p *FugleSymbolLookupProxy) LookUpSymbol(
 	ctx context.Context, market market.MarketVo, symbol string,
 ) (tradingsymbol.SymbolListingVo, error) {
-	if waitError := p.pacer.WaitForTurn(ctx); waitError != nil {
-		return tradingsymbol.SymbolListingVo{}, waitError
+	if err := p.pacer.WaitForTurn(ctx); err != nil {
+		return tradingsymbol.SymbolListingVo{}, err
 	}
 
-	request, buildError := http.NewRequestWithContext(ctx, http.MethodGet,
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet,
 		p.tickerBaseUrl+"/"+url.PathEscape(symbol), nil)
-	if buildError != nil {
+	if err != nil {
 		return tradingsymbol.SymbolListingVo{}, fmt.Errorf(
-			"reach market source for %s: %w", symbol, buildError)
+			"reach market source for %s: %w", symbol, err)
 	}
 	request.Header.Set(fugleApiKeyHeader, p.apiKey)
 
-	response, requestError := p.httpClient.Do(request)
-	if requestError != nil {
+	response, err := p.httpClient.Do(request)
+	if err != nil {
 		return tradingsymbol.SymbolListingVo{}, fmt.Errorf(
-			"reach market source for %s: %w", symbol, requestError)
+			"reach market source for %s: %w", symbol, err)
 	}
 	defer func() { _ = response.Body.Close() }()
 

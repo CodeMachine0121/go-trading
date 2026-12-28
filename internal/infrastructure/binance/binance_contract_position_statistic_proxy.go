@@ -79,10 +79,10 @@ func (p *BinanceContractPositionStatisticProxy) FetchPositionStatistics(
 		}
 		nextChunkStart := chunkEnd.Add(positionStatisticStep)
 
-		openInterestAnswer, askError := p.ask(
+		openInterestAnswer, err := p.ask(
 			ctx, openInterestPath, symbol, chunkStart, chunkEnd)
-		if askError != nil {
-			return nil, askError
+		if err != nil {
+			return nil, err
 		}
 
 		var openInterests []binanceOpenInterest
@@ -97,16 +97,16 @@ func (p *BinanceContractPositionStatisticProxy) FetchPositionStatistics(
 			continue
 		}
 
-		accountSplits, accountError := p.askForSplits(
+		accountSplits, err := p.askForSplits(
 			ctx, accountLongShortPath, symbol, chunkStart, chunkEnd)
-		if accountError != nil {
-			return nil, accountError
+		if err != nil {
+			return nil, err
 		}
 
-		topTraderSplits, topTraderError := p.askForSplits(
+		topTraderSplits, err := p.askForSplits(
 			ctx, topTraderPositionRatioPath, symbol, chunkStart, chunkEnd)
-		if topTraderError != nil {
-			return nil, topTraderError
+		if err != nil {
+			return nil, err
 		}
 
 		for _, openInterest := range openInterests {
@@ -133,13 +133,13 @@ func (p *BinanceContractPositionStatisticProxy) FetchPositionStatistics(
 func (b binanceOpenInterest) toContractPositionStatisticVo(
 	symbol string, accountSplits map[int64]longShortSplitFigures, topTraderSplits map[int64]longShortSplitFigures,
 ) (contractmarketdata.ContractPositionStatisticVo, error) {
-	openInterestAmount, amountError := decimal.NewFromString(b.SumOpenInterest)
-	if amountError != nil {
-		return contractmarketdata.ContractPositionStatisticVo{}, fmt.Errorf("read open interest for %s: %w", symbol, amountError)
+	openInterestAmount, err := decimal.NewFromString(b.SumOpenInterest)
+	if err != nil {
+		return contractmarketdata.ContractPositionStatisticVo{}, fmt.Errorf("read open interest for %s: %w", symbol, err)
 	}
-	openInterestValue, valueError := decimal.NewFromString(b.SumOpenInterestValue)
-	if valueError != nil {
-		return contractmarketdata.ContractPositionStatisticVo{}, fmt.Errorf("read open interest value for %s: %w", symbol, valueError)
+	openInterestValue, err := decimal.NewFromString(b.SumOpenInterestValue)
+	if err != nil {
+		return contractmarketdata.ContractPositionStatisticVo{}, fmt.Errorf("read open interest value for %s: %w", symbol, err)
 	}
 
 	statistic := contractmarketdata.ContractPositionStatisticVo{
@@ -165,9 +165,9 @@ func (b binanceOpenInterest) toContractPositionStatisticVo(
 func (p *BinanceContractPositionStatisticProxy) askForSplits(
 	ctx context.Context, path string, symbol string, startTime time.Time, endTime time.Time,
 ) (map[int64]longShortSplitFigures, error) {
-	splitAnswer, askError := p.ask(ctx, path, symbol, startTime, endTime)
-	if askError != nil {
-		return nil, askError
+	splitAnswer, err := p.ask(ctx, path, symbol, startTime, endTime)
+	if err != nil {
+		return nil, err
 	}
 
 	var reportedSplits []binanceLongShortSplit
@@ -205,8 +205,8 @@ func (p *BinanceContractPositionStatisticProxy) ask(
 	startTime time.Time,
 	endTime time.Time,
 ) ([]byte, error) {
-	if waitError := p.pacer.WaitForTurn(ctx); waitError != nil {
-		return nil, waitError
+	if err := p.pacer.WaitForTurn(ctx); err != nil {
+		return nil, err
 	}
 
 	queryValues := url.Values{}
@@ -216,15 +216,15 @@ func (p *BinanceContractPositionStatisticProxy) ask(
 	queryValues.Set("startTime", strconv.FormatInt(startTime.UnixMilli(), 10))
 	queryValues.Set("endTime", strconv.FormatInt(endTime.UnixMilli(), 10))
 
-	request, buildError := http.NewRequestWithContext(ctx, http.MethodGet,
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet,
 		p.statisticsBaseUrl+path+"?"+queryValues.Encode(), nil)
-	if buildError != nil {
-		return nil, fmt.Errorf("reach contract position statistic source for %s: %w", symbol, buildError)
+	if err != nil {
+		return nil, fmt.Errorf("reach contract position statistic source for %s: %w", symbol, err)
 	}
 
-	response, requestError := p.httpClient.Do(request)
-	if requestError != nil {
-		return nil, fmt.Errorf("reach contract position statistic source for %s: %w", symbol, requestError)
+	response, err := p.httpClient.Do(request)
+	if err != nil {
+		return nil, fmt.Errorf("reach contract position statistic source for %s: %w", symbol, err)
 	}
 	defer func() { _ = response.Body.Close() }()
 
@@ -233,9 +233,9 @@ func (p *BinanceContractPositionStatisticProxy) ask(
 			response.StatusCode, symbol, path)
 	}
 
-	answer, readError := io.ReadAll(response.Body)
-	if readError != nil {
-		return nil, fmt.Errorf("read contract position statistic answer for %s: %w", symbol, readError)
+	answer, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, fmt.Errorf("read contract position statistic answer for %s: %w", symbol, err)
 	}
 
 	return answer, nil

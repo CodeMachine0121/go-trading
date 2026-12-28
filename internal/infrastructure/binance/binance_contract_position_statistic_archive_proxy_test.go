@@ -28,10 +28,10 @@ func zippedArchiveDay(t *testing.T, csvContent string) []byte {
 
 	var zipped bytes.Buffer
 	zipWriter := zip.NewWriter(&zipped)
-	csvFile, createError := zipWriter.Create("ETHUSDT-metrics-2026-03-01.csv")
-	require.NoError(t, createError)
-	_, writeError := csvFile.Write([]byte(csvContent))
-	require.NoError(t, writeError)
+	csvFile, err := zipWriter.Create("ETHUSDT-metrics-2026-03-01.csv")
+	require.NoError(t, err)
+	_, err = csvFile.Write([]byte(csvContent))
+	require.NoError(t, err)
 	require.NoError(t, zipWriter.Close())
 
 	return zipped.Bytes()
@@ -91,10 +91,10 @@ func TestArchiveProxyReadsEveryStatisticOfTheDayOldestFirst(t *testing.T) {
 		"2026-03-01 00:00:00,ETHUSDT,1794474.325,3528901866.675849,2.90719776,1.362087,2.26952564,1.016569\n"+
 		"2026-03-01 00:05:00,ETHUSDT,1793061.383,3513539641.21616,2.8981404,1.362704,2.25912179,0.69297\n"))
 
-	statistics, found, fetchError := host.proxy().FetchDailyPositionStatistics(
+	statistics, found, err := host.proxy().FetchDailyPositionStatistics(
 		t.Context(), "ETHUSDT", archivedDayAsked)
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	assert.True(t, found)
 	require.Len(t, statistics, 2)
 	assert.Equal(t, time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC), statistics[0].StatisticTime)
@@ -110,18 +110,18 @@ func TestArchiveProxyReadsEveryStatisticOfTheDayOldestFirst(t *testing.T) {
 func TestArchiveProxyAsksForTheContractsFileOfThatDay(t *testing.T) {
 	host := servedByArchive(t, http.StatusOK, zippedArchiveDay(t, archiveHeader))
 
-	_, _, fetchError := host.proxy().FetchDailyPositionStatistics(t.Context(), "ETHUSDT", archivedDayAsked)
+	_, _, err := host.proxy().FetchDailyPositionStatistics(t.Context(), "ETHUSDT", archivedDayAsked)
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	assert.Equal(t, []string{"/data/futures/um/daily/metrics/ETHUSDT/ETHUSDT-metrics-2026-03-01.zip"}, *host.paths)
 }
 
 func TestArchiveProxyAsksWithoutAnyAccount(t *testing.T) {
 	host := servedByArchive(t, http.StatusOK, zippedArchiveDay(t, archiveHeader))
 
-	_, _, fetchError := host.proxy().FetchDailyPositionStatistics(t.Context(), "ETHUSDT", archivedDayAsked)
+	_, _, err := host.proxy().FetchDailyPositionStatistics(t.Context(), "ETHUSDT", archivedDayAsked)
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	require.Len(t, *host.headers, 1)
 	asked := (*host.headers)[0]
 	for _, credentialHeader := range []string{"Authorization", "X-Mbx-Apikey", "Cookie"} {
@@ -132,10 +132,10 @@ func TestArchiveProxyAsksWithoutAnyAccount(t *testing.T) {
 func TestArchiveProxyAnswersADayWithNoFileAsNotFound(t *testing.T) {
 	host := servedByArchive(t, http.StatusNotFound, []byte("<Error><Code>NoSuchKey</Code></Error>"))
 
-	statistics, found, fetchError := host.proxy().FetchDailyPositionStatistics(
+	statistics, found, err := host.proxy().FetchDailyPositionStatistics(
 		t.Context(), "ETHUSDT", archivedDayAsked)
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	assert.False(t, found)
 	assert.Empty(t, statistics)
 }
@@ -144,10 +144,10 @@ func TestArchiveProxyLeavesABlankFigureAbsent(t *testing.T) {
 	host := servedByArchive(t, http.StatusOK, zippedArchiveDay(t, archiveHeader+
 		"2026-03-01 00:00:00,ETHUSDT,1794474.325,3528901866.675849,2.90719776,,2.26952564,1.016569\n"))
 
-	statistics, found, fetchError := host.proxy().FetchDailyPositionStatistics(
+	statistics, found, err := host.proxy().FetchDailyPositionStatistics(
 		t.Context(), "ETHUSDT", archivedDayAsked)
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	assert.True(t, found)
 	require.Len(t, statistics, 1)
 	assert.False(t, statistics[0].TopTraderPositionLongShortRatio.Valid)
@@ -161,10 +161,10 @@ func TestArchiveProxyFindsColumnsByTheirHeader(t *testing.T) {
 		"sum_toptrader_long_short_ratio,count_long_short_ratio,sum_open_interest_value,sum_open_interest,create_time\n"+
 			"1.5,2.5,200,100,2026-03-01 00:10:00\n"))
 
-	statistics, _, fetchError := host.proxy().FetchDailyPositionStatistics(
+	statistics, _, err := host.proxy().FetchDailyPositionStatistics(
 		t.Context(), "ETHUSDT", archivedDayAsked)
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	require.Len(t, statistics, 1)
 	assert.Equal(t, time.Date(2026, 3, 1, 0, 10, 0, 0, time.UTC), statistics[0].StatisticTime)
 	assert.True(t, decimal.RequireFromString("100").Equal(statistics[0].OpenInterest.Decimal))
@@ -220,10 +220,10 @@ func TestArchiveProxyRefusesWhatItCannotRead(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			host := servedByArchive(t, testCase.status, testCase.body(t))
 
-			statistics, found, fetchError := host.proxy().FetchDailyPositionStatistics(
+			statistics, found, err := host.proxy().FetchDailyPositionStatistics(
 				t.Context(), "ETHUSDT", archivedDayAsked)
 
-			require.Error(t, fetchError)
+			require.Error(t, err)
 			assert.False(t, found)
 			assert.Empty(t, statistics)
 		})
@@ -240,9 +240,9 @@ func TestArchiveProxyRefusesWhenTheAnswerIsCutShort(t *testing.T) {
 	proxy := NewBinanceContractPositionStatisticArchiveProxy(
 		server.URL, 5*time.Second, venuehttp.NewRequestPacer(0))
 
-	_, found, fetchError := proxy.FetchDailyPositionStatistics(t.Context(), "ETHUSDT", archivedDayAsked)
+	_, found, err := proxy.FetchDailyPositionStatistics(t.Context(), "ETHUSDT", archivedDayAsked)
 
-	require.Error(t, fetchError)
+	require.Error(t, err)
 	assert.False(t, found)
 }
 
@@ -250,9 +250,9 @@ func TestArchiveProxyRefusesAnAddressItCannotAskAbout(t *testing.T) {
 	proxy := NewBinanceContractPositionStatisticArchiveProxy(
 		"http://archive\x7f.invalid", time.Second, venuehttp.NewRequestPacer(0))
 
-	_, found, fetchError := proxy.FetchDailyPositionStatistics(t.Context(), "ETHUSDT", archivedDayAsked)
+	_, found, err := proxy.FetchDailyPositionStatistics(t.Context(), "ETHUSDT", archivedDayAsked)
 
-	require.Error(t, fetchError)
+	require.Error(t, err)
 	assert.False(t, found)
 }
 
@@ -261,9 +261,9 @@ func TestArchiveProxyStopsWhenTheCallerHasGivenUp(t *testing.T) {
 	cancelled, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	_, found, fetchError := host.proxy().FetchDailyPositionStatistics(cancelled, "ETHUSDT", archivedDayAsked)
+	_, found, err := host.proxy().FetchDailyPositionStatistics(cancelled, "ETHUSDT", archivedDayAsked)
 
-	require.ErrorIs(t, fetchError, context.Canceled)
+	require.ErrorIs(t, err, context.Canceled)
 	assert.False(t, found)
 	assert.Empty(t, *host.paths)
 }
@@ -272,9 +272,9 @@ func TestArchiveProxyRefusesWhenTheArchiveCannotBeReached(t *testing.T) {
 	unreachable := NewBinanceContractPositionStatisticArchiveProxy(
 		"http://127.0.0.1:1", time.Second, venuehttp.NewRequestPacer(0))
 
-	_, found, fetchError := unreachable.FetchDailyPositionStatistics(t.Context(), "ETHUSDT", archivedDayAsked)
+	_, found, err := unreachable.FetchDailyPositionStatistics(t.Context(), "ETHUSDT", archivedDayAsked)
 
-	require.Error(t, fetchError)
+	require.Error(t, err)
 	assert.False(t, found)
 }
 
@@ -283,9 +283,9 @@ func TestArchiveProxyNamesTheSameCellEveryTimeARowIsWrongInTwo(t *testing.T) {
 		"2026-03-01 00:00:00,ETHUSDT,lots,plenty,2.9,1.36,2.26,1.01\n"))
 
 	for range 20 {
-		_, _, fetchError := host.proxy().FetchDailyPositionStatistics(t.Context(), "ETHUSDT", archivedDayAsked)
+		_, _, err := host.proxy().FetchDailyPositionStatistics(t.Context(), "ETHUSDT", archivedDayAsked)
 
-		require.Error(t, fetchError)
-		assert.Contains(t, fetchError.Error(), "read sum_open_interest at")
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "read sum_open_interest at")
 	}
 }

@@ -30,7 +30,7 @@ func (r *StrategyBotRunRecordRepository) Append(
 	strategyBotID := writeDto.StrategyBotID
 	runNumber := 0
 
-	transactionError := r.database.within(ctx).
+	err := r.database.within(ctx).
 		Transaction(func(transaction *gorm.DB) error {
 			latestNumber := 0
 
@@ -106,8 +106,8 @@ func (r *StrategyBotRunRecordRepository) Append(
 				Where(clause.Lt{Column: "run_number", Value: oldestRememberedNumbers[0]}).
 				Delete(&strategybot.StrategyBotRunRecord{}).Error
 		})
-	if transactionError != nil {
-		return 0, fmt.Errorf("append strategy bot run record: %w", transactionError)
+	if err != nil {
+		return 0, fmt.Errorf("append strategy bot run record: %w", err)
 	}
 
 	return runNumber, nil

@@ -44,7 +44,7 @@ func (r *ConversationRepository) AppendTurn(
 ) (assistant.AssistantTurn, error) {
 	appendedTurn := assistant.AssistantTurn{}
 
-	transactionError := r.database.WithContext(ctx).Transaction(
+	err := r.database.WithContext(ctx).Transaction(
 		func(transaction *gorm.DB) error {
 			moved := transaction.
 				Model(&assistant.Conversation{ID: conversationId}).
@@ -71,13 +71,13 @@ func (r *ConversationRepository) AppendTurn(
 		})
 
 	// Wrapped here rather than per statement because the transaction itself can fail before any statement runs.
-	if transactionError != nil {
-		if errors.Is(transactionError, assistant.ErrConversationNotFound) ||
-			errors.Is(transactionError, assistant.ErrAssistantAnswerInProgress) {
-			return assistant.AssistantTurn{}, transactionError
+	if err != nil {
+		if errors.Is(err, assistant.ErrConversationNotFound) ||
+			errors.Is(err, assistant.ErrAssistantAnswerInProgress) {
+			return assistant.AssistantTurn{}, err
 		}
 
-		return assistant.AssistantTurn{}, fmt.Errorf("append conversation turn: %w", transactionError)
+		return assistant.AssistantTurn{}, fmt.Errorf("append conversation turn: %w", err)
 	}
 
 	return appendedTurn, nil
@@ -87,7 +87,7 @@ func (r *ConversationRepository) AppendTurn(
 func (r *ConversationRepository) CompleteTurn(
 	ctx context.Context, turn assistant.AssistantTurn,
 ) error {
-	transactionError := r.database.WithContext(ctx).Transaction(
+	err := r.database.WithContext(ctx).Transaction(
 		func(transaction *gorm.DB) error {
 			completed := transaction.
 				Model(&assistant.AssistantTurn{ID: turn.ID}).
@@ -124,12 +124,12 @@ func (r *ConversationRepository) CompleteTurn(
 			return transaction.Create(&queries).Error
 		})
 
-	if transactionError != nil {
-		if errors.Is(transactionError, assistant.ErrConversationNotFound) {
-			return transactionError
+	if err != nil {
+		if errors.Is(err, assistant.ErrConversationNotFound) {
+			return err
 		}
 
-		return fmt.Errorf("complete conversation turn: %w", transactionError)
+		return fmt.Errorf("complete conversation turn: %w", err)
 	}
 
 	return nil

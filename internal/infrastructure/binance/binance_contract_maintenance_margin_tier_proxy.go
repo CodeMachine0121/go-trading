@@ -63,17 +63,17 @@ func (p *BinanceContractMaintenanceMarginTierProxy) FetchMaintenanceMarginLadder
 		return nil, contractmarketdata.ErrContractAccountCredentialsMissing
 	}
 
-	if waitError := p.pacer.WaitForTurn(ctx); waitError != nil {
-		return nil, waitError
+	if err := p.pacer.WaitForTurn(ctx); err != nil {
+		return nil, err
 	}
 
-	response, requestError := binanceSignedRequest{
+	response, err := binanceSignedRequest{
 		method:     http.MethodGet,
 		address:    p.leverageBracketUrl,
 		credential: binancetradingkey.TradingKeyCredentialVo{ApiKey: p.apiKey, SecretKey: p.apiSecret},
 	}.sendThrough(ctx, p.httpClient, p.now())
-	if requestError != nil {
-		return nil, fmt.Errorf("reach contract account source: %w", requestError)
+	if err != nil {
+		return nil, fmt.Errorf("reach contract account source: %w", err)
 	}
 	defer func() { _ = response.Body.Close() }()
 
@@ -122,11 +122,11 @@ func (b binanceLeverageBracket) toContractMaintenanceMarginLadderVo() (
 			{"maintMarginRatio", bracket.MaintMarginRatio, &tier.MaintenanceMarginRate},
 			{"cum", bracket.Cum, &tier.MaintenanceAmount},
 		} {
-			value, parseError := decimal.NewFromString(figure.number.String())
-			if parseError != nil {
+			value, err := decimal.NewFromString(figure.number.String())
+			if err != nil {
 				return contractmarketdata.ContractMaintenanceMarginLadderVo{}, fmt.Errorf(
 					"read %s of %s from contract account source: %w",
-					figure.name, b.Symbol, parseError)
+					figure.name, b.Symbol, err)
 			}
 			*figure.target = value
 		}

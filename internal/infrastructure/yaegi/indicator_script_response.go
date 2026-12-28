@@ -54,15 +54,15 @@ func newElementIndicatorScriptResponse(indicatorValues map[string]indicator.Indi
 	return indicatorScriptResponse{ElementValues: newIndicatorValuesWire(indicatorValues), IsElement: true}
 }
 
-func newFailedIndicatorScriptResponse(runError error) indicatorScriptResponse {
-	if parameterName, isUndeclared := indicator.UndeclaredParameterName(runError); isUndeclared {
+func newFailedIndicatorScriptResponse(err error) indicatorScriptResponse {
+	if parameterName, isUndeclared := indicator.UndeclaredParameterName(err); isUndeclared {
 		return indicatorScriptResponse{UndeclaredParameterName: parameterName, HasUndeclaredParameter: true}
 	}
-	if !errors.Is(runError, strategyscript.ErrIndicatorScriptFailed) {
-		runError = fmt.Errorf("%w: %w", strategyscript.ErrIndicatorScriptFailed, runError)
+	if !errors.Is(err, strategyscript.ErrIndicatorScriptFailed) {
+		err = fmt.Errorf("%w: %w", strategyscript.ErrIndicatorScriptFailed, err)
 	}
 
 	return indicatorScriptResponse{
-		FailureMessage: wiretypename.KeepInScript(runError.Error(), scriptTypes...), HasFailure: true,
+		FailureMessage: wiretypename.KeepInScript(err.Error(), scriptTypes...), HasFailure: true,
 	}
 }

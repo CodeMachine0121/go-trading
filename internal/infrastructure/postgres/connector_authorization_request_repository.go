@@ -58,9 +58,9 @@ func (r *ConnectorAuthorizationRequestRepository) Approve(
 ) error {
 	return r.database.WithContext(ctx).Transaction(
 		func(transaction *gorm.DB) error {
-			if decideError := r.decide(
-				transaction, requestID, decidedAt); decideError != nil {
-				return decideError
+			if err := r.decide(
+				transaction, requestID, decidedAt); err != nil {
+				return err
 			}
 
 			if created := transaction.Create(&authorizationCode); created.Error != nil {

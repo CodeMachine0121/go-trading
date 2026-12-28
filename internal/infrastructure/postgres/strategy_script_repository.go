@@ -32,8 +32,8 @@ func (r *StrategyScriptRepository) Save(
 	ctx context.Context, strategyScript strategyscript.StrategyScript,
 ) (strategyscript.StrategyScript, error) {
 	result := r.database.WithContext(ctx).Create(&strategyScript)
-	if writeError := r.writeFailureOf(result.Error, strategyScript.Name, "save"); writeError != nil {
-		return strategyscript.StrategyScript{}, writeError
+	if err := r.writeFailureOf(result.Error, strategyScript.Name, "save"); err != nil {
+		return strategyscript.StrategyScript{}, err
 	}
 
 	return strategyScript, nil
@@ -46,7 +46,7 @@ func (r *StrategyScriptRepository) Update(
 	// Write and read-back share one transaction so a concurrent rewrite or delete cannot leak into the result.
 	updatedStrategyScript := strategyscript.StrategyScript{}
 
-	transactionError := r.database.WithContext(ctx).Transaction(
+	err := r.database.WithContext(ctx).Transaction(
 		func(transaction *gorm.DB) error {
 			result := transaction.
 				Model(&strategyscript.StrategyScript{ID: strategyScript.ID}).
@@ -90,8 +90,8 @@ func (r *StrategyScriptRepository) Update(
 			return nil
 		})
 
-	if transactionError != nil {
-		return strategyscript.StrategyScript{}, transactionError
+	if err != nil {
+		return strategyscript.StrategyScript{}, err
 	}
 
 	return updatedStrategyScript, nil
@@ -111,13 +111,13 @@ const (
 
 // writeFailureOf maps a broken name index to a name conflict; every other constraint violation stays a storage failure.
 func (r *StrategyScriptRepository) writeFailureOf(
-	writeError error, name string, attempt string,
+	err error, name string, attempt string,
 ) error {
-	if violatesUniqueIndex(writeError, StrategyScriptNameIndex) {
+	if violatesUniqueIndex(err, StrategyScriptNameIndex) {
 		return fmt.Errorf("%w: 策略腳本名稱「%s」已被使用", strategyscript.ErrStrategyScriptNameConflict, name)
 	}
-	if writeError != nil {
-		return fmt.Errorf("%s strategy script: %w", attempt, writeError)
+	if err != nil {
+		return fmt.Errorf("%s strategy script: %w", attempt, err)
 	}
 
 	return nil

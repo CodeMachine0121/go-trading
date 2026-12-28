@@ -96,13 +96,13 @@ func NewBinanceContractSymbolLookupProxy(
 func (p *BinanceContractSymbolLookupProxy) LookUpSymbol(
 	ctx context.Context, symbol string,
 ) (tradingsymbol.ContractSymbolListingVo, error) {
-	if contextError := ctx.Err(); contextError != nil {
-		return tradingsymbol.ContractSymbolListingVo{}, contextError
+	if err := ctx.Err(); err != nil {
+		return tradingsymbol.ContractSymbolListingVo{}, err
 	}
 
-	catalogue, catalogueError := p.fetchCatalogue(ctx, symbol)
-	if catalogueError != nil {
-		return tradingsymbol.ContractSymbolListingVo{}, catalogueError
+	catalogue, err := p.fetchCatalogue(ctx, symbol)
+	if err != nil {
+		return tradingsymbol.ContractSymbolListingVo{}, err
 	}
 
 	listing, found := catalogue.bySymbol[symbol]
@@ -115,15 +115,15 @@ func (p *BinanceContractSymbolLookupProxy) LookUpSymbol(
 	}
 
 	// If the funding interval list fails the contract is still followable, but no specification is returned rather than guessing the interval.
-	fundingIntervals, intervalError := p.fetchFundingIntervals(
+	fundingIntervals, err := p.fetchFundingIntervals(
 		ctx, symbol)
-	if intervalError != nil {
+	if err != nil {
 		return tradingsymbol.ContractSymbolListingVo{IsListed: true, IsKnownToVenue: true}, nil
 	}
 
 	// An unreadable specification is returned empty and the daily refresh retries.
-	specification, specificationError := listing.toContractTradingSpecificationVo(fundingIntervals)
-	if specificationError != nil {
+	specification, err := listing.toContractTradingSpecificationVo(fundingIntervals)
+	if err != nil {
 		return tradingsymbol.ContractSymbolListingVo{IsListed: true, IsKnownToVenue: true}, nil
 	}
 
@@ -134,22 +134,22 @@ func (p *BinanceContractSymbolLookupProxy) LookUpSymbol(
 func (p *BinanceContractSymbolLookupProxy) FetchTradingSpecifications(
 	ctx context.Context,
 ) ([]tradingsymbol.ContractTradingSpecificationVo, error) {
-	if contextError := ctx.Err(); contextError != nil {
-		return nil, contextError
+	if err := ctx.Err(); err != nil {
+		return nil, err
 	}
 
 	const everyContract = "every contract"
 
-	catalogue, catalogueError := p.fetchCatalogue(
+	catalogue, err := p.fetchCatalogue(
 		ctx, everyContract)
-	if catalogueError != nil {
-		return nil, catalogueError
+	if err != nil {
+		return nil, err
 	}
 
-	fundingIntervals, intervalError := p.fetchFundingIntervals(
+	fundingIntervals, err := p.fetchFundingIntervals(
 		ctx, everyContract)
-	if intervalError != nil {
-		return nil, intervalError
+	if err != nil {
+		return nil, err
 	}
 
 	specifications := make([]tradingsymbol.ContractTradingSpecificationVo, 0, len(catalogue.symbols))
@@ -176,10 +176,10 @@ func (p *BinanceContractSymbolLookupProxy) fetchCatalogue(
 	return p.catalogue.read(ctx, func(fetchContext context.Context) (
 		binanceContractCatalogueSnapshot, error,
 	) {
-		answer, askError := p.ask(
+		answer, err := p.ask(
 			fetchContext, p.baseUrl, subject)
-		if askError != nil {
-			return binanceContractCatalogueSnapshot{}, askError
+		if err != nil {
+			return binanceContractCatalogueSnapshot{}, err
 		}
 
 		var exchangeInfo binanceContractExchangeInfo
@@ -206,10 +206,10 @@ func (p *BinanceContractSymbolLookupProxy) fetchFundingIntervals(
 	return p.fundingIntervals.read(ctx, func(fetchContext context.Context) (
 		map[string]int, error,
 	) {
-		answer, askError := p.ask(
+		answer, err := p.ask(
 			fetchContext, p.fundingInfoUrl, subject)
-		if askError != nil {
-			return nil, askError
+		if err != nil {
+			return nil, err
 		}
 
 		var fundingIntervals []binanceFundingInterval
@@ -231,15 +231,15 @@ func (p *BinanceContractSymbolLookupProxy) fetchFundingIntervals(
 func (p *BinanceContractSymbolLookupProxy) ask(
 	ctx context.Context, address string, subject string,
 ) ([]byte, error) {
-	response, openError := p.source.open(ctx, address, subject)
-	if openError != nil {
-		return nil, openError
+	response, err := p.source.open(ctx, address, subject)
+	if err != nil {
+		return nil, err
 	}
 	defer func() { _ = response.Body.Close() }()
 
-	answer, readError := io.ReadAll(response.Body)
-	if readError != nil {
-		return nil, fmt.Errorf("read contract market source answer for %s: %w", subject, readError)
+	answer, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, fmt.Errorf("read contract market source answer for %s: %w", subject, err)
 	}
 
 	return answer, nil
@@ -280,10 +280,10 @@ func (b binanceContractListing) toContractTradingSpecificationVo(
 		{"maintMarginPercent", b.MaintMarginPercent, &maintenanceMarginPercent},
 		{"liquidationFee", b.LiquidationFee, &specification.LiquidationFeeRate},
 	} {
-		figure, parseError := decimal.NewFromString(quotedFigure.quoted)
-		if parseError != nil {
+		figure, err := decimal.NewFromString(quotedFigure.quoted)
+		if err != nil {
 			return tradingsymbol.ContractTradingSpecificationVo{}, fmt.Errorf(
-				"read %s of %s from contract market source: %w", quotedFigure.name, b.Symbol, parseError)
+				"read %s of %s from contract market source: %w", quotedFigure.name, b.Symbol, err)
 		}
 		*quotedFigure.target = figure
 	}

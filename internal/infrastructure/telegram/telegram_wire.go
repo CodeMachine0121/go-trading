@@ -54,12 +54,12 @@ func (t telegramSendMessageResponse) BlamesTheChat() bool {
 
 // toDeliveryFailureReasonVo treats an undecodable answer as unreachable rather than an error; what could still be read of it counts.
 func (t telegramSendMessageResponse) toDeliveryFailureReasonVo(
-	statusCode int, decodeError error,
+	statusCode int, err error,
 ) telegramdelivery.DeliveryFailureReasonVo {
-	if decodeError == nil && t.Ok {
+	if err == nil && t.Ok {
 		return telegramdelivery.DeliveryFailureNone
 	}
-	if statusCode == http.StatusOK && decodeError == nil {
+	if statusCode == http.StatusOK && err == nil {
 		// A 200 with ok:false is treated as unreachable so nobody is told to change anything.
 		return telegramdelivery.DeliveryFailureUnreachable
 	}

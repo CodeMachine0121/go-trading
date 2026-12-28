@@ -128,10 +128,10 @@ func (r *TradeTagRepository) Delete(ctx context.Context, id uint) error {
 }
 
 // writeFailureOf maps a broken name index to a name conflict; anything else stays a fault.
-func (r *TradeTagRepository) writeFailureOf(writeError error, name string) error {
-	if violatesUniqueIndex(writeError, TradeTagOwnerKindNameIndex) {
+func (r *TradeTagRepository) writeFailureOf(err error, name string) error {
+	if violatesUniqueIndex(err, TradeTagOwnerKindNameIndex) {
 		return fmt.Errorf("%w: 已有同名的標籤「%s」", tradejournal.ErrTradeTagNameConflict, name)
 	}
 
-	return fmt.Errorf("save trade tag: %w", writeError)
+	return fmt.Errorf("save trade tag: %w", err)
 }

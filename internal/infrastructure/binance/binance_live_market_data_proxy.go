@@ -81,25 +81,25 @@ func (p *BinanceLiveMarketDataProxy) FollowKCandles(
 		return nil, fmt.Errorf("follow k candles: 請指定交易標的")
 	}
 
-	if _, parseError := url.Parse(p.pool.baseUrl); parseError != nil {
-		return nil, fmt.Errorf("follow k candles: %w", parseError)
+	if _, err := url.Parse(p.pool.baseUrl); err != nil {
+		return nil, fmt.Errorf("follow k candles: %w", err)
 	}
 
 	streamName := strings.ToLower(trimmedSymbol) + "@kline_" + kCandleInterval
 
 	// A connection can end between being picked and being joined; that alone is worth one more try on a fresh one.
 	for attempt := 1; ; attempt++ {
-		connection, connectionError := p.pool.connectionWithRoom(ctx)
-		if connectionError != nil {
-			return nil, connectionError
+		connection, err := p.pool.connectionWithRoom(ctx)
+		if err != nil {
+			return nil, err
 		}
 
-		subscriber, subscribeError := connection.subscribe(ctx, streamName)
-		if errors.Is(subscribeError, errBinanceLiveConnectionEnded) && attempt == 1 {
+		subscriber, err := connection.subscribe(ctx, streamName)
+		if errors.Is(err, errBinanceLiveConnectionEnded) && attempt == 1 {
 			continue
 		}
-		if subscribeError != nil {
-			return nil, subscribeError
+		if err != nil {
+			return nil, err
 		}
 
 		return subscriber.liveKCandles, nil

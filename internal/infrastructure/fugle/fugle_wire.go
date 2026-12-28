@@ -27,10 +27,10 @@ type fugleCandle struct {
 
 // toMarketKCandleVo leaves the three figures this venue does not publish absent rather than zero, and keeps volume in shares as reported.
 func (f fugleCandle) toMarketKCandleVo(symbol string) (kcandle.MarketKCandleVo, error) {
-	openTime, parseError := time.Parse(time.RFC3339, f.Date)
-	if parseError != nil {
+	openTime, err := time.Parse(time.RFC3339, f.Date)
+	if err != nil {
 		return kcandle.MarketKCandleVo{}, fmt.Errorf(
-			"read open time from market source for %s: %w", symbol, parseError)
+			"read open time from market source for %s: %w", symbol, err)
 	}
 
 	return kcandle.MarketKCandleVo{
@@ -46,10 +46,10 @@ func (f fugleCandle) toMarketKCandleVo(symbol string) (kcandle.MarketKCandleVo, 
 
 // toLiveKCandleVo does not decide finality (the live proxy does) and converts nothing, so live and stored candles match exactly.
 func (f fugleCandle) toLiveKCandleVo(symbol string) (livefollow.LiveKCandleVo, error) {
-	openTime, parseError := time.Parse(time.RFC3339, f.Date)
-	if parseError != nil {
+	openTime, err := time.Parse(time.RFC3339, f.Date)
+	if err != nil {
 		return livefollow.LiveKCandleVo{}, fmt.Errorf(
-			"read open time from market source for %s: %w", symbol, parseError)
+			"read open time from market source for %s: %w", symbol, err)
 	}
 
 	return livefollow.LiveKCandleVo{

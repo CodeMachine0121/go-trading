@@ -59,9 +59,9 @@ func (b *binanceCoalescedSnapshot[Snapshot]) read(
 			fetchContext = boundedContext
 		}
 
-		fetched, fetchError := fetch(fetchContext)
-		if fetchError != nil {
-			return nil, fetchError
+		fetched, err := fetch(fetchContext)
+		if err != nil {
+			return nil, err
 		}
 
 		if b.keptFor > 0 && b.now != nil {

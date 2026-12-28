@@ -59,8 +59,8 @@ func (t tradingModeMove) run() error {
 		}
 
 		for _, bot := range bots {
-			tradingMode, modeError := position.NewContractTradingModeDomain(modeByTradingStrategy[bot.TradingStrategyID])
-			if modeError != nil {
+			tradingMode, err := position.NewContractTradingModeDomain(modeByTradingStrategy[bot.TradingStrategyID])
+			if err != nil {
 				tradingMode = position.NewContractTradingModeDomainFacing(true, true)
 			}
 

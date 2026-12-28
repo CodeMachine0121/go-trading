@@ -26,11 +26,11 @@ type indicatorScriptRequestHeader struct {
 
 // answer serves the request inside the compartment, setting the OS memory cap before the script is read.
 func (i indicatorScriptRequestHeader) answer(
-	headerError error, decoder *gob.Decoder, emitElement func(indicatorScriptResponse) error,
+	err error, decoder *gob.Decoder, emitElement func(indicatorScriptResponse) error,
 ) indicatorScriptResponse {
-	if headerError != nil {
+	if err != nil {
 		return newFailedIndicatorScriptResponse(fmt.Errorf(
-			"%w: 算式執行失敗：算式隔間讀不到要算的內容：%w", strategyscript.ErrIndicatorScriptFailed, headerError))
+			"%w: 算式執行失敗：算式隔間讀不到要算的內容：%w", strategyscript.ErrIndicatorScriptFailed, err))
 	}
 
 	if i.ProcessorTimeLimit > 0 {

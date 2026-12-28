@@ -54,7 +54,7 @@ func TestEverythingStoredAsJsonNamesItsKeys(t *testing.T) {
 func declaredJsonColumnCount(t *testing.T) int {
 	t.Helper()
 	count := 0
-	walkError := filepath.WalkDir(filepath.Join("..", ".."),
+	err := filepath.WalkDir(filepath.Join("..", ".."),
 		func(path string, entry fs.DirEntry, entryError error) error {
 			if entryError != nil {
 				return entryError
@@ -67,7 +67,7 @@ func declaredJsonColumnCount(t *testing.T) int {
 
 			return readError
 		})
-	require.NoError(t, walkError)
+	require.NoError(t, err)
 
 	return count
 }

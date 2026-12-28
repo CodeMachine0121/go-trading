@@ -30,10 +30,10 @@ func deflatedTradeArchive(t *testing.T, csvContent string) []byte {
 
 	zipped := bytes.Buffer{}
 	zipWriter := zip.NewWriter(&zipped)
-	csvFile, createError := zipWriter.Create("BTCUSDT-aggTrades-2026-10-13.csv")
-	require.NoError(t, createError)
-	_, writeError := csvFile.Write([]byte(csvContent))
-	require.NoError(t, writeError)
+	csvFile, err := zipWriter.Create("BTCUSDT-aggTrades-2026-10-13.csv")
+	require.NoError(t, err)
+	_, err = csvFile.Write([]byte(csvContent))
+	require.NoError(t, err)
 	require.NoError(t, zipWriter.Close())
 
 	return zipped.Bytes()
@@ -45,16 +45,16 @@ func storedTradeArchive(t *testing.T, csvContent string) []byte {
 
 	zipped := bytes.Buffer{}
 	zipWriter := zip.NewWriter(&zipped)
-	csvFile, createError := zipWriter.CreateRaw(&zip.FileHeader{
+	csvFile, err := zipWriter.CreateRaw(&zip.FileHeader{
 		Name:               "BTCUSDT-aggTrades-2026-10-13.csv",
 		Method:             zip.Store,
 		CRC32:              crc32.ChecksumIEEE([]byte(csvContent)),
 		CompressedSize64:   uint64(len(csvContent)),
 		UncompressedSize64: uint64(len(csvContent)),
 	})
-	require.NoError(t, createError)
-	_, writeError := csvFile.Write([]byte(csvContent))
-	require.NoError(t, writeError)
+	require.NoError(t, err)
+	_, err = csvFile.Write([]byte(csvContent))
+	require.NoError(t, err)
 	require.NoError(t, zipWriter.Close())
 
 	return zipped.Bytes()
@@ -120,10 +120,10 @@ func TestADailyArchiveIsReadTradeByTrade(t *testing.T) {
 		"2,84151.00,0.001,12,12,1791850200500,true\n")))
 	trades := []contractorderflow.ContractAggregatedTradeVo{}
 
-	found, visitError := tradeHistoryProxy(host.url+"/aggTrades", "", 1).
+	found, err := tradeHistoryProxy(host.url+"/aggTrades", "", 1).
 		VisitDailyTrades(t.Context(), "BTCUSDT", tradeDay, collecting(&trades))
 
-	require.NoError(t, visitError)
+	require.NoError(t, err)
 	assert.True(t, found)
 	assert.Equal(t, "/aggTrades/BTCUSDT/BTCUSDT-aggTrades-2026-10-13.zip", host.asked()[0].URL.Path)
 	assert.Equal(t, []contractorderflow.ContractAggregatedTradeVo{
@@ -139,10 +139,10 @@ func TestAnOlderArchiveWithoutAHeaderRowIsReadFromItsFirstRow(t *testing.T) {
 		"1,100,1,10,10,1791850200000,false\n")))
 	trades := []contractorderflow.ContractAggregatedTradeVo{}
 
-	found, visitError := tradeHistoryProxy(host.url, "", 1).
+	found, err := tradeHistoryProxy(host.url, "", 1).
 		VisitDailyTrades(t.Context(), "BTCUSDT", tradeDay, collecting(&trades))
 
-	require.NoError(t, visitError)
+	require.NoError(t, err)
 	assert.True(t, found)
 	require.Len(t, trades, 1)
 	assert.True(t, decimal.NewFromInt(100).Equal(trades[0].Price))
@@ -153,10 +153,10 @@ func TestAnArchiveStampedInMicrosecondsReadsTheSameMoment(t *testing.T) {
 		"1,100,1,10,10,1791850200000123,false\n")))
 	trades := []contractorderflow.ContractAggregatedTradeVo{}
 
-	_, visitError := tradeHistoryProxy(host.url, "", 1).
+	_, err := tradeHistoryProxy(host.url, "", 1).
 		VisitDailyTrades(t.Context(), "BTCUSDT", tradeDay, collecting(&trades))
 
-	require.NoError(t, visitError)
+	require.NoError(t, err)
 	assert.Equal(t, time.UnixMicro(1791850200000123).UTC(), trades[0].TradeTime)
 }
 
@@ -164,10 +164,10 @@ func TestADayWithoutAnArchiveYetIsNotFound(t *testing.T) {
 	host := servedTrades(t, answering(http.StatusNotFound, nil))
 	trades := []contractorderflow.ContractAggregatedTradeVo{}
 
-	found, visitError := tradeHistoryProxy(host.url, "", 1).
+	found, err := tradeHistoryProxy(host.url, "", 1).
 		VisitDailyTrades(t.Context(), "BTCUSDT", tradeDay, collecting(&trades))
 
-	require.NoError(t, visitError)
+	require.NoError(t, err)
 	assert.False(t, found)
 	assert.Empty(t, trades)
 }
@@ -198,22 +198,22 @@ func TestAnArchiveThatCannotBeReadIsAnError(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			host := servedTrades(t, testCase.answer)
 
-			found, visitError := tradeHistoryProxy(host.url, "", 1).
+			found, err := tradeHistoryProxy(host.url, "", 1).
 				VisitDailyTrades(t.Context(), "BTCUSDT", tradeDay, func(contractorderflow.ContractAggregatedTradeVo) {})
 
-			require.Error(t, visitError)
+			require.Error(t, err)
 			assert.False(t, found)
-			assert.Contains(t, visitError.Error(), testCase.expectedFragment)
+			assert.Contains(t, err.Error(), testCase.expectedFragment)
 		})
 	}
 }
 
 func TestAnUnreachableArchiveIsAnError(t *testing.T) {
-	_, visitError := tradeHistoryProxy("http://127.0.0.1:1", "", 1).
+	_, err := tradeHistoryProxy("http://127.0.0.1:1", "", 1).
 		VisitDailyTrades(t.Context(), "BTCUSDT", tradeDay, func(contractorderflow.ContractAggregatedTradeVo) {})
 
-	require.Error(t, visitError)
-	assert.Contains(t, visitError.Error(), "read trade archive for BTCUSDT on 2026-10-13")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "read trade archive for BTCUSDT on 2026-10-13")
 }
 
 func TestArchiveDownloadsWaitForAFreeSlot(t *testing.T) {
@@ -253,8 +253,8 @@ type liveTrade struct {
 func livePage(t *testing.T, trades ...liveTrade) func(http.ResponseWriter, *http.Request) {
 	t.Helper()
 
-	body, encodeError := json.Marshal(trades)
-	require.NoError(t, encodeError)
+	body, err := json.Marshal(trades)
+	require.NoError(t, err)
 
 	return answering(http.StatusOK, body)
 }
@@ -280,10 +280,10 @@ func TestLiveTradesAreAskedForAnHourAtATime(t *testing.T) {
 		livePage(t))
 	trades := []contractorderflow.ContractAggregatedTradeVo{}
 
-	visitError := tradeHistoryProxy("", host.url+"/aggTrades", 1).
+	err := tradeHistoryProxy("", host.url+"/aggTrades", 1).
 		VisitTradesBetween(t.Context(), "BTCUSDT", liveStart, liveStart.Add(90*time.Minute), collecting(&trades))
 
-	require.NoError(t, visitError)
+	require.NoError(t, err)
 	asked := host.asked()
 	require.Len(t, asked, 2)
 	assert.Equal(t, "/aggTrades", asked[0].URL.Path)
@@ -306,10 +306,10 @@ func TestAFullLivePageIsReadOnByIdentifierUntilTheEnd(t *testing.T) {
 			liveTrade{ID: 1002, P: "100", Q: "1", F: 1, L: 1, T: end.UnixMilli()}))
 	trades := []contractorderflow.ContractAggregatedTradeVo{}
 
-	visitError := tradeHistoryProxy("", host.url, 1).
+	err := tradeHistoryProxy("", host.url, 1).
 		VisitTradesBetween(t.Context(), "BTCUSDT", liveStart, end, collecting(&trades))
 
-	require.NoError(t, visitError)
+	require.NoError(t, err)
 	asked := host.asked()
 	require.Len(t, asked, 2)
 	assert.Equal(t, "1001", asked[1].URL.Query().Get("fromId"))
@@ -321,10 +321,10 @@ func TestPagingByIdentifierStopsAtTheNewestTrade(t *testing.T) {
 	host := servedTrades(t, fullLivePage(t, 1, liveStart), livePage(t))
 	trades := []contractorderflow.ContractAggregatedTradeVo{}
 
-	visitError := tradeHistoryProxy("", host.url, 1).
+	err := tradeHistoryProxy("", host.url, 1).
 		VisitTradesBetween(t.Context(), "BTCUSDT", liveStart, liveStart.Add(3*time.Hour), collecting(&trades))
 
-	require.NoError(t, visitError)
+	require.NoError(t, err)
 	assert.Len(t, host.asked(), 2, "沒有更新的成交了，不再問後面的時窗")
 	assert.Len(t, trades, 1000)
 }
@@ -345,21 +345,21 @@ func TestLiveTradesThatCannotBeReadAreAnError(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			host := servedTrades(t, testCase.answers...)
 
-			visitError := tradeHistoryProxy("", host.url, 1).VisitTradesBetween(
+			err := tradeHistoryProxy("", host.url, 1).VisitTradesBetween(
 				t.Context(), "BTCUSDT", liveStart, liveStart.Add(time.Hour), func(contractorderflow.ContractAggregatedTradeVo) {})
 
-			require.Error(t, visitError)
-			assert.Contains(t, visitError.Error(), testCase.expectedFragment)
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), testCase.expectedFragment)
 		})
 	}
 }
 
 func TestUnreachableLiveTradesAreAnError(t *testing.T) {
-	visitError := tradeHistoryProxy("", "http://127.0.0.1:1", 1).VisitTradesBetween(
+	err := tradeHistoryProxy("", "http://127.0.0.1:1", 1).VisitTradesBetween(
 		t.Context(), "BTCUSDT", liveStart, liveStart.Add(time.Hour), func(contractorderflow.ContractAggregatedTradeVo) {})
 
-	require.Error(t, visitError)
-	assert.Contains(t, visitError.Error(), "reach live trades for BTCUSDT")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "reach live trades for BTCUSDT")
 }
 
 func TestAStoppedRunAsksNothing(t *testing.T) {
@@ -367,21 +367,21 @@ func TestAStoppedRunAsksNothing(t *testing.T) {
 	stopped, stop := context.WithCancel(t.Context())
 	stop()
 
-	liveError := tradeHistoryProxy(host.url, host.url, 1).VisitTradesBetween(
+	err := tradeHistoryProxy(host.url, host.url, 1).VisitTradesBetween(
 		stopped, "BTCUSDT", liveStart, liveStart.Add(time.Hour), func(contractorderflow.ContractAggregatedTradeVo) {})
 
-	require.ErrorIs(t, liveError, context.Canceled)
+	require.ErrorIs(t, err, context.Canceled)
 	assert.Empty(t, host.asked())
 }
 
 func TestAZipCutOffAfterItsHeaderIsAnError(t *testing.T) {
 	host := servedTrades(t, answering(http.StatusOK, deflatedTradeArchive(t, "1,100,1,10,10,1,false\n")[:32]))
 
-	_, visitError := tradeHistoryProxy(host.url, "", 1).
+	_, err := tradeHistoryProxy(host.url, "", 1).
 		VisitDailyTrades(t.Context(), "BTCUSDT", tradeDay, func(contractorderflow.ContractAggregatedTradeVo) {})
 
-	require.Error(t, visitError)
-	assert.Contains(t, visitError.Error(), "read zip header")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "read zip header")
 }
 
 func TestAMalformedAddressIsAnError(t *testing.T) {

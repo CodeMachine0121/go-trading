@@ -25,7 +25,7 @@ func (r *TradingStrategyRepository) Save(
 ) (tradingstrategy.TradingStrategy, error) {
 	savedTradingStrategy := tradingStrategy
 
-	transactionError := r.database.WithContext(ctx).Transaction(
+	err := r.database.WithContext(ctx).Transaction(
 		func(transaction *gorm.DB) error {
 			// The row is written first without associations because children need its identifier.
 			tradingStrategyRow := tradingStrategy
@@ -87,12 +87,12 @@ func (r *TradingStrategyRepository) Save(
 
 			return nil
 		})
-	if violatesUniqueIndex(transactionError, TradingStrategyNameIndex) {
+	if violatesUniqueIndex(err, TradingStrategyNameIndex) {
 		return tradingstrategy.TradingStrategy{}, fmt.Errorf(
 			"%w: 交易策略名稱「%s」已被使用", tradingstrategy.ErrTradingStrategyNameConflict, tradingStrategy.Name)
 	}
-	if transactionError != nil {
-		return tradingstrategy.TradingStrategy{}, fmt.Errorf("save trading strategy: %w", transactionError)
+	if err != nil {
+		return tradingstrategy.TradingStrategy{}, fmt.Errorf("save trading strategy: %w", err)
 	}
 
 	return r.FindByID(ctx, savedTradingStrategy.ID)
@@ -117,9 +117,9 @@ func (r *TradingStrategyRepository) writeConditionSubtree(
 	}
 
 	for index := range children {
-		if writeError := r.writeConditionSubtree(
-			transaction, tradingStrategyID, &nodeRow.ID, children[index]); writeError != nil {
-			return writeError
+		if err := r.writeConditionSubtree(
+			transaction, tradingStrategyID, &nodeRow.ID, children[index]); err != nil {
+			return err
 		}
 	}
 

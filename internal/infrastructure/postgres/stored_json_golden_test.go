@@ -47,14 +47,14 @@ func storedSampleBytes(t *testing.T, sample storedSample) []byte {
 	samplePath := filepath.Join("testdata", "stored", sample.fileName)
 	if os.Getenv("UPDATE_GOLDEN") != "" {
 		require.Empty(t, os.Getenv("CI"), "UPDATE_GOLDEN must not be set in CI")
-		encoded, encodeError := json.MarshalIndent(sample.value, "", "  ")
-		require.NoError(t, encodeError)
+		encoded, err := json.MarshalIndent(sample.value, "", "  ")
+		require.NoError(t, err)
 		require.NoError(t, os.MkdirAll(filepath.Dir(samplePath), 0o755))
 		require.NoError(t, os.WriteFile(samplePath, append(encoded, '\n'), 0o600))
 	}
 
-	recorded, readError := os.ReadFile(samplePath)
-	require.NoError(t, readError)
+	recorded, err := os.ReadFile(samplePath)
+	require.NoError(t, err)
 
 	return recorded
 }
@@ -70,8 +70,8 @@ func TestStoredJsonIsReadAndWrittenAsRecorded(t *testing.T) {
 			require.NoError(t, json.Unmarshal(recorded, decoded.Interface()))
 			assert.Equal(t, sample.value, decoded.Elem().Interface(), "an old row reads differently")
 
-			encoded, encodeError := json.Marshal(sample.value)
-			require.NoError(t, encodeError)
+			encoded, err := json.Marshal(sample.value)
+			require.NoError(t, err)
 			assert.JSONEq(t, string(recorded), string(encoded), "a new row is written differently")
 		})
 	}
@@ -172,8 +172,8 @@ func TestAStoredRequestWritesItsEmptyFieldsToo(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			encoded, encodeError := json.Marshal(testCase.value)
-			require.NoError(t, encodeError)
+			encoded, err := json.Marshal(testCase.value)
+			require.NoError(t, err)
 			fields := map[string]json.RawMessage{}
 			require.NoError(t, json.Unmarshal(encoded, &fields))
 

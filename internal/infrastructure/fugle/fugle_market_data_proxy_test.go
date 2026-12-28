@@ -39,8 +39,8 @@ func taipeiMarket() market.MarketDomain {
 func taipeiAt(t *testing.T, moment string) time.Time {
 	t.Helper()
 
-	parsedTime, parseError := time.Parse(time.RFC3339, moment)
-	require.NoError(t, parseError)
+	parsedTime, err := time.Parse(time.RFC3339, moment)
+	require.NoError(t, err)
 
 	return parsedTime
 }
@@ -142,10 +142,10 @@ func TestFugleReadsAPushedCandleIntoTheShapeTheDomainKnows(t *testing.T) {
 	source := newFugleSourceUnderTest(t)
 	source.answersWith("", fugleAnswerJson("2330", fugleCandleJson("2026-09-08T10:00:00.000+08:00")))
 
-	marketKCandles, fetchError := source.proxyAt(t, taipeiAt(t, "2026-09-08T10:07:00+08:00")).
+	marketKCandles, err := source.proxyAt(t, taipeiAt(t, "2026-09-08T10:07:00+08:00")).
 		FetchKCandles(t.Context(), fugleWindow(t, "2026-09-08T09:40:00+08:00", "2026-09-08T10:00:00+08:00"))
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	require.Len(t, marketKCandles, 1)
 	assert.Equal(t, "2330", marketKCandles[0].Symbol)
 	// The source states its own offset; open times are kept in UTC.
@@ -163,10 +163,10 @@ func TestFugleLeavesTheFiguresItDoesNotPublishAbsent(t *testing.T) {
 	source := newFugleSourceUnderTest(t)
 	source.answersWith("", fugleAnswerJson("2330", fugleCandleJson("2026-09-08T10:00:00.000+08:00")))
 
-	marketKCandles, fetchError := source.proxyAt(t, taipeiAt(t, "2026-09-08T10:07:00+08:00")).
+	marketKCandles, err := source.proxyAt(t, taipeiAt(t, "2026-09-08T10:07:00+08:00")).
 		FetchKCandles(t.Context(), fugleWindow(t, "2026-09-08T09:40:00+08:00", "2026-09-08T10:00:00+08:00"))
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	require.Len(t, marketKCandles, 1)
 	assert.False(t, marketKCandles[0].QuoteVolume.Valid)
 	assert.False(t, marketKCandles[0].TakerBuyBaseVolume.Valid)
@@ -178,10 +178,10 @@ func TestFugleAsksTheAddressThatAnswersAboutTheDayWanted(t *testing.T) {
 	source := newFugleSourceUnderTest(t)
 	source.answersWith("", fugleAnswerJson("2330"))
 
-	_, fetchError := source.proxyAt(t, taipeiAt(t, "2026-09-08T10:07:00+08:00")).
+	_, err := source.proxyAt(t, taipeiAt(t, "2026-09-08T10:07:00+08:00")).
 		FetchKCandles(t.Context(), fugleWindow(t, "2026-09-08T09:40:00+08:00", "2026-09-08T10:00:00+08:00"))
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	require.Len(t, source.askedIntraday(), 1)
 	assert.Empty(t, source.askedHistorical())
 	assert.Equal(t, "1", source.askedIntraday()[0].URL.Query().Get("timeframe"))
@@ -194,10 +194,10 @@ func TestFugleAsksTheHistoricalAddressForAnEarlierDay(t *testing.T) {
 	source := newFugleSourceUnderTest(t)
 	source.answersWith("", fugleAnswerJson("2330"))
 
-	_, fetchError := source.proxyAt(t, taipeiAt(t, "2026-09-12T09:00:00+08:00")).
+	_, err := source.proxyAt(t, taipeiAt(t, "2026-09-12T09:00:00+08:00")).
 		FetchKCandles(t.Context(), fugleWindow(t, "2026-09-11T09:00:00+08:00", "2026-09-11T13:25:00+08:00"))
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	require.Len(t, source.askedHistorical(), 1)
 	assert.Empty(t, source.askedIntraday())
 	assert.Equal(t, "2026-09-11", source.askedHistorical()[0].URL.Query().Get("from"))
@@ -211,10 +211,10 @@ func TestFugleAsksEachLocalDayAWindowSpansAndMergesTheAnswers(t *testing.T) {
 	source.answersWith("",
 		fugleAnswerJson("2330", fugleCandleJson("2026-09-14T09:00:00.000+08:00")))
 
-	marketKCandles, fetchError := source.proxyAt(t, taipeiAt(t, "2026-09-14T09:07:00+08:00")).
+	marketKCandles, err := source.proxyAt(t, taipeiAt(t, "2026-09-14T09:07:00+08:00")).
 		FetchKCandles(t.Context(), fugleWindow(t, "2026-09-11T09:00:00+08:00", "2026-09-14T09:05:00+08:00"))
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	require.Len(t, marketKCandles, 2)
 	assert.Equal(t, taipeiAt(t, "2026-09-11T13:25:00+08:00").UTC(), marketKCandles[0].OpenTime)
 	assert.Equal(t, taipeiAt(t, "2026-09-14T09:00:00+08:00").UTC(), marketKCandles[1].OpenTime)
@@ -230,10 +230,10 @@ func TestFugleKeepsOnlyTheCandlesInsideTheWindow(t *testing.T) {
 		fugleCandleJson("2026-09-08T10:05:00.000+08:00"),
 	))
 
-	marketKCandles, fetchError := source.proxyAt(t, taipeiAt(t, "2026-09-08T10:07:00+08:00")).
+	marketKCandles, err := source.proxyAt(t, taipeiAt(t, "2026-09-08T10:07:00+08:00")).
 		FetchKCandles(t.Context(), fugleWindow(t, "2026-09-08T09:55:00+08:00", "2026-09-08T10:00:00+08:00"))
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	require.Len(t, marketKCandles, 2)
 	assert.Equal(t, taipeiAt(t, "2026-09-08T09:55:00+08:00").UTC(), marketKCandles[0].OpenTime)
 	assert.Equal(t, taipeiAt(t, "2026-09-08T10:00:00+08:00").UTC(), marketKCandles[1].OpenTime)
@@ -248,10 +248,10 @@ func TestFugleLeavesOutTheClosingAuctionThatEndsATaiwanSession(t *testing.T) {
 		fugleCandleJson("2026-09-08T13:30:00.000+08:00"),
 	))
 
-	marketKCandles, fetchError := source.proxyAt(t, taipeiAt(t, "2026-09-08T13:31:00+08:00")).
+	marketKCandles, err := source.proxyAt(t, taipeiAt(t, "2026-09-08T13:31:00+08:00")).
 		FetchKCandles(t.Context(), fugleWindow(t, "2026-09-08T13:28:00+08:00", "2026-09-08T13:29:00+08:00"))
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	require.Len(t, marketKCandles, 2)
 	assert.Equal(t, taipeiAt(t, "2026-09-08T13:28:00+08:00").UTC(), marketKCandles[0].OpenTime)
 	assert.Equal(t, taipeiAt(t, "2026-09-08T13:29:00+08:00").UTC(), marketKCandles[1].OpenTime,
@@ -263,10 +263,10 @@ func TestFugleReportsADayItHasNothingForAsNothing(t *testing.T) {
 	source := newFugleSourceUnderTest(t)
 	source.answersWith("", fugleAnswerJson("2330"))
 
-	marketKCandles, fetchError := source.proxyAt(t, taipeiAt(t, "2026-09-08T10:07:00+08:00")).
+	marketKCandles, err := source.proxyAt(t, taipeiAt(t, "2026-09-08T10:07:00+08:00")).
 		FetchKCandles(t.Context(), fugleWindow(t, "2026-09-08T09:40:00+08:00", "2026-09-08T10:00:00+08:00"))
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	assert.Empty(t, marketKCandles)
 	assert.NotNil(t, marketKCandles)
 }
@@ -317,12 +317,12 @@ func TestFugleReportsASourceThatWillNotAnswer(t *testing.T) {
 				server.URL+"/intraday", server.URL+"/historical",
 				"a-key", taipeiMarket(), now, fugleRequestTimeout, venuehttp.NewRequestPacer(0))
 
-			_, fetchError := fugleMarketDataProxy.FetchKCandles(
+			_, err := fugleMarketDataProxy.FetchKCandles(
 				t.Context(), fugleWindow(t, "2026-09-08T09:40:00+08:00", "2026-09-08T10:00:00+08:00"))
 
-			require.Error(t, fetchError)
+			require.Error(t, err)
 			// Only a plain "nothing held" may let a history sync carry on past a day.
-			assert.NotErrorIs(t, fetchError, kcandle.ErrMarketDataNotHeld)
+			assert.NotErrorIs(t, err, kcandle.ErrMarketDataNotHeld)
 		})
 	}
 }
@@ -361,13 +361,13 @@ func TestFugleSaysWhenItHoldsNothingForTheDayAskedAbout(t *testing.T) {
 			t.Cleanup(server.Close)
 			now := func() time.Time { return taipeiAt(t, testCase.currentTime) }
 
-			_, fetchError := NewFugleMarketDataProxy(
+			_, err := NewFugleMarketDataProxy(
 				server.URL+"/intraday", server.URL+"/historical",
 				"a-key", taipeiMarket(), now, fugleRequestTimeout, venuehttp.NewRequestPacer(0),
 			).FetchKCandles(t.Context(), fugleWindow(t, testCase.startTime, testCase.endTime))
 
-			assert.ErrorIs(t, fetchError, kcandle.ErrMarketDataNotHeld)
-			assert.ErrorContains(t, fetchError, testCase.expectedDay, "說出是哪一天沒資料")
+			assert.ErrorIs(t, err, kcandle.ErrMarketDataNotHeld)
+			assert.ErrorContains(t, err, testCase.expectedDay, "說出是哪一天沒資料")
 		})
 	}
 }
@@ -397,17 +397,17 @@ func TestFugleAnswersWhetherASymbolExists(t *testing.T) {
 				}))
 			t.Cleanup(server.Close)
 
-			listing, lookupError := NewFugleSymbolLookupProxy(
+			listing, err := NewFugleSymbolLookupProxy(
 				server.URL+"/ticker", "a-key", fugleRequestTimeout, venuehttp.NewRequestPacer(0)).
 				LookUpSymbol(t.Context(), market.MarketTaiwanStock, "2330")
 
 			if testCase.expectedError {
-				require.Error(t, lookupError)
+				require.Error(t, err)
 
 				return
 			}
 
-			require.NoError(t, lookupError)
+			require.NoError(t, err)
 			assert.Equal(t, testCase.expectedExists, listing.IsListed)
 			assert.Equal(t, "/ticker/2330", seenRequest.URL.Path)
 			assert.Equal(t, "a-key", seenRequest.Header.Get("X-API-KEY"))
@@ -422,11 +422,11 @@ func TestFugleCarriesTheCompanyNameOutOfTheSameAnswer(t *testing.T) {
 		}))
 	t.Cleanup(server.Close)
 
-	listing, lookupError := NewFugleSymbolLookupProxy(
+	listing, err := NewFugleSymbolLookupProxy(
 		server.URL+"/ticker", "a-key", fugleRequestTimeout, venuehttp.NewRequestPacer(0)).
 		LookUpSymbol(t.Context(), market.MarketTaiwanStock, "2330")
 
-	require.NoError(t, lookupError)
+	require.NoError(t, err)
 	assert.True(t, listing.IsListed)
 	assert.Equal(t, "台積電", listing.DisplayName)
 }
@@ -439,56 +439,56 @@ func TestFugleStillWatchesASymbolWhoseNameItCouldNotRead(t *testing.T) {
 		}))
 	t.Cleanup(server.Close)
 
-	listing, lookupError := NewFugleSymbolLookupProxy(
+	listing, err := NewFugleSymbolLookupProxy(
 		server.URL+"/ticker", "a-key", fugleRequestTimeout, venuehttp.NewRequestPacer(0)).
 		LookUpSymbol(t.Context(), market.MarketTaiwanStock, "2330")
 
-	require.NoError(t, lookupError)
+	require.NoError(t, err)
 	assert.True(t, listing.IsListed)
 	assert.Empty(t, listing.DisplayName)
 }
 
 func TestFugleReportsALookupItCannotReach(t *testing.T) {
-	_, lookupError := NewFugleSymbolLookupProxy(
+	_, err := NewFugleSymbolLookupProxy(
 		"http://127.0.0.1:1/ticker", "a-key", 50*time.Millisecond, venuehttp.NewRequestPacer(0)).
 		LookUpSymbol(t.Context(), market.MarketTaiwanStock, "2330")
 
-	require.Error(t, lookupError)
+	require.Error(t, err)
 }
 
 func TestFugleReportsAnAddressItCannotEvenAskAt(t *testing.T) {
 	// A misconfigured address must fail rather than report an empty market.
 	now := func() time.Time { return taipeiAt(t, "2026-09-08T10:07:00+08:00") }
 
-	_, fetchError := NewFugleMarketDataProxy(
+	_, err := NewFugleMarketDataProxy(
 		"http://\x7f/intraday", "http://\x7f/historical",
 		"a-key", taipeiMarket(), now, fugleRequestTimeout, venuehttp.NewRequestPacer(0),
 	).FetchKCandles(t.Context(), fugleWindow(
 		t, "2026-09-08T09:40:00+08:00", "2026-09-08T10:00:00+08:00"))
 
-	require.Error(t, fetchError)
-	assert.NotErrorIs(t, fetchError, kcandle.ErrMarketDataNotHeld)
+	require.Error(t, err)
+	assert.NotErrorIs(t, err, kcandle.ErrMarketDataNotHeld)
 }
 
 func TestFugleReportsASourceItCannotReach(t *testing.T) {
 	// Unreachable is a refusal, never a closed day.
 	now := func() time.Time { return taipeiAt(t, "2026-09-08T10:07:00+08:00") }
 
-	_, fetchError := NewFugleMarketDataProxy(
+	_, err := NewFugleMarketDataProxy(
 		"http://127.0.0.1:1/intraday", "http://127.0.0.1:1/historical",
 		"a-key", taipeiMarket(), now, 50*time.Millisecond, venuehttp.NewRequestPacer(0),
 	).FetchKCandles(t.Context(), fugleWindow(
 		t, "2026-09-08T09:40:00+08:00", "2026-09-08T10:00:00+08:00"))
 
-	require.Error(t, fetchError)
-	assert.NotErrorIs(t, fetchError, kcandle.ErrMarketDataNotHeld)
+	require.Error(t, err)
+	assert.NotErrorIs(t, err, kcandle.ErrMarketDataNotHeld)
 }
 
 func TestFugleReportsALookupAddressItCannotEvenAskAt(t *testing.T) {
-	_, lookupError := NewFugleSymbolLookupProxy("http://\x7f/ticker", "a-key", fugleRequestTimeout, venuehttp.NewRequestPacer(0)).
+	_, err := NewFugleSymbolLookupProxy("http://\x7f/ticker", "a-key", fugleRequestTimeout, venuehttp.NewRequestPacer(0)).
 		LookUpSymbol(t.Context(), market.MarketTaiwanStock, "2330")
 
-	require.Error(t, lookupError)
+	require.Error(t, err)
 }
 
 func TestFugleNeverAsksAboutADayTheMarketCannotTradeOn(t *testing.T) {
@@ -497,11 +497,11 @@ func TestFugleNeverAsksAboutADayTheMarketCannotTradeOn(t *testing.T) {
 	source.answersWith("", fugleAnswerJson("2330"))
 
 	// Friday to Monday with "now" the following Tuesday, so every day goes to the historical address.
-	_, fetchError := source.proxyAt(t, taipeiAt(t, "2026-09-15T20:00:00+08:00")).
+	_, err := source.proxyAt(t, taipeiAt(t, "2026-09-15T20:00:00+08:00")).
 		FetchKCandles(t.Context(), fugleWindow(
 			t, "2026-09-11T09:00:00+08:00", "2026-09-14T13:29:00+08:00"))
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 
 	askedDays := make([]string, 0)
 	for _, request := range source.askedHistorical() {

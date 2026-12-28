@@ -171,7 +171,7 @@ func TestASignedRequestIsStampedOnceAndOnlyWhenItIsSent(t *testing.T) {
 	orderProxy.PrepareIsolatedLeverage(t.Context(), aTradingKeyCredential, "BTCUSDT", 3)
 	assert.Equal(t, 2, clockReads, "one stamp for each of the two requests")
 
-	_, verifyError := verificationProxy.VerifyTradingKey(t.Context(), aTradingKeyCredential)
-	require.NoError(t, verifyError)
+	_, err := verificationProxy.VerifyTradingKey(t.Context(), aTradingKeyCredential)
+	require.NoError(t, err)
 	assert.Equal(t, 3, clockReads)
 }

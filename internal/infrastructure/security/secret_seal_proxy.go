@@ -21,18 +21,18 @@ type SecretSealProxy struct {
 
 // NewSecretSealProxy tolerates a missing or invalid key so unrelated features still start; both methods then refuse.
 func NewSecretSealProxy(base64Key string) *SecretSealProxy {
-	key, decodeError := base64.StdEncoding.DecodeString(base64Key)
-	if decodeError != nil || len(key) != secretSealKeyLength {
+	key, err := base64.StdEncoding.DecodeString(base64Key)
+	if err != nil || len(key) != secretSealKeyLength {
 		return &SecretSealProxy{}
 	}
 
-	block, blockError := aes.NewCipher(key)
-	if blockError != nil {
+	block, err := aes.NewCipher(key)
+	if err != nil {
 		return &SecretSealProxy{}
 	}
 
-	aeadCipher, aeadError := cipher.NewGCM(block)
-	if aeadError != nil {
+	aeadCipher, err := cipher.NewGCM(block)
+	if err != nil {
 		return &SecretSealProxy{}
 	}
 
@@ -46,8 +46,8 @@ func (p *SecretSealProxy) Seal(plaintext string) (string, error) {
 	}
 
 	nonce := make([]byte, p.aeadCipher.NonceSize())
-	if _, randomError := rand.Read(nonce); randomError != nil {
-		return "", fmt.Errorf("seal secret: %w", randomError)
+	if _, err := rand.Read(nonce); err != nil {
+		return "", fmt.Errorf("seal secret: %w", err)
 	}
 
 	sealed := p.aeadCipher.Seal(nonce, nonce, []byte(plaintext), nil)
@@ -61,9 +61,9 @@ func (p *SecretSealProxy) Unseal(sealed string) (string, error) {
 		return "", domainerror.ErrSecretSealUnavailable
 	}
 
-	sealedBytes, decodeError := base64.StdEncoding.DecodeString(sealed)
-	if decodeError != nil {
-		return "", fmt.Errorf("unseal secret: %w", decodeError)
+	sealedBytes, err := base64.StdEncoding.DecodeString(sealed)
+	if err != nil {
+		return "", fmt.Errorf("unseal secret: %w", err)
 	}
 
 	nonceSize := p.aeadCipher.NonceSize()
@@ -71,10 +71,10 @@ func (p *SecretSealProxy) Unseal(sealed string) (string, error) {
 		return "", fmt.Errorf("unseal secret: 保存的內容比它的隨機料還短")
 	}
 
-	plaintext, openError := p.aeadCipher.Open(
+	plaintext, err := p.aeadCipher.Open(
 		nil, sealedBytes[:nonceSize], sealedBytes[nonceSize:], nil)
-	if openError != nil {
-		return "", fmt.Errorf("unseal secret: %w", openError)
+	if err != nil {
+		return "", fmt.Errorf("unseal secret: %w", err)
 	}
 
 	return string(plaintext), nil

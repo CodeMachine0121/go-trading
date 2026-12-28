@@ -42,7 +42,7 @@ func (r *ConnectorAuthorizationCodeRepository) FindByDigest(
 func (r *ConnectorAuthorizationCodeRepository) Redeem(
 	ctx context.Context, codeID uint, session user.Session,
 ) (user.Session, error) {
-	transactionError := r.database.WithContext(ctx).Transaction(
+	err := r.database.WithContext(ctx).Transaction(
 		func(transaction *gorm.DB) error {
 			redeemed := transaction.
 				Model(&connectorauthorization.ConnectorAuthorizationCode{}).
@@ -62,8 +62,8 @@ func (r *ConnectorAuthorizationCodeRepository) Redeem(
 
 			return nil
 		})
-	if transactionError != nil {
-		return user.Session{}, transactionError
+	if err != nil {
+		return user.Session{}, err
 	}
 
 	return session, nil

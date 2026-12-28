@@ -73,15 +73,15 @@ func (p *FugleMarketDataProxy) FetchKCandles(
 			queryValues.Set("to", requestedDate)
 		}
 
-		reportedCandles, readError := p.source.readCandles(
+		reportedCandles, err := p.source.readCandles(
 			ctx, baseUrl, queryValues, window.Symbol)
 		// The source answers a day it holds nothing for (a holiday the calendar does not know) with not found; only that answer is marked, so every other failure stays a refusal. The day is named, since a run of them is read day by day.
-		if refusal, isRefused := errors.AsType[fugleRefusalError](readError); isRefused &&
+		if refusal, isRefused := errors.AsType[fugleRefusalError](err); isRefused &&
 			refusal.statusCode == http.StatusNotFound {
 			return nil, fmt.Errorf("%w: %w on %s", kcandle.ErrMarketDataNotHeld, refusal, requestedDate)
 		}
-		if readError != nil {
-			return nil, readError
+		if err != nil {
+			return nil, err
 		}
 
 		for _, reportedCandle := range reportedCandles {

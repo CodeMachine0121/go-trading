@@ -39,7 +39,7 @@ func (r *ContractTradeRecordRepository) Create(
 ) (tradejournal.ContractTradeRecord, error) {
 	createdID := uint(0)
 
-	transactionError := r.database.WithContext(ctx).Transaction(
+	err := r.database.WithContext(ctx).Transaction(
 		func(transaction *gorm.DB) error {
 			row := record
 			row.ID = 0
@@ -54,8 +54,8 @@ func (r *ContractTradeRecordRepository) Create(
 
 			return r.writeChildren(transaction, row.ID, record)
 		})
-	if transactionError != nil {
-		return tradejournal.ContractTradeRecord{}, r.writeFailureOf(transactionError)
+	if err != nil {
+		return tradejournal.ContractTradeRecord{}, r.writeFailureOf(err)
 	}
 
 	return r.FindByID(ctx, createdID)
@@ -64,7 +64,7 @@ func (r *ContractTradeRecordRepository) Create(
 func (r *ContractTradeRecordRepository) Save(
 	ctx context.Context, record tradejournal.ContractTradeRecord,
 ) (tradejournal.ContractTradeRecord, error) {
-	transactionError := r.database.WithContext(ctx).Transaction(
+	err := r.database.WithContext(ctx).Transaction(
 		func(transaction *gorm.DB) error {
 			row := record
 			row.Fills = nil
@@ -101,8 +101,8 @@ func (r *ContractTradeRecordRepository) Save(
 
 			return r.writeChildren(transaction, record.ID, record)
 		})
-	if transactionError != nil {
-		return tradejournal.ContractTradeRecord{}, r.writeFailureOf(transactionError)
+	if err != nil {
+		return tradejournal.ContractTradeRecord{}, r.writeFailureOf(err)
 	}
 
 	return r.FindByID(ctx, record.ID)
@@ -168,12 +168,12 @@ func (r *ContractTradeRecordRepository) writeChildren(
 }
 
 // writeFailureOf maps a broken open-position index to its business meaning; anything else stays a fault.
-func (r *ContractTradeRecordRepository) writeFailureOf(writeError error) error {
-	if violatesUniqueIndex(writeError, ContractTradeOneOpenPerSymbolDirectionIndex) {
+func (r *ContractTradeRecordRepository) writeFailureOf(err error) error {
+	if violatesUniqueIndex(err, ContractTradeOneOpenPerSymbolDirectionIndex) {
 		return tradejournal.ContractTradeOpenPositionExists("這個合約標的", "這個方向", 0)
 	}
 
-	return fmt.Errorf("save contract trade record: %w", writeError)
+	return fmt.Errorf("save contract trade record: %w", err)
 }
 
 func (r *ContractTradeRecordRepository) FindByID(

@@ -56,8 +56,8 @@ func newAssistantUnderTest(
 
 	standIn := httptest.NewServer(http.HandlerFunc(
 		func(writer http.ResponseWriter, request *http.Request) {
-			body, readError := io.ReadAll(request.Body)
-			require.NoError(t, readError)
+			body, err := io.ReadAll(request.Body)
+			require.NoError(t, err)
 			require.NoError(t, json.Unmarshal(body, sentRequest))
 
 			time.Sleep(responseDelay)
@@ -104,9 +104,9 @@ const answeredResponse = `{"id":"msg_1","type":"message","role":"assistant",` +
 func TestClaudeAssistantProxyAsksWithWhatItWasGiven(t *testing.T) {
 	fixture := newAssistantUnderTest(t, http.StatusOK, answeredResponse, 0)
 
-	reply, replyError := fixture.assistantProxy.Reply(t.Context(), aTurnRequest())
+	reply, err := fixture.assistantProxy.Reply(t.Context(), aTurnRequest())
 
-	require.NoError(t, replyError)
+	require.NoError(t, err)
 	assert.Equal(t, "最近在盤整", reply.Answer)
 	assert.Empty(t, reply.QueryCalls)
 	// Cached tokens count toward usage too.
@@ -120,9 +120,9 @@ func TestClaudeAssistantProxyAsksWithWhatItWasGiven(t *testing.T) {
 func TestClaudeAssistantProxyCachesTheOnePartThatNeverChanges(t *testing.T) {
 	fixture := newAssistantUnderTest(t, http.StatusOK, answeredResponse, 0)
 
-	_, replyError := fixture.assistantProxy.Reply(t.Context(), aTurnRequest())
+	_, err := fixture.assistantProxy.Reply(t.Context(), aTurnRequest())
 
-	require.NoError(t, replyError)
+	require.NoError(t, err)
 	require.Len(t, fixture.sentRequest.System, 1)
 	assert.NotEmpty(t, fixture.sentRequest.System[0].Text)
 	assert.NotEmpty(t, fixture.sentRequest.System[0].CacheControl)
@@ -131,9 +131,9 @@ func TestClaudeAssistantProxyCachesTheOnePartThatNeverChanges(t *testing.T) {
 func TestClaudeAssistantProxyOffersEachCapabilityWithArgumentsItCanRead(t *testing.T) {
 	fixture := newAssistantUnderTest(t, http.StatusOK, answeredResponse, 0)
 
-	_, replyError := fixture.assistantProxy.Reply(t.Context(), aTurnRequest())
+	_, err := fixture.assistantProxy.Reply(t.Context(), aTurnRequest())
 
-	require.NoError(t, replyError)
+	require.NoError(t, err)
 	require.Len(t, fixture.sentRequest.Tools, 1)
 	assert.Equal(t, "list_trading_symbols", fixture.sentRequest.Tools[0].Name)
 	assert.Equal(t, "列出交易標的", fixture.sentRequest.Tools[0].Description)
@@ -152,9 +152,9 @@ func TestClaudeAssistantProxyOffersEachCapabilityWithArgumentsItCanRead(t *testi
 func TestClaudeAssistantProxyLaysOutTheConversationInTurns(t *testing.T) {
 	fixture := newAssistantUnderTest(t, http.StatusOK, answeredResponse, 0)
 
-	_, replyError := fixture.assistantProxy.Reply(t.Context(), aTurnRequest())
+	_, err := fixture.assistantProxy.Reply(t.Context(), aTurnRequest())
 
-	require.NoError(t, replyError)
+	require.NoError(t, err)
 	require.Len(t, fixture.sentRequest.Messages, 3)
 	assert.Equal(t, "user", fixture.sentRequest.Messages[0].Role)
 	assert.Equal(t, "上次問的", fixture.sentRequest.Messages[0].Content[0].Text)
@@ -185,9 +185,9 @@ func TestClaudeAssistantProxyGivesEveryLookupItsResult(t *testing.T) {
 		},
 	}
 
-	_, replyError := fixture.assistantProxy.Reply(t.Context(), request)
+	_, err := fixture.assistantProxy.Reply(t.Context(), request)
 
-	require.NoError(t, replyError)
+	require.NoError(t, err)
 	require.Len(t, fixture.sentRequest.Messages, 7)
 
 	assert.Equal(t, "assistant", fixture.sentRequest.Messages[3].Role)
@@ -212,9 +212,9 @@ func TestClaudeAssistantProxyTellsTheAssistantWhenItsQueriesAreSpent(t *testing.
 	request := aTurnRequest()
 	request.QueryLimitReached = true
 
-	_, replyError := fixture.assistantProxy.Reply(t.Context(), request)
+	_, err := fixture.assistantProxy.Reply(t.Context(), request)
 
-	require.NoError(t, replyError)
+	require.NoError(t, err)
 	lastMessage := fixture.sentRequest.Messages[len(fixture.sentRequest.Messages)-1]
 	require.Len(t, lastMessage.Content, 2)
 	assert.Contains(t, lastMessage.Content[1].Text, "查詢次數已用盡")
@@ -230,9 +230,9 @@ func TestClaudeAssistantProxyReportsWhichCapabilitiesTheAssistantWants(t *testin
 			`{"type":"tool_use","id":"call_9","name":"list_trading_symbols","input":{"symbol":"BTCUSDT"}}],`+
 			`"stop_reason":"tool_use","usage":{"input_tokens":100,"output_tokens":50}}`, 0)
 
-	reply, replyError := fixture.assistantProxy.Reply(t.Context(), aTurnRequest())
+	reply, err := fixture.assistantProxy.Reply(t.Context(), aTurnRequest())
 
-	require.NoError(t, replyError)
+	require.NoError(t, err)
 	assert.Equal(t, "我先查一下", reply.Answer)
 	require.Len(t, reply.QueryCalls, 1)
 	assert.Equal(t, "call_9", reply.QueryCalls[0].CallID)
@@ -244,19 +244,19 @@ func TestClaudeAssistantProxyReportsWhichCapabilitiesTheAssistantWants(t *testin
 func TestClaudeAssistantProxyReportsAnAssistantThatWouldNotAnswer(t *testing.T) {
 	fixture := newAssistantUnderTest(t, http.StatusInternalServerError, `{"error":"boom"}`, 0)
 
-	_, replyError := fixture.assistantProxy.Reply(t.Context(), aTurnRequest())
+	_, err := fixture.assistantProxy.Reply(t.Context(), aTurnRequest())
 
-	require.Error(t, replyError)
-	assert.Contains(t, replyError.Error(), "ask assistant")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "ask assistant")
 }
 
 func TestClaudeAssistantProxyStopsWaitingAfterTheTimeAllowed(t *testing.T) {
 	fixture := newAssistantUnderTest(t, http.StatusOK, answeredResponse, 500*time.Millisecond)
 
-	_, replyError := fixture.assistantProxy.Reply(t.Context(), aTurnRequest())
+	_, err := fixture.assistantProxy.Reply(t.Context(), aTurnRequest())
 
-	require.Error(t, replyError)
-	assert.Contains(t, replyError.Error(), "ask assistant")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "ask assistant")
 }
 
 func TestClaudeAssistantProxyRefusesToOfferACapabilityItCannotDescribe(t *testing.T) {
@@ -267,10 +267,10 @@ func TestClaudeAssistantProxyRefusesToOfferACapabilityItCannotDescribe(t *testin
 		{Name: "broken", Description: "壞掉的", ArgumentSchema: `not a schema`},
 	}
 
-	_, replyError := fixture.assistantProxy.Reply(t.Context(), request)
+	_, err := fixture.assistantProxy.Reply(t.Context(), request)
 
-	require.Error(t, replyError)
-	assert.Contains(t, replyError.Error(), "broken")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "broken")
 }
 
 func TestClaudeAssistantProxyReplaysOneRoundAsOneTurn(t *testing.T) {
@@ -287,9 +287,9 @@ func TestClaudeAssistantProxyReplaysOneRoundAsOneTurn(t *testing.T) {
 		},
 	}}
 
-	_, replyError := fixture.assistantProxy.Reply(t.Context(), request)
+	_, err := fixture.assistantProxy.Reply(t.Context(), request)
 
-	require.NoError(t, replyError)
+	require.NoError(t, err)
 	// 三則近期訊息加上這一輪的助手訊息與回覆，共五則。
 	require.Len(t, fixture.sentRequest.Messages, 5)
 
@@ -319,9 +319,9 @@ func TestClaudeAssistantProxyLeavesOutANarrationThatWasNotThere(t *testing.T) {
 		},
 	}}
 
-	_, replyError := fixture.assistantProxy.Reply(t.Context(), request)
+	_, err := fixture.assistantProxy.Reply(t.Context(), request)
 
-	require.NoError(t, replyError)
+	require.NoError(t, err)
 	assistantTurn := fixture.sentRequest.Messages[3]
 	require.Len(t, assistantTurn.Content, 1)
 	assert.Equal(t, "tool_use", assistantTurn.Content[0].Type)
@@ -330,9 +330,9 @@ func TestClaudeAssistantProxyLeavesOutANarrationThatWasNotThere(t *testing.T) {
 func TestClaudeAssistantProxyTellsTheAssistantAReplayOnlyEverTradesSpot(t *testing.T) {
 	fixture := newAssistantUnderTest(t, http.StatusOK, answeredResponse, 0)
 
-	_, replyError := fixture.assistantProxy.Reply(t.Context(), aTurnRequest())
+	_, err := fixture.assistantProxy.Reply(t.Context(), aTurnRequest())
 
-	require.NoError(t, replyError)
+	require.NoError(t, err)
 	require.Len(t, fixture.sentRequest.System, 1)
 	instructions := fixture.sentRequest.System[0].Text
 

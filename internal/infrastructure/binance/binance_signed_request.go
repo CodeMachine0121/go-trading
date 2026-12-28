@@ -51,10 +51,10 @@ func (b binanceSignedRequest) sendThrough(
 	signer.Write([]byte(unsignedQuery))
 	signedQuery := unsignedQuery + "&signature=" + hex.EncodeToString(signer.Sum(nil))
 
-	request, buildError := http.NewRequestWithContext(
+	request, err := http.NewRequestWithContext(
 		ctx, b.method, b.address+"?"+signedQuery, nil)
-	if buildError != nil {
-		return nil, binanceUnbuildableRequestError{cause: buildError}
+	if err != nil {
+		return nil, binanceUnbuildableRequestError{cause: err}
 	}
 	request.Header.Set("X-MBX-APIKEY", b.credential.ApiKey)
 

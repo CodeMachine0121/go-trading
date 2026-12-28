@@ -92,21 +92,21 @@ func (p *BinanceContractTradeHistoryProxy) VisitDailyTrades(
 	}
 	defer func() { <-p.archiveDownloads }()
 
-	if waitError := p.archivePacer.WaitForTurn(ctx); waitError != nil {
-		return false, waitError
+	if err := p.archivePacer.WaitForTurn(ctx); err != nil {
+		return false, err
 	}
 
 	dayName := day.UTC().Format(archiveDayLayout)
 	fileUrl := fmt.Sprintf("%s/%s/%s-aggTrades-%s.zip", p.archiveBaseUrl, symbol, symbol, dayName)
 	unreadableDay := fmt.Sprintf("read trade archive for %s on %s", symbol, dayName)
 
-	request, buildError := http.NewRequestWithContext(ctx, http.MethodGet, fileUrl, nil)
-	if buildError != nil {
-		return false, fmt.Errorf("%s: %w", unreadableDay, buildError)
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, fileUrl, nil)
+	if err != nil {
+		return false, fmt.Errorf("%s: %w", unreadableDay, err)
 	}
-	response, requestError := p.archiveHttpClient.Do(request)
-	if requestError != nil {
-		return false, fmt.Errorf("%s: %w", unreadableDay, requestError)
+	response, err := p.archiveHttpClient.Do(request)
+	if err != nil {
+		return false, fmt.Errorf("%s: %w", unreadableDay, err)
 	}
 	defer func() { _ = response.Body.Close() }()
 
@@ -198,12 +198,12 @@ func (p *BinanceContractTradeHistoryProxy) VisitTradesBetween(
 		}
 
 		// The venue's end time is inclusive, so the window stops a millisecond short of its end.
-		page, pageError := p.fetchLivePage(ctx, symbol, url.Values{
+		page, err := p.fetchLivePage(ctx, symbol, url.Values{
 			"startTime": {strconv.FormatInt(windowStart.UnixMilli(), 10)},
 			"endTime":   {strconv.FormatInt(windowEnd.UnixMilli()-1, 10)},
 		})
-		if pageError != nil {
-			return pageError
+		if err != nil {
+			return err
 		}
 
 		// A full page may leave trades behind in this window; the rest are read on by identifier, which also carries past the window.
@@ -229,11 +229,11 @@ func (p *BinanceContractTradeHistoryProxy) VisitTradesBetween(
 				break
 			}
 
-			page, pageError = p.fetchLivePage(ctx, symbol, url.Values{
+			page, err = p.fetchLivePage(ctx, symbol, url.Values{
 				"fromId": {strconv.FormatInt(page[len(page)-1].AggregateTradeID+1, 10)},
 			})
-			if pageError != nil {
-				return pageError
+			if err != nil {
+				return err
 			}
 			pagedOnByIdentifier = true
 		}
@@ -250,10 +250,10 @@ func (p *BinanceContractTradeHistoryProxy) fetchLivePage(
 ) ([]liveAggregatedTrade, error) {
 	query.Set("symbol", symbol)
 	query.Set("limit", strconv.Itoa(liveTradePageLength))
-	response, openError := p.liveSource.open(
+	response, err := p.liveSource.open(
 		ctx, p.liveTradesUrl+"?"+query.Encode(), symbol)
-	if openError != nil {
-		return nil, openError
+	if err != nil {
+		return nil, err
 	}
 	defer func() { _ = response.Body.Close() }()
 
@@ -270,22 +270,22 @@ func (p *BinanceContractTradeHistoryProxy) fetchLivePage(
 func parseAggregatedTrade(
 	price string, quantity string, firstTradeID string, lastTradeID string, tradeTime string, buyerIsMaker bool,
 ) (contractorderflow.ContractAggregatedTradeVo, error) {
-	tradePrice, priceError := decimal.NewFromString(strings.TrimSpace(price))
-	if priceError != nil {
-		return contractorderflow.ContractAggregatedTradeVo{}, fmt.Errorf("price %q: %w", price, priceError)
+	tradePrice, err := decimal.NewFromString(strings.TrimSpace(price))
+	if err != nil {
+		return contractorderflow.ContractAggregatedTradeVo{}, fmt.Errorf("price %q: %w", price, err)
 	}
-	tradeQuantity, quantityError := strconv.ParseFloat(strings.TrimSpace(quantity), 64)
-	if quantityError != nil {
-		return contractorderflow.ContractAggregatedTradeVo{}, fmt.Errorf("quantity %q: %w", quantity, quantityError)
+	tradeQuantity, err := strconv.ParseFloat(strings.TrimSpace(quantity), 64)
+	if err != nil {
+		return contractorderflow.ContractAggregatedTradeVo{}, fmt.Errorf("quantity %q: %w", quantity, err)
 	}
 	first, firstError := strconv.ParseInt(strings.TrimSpace(firstTradeID), 10, 64)
-	last, lastError := strconv.ParseInt(strings.TrimSpace(lastTradeID), 10, 64)
-	if firstError != nil || lastError != nil {
+	last, err := strconv.ParseInt(strings.TrimSpace(lastTradeID), 10, 64)
+	if firstError != nil || err != nil {
 		return contractorderflow.ContractAggregatedTradeVo{}, fmt.Errorf("trade identifiers %q to %q", firstTradeID, lastTradeID)
 	}
-	stamp, stampError := strconv.ParseInt(strings.TrimSpace(tradeTime), 10, 64)
-	if stampError != nil {
-		return contractorderflow.ContractAggregatedTradeVo{}, fmt.Errorf("trade time %q: %w", tradeTime, stampError)
+	stamp, err := strconv.ParseInt(strings.TrimSpace(tradeTime), 10, 64)
+	if err != nil {
+		return contractorderflow.ContractAggregatedTradeVo{}, fmt.Errorf("trade time %q: %w", tradeTime, err)
 	}
 
 	timestamp := time.UnixMilli(stamp)

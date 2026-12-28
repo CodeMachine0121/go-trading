@@ -38,9 +38,9 @@ func TestContractSymbolLookupFindsAListedContract(t *testing.T) {
 	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		servedBy(t, wholeContractCatalogue), noFundingIntervals(t), requestTimeout, unpaced(), 0, nil)
 
-	listing, lookupError := lookupProxy.LookUpSymbol(t.Context(), "BTCUSDT")
+	listing, err := lookupProxy.LookUpSymbol(t.Context(), "BTCUSDT")
 
-	require.NoError(t, lookupError)
+	require.NoError(t, err)
 	assert.True(t, listing.IsListed)
 }
 
@@ -48,9 +48,9 @@ func TestContractSymbolLookupFindsAContractThatOnlyThisVenueHas(t *testing.T) {
 	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		servedBy(t, wholeContractCatalogue), noFundingIntervals(t), requestTimeout, unpaced(), 0, nil)
 
-	listing, lookupError := lookupProxy.LookUpSymbol(t.Context(), "1000PEPEUSDT")
+	listing, err := lookupProxy.LookUpSymbol(t.Context(), "1000PEPEUSDT")
 
-	require.NoError(t, lookupError)
+	require.NoError(t, err)
 	assert.True(t, listing.IsListed)
 }
 
@@ -58,9 +58,9 @@ func TestContractSymbolLookupRejectsAnUnlistedContractDespiteASuccessfulAnswer(t
 	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		servedBy(t, wholeContractCatalogue), noFundingIntervals(t), requestTimeout, unpaced(), 0, nil)
 
-	listing, lookupError := lookupProxy.LookUpSymbol(t.Context(), "NOSUCHPAIR")
+	listing, err := lookupProxy.LookUpSymbol(t.Context(), "NOSUCHPAIR")
 
-	require.NoError(t, lookupError)
+	require.NoError(t, err)
 	assert.False(t, listing.IsListed)
 }
 
@@ -69,9 +69,9 @@ func TestContractSymbolLookupDoesNotTreatALookAlikeNameAsAMatch(t *testing.T) {
 		servedBy(t, `{"symbols":[{"symbol":"1000SHIBUSDT","status":"TRADING","contractType":"PERPETUAL"}]}`),
 		noFundingIntervals(t), requestTimeout, unpaced(), 0, nil)
 
-	listing, lookupError := lookupProxy.LookUpSymbol(t.Context(), "SHIBUSDT")
+	listing, err := lookupProxy.LookUpSymbol(t.Context(), "SHIBUSDT")
 
-	require.NoError(t, lookupError)
+	require.NoError(t, err)
 	assert.False(t, listing.IsListed)
 }
 
@@ -84,27 +84,27 @@ func TestContractSymbolLookupSaysSoWhenTheSourceRefuses(t *testing.T) {
 	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		server.URL, noFundingIntervals(t), requestTimeout, unpaced(), 0, nil)
 
-	_, lookupError := lookupProxy.LookUpSymbol(t.Context(), "BTCUSDT")
+	_, err := lookupProxy.LookUpSymbol(t.Context(), "BTCUSDT")
 
-	assert.ErrorContains(t, lookupError, "429")
+	assert.ErrorContains(t, err, "429")
 }
 
 func TestContractSymbolLookupSaysSoWhenTheAnswerCannotBeRead(t *testing.T) {
 	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		servedBy(t, "not json"), noFundingIntervals(t), requestTimeout, unpaced(), 0, nil)
 
-	_, lookupError := lookupProxy.LookUpSymbol(t.Context(), "BTCUSDT")
+	_, err := lookupProxy.LookUpSymbol(t.Context(), "BTCUSDT")
 
-	assert.Error(t, lookupError)
+	assert.Error(t, err)
 }
 
 func TestContractSymbolLookupSaysSoWhenTheSourceCannotBeReached(t *testing.T) {
 	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		"http://127.0.0.1:1", noFundingIntervals(t), requestTimeout, unpaced(), 0, nil)
 
-	_, lookupError := lookupProxy.LookUpSymbol(t.Context(), "BTCUSDT")
+	_, err := lookupProxy.LookUpSymbol(t.Context(), "BTCUSDT")
 
-	assert.Error(t, lookupError)
+	assert.Error(t, err)
 }
 
 func TestContractSymbolLookupGivesUpWhenTheCallerHasGoneAway(t *testing.T) {
@@ -113,18 +113,18 @@ func TestContractSymbolLookupGivesUpWhenTheCallerHasGoneAway(t *testing.T) {
 	ctx, abandon := context.WithCancel(t.Context())
 	abandon()
 
-	_, lookupError := lookupProxy.LookUpSymbol(ctx, "BTCUSDT")
+	_, err := lookupProxy.LookUpSymbol(ctx, "BTCUSDT")
 
-	assert.ErrorIs(t, lookupError, context.Canceled)
+	assert.ErrorIs(t, err, context.Canceled)
 }
 
 func TestContractSymbolLookupSaysSoWhenTheAddressCannotBeTurnedIntoARequest(t *testing.T) {
 	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		"http://\x7f", noFundingIntervals(t), requestTimeout, unpaced(), 0, nil)
 
-	_, lookupError := lookupProxy.LookUpSymbol(t.Context(), "BTCUSDT")
+	_, err := lookupProxy.LookUpSymbol(t.Context(), "BTCUSDT")
 
-	assert.ErrorContains(t, lookupError, "reach contract market source")
+	assert.ErrorContains(t, err, "reach contract market source")
 }
 
 func TestContractSymbolLookupAcceptsAPerpetualOnATraditionalFinanceUnderlying(t *testing.T) {
@@ -132,9 +132,9 @@ func TestContractSymbolLookupAcceptsAPerpetualOnATraditionalFinanceUnderlying(t 
 	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		servedBy(t, wholeContractCatalogue), noFundingIntervals(t), requestTimeout, unpaced(), 0, nil)
 
-	listing, lookupError := lookupProxy.LookUpSymbol(t.Context(), "XAUUSDT")
+	listing, err := lookupProxy.LookUpSymbol(t.Context(), "XAUUSDT")
 
-	require.NoError(t, lookupError)
+	require.NoError(t, err)
 	assert.True(t, listing.IsListed)
 }
 
@@ -152,9 +152,9 @@ func TestContractSymbolLookupRefusesAContractNobodyCouldFollow(t *testing.T) {
 			lookupProxy := NewBinanceContractSymbolLookupProxy(
 				servedBy(t, wholeContractCatalogue), noFundingIntervals(t), requestTimeout, unpaced(), 0, nil)
 
-			listing, lookupError := lookupProxy.LookUpSymbol(t.Context(), testCase.symbol)
+			listing, err := lookupProxy.LookUpSymbol(t.Context(), testCase.symbol)
 
-			require.NoError(t, lookupError)
+			require.NoError(t, err)
 			assert.False(t, listing.IsListed)
 		})
 	}
@@ -165,9 +165,9 @@ func TestContractSymbolLookupRefusesAKindItDoesNotRecognise(t *testing.T) {
 		servedBy(t, `{"symbols":[{"symbol":"NEWUSDT","status":"TRADING","contractType":"SOMETHING_NEW"}]}`),
 		noFundingIntervals(t), requestTimeout, unpaced(), 0, nil)
 
-	listing, lookupError := lookupProxy.LookUpSymbol(t.Context(), "NEWUSDT")
+	listing, err := lookupProxy.LookUpSymbol(t.Context(), "NEWUSDT")
 
-	require.NoError(t, lookupError)
+	require.NoError(t, err)
 	assert.False(t, listing.IsListed)
 }
 
@@ -204,9 +204,9 @@ func TestContractSymbolLookupCarriesTheSpecificationOfTheContractItFinds(t *test
 	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		servedBy(t, catalogueWithSpecifications), servedBy(t, fundingIntervalList), requestTimeout, unpaced(), 0, nil)
 
-	listing, lookupError := lookupProxy.LookUpSymbol(t.Context(), "BTCUSDT")
+	listing, err := lookupProxy.LookUpSymbol(t.Context(), "BTCUSDT")
 
-	require.NoError(t, lookupError)
+	require.NoError(t, err)
 	assert.True(t, listing.IsListed)
 	specification := listing.Specification
 	assert.Equal(t, "BTCUSDT", specification.Symbol)
@@ -223,9 +223,9 @@ func TestContractSymbolLookupReadsTheFundingIntervalFromTheListOfExceptions(t *t
 	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		servedBy(t, catalogueWithSpecifications), servedBy(t, fundingIntervalList), requestTimeout, unpaced(), 0, nil)
 
-	listing, lookupError := lookupProxy.LookUpSymbol(t.Context(), "LPTUSDT")
+	listing, err := lookupProxy.LookUpSymbol(t.Context(), "LPTUSDT")
 
-	require.NoError(t, lookupError)
+	require.NoError(t, err)
 	require.NotNil(t, listing.Specification.FundingIntervalHours)
 	assert.Equal(t, 4, *listing.Specification.FundingIntervalHours)
 }
@@ -234,9 +234,9 @@ func TestContractSymbolLookupStillFollowsAContractWhoseSpecificationCannotBeRead
 	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		servedBy(t, catalogueWithSpecifications), servedBy(t, fundingIntervalList), requestTimeout, unpaced(), 0, nil)
 
-	listing, lookupError := lookupProxy.LookUpSymbol(t.Context(), "ODDUSDT")
+	listing, err := lookupProxy.LookUpSymbol(t.Context(), "ODDUSDT")
 
-	require.NoError(t, lookupError)
+	require.NoError(t, err)
 	assert.True(t, listing.IsListed)
 	assert.True(t, listing.Specification.TickSize.IsZero())
 }
@@ -247,9 +247,9 @@ func TestContractSymbolLookupStillFollowsAContractWhenTheFundingIntervalsCannotB
 		lookupProxy := NewBinanceContractSymbolLookupProxy(
 			servedBy(t, catalogueWithSpecifications), fundingIntervalsUrl, requestTimeout, unpaced(), 0, nil)
 
-		listing, lookupError := lookupProxy.LookUpSymbol(t.Context(), "BTCUSDT")
+		listing, err := lookupProxy.LookUpSymbol(t.Context(), "BTCUSDT")
 
-		require.NoError(t, lookupError)
+		require.NoError(t, err)
 		assert.True(t, listing.IsListed)
 		assert.True(t, listing.Specification.TickSize.IsZero())
 		assert.Nil(t, listing.Specification.FundingIntervalHours)
@@ -262,9 +262,9 @@ func TestContractSymbolLookupRefreshesNothingWhenTheFundingIntervalsCannotBeRead
 		lookupProxy := NewBinanceContractSymbolLookupProxy(
 			servedBy(t, catalogueWithSpecifications), fundingIntervalsUrl, requestTimeout, unpaced(), 0, nil)
 
-		specifications, fetchError := lookupProxy.FetchTradingSpecifications(t.Context())
+		specifications, err := lookupProxy.FetchTradingSpecifications(t.Context())
 
-		assert.Error(t, fetchError)
+		assert.Error(t, err)
 		assert.Nil(t, specifications)
 	}
 }
@@ -273,9 +273,9 @@ func TestContractSymbolLookupReportsTheSpecificationOfEveryFollowableContract(t 
 	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		servedBy(t, catalogueWithSpecifications), servedBy(t, fundingIntervalList), requestTimeout, unpaced(), 0, nil)
 
-	specifications, fetchError := lookupProxy.FetchTradingSpecifications(t.Context())
+	specifications, err := lookupProxy.FetchTradingSpecifications(t.Context())
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	// ODDUSDT is unreadable and OMGUSDT is no longer trading, so neither is reported.
 	require.Len(t, specifications, 2)
 	assert.Equal(t, "BTCUSDT", specifications[0].Symbol)
@@ -293,9 +293,9 @@ func TestContractSymbolLookupSaysSoWhenTheWholeCatalogueCannotBeFetched(t *testi
 		lookupProxy := NewBinanceContractSymbolLookupProxy(
 			catalogueUrl, servedBy(t, fundingIntervalList), requestTimeout, unpaced(), 0, nil)
 
-		specifications, fetchError := lookupProxy.FetchTradingSpecifications(t.Context())
+		specifications, err := lookupProxy.FetchTradingSpecifications(t.Context())
 
-		assert.Error(t, fetchError)
+		assert.Error(t, err)
 		assert.Nil(t, specifications)
 	}
 }
@@ -309,9 +309,9 @@ func TestContractSymbolLookupSaysSoWhenTheCatalogueIsCutOff(t *testing.T) {
 	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		server.URL, noFundingIntervals(t), requestTimeout, unpaced(), 0, nil)
 
-	_, lookupError := lookupProxy.LookUpSymbol(t.Context(), "BTCUSDT")
+	_, err := lookupProxy.LookUpSymbol(t.Context(), "BTCUSDT")
 
-	assert.ErrorContains(t, lookupError, "read contract market source answer")
+	assert.ErrorContains(t, err, "read contract market source answer")
 }
 
 func fiftySymbolCatalogue() string {
@@ -371,8 +371,8 @@ func TestContractSymbolLookupCachesCatalogueAndFundingInfoAcrossFiftySymbols(t *
 	}
 
 	// FetchTradingSpecifications must also reuse the same cached snapshots and preserve catalogue order.
-	specifications, fetchError := lookupProxy.FetchTradingSpecifications(t.Context())
-	require.NoError(t, fetchError)
+	specifications, err := lookupProxy.FetchTradingSpecifications(t.Context())
+	require.NoError(t, err)
 	require.Len(t, specifications, 50)
 	assert.Equal(t, "SYM00USDT", specifications[0].Symbol)
 	assert.Equal(t, "SYM49USDT", specifications[49].Symbol)

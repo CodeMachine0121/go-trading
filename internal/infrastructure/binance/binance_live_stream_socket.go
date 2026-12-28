@@ -59,13 +59,13 @@ func (b *binanceLiveStreamSocket) write() {
 		b.outboxMutex.Unlock()
 
 		for _, request := range requests {
-			if turnError := b.pacer.WaitForTurn(b.socketContext); turnError != nil {
+			if err := b.pacer.WaitForTurn(b.socketContext); err != nil {
 				return
 			}
 
-			body, encodeError := json.Marshal(request)
-			if encodeError != nil {
-				log.Printf("live market data: cannot encode %s request: %v", request.Method, encodeError)
+			body, err := json.Marshal(request)
+			if err != nil {
+				log.Printf("live market data: cannot encode %s request: %v", request.Method, err)
 				b.close()
 
 				return
@@ -92,11 +92,11 @@ func (b *binanceLiveStreamSocket) read(owner *binanceLiveStreamConnection) {
 	defer b.close()
 
 	for {
-		_, body, readError := b.connection.Read(b.socketContext)
-		if readError != nil {
+		_, body, err := b.connection.Read(b.socketContext)
+		if err != nil {
 			// Do not log an intentional shutdown.
 			if b.socketContext.Err() == nil {
-				log.Printf("live market data: the feed from %s ended: %v", owner.baseUrl, readError)
+				log.Printf("live market data: the feed from %s ended: %v", owner.baseUrl, err)
 			}
 
 			return
@@ -120,9 +120,9 @@ func (b *binanceLiveStreamSocket) read(owner *binanceLiveStreamConnection) {
 			continue
 		}
 
-		liveKCandle, conversionError := message.KLine.toLiveKCandleVo()
-		if conversionError != nil {
-			log.Printf("live market data: %s: %v", owner.baseUrl, conversionError)
+		liveKCandle, err := message.KLine.toLiveKCandleVo()
+		if err != nil {
+			log.Printf("live market data: %s: %v", owner.baseUrl, err)
 
 			return
 		}

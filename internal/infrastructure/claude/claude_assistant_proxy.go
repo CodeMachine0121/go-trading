@@ -102,12 +102,12 @@ func (p *ClaudeAssistantProxy) Reply(
 	defer releaseWait()
 
 	turnRequest := claudeTurnRequest(request)
-	tools, toolsError := turnRequest.toTools()
-	if toolsError != nil {
-		return assistant.AssistantReplyVo{}, toolsError
+	tools, err := turnRequest.toTools()
+	if err != nil {
+		return assistant.AssistantReplyVo{}, err
 	}
 
-	message, replyError := p.client.Messages.New(boundedContext, anthropic.MessageNewParams{
+	message, err := p.client.Messages.New(boundedContext, anthropic.MessageNewParams{
 		Model:     p.model,
 		MaxTokens: int64(request.AnswerLengthLimit),
 		// One cache breakpoint after the fixed system prompt and tools makes them a cache read on every request.
@@ -119,8 +119,8 @@ func (p *ClaudeAssistantProxy) Reply(
 		Tools:        tools,
 		Messages:     turnRequest.toMessages(),
 	})
-	if replyError != nil {
-		return assistant.AssistantReplyVo{}, fmt.Errorf("ask assistant: %w", replyError)
+	if err != nil {
+		return assistant.AssistantReplyVo{}, fmt.Errorf("ask assistant: %w", err)
 	}
 
 	return claudeAnswer{message: message}.toAssistantReplyVo(), nil

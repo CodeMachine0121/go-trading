@@ -87,10 +87,10 @@ func (f *fugleIntradayFeed) askRound(
 ) (map[string][]livefollow.LiveKCandleVo, error) {
 	round := make(map[string][]livefollow.LiveKCandleVo, len(f.channel.Symbols))
 	for _, symbol := range f.channel.Symbols {
-		reportedCandles, readError := f.source.readCandles(
+		reportedCandles, err := f.source.readCandles(
 			ctx, f.candlesUrl, url.Values{"timeframe": {fugleTimeframe}}, symbol)
-		if readError != nil {
-			return nil, readError
+		if err != nil {
+			return nil, err
 		}
 
 		reportedKCandles := make([]livefollow.LiveKCandleVo, 0, len(reportedCandles))
@@ -132,11 +132,11 @@ func (f *fugleIntradayFeed) poll(
 		case <-ticker.C:
 		}
 
-		polledRound, askError := f.askRound(ctx)
-		if askError != nil {
+		polledRound, err := f.askRound(ctx)
+		if err != nil {
 			// Do not log an intentional shutdown.
 			if ctx.Err() == nil {
-				log.Printf("live market data: the feed for %s ended: %v", f.channel.Key, askError)
+				log.Printf("live market data: the feed for %s ended: %v", f.channel.Key, err)
 			}
 
 			return

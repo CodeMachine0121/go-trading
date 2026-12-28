@@ -46,13 +46,13 @@ func TestAgainstTheRealVenue(t *testing.T) {
 		context.Background(), liveCheckDuration)
 	defer stopFollowing()
 
-	liveKCandles, followError := NewFugleIntradayLiveMarketDataProxy(
+	liveKCandles, err := NewFugleIntradayLiveMarketDataProxy(
 		"https://api.fugle.tw/marketdata/v1.0/stock/intraday/candles",
 		apiKey, 5*time.Second, 55, 30*time.Second, 10*time.Second,
 		venuehttp.NewRequestPacer(55),
 	).FollowKCandles(ctx,
 		tradingsymbol.NewLiveFollowChannelVo(market.MarketTaiwanStock, liveCheckSymbols))
-	require.NoError(t, followError)
+	require.NoError(t, err)
 
 	finished := map[string]map[time.Time]livefollow.LiveKCandleVo{}
 	formingCount := 0
@@ -111,14 +111,14 @@ type venueKCandle struct {
 func venueCandles(t *testing.T, apiKey string, symbol string) map[time.Time]venueKCandle {
 	t.Helper()
 
-	request, buildError := http.NewRequest(http.MethodGet, fmt.Sprintf(
+	request, err := http.NewRequest(http.MethodGet, fmt.Sprintf(
 		"https://api.fugle.tw/marketdata/v1.0/stock/intraday/candles/%s?timeframe=1",
 		symbol), nil)
-	require.NoError(t, buildError)
+	require.NoError(t, err)
 	request.Header.Set("X-API-KEY", apiKey)
 
-	response, requestError := http.DefaultClient.Do(request)
-	require.NoError(t, requestError)
+	response, err := http.DefaultClient.Do(request)
+	require.NoError(t, err)
 	defer func() { _ = response.Body.Close() }()
 
 	var answer struct {

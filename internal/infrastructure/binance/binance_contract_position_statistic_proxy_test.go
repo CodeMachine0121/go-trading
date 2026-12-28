@@ -86,10 +86,10 @@ func TestPositionStatisticProxyAlignsTheThreeAnswersOnTheStatisticTime(t *testin
 		"/topLongShortPositionRatio": "[" + splitJson(statisticAt(9, 5), "0.6688", "0.3312", "2.0189") + "]",
 	})
 
-	statistics, fetchError := venue.proxy().FetchPositionStatistics(
+	statistics, err := venue.proxy().FetchPositionStatistics(
 		t.Context(), "BTCUSDT", statisticAt(9, 5), statisticAt(9, 10))
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	require.Len(t, statistics, 2)
 	first := statistics[0]
 	assert.Equal(t, "BTCUSDT", first.Symbol)
@@ -114,10 +114,10 @@ func TestPositionStatisticProxyNamesBothEndsAndTheFiveMinutePeriod(t *testing.T)
 		"/openInterestHist": "[" + openInterestJson(statisticAt(9, 5), "1") + "]",
 	})
 
-	_, fetchError := venue.proxy().FetchPositionStatistics(
+	_, err := venue.proxy().FetchPositionStatistics(
 		t.Context(), "BTCUSDT", statisticAt(9, 5), statisticAt(9, 10))
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	questions := venue.asked()
 	require.Len(t, questions, 3)
 	for _, question := range questions {
@@ -135,9 +135,9 @@ func TestPositionStatisticProxyWalksAWindowLongerThanOnePage(t *testing.T) {
 	// 501 grid moments: one page of 500 and one of 1.
 	windowEnd := windowStart.Add(500 * 5 * time.Minute)
 
-	_, fetchError := venue.proxy().FetchPositionStatistics(t.Context(), "BTCUSDT", windowStart, windowEnd)
+	_, err := venue.proxy().FetchPositionStatistics(t.Context(), "BTCUSDT", windowStart, windowEnd)
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	questions := venue.asked()
 	require.Len(t, questions, 2)
 	assert.Equal(t, fmt.Sprint(windowStart.UnixMilli()), questions[0].Query().Get("startTime"))
@@ -149,10 +149,10 @@ func TestPositionStatisticProxyWalksAWindowLongerThanOnePage(t *testing.T) {
 func TestPositionStatisticProxyAsksNoSplitWhenNothingWasOpen(t *testing.T) {
 	venue := servedByStatisticsVenue(t, map[string]string{"/openInterestHist": "[]"})
 
-	statistics, fetchError := venue.proxy().FetchPositionStatistics(
+	statistics, err := venue.proxy().FetchPositionStatistics(
 		t.Context(), "BTCUSDT", statisticAt(9, 5), statisticAt(9, 10))
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	assert.Empty(t, statistics)
 	require.Len(t, venue.asked(), 1)
 	assert.Equal(t, "/openInterestHist", venue.asked()[0].Path)
@@ -164,10 +164,10 @@ func TestPositionStatisticProxyKeepsOnlyTheMomentsInsideTheWindow(t *testing.T) 
 			openInterestJson(statisticAt(9, 5), "2") + "," + openInterestJson(statisticAt(9, 15), "3") + "]",
 	})
 
-	statistics, fetchError := venue.proxy().FetchPositionStatistics(
+	statistics, err := venue.proxy().FetchPositionStatistics(
 		t.Context(), "BTCUSDT", statisticAt(9, 5), statisticAt(9, 10))
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	require.Len(t, statistics, 1)
 	assert.Equal(t, statisticAt(9, 5), statistics[0].StatisticTime)
 }
@@ -193,10 +193,10 @@ func TestPositionStatisticProxyFailsWhenAnyOfTheThreeCannotBeRead(t *testing.T) 
 		t.Run(testCase.name, func(t *testing.T) {
 			venue := servedByStatisticsVenue(t, testCase.bodies)
 
-			statistics, fetchError := venue.proxy().FetchPositionStatistics(
+			statistics, err := venue.proxy().FetchPositionStatistics(
 				t.Context(), "BTCUSDT", statisticAt(9, 5), statisticAt(9, 10))
 
-			assert.Error(t, fetchError)
+			assert.Error(t, err)
 			assert.Nil(t, statistics)
 		})
 	}
@@ -206,10 +206,10 @@ func TestPositionStatisticProxySaysSoWhenTheVenueCannotBeReached(t *testing.T) {
 	for _, address := range []string{"http://127.0.0.1:1", controlCharacterUrl} {
 		positionStatisticProxy := NewBinanceContractPositionStatisticProxy(address, requestTimeout, unpaced())
 
-		_, fetchError := positionStatisticProxy.FetchPositionStatistics(
+		_, err := positionStatisticProxy.FetchPositionStatistics(
 			t.Context(), "BTCUSDT", statisticAt(9, 5), statisticAt(9, 10))
 
-		assert.ErrorContains(t, fetchError, "reach contract position statistic source")
+		assert.ErrorContains(t, err, "reach contract position statistic source")
 	}
 }
 
@@ -220,10 +220,10 @@ func TestPositionStatisticProxyGivesUpWhenTheCallerHasGoneAway(t *testing.T) {
 	ctx, abandon := context.WithCancel(t.Context())
 	abandon()
 
-	_, fetchError := positionStatisticProxy.FetchPositionStatistics(
+	_, err := positionStatisticProxy.FetchPositionStatistics(
 		ctx, "BTCUSDT", statisticAt(9, 5), statisticAt(9, 10))
 
-	assert.ErrorIs(t, fetchError, context.Canceled)
+	assert.ErrorIs(t, err, context.Canceled)
 }
 
 func TestPositionStatisticProxySaysSoWhenTheAnswerIsCutOff(t *testing.T) {
@@ -234,8 +234,8 @@ func TestPositionStatisticProxySaysSoWhenTheAnswerIsCutOff(t *testing.T) {
 	t.Cleanup(server.Close)
 	positionStatisticProxy := NewBinanceContractPositionStatisticProxy(server.URL, requestTimeout, unpaced())
 
-	_, fetchError := positionStatisticProxy.FetchPositionStatistics(
+	_, err := positionStatisticProxy.FetchPositionStatistics(
 		t.Context(), "BTCUSDT", statisticAt(9, 5), statisticAt(9, 10))
 
-	assert.ErrorContains(t, fetchError, "read contract position statistic answer")
+	assert.ErrorContains(t, err, "read contract position statistic answer")
 }

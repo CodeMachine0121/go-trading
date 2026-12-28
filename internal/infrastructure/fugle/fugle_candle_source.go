@@ -34,20 +34,20 @@ func (f fugleRefusalError) Error() string {
 func (f fugleCandleSource) readCandles(
 	ctx context.Context, baseUrl string, queryValues url.Values, symbol string,
 ) ([]fugleCandle, error) {
-	if waitError := f.pacer.WaitForTurn(ctx); waitError != nil {
-		return nil, waitError
+	if err := f.pacer.WaitForTurn(ctx); err != nil {
+		return nil, err
 	}
 
-	request, buildError := http.NewRequestWithContext(ctx, http.MethodGet,
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet,
 		baseUrl+"/"+url.PathEscape(symbol)+"?"+queryValues.Encode(), nil)
-	if buildError != nil {
-		return nil, fmt.Errorf("reach market source for %s: %w", symbol, buildError)
+	if err != nil {
+		return nil, fmt.Errorf("reach market source for %s: %w", symbol, err)
 	}
 	request.Header.Set(fugleApiKeyHeader, f.apiKey)
 
-	response, requestError := f.httpClient.Do(request)
-	if requestError != nil {
-		return nil, fmt.Errorf("reach market source for %s: %w", symbol, requestError)
+	response, err := f.httpClient.Do(request)
+	if err != nil {
+		return nil, fmt.Errorf("reach market source for %s: %w", symbol, err)
 	}
 	defer func() { _ = response.Body.Close() }()
 

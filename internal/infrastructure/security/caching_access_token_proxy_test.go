@@ -44,12 +44,12 @@ func TestCachingAccessTokenProxyReusesVerifiedClaimsAndWarmsFromUserIdentifiedBy
 
 		proxy := NewCachingAccessTokenProxy(inner, func() time.Time { return now }, 30*time.Second, 100)
 
-		userID, identifyError := proxy.UserIdentifiedBy("valid-token")
-		require.NoError(t, identifyError)
+		userID, err := proxy.UserIdentifiedBy("valid-token")
+		require.NoError(t, err)
 		assert.Equal(t, uint(42), userID)
 
-		claims, claimsError := proxy.ClaimsOf("valid-token")
-		require.NoError(t, claimsError)
+		claims, err := proxy.ClaimsOf("valid-token")
+		require.NoError(t, err)
 		assert.Equal(t, expectedClaims, claims)
 	})
 
@@ -60,8 +60,8 @@ func TestCachingAccessTokenProxyReusesVerifiedClaimsAndWarmsFromUserIdentifiedBy
 
 		proxy := NewCachingAccessTokenProxy(inner, nil, 30*time.Second, 100)
 
-		got, issueError := proxy.Issue(expectedClaims)
-		require.NoError(t, issueError)
+		got, err := proxy.Issue(expectedClaims)
+		require.NoError(t, err)
 		assert.Equal(t, issued, got)
 	})
 }

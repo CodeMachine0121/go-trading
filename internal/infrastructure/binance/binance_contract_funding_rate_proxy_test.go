@@ -71,10 +71,10 @@ func TestFundingRateProxyReadsASettlementTheWayTheVenueStatedIt(t *testing.T) {
 			settlementJson(settlementAt(16, 0), "0", "")+"]")
 	fundingRateProxy := NewBinanceContractFundingRateProxy(venue.url, requestTimeout, unpaced())
 
-	settlements, fetchError := fundingRateProxy.FetchFundingRateSettlements(
+	settlements, err := fundingRateProxy.FetchFundingRateSettlements(
 		t.Context(), "BTCUSDT", settlementAt(0, 0))
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	require.Len(t, settlements, 2)
 	assert.Equal(t, "BTCUSDT", settlements[0].Symbol)
 	assert.Equal(t, settlementAt(8, 1), settlements[0].SettlementTime)
@@ -89,9 +89,9 @@ func TestFundingRateProxyAsksFromJustAfterTheLastHeldSettlement(t *testing.T) {
 	venue := servedByFundingRateVenue(t, "[]")
 	fundingRateProxy := NewBinanceContractFundingRateProxy(venue.url, requestTimeout, unpaced())
 
-	_, fetchError := fundingRateProxy.FetchFundingRateSettlements(t.Context(), "BTCUSDT", settlementAt(8, 0))
+	_, err := fundingRateProxy.FetchFundingRateSettlements(t.Context(), "BTCUSDT", settlementAt(8, 0))
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	assert.Equal(t, []int64{settlementAt(8, 1).UnixMilli()}, venue.askedFrom())
 }
 
@@ -99,9 +99,9 @@ func TestFundingRateProxyAsksFromBeforeEveryPerpetualWhenNothingIsHeld(t *testin
 	venue := servedByFundingRateVenue(t, "[]")
 	fundingRateProxy := NewBinanceContractFundingRateProxy(venue.url, requestTimeout, unpaced())
 
-	_, fetchError := fundingRateProxy.FetchFundingRateSettlements(t.Context(), "BTCUSDT", time.Time{})
+	_, err := fundingRateProxy.FetchFundingRateSettlements(t.Context(), "BTCUSDT", time.Time{})
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	assert.Equal(t, []int64{time.Date(2019, 1, 1, 0, 0, 0, 0, time.UTC).UnixMilli()}, venue.askedFrom())
 }
 
@@ -117,9 +117,9 @@ func TestFundingRateProxyWalksEveryFullPage(t *testing.T) {
 		"["+settlementJson(lastOfFirstPage.Add(8*time.Hour), "0.0002", "1")+"]")
 	fundingRateProxy := NewBinanceContractFundingRateProxy(venue.url, requestTimeout, unpaced())
 
-	settlements, fetchError := fundingRateProxy.FetchFundingRateSettlements(t.Context(), "BTCUSDT", time.Time{})
+	settlements, err := fundingRateProxy.FetchFundingRateSettlements(t.Context(), "BTCUSDT", time.Time{})
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	assert.Len(t, settlements, 1001)
 	askedFrom := venue.askedFrom()
 	require.Len(t, askedFrom, 2)
@@ -134,9 +134,9 @@ func TestFundingRateProxyStopsWhenAFullPageDoesNotMoveForward(t *testing.T) {
 	venue := servedByFundingRateVenue(t, "["+strings.Join(stuckPage, ",")+"]")
 	fundingRateProxy := NewBinanceContractFundingRateProxy(venue.url, requestTimeout, unpaced())
 
-	settlements, fetchError := fundingRateProxy.FetchFundingRateSettlements(t.Context(), "BTCUSDT", time.Time{})
+	settlements, err := fundingRateProxy.FetchFundingRateSettlements(t.Context(), "BTCUSDT", time.Time{})
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	assert.Len(t, settlements, 1000)
 	assert.Len(t, venue.askedFrom(), 1)
 }
@@ -162,10 +162,10 @@ func TestFundingRateProxySaysSoWhenTheVenueCannotBeReadOrRefuses(t *testing.T) {
 			t.Cleanup(server.Close)
 			fundingRateProxy := NewBinanceContractFundingRateProxy(server.URL, requestTimeout, unpaced())
 
-			settlements, fetchError := fundingRateProxy.FetchFundingRateSettlements(
+			settlements, err := fundingRateProxy.FetchFundingRateSettlements(
 				t.Context(), "BTCUSDT", time.Time{})
 
-			assert.Error(t, fetchError)
+			assert.Error(t, err)
 			assert.Nil(t, settlements)
 		})
 	}
@@ -175,9 +175,9 @@ func TestFundingRateProxySaysSoWhenTheVenueCannotBeReached(t *testing.T) {
 	for _, address := range []string{"http://127.0.0.1:1", controlCharacterUrl} {
 		fundingRateProxy := NewBinanceContractFundingRateProxy(address, requestTimeout, unpaced())
 
-		_, fetchError := fundingRateProxy.FetchFundingRateSettlements(t.Context(), "BTCUSDT", time.Time{})
+		_, err := fundingRateProxy.FetchFundingRateSettlements(t.Context(), "BTCUSDT", time.Time{})
 
-		assert.ErrorContains(t, fetchError, "reach contract funding rate source")
+		assert.ErrorContains(t, err, "reach contract funding rate source")
 	}
 }
 
@@ -188,7 +188,7 @@ func TestFundingRateProxyGivesUpWhenTheCallerHasGoneAway(t *testing.T) {
 	ctx, abandon := context.WithCancel(t.Context())
 	abandon()
 
-	_, fetchError := fundingRateProxy.FetchFundingRateSettlements(ctx, "BTCUSDT", time.Time{})
+	_, err := fundingRateProxy.FetchFundingRateSettlements(ctx, "BTCUSDT", time.Time{})
 
-	assert.ErrorIs(t, fetchError, context.Canceled)
+	assert.ErrorIs(t, err, context.Canceled)
 }

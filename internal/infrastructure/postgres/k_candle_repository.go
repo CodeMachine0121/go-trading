@@ -36,7 +36,7 @@ func NewKCandleRepository(database *gorm.DB) *KCandleRepository {
 func (r *KCandleRepository) Save(
 	ctx context.Context, kCandle kcandle.KCandle,
 ) (kcandle.KCandle, error) {
-	transactionError := r.database.WithContext(ctx).Transaction(
+	err := r.database.WithContext(ctx).Transaction(
 		func(transaction *gorm.DB) error {
 			result := transaction.
 				Clauses(clause.OnConflict{
@@ -51,8 +51,8 @@ func (r *KCandleRepository) Save(
 			return r.summaryInvalidation.invalidate(
 				transaction, kCandle.Symbol, []time.Time{kCandle.OpenTime})
 		})
-	if transactionError != nil {
-		return kcandle.KCandle{}, transactionError
+	if err != nil {
+		return kcandle.KCandle{}, err
 	}
 
 	return kCandle, nil
@@ -67,7 +67,7 @@ func (r *KCandleRepository) SaveAllIfAbsent(
 	}
 
 	storedCount := 0
-	transactionError := r.database.WithContext(ctx).Transaction(
+	err := r.database.WithContext(ctx).Transaction(
 		func(transaction *gorm.DB) error {
 			result := transaction.
 				Clauses(clause.OnConflict{
@@ -96,8 +96,8 @@ func (r *KCandleRepository) SaveAllIfAbsent(
 
 			return nil
 		})
-	if transactionError != nil {
-		return 0, transactionError
+	if err != nil {
+		return 0, err
 	}
 
 	return storedCount, nil
@@ -125,7 +125,7 @@ func (r *KCandleRepository) CountInRange(
 func (r *KCandleRepository) Update(
 	ctx context.Context, kCandle kcandle.KCandle,
 ) (kcandle.KCandle, error) {
-	transactionError := r.database.WithContext(ctx).Transaction(
+	err := r.database.WithContext(ctx).Transaction(
 		func(transaction *gorm.DB) error {
 			result := transaction.
 				Model(&kcandle.KCandle{}).
@@ -142,8 +142,8 @@ func (r *KCandleRepository) Update(
 			return r.summaryInvalidation.invalidate(
 				transaction, kCandle.Symbol, []time.Time{kCandle.OpenTime})
 		})
-	if transactionError != nil {
-		return kcandle.KCandle{}, transactionError
+	if err != nil {
+		return kcandle.KCandle{}, err
 	}
 
 	return kCandle, nil
@@ -306,9 +306,9 @@ func (r *KCandleRepository) ListLatestBySymbols(
 	}
 
 	// GORM expands a Go slice into a parenthesised list, which cannot become one array parameter, so the symbols travel as one JSON array.
-	encodedSymbols, encodeError := json.Marshal(requestedSymbols)
-	if encodeError != nil {
-		return nil, fmt.Errorf("encode symbols: %w", encodeError)
+	encodedSymbols, err := json.Marshal(requestedSymbols)
+	if err != nil {
+		return nil, fmt.Errorf("encode symbols: %w", err)
 	}
 
 	// Raw SQL because GORM cannot express a lateral join: DISTINCT ON or GROUP BY would read every candle of each symbol,

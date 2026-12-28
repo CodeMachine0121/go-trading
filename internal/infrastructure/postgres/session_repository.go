@@ -59,7 +59,7 @@ func (r *SessionRepository) Rotate(
 ) (user.Session, error) {
 	rotatedSession := user.Session{}
 
-	transactionError := r.database.WithContext(ctx).Transaction(
+	err := r.database.WithContext(ctx).Transaction(
 		func(transaction *gorm.DB) error {
 			// The revocation time comes from the database clock, and the not-yet-revoked condition sits on the update itself, so a concurrent renewal or sign-out makes this update zero rows.
 			revoked := transaction.
@@ -83,8 +83,8 @@ func (r *SessionRepository) Rotate(
 			return nil
 		})
 
-	if transactionError != nil {
-		return user.Session{}, transactionError
+	if err != nil {
+		return user.Session{}, err
 	}
 
 	return rotatedSession, nil

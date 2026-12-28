@@ -54,9 +54,9 @@ func (p *CachingAccessTokenProxy) ClaimsOf(accessToken string) (user.AccessToken
 		return claims, nil
 	}
 
-	claims, claimsError := p.inner.ClaimsOf(accessToken)
-	if claimsError != nil {
-		return user.AccessTokenClaimsVo{}, claimsError
+	claims, err := p.inner.ClaimsOf(accessToken)
+	if err != nil {
+		return user.AccessTokenClaimsVo{}, err
 	}
 
 	p.memory.remember(tokenDigest, claims, p.now())
@@ -66,9 +66,9 @@ func (p *CachingAccessTokenProxy) ClaimsOf(accessToken string) (user.AccessToken
 
 // UserIdentifiedBy delegates to ClaimsOf so verification in rate-limit middleware warms the cache for downstream authentication and introspection.
 func (p *CachingAccessTokenProxy) UserIdentifiedBy(accessToken string) (uint, error) {
-	claims, claimsError := p.ClaimsOf(accessToken)
-	if claimsError != nil {
-		return 0, claimsError
+	claims, err := p.ClaimsOf(accessToken)
+	if err != nil {
+		return 0, err
 	}
 
 	return claims.UserID, nil

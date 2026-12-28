@@ -24,18 +24,18 @@ type binancePublicSource struct {
 func (b binancePublicSource) open(
 	ctx context.Context, requestUrl string, subject string,
 ) (*http.Response, error) {
-	if waitError := b.pacer.WaitForTurn(ctx); waitError != nil {
-		return nil, waitError
+	if err := b.pacer.WaitForTurn(ctx); err != nil {
+		return nil, err
 	}
 
-	request, buildError := http.NewRequestWithContext(ctx, http.MethodGet, requestUrl, nil)
-	if buildError != nil {
-		return nil, fmt.Errorf("reach %s for %s: %w", b.name, subject, buildError)
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, requestUrl, nil)
+	if err != nil {
+		return nil, fmt.Errorf("reach %s for %s: %w", b.name, subject, err)
 	}
 
-	response, requestError := b.httpClient.Do(request)
-	if requestError != nil {
-		return nil, fmt.Errorf("reach %s for %s: %w", b.name, subject, requestError)
+	response, err := b.httpClient.Do(request)
+	if err != nil {
+		return nil, fmt.Errorf("reach %s for %s: %w", b.name, subject, err)
 	}
 
 	if response.StatusCode != http.StatusOK {
@@ -73,9 +73,9 @@ func (b binancePublicSource) readKLines(
 	queryValues.Set("endTime", strconv.FormatInt(page.endTime.UnixMilli(), 10))
 	queryValues.Set("limit", strconv.Itoa(pageLimit))
 
-	response, openError := b.open(ctx, page.address+"?"+queryValues.Encode(), page.symbol)
-	if openError != nil {
-		return nil, openError
+	response, err := b.open(ctx, page.address+"?"+queryValues.Encode(), page.symbol)
+	if err != nil {
+		return nil, err
 	}
 	defer func() { _ = response.Body.Close() }()
 

@@ -49,9 +49,9 @@ func TestMaintenanceMarginProxyReadsEveryContractsLadder(t *testing.T) {
 	tierProxy := NewBinanceContractMaintenanceMarginTierProxy(
 		server.URL, testAccountKey, testAccountSecret, requestTimeout, unpaced(), clockAt(signedAt))
 
-	ladders, fetchError := tierProxy.FetchMaintenanceMarginLadders(t.Context())
+	ladders, err := tierProxy.FetchMaintenanceMarginLadders(t.Context())
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	require.Len(t, ladders, 2)
 	assert.Equal(t, "BTCUSDT", ladders[0].Symbol)
 	require.Len(t, ladders[0].Tiers, 2)
@@ -77,9 +77,9 @@ func TestMaintenanceMarginProxySignsTheQuestionAsTheAccount(t *testing.T) {
 	tierProxy := NewBinanceContractMaintenanceMarginTierProxy(
 		server.URL, testAccountKey, testAccountSecret, requestTimeout, unpaced(), clockAt(signedAt))
 
-	_, fetchError := tierProxy.FetchMaintenanceMarginLadders(t.Context())
+	_, err := tierProxy.FetchMaintenanceMarginLadders(t.Context())
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	assert.Equal(t, testAccountKey, receivedKey)
 	unsigned, signature, hasSignature := strings.Cut(receivedQuery, "&signature=")
 	require.True(t, hasSignature)
@@ -102,9 +102,9 @@ func TestMaintenanceMarginProxyAsksNothingWithoutAnAccount(t *testing.T) {
 		tierProxy := NewBinanceContractMaintenanceMarginTierProxy(
 			server.URL, credentials[0], credentials[1], requestTimeout, unpaced(), clockAt(signedAt))
 
-		ladders, fetchError := tierProxy.FetchMaintenanceMarginLadders(t.Context())
+		ladders, err := tierProxy.FetchMaintenanceMarginLadders(t.Context())
 
-		assert.ErrorIs(t, fetchError, contractmarketdata.ErrContractAccountCredentialsMissing)
+		assert.ErrorIs(t, err, contractmarketdata.ErrContractAccountCredentialsMissing)
 		assert.Nil(t, ladders)
 	}
 	assert.Equal(t, int32(0), asked.Load())
@@ -137,13 +137,13 @@ func TestMaintenanceMarginProxyTellsARefusedAccountFromAnyOtherFailure(t *testin
 			tierProxy := NewBinanceContractMaintenanceMarginTierProxy(
 				server.URL, testAccountKey, testAccountSecret, requestTimeout, unpaced(), clockAt(signedAt))
 
-			ladders, fetchError := tierProxy.FetchMaintenanceMarginLadders(t.Context())
+			ladders, err := tierProxy.FetchMaintenanceMarginLadders(t.Context())
 
-			require.Error(t, fetchError)
+			require.Error(t, err)
 			assert.Nil(t, ladders)
-			assert.Equal(t, testCase.isRefusedAccount, errors.Is(fetchError, contractmarketdata.ErrContractAccountCredentialsRefused))
-			assert.NotContains(t, fetchError.Error(), testAccountKey)
-			assert.NotContains(t, fetchError.Error(), testAccountSecret)
+			assert.Equal(t, testCase.isRefusedAccount, errors.Is(err, contractmarketdata.ErrContractAccountCredentialsRefused))
+			assert.NotContains(t, err.Error(), testAccountKey)
+			assert.NotContains(t, err.Error(), testAccountSecret)
 		})
 	}
 }
@@ -153,10 +153,10 @@ func TestMaintenanceMarginProxySaysSoWhenTheVenueCannotBeReached(t *testing.T) {
 		tierProxy := NewBinanceContractMaintenanceMarginTierProxy(
 			address, testAccountKey, testAccountSecret, requestTimeout, unpaced(), clockAt(signedAt))
 
-		_, fetchError := tierProxy.FetchMaintenanceMarginLadders(t.Context())
+		_, err := tierProxy.FetchMaintenanceMarginLadders(t.Context())
 
-		assert.ErrorContains(t, fetchError, "reach contract account source")
-		assert.NotContains(t, fetchError.Error(), testAccountKey)
+		assert.ErrorContains(t, err, "reach contract account source")
+		assert.NotContains(t, err.Error(), testAccountKey)
 	}
 }
 
@@ -167,7 +167,7 @@ func TestMaintenanceMarginProxyGivesUpWhenTheCallerHasGoneAway(t *testing.T) {
 	ctx, abandon := context.WithCancel(t.Context())
 	abandon()
 
-	_, fetchError := tierProxy.FetchMaintenanceMarginLadders(ctx)
+	_, err := tierProxy.FetchMaintenanceMarginLadders(ctx)
 
-	assert.ErrorIs(t, fetchError, context.Canceled)
+	assert.ErrorIs(t, err, context.Canceled)
 }

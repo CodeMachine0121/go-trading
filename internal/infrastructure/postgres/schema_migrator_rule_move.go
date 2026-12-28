@@ -105,8 +105,8 @@ func (t tradingStrategyRuleMove) renameTables() error {
 			continue
 		}
 
-		if renameError := migrator.RenameTable(table.oldName, table.entity); renameError != nil {
-			return fmt.Errorf("rename moved rule table %s: %w", table.oldName, renameError)
+		if err := migrator.RenameTable(table.oldName, table.entity); err != nil {
+			return fmt.Errorf("rename moved rule table %s: %w", table.oldName, err)
 		}
 	}
 
@@ -115,9 +115,9 @@ func (t tradingStrategyRuleMove) renameTables() error {
 			continue
 		}
 
-		if renameError := migrator.RenameColumn(
-			column.entity, column.oldName, column.newName); renameError != nil {
-			return fmt.Errorf("rename moved rule column %s: %w", column.oldName, renameError)
+		if err := migrator.RenameColumn(
+			column.entity, column.oldName, column.newName); err != nil {
+			return fmt.Errorf("rename moved rule column %s: %w", column.oldName, err)
 		}
 	}
 
@@ -148,15 +148,15 @@ func (t tradingStrategyRuleMove) prepare() error {
 	}
 
 	if !migrator.HasTable(&tradingstrategy.TradingStrategy{}) {
-		if createError := migrator.CreateTable(&tradingstrategy.TradingStrategy{}); createError != nil {
-			return fmt.Errorf("create the table the rules move into: %w", createError)
+		if err := migrator.CreateTable(&tradingstrategy.TradingStrategy{}); err != nil {
+			return fmt.Errorf("create the table the rules move into: %w", err)
 		}
 	}
 
 	if !migrator.HasColumn(&strategybot.StrategyBot{}, "trading_strategy_id") {
-		if addError := migrator.AddColumn(
-			&strategybot.StrategyBot{}, "TradingStrategyID"); addError != nil {
-			return fmt.Errorf("add the column a bot names its rules with: %w", addError)
+		if err := migrator.AddColumn(
+			&strategybot.StrategyBot{}, "TradingStrategyID"); err != nil {
+			return fmt.Errorf("add the column a bot names its rules with: %w", err)
 		}
 	}
 
@@ -205,16 +205,16 @@ func (t tradingStrategyRuleMove) moveRows() error {
 		conditionNodeIDsByBot := map[uint][]uint{}
 
 		for _, bot := range unmovedBots {
-			signalSourceIDs, readError := t.ruleRowIDsOf(
+			signalSourceIDs, err := t.ruleRowIDsOf(
 				transaction, &tradingstrategy.TradingStrategySignalSource{}, bot.ID)
-			if readError != nil {
-				return readError
+			if err != nil {
+				return err
 			}
 
-			conditionNodeIDs, readError := t.ruleRowIDsOf(
+			conditionNodeIDs, err := t.ruleRowIDsOf(
 				transaction, &tradingstrategy.TradingStrategyConditionNode{}, bot.ID)
-			if readError != nil {
-				return readError
+			if err != nil {
+				return err
 			}
 
 			signalSourceIDsByBot[bot.ID] = signalSourceIDs
@@ -228,16 +228,16 @@ func (t tradingStrategyRuleMove) moveRows() error {
 				return fmt.Errorf("create trading strategy for bot %d: %w", bot.ID, createError)
 			}
 
-			if repointError := t.repointRuleRows(
+			if err := t.repointRuleRows(
 				transaction, &tradingstrategy.TradingStrategySignalSource{},
-				signalSourceIDsByBot[bot.ID], tradingStrategy.ID); repointError != nil {
-				return repointError
+				signalSourceIDsByBot[bot.ID], tradingStrategy.ID); err != nil {
+				return err
 			}
 
-			if repointError := t.repointRuleRows(
+			if err := t.repointRuleRows(
 				transaction, &tradingstrategy.TradingStrategyConditionNode{},
-				conditionNodeIDsByBot[bot.ID], tradingStrategy.ID); repointError != nil {
-				return repointError
+				conditionNodeIDsByBot[bot.ID], tradingStrategy.ID); err != nil {
+				return err
 			}
 
 			if updateError := transaction.Model(&strategybot.StrategyBot{}).

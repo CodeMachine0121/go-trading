@@ -101,9 +101,9 @@ func occupyWorkloads(
 	occupiedBy := time.Now().Add(10 * time.Second)
 	for time.Now().Before(occupiedBy) {
 		ctx, stopProbing := context.WithTimeout(t.Context(), 20*time.Millisecond)
-		_, probeError := calculateLastClosePrice(ctx, t, isolationWithWorkload(time.Minute, slots, probeWorkload))
+		_, err := calculateLastClosePrice(ctx, t, isolationWithWorkload(time.Minute, slots, probeWorkload))
 		stopProbing()
-		if errors.Is(probeError, indicator.ErrIndicatorScriptCompartmentsBusy) {
+		if errors.Is(err, indicator.ErrIndicatorScriptCompartmentsBusy) {
 			return leaves
 		}
 	}

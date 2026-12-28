@@ -910,8 +910,8 @@ func Calculate(data []indicator.KCandle) map[string]float64 {
 func noStrategyScriptParameters(t *testing.T) strategyscript.StrategyScriptParametersDomain {
 	t.Helper()
 
-	parameters, buildError := strategyscript.NewStrategyScriptParametersDomain(nil)
-	require.NoError(t, buildError)
+	parameters, err := strategyscript.NewStrategyScriptParametersDomain(nil)
+	require.NoError(t, err)
 
 	return parameters
 }
@@ -953,8 +953,8 @@ func Calculate(data []indicator.KCandle) map[string]float64 {
 func parametersOf(t *testing.T, declared ...strategyscript.StrategyScriptParameterWriteDto) strategyscript.StrategyScriptParametersDomain {
 	t.Helper()
 
-	parameters, buildError := strategyscript.NewStrategyScriptParametersDomain(declared)
-	require.NoError(t, buildError)
+	parameters, err := strategyscript.NewStrategyScriptParametersDomain(declared)
+	require.NoError(t, err)
 
 	return parameters
 }

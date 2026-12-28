@@ -17,12 +17,12 @@ var aSealKey = base64.StdEncoding.EncodeToString([]byte(strings.Repeat("k", 32))
 func TestSecretSealProxyGivesBackWhatItWasGiven(t *testing.T) {
 	secretSealProxy := NewSecretSealProxy(aSealKey)
 
-	sealed, sealError := secretSealProxy.Seal("123456:AAHqwertyuiop1234")
-	require.NoError(t, sealError)
+	sealed, err := secretSealProxy.Seal("123456:AAHqwertyuiop1234")
+	require.NoError(t, err)
 
-	opened, unsealError := secretSealProxy.Unseal(sealed)
+	opened, err := secretSealProxy.Unseal(sealed)
 
-	require.NoError(t, unsealError)
+	require.NoError(t, err)
 	assert.Equal(t, "123456:AAHqwertyuiop1234", opened)
 }
 
@@ -30,9 +30,9 @@ func TestSecretSealProxyGivesBackWhatItWasGiven(t *testing.T) {
 func TestSecretSealProxyStoresSomethingThatIsNotTheSecret(t *testing.T) {
 	secretSealProxy := NewSecretSealProxy(aSealKey)
 
-	sealed, sealError := secretSealProxy.Seal("123456:AAHqwertyuiop1234")
+	sealed, err := secretSealProxy.Seal("123456:AAHqwertyuiop1234")
 
-	require.NoError(t, sealError)
+	require.NoError(t, err)
 	assert.NotContains(t, sealed, "AAHqwertyuiop")
 	assert.NotContains(t, sealed, "123456")
 }
@@ -71,20 +71,20 @@ func TestSecretSealProxyRefusesEverythingWhenItHasNoKey(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			secretSealProxy := NewSecretSealProxy(testCase.key)
 
-			sealed, sealError := secretSealProxy.Seal("123456:AAHqwertyuiop1234")
-			require.ErrorIs(t, sealError, domainerror.ErrSecretSealUnavailable)
+			sealed, err := secretSealProxy.Seal("123456:AAHqwertyuiop1234")
+			require.ErrorIs(t, err, domainerror.ErrSecretSealUnavailable)
 			assert.Empty(t, sealed, "拒絕保存的那一次不得吐出任何可以被存下去的東西")
 
-			_, unsealError := secretSealProxy.Unseal("anything")
-			require.ErrorIs(t, unsealError, domainerror.ErrSecretSealUnavailable)
+			_, err = secretSealProxy.Unseal("anything")
+			require.ErrorIs(t, err, domainerror.ErrSecretSealUnavailable)
 		})
 	}
 }
 
 func TestSecretSealProxyRefusesStoredContentItCannotOpen(t *testing.T) {
 	secretSealProxy := NewSecretSealProxy(aSealKey)
-	sealed, sealError := secretSealProxy.Seal("123456:AAHqwertyuiop1234")
-	require.NoError(t, sealError)
+	sealed, err := secretSealProxy.Seal("123456:AAHqwertyuiop1234")
+	require.NoError(t, err)
 
 	otherKey := base64.StdEncoding.EncodeToString([]byte(strings.Repeat("j", 32)))
 

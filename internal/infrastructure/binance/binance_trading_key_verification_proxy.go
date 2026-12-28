@@ -35,12 +35,12 @@ func NewBinanceTradingKeyVerificationProxy(
 func (p *BinanceTradingKeyVerificationProxy) VerifyTradingKey(
 	ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo,
 ) (binancetradingkey.TradingKeyVerificationVo, error) {
-	response, requestError := binanceSignedRequest{
+	response, err := binanceSignedRequest{
 		method: http.MethodGet, address: p.apiBaseUrl + apiRestrictionsPath, credential: credential,
 	}.sendThrough(ctx, p.httpClient, p.now())
-	if requestError != nil {
-		timeoutError, isNetworkError := errors.AsType[net.Error](requestError)
-		if errors.Is(requestError, context.DeadlineExceeded) || (isNetworkError && timeoutError.Timeout()) {
+	if err != nil {
+		timeoutError, isNetworkError := errors.AsType[net.Error](err)
+		if errors.Is(err, context.DeadlineExceeded) || (isNetworkError && timeoutError.Timeout()) {
 			return binancetradingkey.TradingKeyVerificationVo{FailureReason: binancetradingkey.TradingKeyVerificationFailureTimedOut}, nil
 		}
 

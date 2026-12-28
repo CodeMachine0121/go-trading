@@ -86,8 +86,8 @@ func (b binanceLiveKLine) toLiveKCandleVo() (livefollow.LiveKCandleVo, error) {
 	}
 	figures := [8]decimal.Decimal{}
 	for index, text := range quoted {
-		figure, parseError := decimal.NewFromString(text)
-		if parseError != nil {
+		figure, err := decimal.NewFromString(text)
+		if err != nil {
 			return livefollow.LiveKCandleVo{}, fmt.Errorf("k candle figure from market source is not a number: %q", text)
 		}
 		figures[index] = figure

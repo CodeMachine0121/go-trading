@@ -39,7 +39,7 @@ func (r *SpotTradeRecordRepository) Create(
 ) (tradejournal.SpotTradeRecord, error) {
 	createdID := uint(0)
 
-	transactionError := r.database.WithContext(ctx).Transaction(
+	err := r.database.WithContext(ctx).Transaction(
 		func(transaction *gorm.DB) error {
 			row := record
 			row.ID = 0
@@ -54,8 +54,8 @@ func (r *SpotTradeRecordRepository) Create(
 
 			return r.writeChildren(transaction, row.ID, record)
 		})
-	if transactionError != nil {
-		return tradejournal.SpotTradeRecord{}, r.writeFailureOf(transactionError)
+	if err != nil {
+		return tradejournal.SpotTradeRecord{}, r.writeFailureOf(err)
 	}
 
 	return r.FindByID(ctx, createdID)
@@ -64,7 +64,7 @@ func (r *SpotTradeRecordRepository) Create(
 func (r *SpotTradeRecordRepository) Save(
 	ctx context.Context, record tradejournal.SpotTradeRecord,
 ) (tradejournal.SpotTradeRecord, error) {
-	transactionError := r.database.WithContext(ctx).Transaction(
+	err := r.database.WithContext(ctx).Transaction(
 		func(transaction *gorm.DB) error {
 			row := record
 			row.Fills = nil
@@ -101,8 +101,8 @@ func (r *SpotTradeRecordRepository) Save(
 
 			return r.writeChildren(transaction, record.ID, record)
 		})
-	if transactionError != nil {
-		return tradejournal.SpotTradeRecord{}, r.writeFailureOf(transactionError)
+	if err != nil {
+		return tradejournal.SpotTradeRecord{}, r.writeFailureOf(err)
 	}
 
 	return r.FindByID(ctx, record.ID)
@@ -168,12 +168,12 @@ func (r *SpotTradeRecordRepository) writeChildren(
 }
 
 // writeFailureOf maps a broken open-holding index to its business meaning; anything else stays a fault.
-func (r *SpotTradeRecordRepository) writeFailureOf(writeError error) error {
-	if violatesUniqueIndex(writeError, SpotTradeOneOpenPerSymbolIndex) {
+func (r *SpotTradeRecordRepository) writeFailureOf(err error) error {
+	if violatesUniqueIndex(err, SpotTradeOneOpenPerSymbolIndex) {
 		return tradejournal.SpotTradeOpenHoldingExists("這個標的", 0)
 	}
 
-	return fmt.Errorf("save spot trade record: %w", writeError)
+	return fmt.Errorf("save spot trade record: %w", err)
 }
 
 func (r *SpotTradeRecordRepository) FindByID(

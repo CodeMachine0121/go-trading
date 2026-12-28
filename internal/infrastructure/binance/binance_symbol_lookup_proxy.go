@@ -42,22 +42,22 @@ func NewBinanceSymbolLookupProxy(
 func (p *BinanceSymbolLookupProxy) LookUpSymbol(
 	ctx context.Context, market market.MarketVo, symbol string,
 ) (tradingsymbol.SymbolListingVo, error) {
-	if waitError := p.pacer.WaitForTurn(ctx); waitError != nil {
-		return tradingsymbol.SymbolListingVo{}, waitError
+	if err := p.pacer.WaitForTurn(ctx); err != nil {
+		return tradingsymbol.SymbolListingVo{}, err
 	}
 
 	queryValues := url.Values{}
 	queryValues.Set("symbol", symbol)
 
-	request, buildError := http.NewRequestWithContext(ctx, http.MethodGet,
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet,
 		p.baseUrl+"?"+queryValues.Encode(), nil)
-	if buildError != nil {
-		return tradingsymbol.SymbolListingVo{}, fmt.Errorf("reach market source for %s: %w", symbol, buildError)
+	if err != nil {
+		return tradingsymbol.SymbolListingVo{}, fmt.Errorf("reach market source for %s: %w", symbol, err)
 	}
 
-	response, requestError := p.httpClient.Do(request)
-	if requestError != nil {
-		return tradingsymbol.SymbolListingVo{}, fmt.Errorf("reach market source for %s: %w", symbol, requestError)
+	response, err := p.httpClient.Do(request)
+	if err != nil {
+		return tradingsymbol.SymbolListingVo{}, fmt.Errorf("reach market source for %s: %w", symbol, err)
 	}
 	defer func() { _ = response.Body.Close() }()
 

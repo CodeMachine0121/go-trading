@@ -26,8 +26,8 @@ func TestOpaqueIdentifierProxyMint(t *testing.T) {
 
 func TestOpaqueIdentifierProxyDigestOf(t *testing.T) {
 	opaqueIdentifierProxy := NewOpaqueIdentifierProxy()
-	minted, mintError := opaqueIdentifierProxy.Mint()
-	require.NoError(t, mintError)
+	minted, err := opaqueIdentifierProxy.Mint()
+	require.NoError(t, err)
 
 	testCases := []struct {
 		name           string

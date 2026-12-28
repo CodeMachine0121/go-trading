@@ -25,9 +25,9 @@ func NewPasswordProofProxy() *PasswordProofProxy {
 
 // Prove rejects passwords over bcrypt's 72-byte limit instead of silently proving only a prefix.
 func (p *PasswordProofProxy) Prove(password string) (string, error) {
-	passwordProof, deriveError := bcrypt.GenerateFromPassword([]byte(password), passwordProofCost)
-	if deriveError != nil {
-		return "", fmt.Errorf("derive password proof: %w", deriveError)
+	passwordProof, err := bcrypt.GenerateFromPassword([]byte(password), passwordProofCost)
+	if err != nil {
+		return "", fmt.Errorf("derive password proof: %w", err)
 	}
 
 	return string(passwordProof), nil

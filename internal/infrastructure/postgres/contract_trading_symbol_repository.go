@@ -105,7 +105,7 @@ var tradingSpecificationColumns = []string{
 func (r *ContractTradingSymbolRepository) SaveTradingSpecifications(
 	ctx context.Context, contractTradingSymbols []tradingsymbol.ContractTradingSymbol,
 ) error {
-	transactionError := r.database.WithContext(ctx).
+	err := r.database.WithContext(ctx).
 		Transaction(func(transaction *gorm.DB) error {
 			for _, contractTradingSymbol := range contractTradingSymbols {
 				result := transaction.Model(&tradingsymbol.ContractTradingSymbol{}).
@@ -119,8 +119,8 @@ func (r *ContractTradingSymbolRepository) SaveTradingSpecifications(
 
 			return nil
 		})
-	if transactionError != nil {
-		return fmt.Errorf("save contract trading specifications: %w", transactionError)
+	if err != nil {
+		return fmt.Errorf("save contract trading specifications: %w", err)
 	}
 
 	return nil

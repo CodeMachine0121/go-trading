@@ -45,9 +45,9 @@ func (p *BinanceMarketDataProxy) FetchKCandles(
 			address: p.baseUrl, symbolParameter: symbolParameter,
 			symbol: window.Symbol, interval: kCandleInterval, startTime: nextStartTime, endTime: window.EndTime,
 		}
-		kLines, readError := p.source.readKLines(ctx, page)
-		if readError != nil {
-			return nil, readError
+		kLines, err := p.source.readKLines(ctx, page)
+		if err != nil {
+			return nil, err
 		}
 
 		pageKCandles := make([]kcandle.MarketKCandleVo, 0, len(kLines))

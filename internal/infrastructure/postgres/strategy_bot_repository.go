@@ -44,7 +44,7 @@ func (r *StrategyBotRepository) Save(
 		symbolValues = append(symbolValues, symbol)
 	}
 
-	transactionError := r.database.within(ctx).Transaction(
+	err := r.database.within(ctx).Transaction(
 		func(transaction *gorm.DB) error {
 			if botRow.ID == 0 {
 				if createError := transaction.Omit(clause.Associations).Create(&botRow).Error; createError != nil {
@@ -110,12 +110,12 @@ func (r *StrategyBotRepository) Save(
 
 			return nil
 		})
-	if violatesUniqueIndex(transactionError, StrategyBotNameIndex) {
+	if violatesUniqueIndex(err, StrategyBotNameIndex) {
 		return strategybot.StrategyBot{}, fmt.Errorf(
 			"%w: 機器人名稱「%s」已被使用", strategybot.ErrStrategyBotNameConflict, bot.Name)
 	}
-	if transactionError != nil {
-		return strategybot.StrategyBot{}, fmt.Errorf("save strategy bot: %w", transactionError)
+	if err != nil {
+		return strategybot.StrategyBot{}, fmt.Errorf("save strategy bot: %w", err)
 	}
 
 	return r.FindByID(ctx, botRow.ID)
@@ -399,7 +399,7 @@ func (r *StrategyBotRepository) ClaimDue(
 	claimedBots := []strategybot.StrategyBot{}
 	claimedUntilUtc := claimedUntil.UTC()
 
-	transactionError := r.database.within(ctx).Transaction(
+	err := r.database.within(ctx).Transaction(
 		func(transaction *gorm.DB) error {
 			dueIDs := []uint{}
 			if pickError := transaction.Model(&strategybot.StrategyBot{}).
@@ -432,8 +432,8 @@ func (r *StrategyBotRepository) ClaimDue(
 				Order("next_run_at ASC").
 				Find(&claimedBots, dueIDs).Error
 		})
-	if transactionError != nil {
-		return nil, fmt.Errorf("claim due strategy bots: %w", transactionError)
+	if err != nil {
+		return nil, fmt.Errorf("claim due strategy bots: %w", err)
 	}
 
 	return claimedBots, nil

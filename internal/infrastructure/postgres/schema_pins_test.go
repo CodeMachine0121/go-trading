@@ -95,8 +95,8 @@ var persistedEntities = []schema.Tabler{
 func parsedEntity(t *testing.T, entity schema.Tabler) *schema.Schema {
 	t.Helper()
 	// The same naming strategy the connection uses, since persistence configures none of its own.
-	entitySchema, parseError := schema.Parse(entity, &sync.Map{}, schema.NamingStrategy{IdentifierMaxLength: 63})
-	require.NoError(t, parseError)
+	entitySchema, err := schema.Parse(entity, &sync.Map{}, schema.NamingStrategy{IdentifierMaxLength: 63})
+	require.NoError(t, err)
 
 	return entitySchema
 }

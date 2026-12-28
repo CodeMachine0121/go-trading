@@ -61,19 +61,19 @@ func (p *BinanceContractFundingRateProxy) FetchFundingRateSettlements(
 		queryValues.Set("symbol", symbol)
 		queryValues.Set("startTime", strconv.FormatInt(nextStartTime.UnixMilli(), 10))
 		queryValues.Set("limit", strconv.Itoa(fundingRatePageLimit))
-		response, openError := p.source.open(
+		response, err := p.source.open(
 			ctx, p.fundingRateUrl+"?"+queryValues.Encode(), symbol)
-		if openError != nil {
-			return nil, openError
+		if err != nil {
+			return nil, err
 		}
 
 		var page []binanceFundingRateSettlement
-		decodeError := json.NewDecoder(response.Body).Decode(&page)
+		err = json.NewDecoder(response.Body).Decode(&page)
 		// Closed here rather than deferred, so no page stays open while the next is fetched.
 		_ = response.Body.Close()
-		if decodeError != nil {
+		if err != nil {
 			return nil, fmt.Errorf("read contract funding rate answer for %s: %w", symbol,
-				wiretypename.Keep(decodeError, wiretypename.MarketData))
+				wiretypename.Keep(err, wiretypename.MarketData))
 		}
 
 		for _, reportedSettlement := range page {
@@ -100,10 +100,10 @@ func (p *BinanceContractFundingRateProxy) FetchFundingRateSettlements(
 func (b binanceFundingRateSettlement) toContractFundingRateSettlementVo(
 	symbol string,
 ) (contractmarketdata.ContractFundingRateSettlementVo, error) {
-	fundingRate, rateError := decimal.NewFromString(b.FundingRate)
-	if rateError != nil {
+	fundingRate, err := decimal.NewFromString(b.FundingRate)
+	if err != nil {
 		return contractmarketdata.ContractFundingRateSettlementVo{}, fmt.Errorf(
-			"read funding rate for %s: %w", symbol, rateError)
+			"read funding rate for %s: %w", symbol, err)
 	}
 
 	markPrice := decimal.NullDecimal{}

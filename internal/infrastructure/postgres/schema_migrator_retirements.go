@@ -42,8 +42,8 @@ func (r retiredColumnList) dropFrom(database *gorm.DB) error {
 			continue
 		}
 
-		if dropError := migrator.DropColumn(column.entity, column.name); dropError != nil {
-			return fmt.Errorf("drop retired column %s: %w", column.name, dropError)
+		if err := migrator.DropColumn(column.entity, column.name); err != nil {
+			return fmt.Errorf("drop retired column %s: %w", column.name, err)
 		}
 	}
 
@@ -130,8 +130,8 @@ func (r retiredConstraintList) dropFrom(database *gorm.DB) error {
 			continue
 		}
 
-		if dropError := migrator.DropConstraint(constraint.entity, constraint.name); dropError != nil {
-			return fmt.Errorf("drop retired constraint %s: %w", constraint.name, dropError)
+		if err := migrator.DropConstraint(constraint.entity, constraint.name); err != nil {
+			return fmt.Errorf("drop retired constraint %s: %w", constraint.name, err)
 		}
 	}
 

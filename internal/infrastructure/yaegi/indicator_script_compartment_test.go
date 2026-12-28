@@ -63,10 +63,10 @@ func TestCompartmentStopsAScriptThatEatsPastTheMemoryCap(t *testing.T) {
 	t.Run("another script running at the same moment is untouched", func(t *testing.T) {
 		hungryErrors := make(chan error, 1)
 		go func() {
-			_, hungryError := spotIndicatorScriptProxy(10*time.Second).Execute(
+			_, err := spotIndicatorScriptProxy(10*time.Second).Execute(
 				t.Context(), eatsSixteenGigabytesScript, resultTypeOf(t, "float"),
 				candlesWithClosePrices(100), noStrategyScriptParameters(t))
-			hungryErrors <- hungryError
+			hungryErrors <- err
 		}()
 
 		indicatorValues, err := spotIndicatorScriptProxy(10*time.Second).Execute(

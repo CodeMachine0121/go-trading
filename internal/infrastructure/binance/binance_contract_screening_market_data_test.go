@@ -32,12 +32,12 @@ func TestContractProxyFetchesTheVenuesOwnFourHourCandlesWithTheirMarkPrice(t *te
 		"["+fourHourKLineJson(firstOpen, "105")+","+fourHourKLineJson(firstOpen.Add(4*time.Hour), "107")+"]",
 		"["+fourHourMarkJson(firstOpen, "104.5")+"]")
 
-	kCandles, fetchError := venue.proxyFor(unpaced()).FetchAggregatedKCandles(t.Context(), kcandle.AggregatedKCandleFetchWindowVo{
+	kCandles, err := venue.proxyFor(unpaced()).FetchAggregatedKCandles(t.Context(), kcandle.AggregatedKCandleFetchWindowVo{
 		Symbol: "LINKUSDT", Interval: "4h", Step: 4 * time.Hour,
 		StartTime: firstOpen, EndTime: firstOpen.Add(8*time.Hour - time.Millisecond),
 	})
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	require.Len(t, kCandles, 2)
 	assert.Equal(t, firstOpen.Add(4*time.Hour), kCandles[1].OpenTime)
 	assert.True(t, decimal.RequireFromString("5570").Equal(kCandles[0].QuoteVolume))
@@ -67,9 +67,9 @@ func TestContractSymbolLookupKnowsAPerpetualTheVenueNoLongerTrades(t *testing.T)
 			lookupProxy := NewBinanceContractSymbolLookupProxy(
 				servedBy(t, wholeContractCatalogue), noFundingIntervals(t), requestTimeout, unpaced(), 0, nil)
 
-			listing, lookupError := lookupProxy.LookUpSymbol(t.Context(), testCase.symbol)
+			listing, err := lookupProxy.LookUpSymbol(t.Context(), testCase.symbol)
 
-			require.NoError(t, lookupError)
+			require.NoError(t, err)
 			assert.Equal(t, testCase.expectedIsListed, listing.IsListed)
 			assert.Equal(t, testCase.expectedIsKnownToVenue, listing.IsKnownToVenue)
 		})
@@ -87,11 +87,11 @@ func TestContractProxyAsksTheVenueForTheCoarseIntervalItself(t *testing.T) {
 		server.URL, server.URL, server.URL, server.URL, requestTimeout, unpaced())
 	firstOpen := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
 
-	_, fetchError := proxy.FetchAggregatedKCandles(t.Context(), kcandle.AggregatedKCandleFetchWindowVo{
+	_, err := proxy.FetchAggregatedKCandles(t.Context(), kcandle.AggregatedKCandleFetchWindowVo{
 		Symbol: "LINKUSDT", Interval: "4h", Step: 4 * time.Hour, StartTime: firstOpen, EndTime: firstOpen.Add(24 * time.Hour),
 	})
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	query, _ := askedIntervals.Load().(url.Values)
 	assert.Equal(t, "4h", query.Get("interval"))
 	assert.Equal(t, "LINKUSDT", query.Get("symbol"))
@@ -132,9 +132,9 @@ func TestContractProxySaysSoWhenTheCoarseCandlesCannotBeHad(t *testing.T) {
 			proxy := NewBinanceContractMarketDataProxy(
 				server.URL+"/klines", server.URL+"/mark", server.URL+"/index", server.URL+"/premium", requestTimeout, unpaced())
 
-			_, fetchError := proxy.FetchAggregatedKCandles(t.Context(), window)
+			_, err := proxy.FetchAggregatedKCandles(t.Context(), window)
 
-			assert.Error(t, fetchError)
+			assert.Error(t, err)
 		})
 	}
 }

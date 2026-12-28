@@ -39,10 +39,10 @@ func (b *binanceLiveStreamPool) connectionWithRoom(
 		}
 	}
 
-	connection, dialError := newBinanceLiveStreamConnection(
+	connection, err := newBinanceLiveStreamConnection(
 		ctx, b.baseUrl, b.idleConnectionGrace, b.connectionRotationAge)
-	if dialError != nil {
-		return nil, dialError
+	if err != nil {
+		return nil, err
 	}
 	b.connections = slices.Concat(liveConnections, []*binanceLiveStreamConnection{connection})
 

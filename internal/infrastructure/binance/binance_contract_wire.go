@@ -29,9 +29,9 @@ func (p priceLineFigures) toNullDecimals() (
 
 // toContractMarketKCandleVo converts the traded klines, leaving mark, index and premium figures absent for the merge to fill; the optional volumes are always present on this venue.
 func (b binanceKLine) toContractMarketKCandleVo(symbol string) (contractkcandle.ContractMarketKCandleVo, error) {
-	marketKCandle, convertError := b.toMarketKCandleVo(symbol)
-	if convertError != nil {
-		return contractkcandle.ContractMarketKCandleVo{}, convertError
+	marketKCandle, err := b.toMarketKCandleVo(symbol)
+	if err != nil {
+		return contractkcandle.ContractMarketKCandleVo{}, err
 	}
 
 	// The trade count is a bare JSON number; its index needs no bounds check because the shared conversion already validated the row length.
@@ -62,9 +62,9 @@ func (b binanceKLine) toPriceLineFigures() (priceLineFigures, error) {
 			len(b), kLineFieldCount)
 	}
 
-	figures, figureError := b.figures()
-	if figureError != nil {
-		return priceLineFigures{}, figureError
+	figures, err := b.figures()
+	if err != nil {
+		return priceLineFigures{}, err
 	}
 
 	return priceLineFigures{

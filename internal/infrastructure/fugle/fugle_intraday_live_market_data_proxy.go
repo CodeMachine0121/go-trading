@@ -50,9 +50,9 @@ func (p *FugleIntradayLiveMarketDataProxy) FollowKCandles(
 		latestMinutes: make(fugleLatestMinutes, len(channel.Symbols)),
 		liveKCandles:  make(chan livefollow.LiveKCandleVo, fugleLiveKCandleBufferSize),
 	}
-	firstRound, askError := feed.askRound(ctx)
-	if askError != nil {
-		return nil, askError
+	firstRound, err := feed.askRound(ctx)
+	if err != nil {
+		return nil, err
 	}
 	go feed.poll(ctx, pollInterval, firstRound)
 

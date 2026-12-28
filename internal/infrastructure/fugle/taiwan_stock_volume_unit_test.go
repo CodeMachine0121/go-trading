@@ -54,7 +54,7 @@ func fetchStoredMinute(t *testing.T, sourceUrl string) kcandle.MarketKCandleVo {
 
 	now := func() time.Time { return taipeiAt(t, "2026-09-23T09:35:00+08:00") }
 
-	marketKCandles, fetchError := NewFugleMarketDataProxy(
+	marketKCandles, err := NewFugleMarketDataProxy(
 		sourceUrl+"/intraday", sourceUrl+"/historical", "a-key", taipeiMarket(),
 		now, 2*time.Second, venuehttp.NewRequestPacer(0),
 	).FetchKCandles(t.Context(), market.NewKCandleFetchWindowVo(
@@ -62,7 +62,7 @@ func fetchStoredMinute(t *testing.T, sourceUrl string) kcandle.MarketKCandleVo {
 		taipeiAt(t, "2026-09-23T09:30:00+08:00"),
 		taipeiAt(t, "2026-09-23T09:31:00+08:00")))
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	require.Len(t, marketKCandles, 1)
 
 	return marketKCandles[0]
@@ -73,12 +73,12 @@ func followLiveMinute(t *testing.T, sourceUrl string) livefollow.LiveKCandleVo {
 
 	ctx, stopFollowing := contextWithCancel(t)
 
-	liveKCandles, followError := NewFugleIntradayLiveMarketDataProxy(
+	liveKCandles, err := NewFugleIntradayLiveMarketDataProxy(
 		sourceUrl, "a-key", time.Millisecond, 0, time.Hour,
 		2*time.Second, venuehttp.NewRequestPacer(0),
 	).FollowKCandles(ctx,
 		tradingsymbol.NewLiveFollowChannelVo(market.MarketTaiwanStock, []string{"0050"}))
-	require.NoError(t, followError)
+	require.NoError(t, err)
 	defer stopFollowing()
 
 	return nextKCandle(t, liveKCandles)

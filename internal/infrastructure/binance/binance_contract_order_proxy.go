@@ -59,7 +59,7 @@ func (p *BinanceContractOrderProxy) ReadPositionMode(
 	}
 
 	var positionMode binancePositionModeResponse
-	if decodeError := json.Unmarshal(body, &positionMode); decodeError != nil {
+	if err := json.Unmarshal(body, &positionMode); err != nil {
 		return false, unreadableAnswer
 	}
 
@@ -77,14 +77,14 @@ func (p *BinanceContractOrderProxy) ReadPosition(
 	}
 
 	var positionRows []binancePositionRiskResponse
-	if decodeError := json.Unmarshal(body, &positionRows); decodeError != nil {
+	if err := json.Unmarshal(body, &positionRows); err != nil {
 		return autoorder.ContractExchangePositionVo{}, unreadableAnswer
 	}
 
 	position := autoorder.ContractExchangePositionVo{LongQuantity: decimal.Zero, ShortQuantity: decimal.Zero}
 	for _, positionRow := range positionRows {
-		amount, parseError := decimal.NewFromString(positionRow.PositionAmt)
-		if parseError != nil {
+		amount, err := decimal.NewFromString(positionRow.PositionAmt)
+		if err != nil {
 			return autoorder.ContractExchangePositionVo{}, autoorder.ContractOrderCallVo{
 				Failure: autoorder.ContractOrderFailureUncertain, ExchangeMessage: "看不懂幣安回覆的倉位"}
 		}
@@ -243,7 +243,7 @@ func (p *BinanceContractOrderProxy) CancelProtectiveOrder(
 // fillOf reads an order that executed nothing as still working when it is open, and as refused when the venue let it lapse.
 func (p *BinanceContractOrderProxy) fillOf(body []byte) (autoorder.ContractOrderFillVo, autoorder.ContractOrderCallVo) {
 	var orderResponse binanceContractOrderResponse
-	if decodeError := json.Unmarshal(body, &orderResponse); decodeError != nil {
+	if err := json.Unmarshal(body, &orderResponse); err != nil {
 		return autoorder.ContractOrderFillVo{}, unreadableAnswer
 	}
 
@@ -271,7 +271,7 @@ func (p *BinanceContractOrderProxy) fillOf(body []byte) (autoorder.ContractOrder
 // stateOf reads any status the venue does not describe as open or filled as ended, since nothing more will execute on it.
 func (p *BinanceContractOrderProxy) stateOf(body []byte) (autoorder.ContractOrderStateVo, autoorder.ContractOrderCallVo) {
 	var orderResponse binanceContractOrderResponse
-	if decodeError := json.Unmarshal(body, &orderResponse); decodeError != nil {
+	if err := json.Unmarshal(body, &orderResponse); err != nil {
 		return autoorder.ContractOrderStateVo{}, unreadableAnswer
 	}
 
@@ -304,19 +304,19 @@ func (p *BinanceContractOrderProxy) send(
 	ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo, method string, path string,
 	parameters url.Values,
 ) ([]byte, autoorder.ContractOrderCallVo) {
-	response, sendError := binanceSignedRequest{
+	response, err := binanceSignedRequest{
 		method: method, address: p.apiBaseUrl + path, parameters: parameters, credential: credential,
 	}.sendThrough(ctx, p.httpClient, p.now())
-	if _, neverLeft := errors.AsType[binanceUnbuildableRequestError](sendError); neverLeft {
+	if _, neverLeft := errors.AsType[binanceUnbuildableRequestError](err); neverLeft {
 		return nil, autoorder.ContractOrderCallVo{Failure: autoorder.ContractOrderFailureOtherRefusal, ExchangeMessage: "無法組出這個請求"}
 	}
-	if sendError != nil {
+	if err != nil {
 		return nil, autoorder.ContractOrderCallVo{Failure: autoorder.ContractOrderFailureUncertain, ExchangeMessage: "連不上幣安"}
 	}
 	defer func() { _ = response.Body.Close() }()
 
-	body, readError := io.ReadAll(response.Body)
-	if readError != nil {
+	body, err := io.ReadAll(response.Body)
+	if err != nil {
 		return nil, autoorder.ContractOrderCallVo{Failure: autoorder.ContractOrderFailureUncertain, ExchangeMessage: "幣安的回覆沒有讀完"}
 	}
 

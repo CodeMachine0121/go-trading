@@ -28,25 +28,25 @@ func TestFetchingIsSentToTheSourceThatServesTheWindowsMarket(t *testing.T) {
 	taiwanSource.EXPECT().FetchKCandles(mock.Anything, window).
 		Return([]kcandle.MarketKCandleVo{{Symbol: "2330"}}, nil).Once()
 
-	marketKCandles, fetchError := NewMarketRoutedMarketDataProxy(
+	marketKCandles, err := NewMarketRoutedMarketDataProxy(
 		map[market.MarketVo]kcandle.IMarketDataProxy{
 			market.MarketTaiwanStock: taiwanSource,
 			market.MarketCrypto:      cryptoSource,
 		}).FetchKCandles(t.Context(), window)
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	require.Len(t, marketKCandles, 1)
 	assert.Equal(t, "2330", marketKCandles[0].Symbol)
 }
 
 func TestFetchingForAMarketWithNoSourceIsAFailureRatherThanNothing(t *testing.T) {
-	marketKCandles, fetchError := NewMarketRoutedMarketDataProxy(
+	marketKCandles, err := NewMarketRoutedMarketDataProxy(
 		map[market.MarketVo]kcandle.IMarketDataProxy{}).
 		FetchKCandles(t.Context(), market.NewKCandleFetchWindowVo(
 			"2330", market.MarketTaiwanStock, routedWindowStart, routedWindowEnd))
 
-	require.Error(t, fetchError)
-	assert.Contains(t, fetchError.Error(), "taiwanStock")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "taiwanStock")
 	assert.Empty(t, marketKCandles)
 }
 
@@ -57,23 +57,23 @@ func TestFollowingIsSentToTheSourceThatServesTheTargetsMarket(t *testing.T) {
 	feed := make(chan livefollow.LiveKCandleVo)
 	taiwanSource.EXPECT().FollowKCandles(mock.Anything, target).Return(feed, nil).Once()
 
-	liveKCandles, followError := NewMarketRoutedLiveMarketDataProxy(
+	liveKCandles, err := NewMarketRoutedLiveMarketDataProxy(
 		map[market.MarketVo]livefollow.ILiveMarketDataProxy{
 			market.MarketTaiwanStock: taiwanSource,
 			market.MarketCrypto:      cryptoSource,
 		}).FollowKCandles(t.Context(), target)
 
-	require.NoError(t, followError)
+	require.NoError(t, err)
 	assert.NotNil(t, liveKCandles)
 }
 
 func TestFollowingAMarketWithNoSourceIsAFailure(t *testing.T) {
-	_, followError := NewMarketRoutedLiveMarketDataProxy(
+	_, err := NewMarketRoutedLiveMarketDataProxy(
 		map[market.MarketVo]livefollow.ILiveMarketDataProxy{}).
 		FollowKCandles(t.Context(), tradingsymbol.NewLiveFollowChannelVo(market.MarketTaiwanStock, []string{"2330"}))
 
-	require.Error(t, followError)
-	assert.Contains(t, followError.Error(), "taiwanStock")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "taiwanStock")
 }
 
 func TestALookupIsSentToTheSourceThatServesThatMarket(t *testing.T) {
@@ -82,24 +82,24 @@ func TestALookupIsSentToTheSourceThatServesThatMarket(t *testing.T) {
 	taiwanSource.EXPECT().LookUpSymbol(mock.Anything, market.MarketTaiwanStock, "2330").
 		Return(tradingsymbol.SymbolListingVo{IsListed: true, DisplayName: "台積電"}, nil).Once()
 
-	listing, lookupError := NewMarketRoutedSymbolLookupProxy(
+	listing, err := NewMarketRoutedSymbolLookupProxy(
 		map[market.MarketVo]tradingsymbol.ISymbolLookupProxy{
 			market.MarketTaiwanStock: taiwanSource,
 			market.MarketCrypto:      cryptoSource,
 		}).LookUpSymbol(t.Context(), market.MarketTaiwanStock, "2330")
 
-	require.NoError(t, lookupError)
+	require.NoError(t, err)
 	assert.True(t, listing.IsListed)
 	// Routing never alters what the source answered.
 	assert.Equal(t, "台積電", listing.DisplayName)
 }
 
 func TestALookupForAMarketWithNoSourceIsAFailureRatherThanANo(t *testing.T) {
-	listing, lookupError := NewMarketRoutedSymbolLookupProxy(
+	listing, err := NewMarketRoutedSymbolLookupProxy(
 		map[market.MarketVo]tradingsymbol.ISymbolLookupProxy{}).
 		LookUpSymbol(t.Context(), market.MarketTaiwanStock, "2330")
 
-	require.Error(t, lookupError)
+	require.Error(t, err)
 	assert.False(t, listing.IsListed)
 }
 
@@ -114,7 +114,7 @@ func TestRoutingWorksFromItsOwnCopyOfTheSources(t *testing.T) {
 	marketRoutedMarketDataProxy := NewMarketRoutedMarketDataProxy(sources)
 	delete(sources, market.MarketTaiwanStock)
 
-	_, fetchError := marketRoutedMarketDataProxy.FetchKCandles(t.Context(), window)
+	_, err := marketRoutedMarketDataProxy.FetchKCandles(t.Context(), window)
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 }

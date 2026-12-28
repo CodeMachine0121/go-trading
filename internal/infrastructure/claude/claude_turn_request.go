@@ -27,8 +27,8 @@ func (c claudeTurnRequest) toTools() ([]anthropic.ToolUnionParam, error) {
 	tools := make([]anthropic.ToolUnionParam, 0, len(c.Declarations))
 	for _, declaration := range c.Declarations {
 		schema := toolSchema{}
-		if unmarshalError := json.Unmarshal([]byte(declaration.ArgumentSchema), &schema); unmarshalError != nil {
-			return nil, fmt.Errorf("read argument schema of %s: %w", declaration.Name, unmarshalError)
+		if err := json.Unmarshal([]byte(declaration.ArgumentSchema), &schema); err != nil {
+			return nil, fmt.Errorf("read argument schema of %s: %w", declaration.Name, err)
 		}
 
 		tool := anthropic.ToolParam{

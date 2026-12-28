@@ -34,14 +34,14 @@ func (b binanceKLine) toMarketKCandleVo(symbol string) (kcandle.MarketKCandleVo,
 			"k candle from market source has %d fields, expected at least %d", len(b), kLineFieldCount)
 	}
 
-	openTime, openTimeError := b.openTime()
-	if openTimeError != nil {
-		return kcandle.MarketKCandleVo{}, openTimeError
+	openTime, err := b.openTime()
+	if err != nil {
+		return kcandle.MarketKCandleVo{}, err
 	}
 
-	figures, figureError := b.figures()
-	if figureError != nil {
-		return kcandle.MarketKCandleVo{}, figureError
+	figures, err := b.figures()
+	if err != nil {
+		return kcandle.MarketKCandleVo{}, err
 	}
 
 	return kcandle.MarketKCandleVo{
@@ -61,8 +61,8 @@ func (b binanceKLine) toMarketKCandleVo(symbol string) (kcandle.MarketKCandleVo,
 // openTime reads the open time, given in milliseconds.
 func (b binanceKLine) openTime() (time.Time, error) {
 	var openTimeMilliseconds int64
-	if decodeError := json.Unmarshal(b[openTimeIndex], &openTimeMilliseconds); decodeError != nil {
-		return time.Time{}, fmt.Errorf("read open time from market source: %w", decodeError)
+	if err := json.Unmarshal(b[openTimeIndex], &openTimeMilliseconds); err != nil {
+		return time.Time{}, fmt.Errorf("read open time from market source: %w", err)
 	}
 
 	return time.UnixMilli(openTimeMilliseconds).UTC(), nil
@@ -75,13 +75,13 @@ func (b binanceKLine) figures() (map[int]decimal.Decimal, error) {
 		volumeIndex, quoteVolumeIndex, takerBuyBaseVolumeIndex, takerBuyQuoteVolumeIndex,
 	} {
 		var quotedFigure string
-		if decodeError := json.Unmarshal(b[index], &quotedFigure); decodeError != nil {
-			return nil, fmt.Errorf("read figure at position %d from market source: %w", index, decodeError)
+		if err := json.Unmarshal(b[index], &quotedFigure); err != nil {
+			return nil, fmt.Errorf("read figure at position %d from market source: %w", index, err)
 		}
 
-		figure, parseError := decimal.NewFromString(quotedFigure)
-		if parseError != nil {
-			return nil, fmt.Errorf("read figure at position %d from market source: %w", index, parseError)
+		figure, err := decimal.NewFromString(quotedFigure)
+		if err != nil {
+			return nil, fmt.Errorf("read figure at position %d from market source: %w", index, err)
 		}
 		figures[index] = figure
 	}

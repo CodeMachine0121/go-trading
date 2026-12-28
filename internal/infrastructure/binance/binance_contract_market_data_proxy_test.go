@@ -125,10 +125,10 @@ func TestContractProxyMergesTheTwoAnswersIntoOneCandle(t *testing.T) {
 		"["+markPriceKLineJson(at(9, 0), "85574.49072464")+"]")
 	contractProxy := venue.proxyFor(unpaced())
 
-	contractKCandles, fetchError := contractProxy.FetchKCandles(
+	contractKCandles, err := contractProxy.FetchKCandles(
 		t.Context(), contractWindow(at(9, 0), at(9, 0)))
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	require.Len(t, contractKCandles, 1)
 	fetchedCandle := contractKCandles[0]
 	assert.Equal(t, "BTCUSDT", fetchedCandle.Symbol)
@@ -148,10 +148,10 @@ func TestContractProxyDropsThePlaceholderZerosOnTheMarkPriceAnswer(t *testing.T)
 		"["+markPriceKLineJson(at(9, 0), "85574.49072464")+"]")
 	contractProxy := venue.proxyFor(unpaced())
 
-	contractKCandles, fetchError := contractProxy.FetchKCandles(
+	contractKCandles, err := contractProxy.FetchKCandles(
 		t.Context(), contractWindow(at(9, 0), at(9, 0)))
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	require.Len(t, contractKCandles, 1)
 	fetchedCandle := contractKCandles[0]
 	assert.True(t, decimal.RequireFromString("55.714").Equal(fetchedCandle.Volume))
@@ -167,10 +167,10 @@ func TestContractProxyLeavesTheMarkPriceAbsentWhenThatMinuteIsMissing(t *testing
 		"["+markPriceKLineJson(at(9, 0), "85574.49072464")+"]")
 	contractProxy := venue.proxyFor(unpaced())
 
-	contractKCandles, fetchError := contractProxy.FetchKCandles(
+	contractKCandles, err := contractProxy.FetchKCandles(
 		t.Context(), contractWindow(at(9, 0), at(9, 1)))
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	require.Len(t, contractKCandles, 2)
 	assert.True(t, contractKCandles[0].MarkClose.Valid)
 	assert.False(t, contractKCandles[1].MarkOpen.Valid)
@@ -193,10 +193,10 @@ func TestContractProxyFailsWhenTheMarkPriceAnswerCannotBeRead(t *testing.T) {
 		server.URL+"/klines", server.URL+"/markPriceKlines",
 		server.URL+"/indexPriceKlines", server.URL+"/premiumIndexKlines", requestTimeout, unpaced())
 
-	contractKCandles, fetchError := contractProxy.FetchKCandles(
+	contractKCandles, err := contractProxy.FetchKCandles(
 		t.Context(), contractWindow(at(9, 0), at(9, 0)))
 
-	assert.Error(t, fetchError)
+	assert.Error(t, err)
 	assert.Nil(t, contractKCandles)
 }
 
@@ -204,10 +204,10 @@ func TestContractProxyDoesNotAskForMarkPricesWhenNothingTraded(t *testing.T) {
 	venue := servedByContractVenue(t, "[]", "["+markPriceKLineJson(at(9, 0), "85574")+"]")
 	contractProxy := venue.proxyFor(unpaced())
 
-	contractKCandles, fetchError := contractProxy.FetchKCandles(
+	contractKCandles, err := contractProxy.FetchKCandles(
 		t.Context(), contractWindow(at(9, 0), at(9, 5)))
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	assert.Empty(t, contractKCandles)
 	assert.Equal(t, int32(0), venue.markPriceCall.Load())
 }
@@ -219,10 +219,10 @@ func TestContractProxyKeepsOnlyTheRowsInsideTheWindow(t *testing.T) {
 		"["+markPriceKLineJson(at(9, 0), "85574")+"]")
 	contractProxy := venue.proxyFor(unpaced())
 
-	contractKCandles, fetchError := contractProxy.FetchKCandles(
+	contractKCandles, err := contractProxy.FetchKCandles(
 		t.Context(), contractWindow(at(9, 0), at(9, 0)))
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	require.Len(t, contractKCandles, 1)
 	assert.Equal(t, at(9, 0), contractKCandles[0].OpenTime)
 }
@@ -259,10 +259,10 @@ func TestContractProxySaysSoWhenTheSourceCannotBeRead(t *testing.T) {
 			venue := servedByContractVenue(t, testCase.tradedBody, "[]")
 			contractProxy := venue.proxyFor(unpaced())
 
-			_, fetchError := contractProxy.FetchKCandles(
+			_, err := contractProxy.FetchKCandles(
 				t.Context(), contractWindow(at(9, 0), at(9, 0)))
 
-			assert.Error(t, fetchError)
+			assert.Error(t, err)
 		})
 	}
 }
@@ -276,10 +276,10 @@ func TestContractProxySaysSoWhenTheSourceRefuses(t *testing.T) {
 	contractProxy := NewBinanceContractMarketDataProxy(
 		server.URL, server.URL, server.URL, server.URL, requestTimeout, unpaced())
 
-	_, fetchError := contractProxy.FetchKCandles(
+	_, err := contractProxy.FetchKCandles(
 		t.Context(), contractWindow(at(9, 0), at(9, 0)))
 
-	assert.ErrorContains(t, fetchError, "429")
+	assert.ErrorContains(t, err, "429")
 }
 
 func TestContractProxySaysSoWhenTheSourceCannotBeReached(t *testing.T) {
@@ -287,10 +287,10 @@ func TestContractProxySaysSoWhenTheSourceCannotBeReached(t *testing.T) {
 		"http://127.0.0.1:1", "http://127.0.0.1:1", "http://127.0.0.1:1", "http://127.0.0.1:1",
 		requestTimeout, unpaced())
 
-	_, fetchError := contractProxy.FetchKCandles(
+	_, err := contractProxy.FetchKCandles(
 		t.Context(), contractWindow(at(9, 0), at(9, 0)))
 
-	assert.Error(t, fetchError)
+	assert.Error(t, err)
 }
 
 func TestContractProxyWalksAWindowWiderThanOnePage(t *testing.T) {
@@ -320,10 +320,10 @@ func TestContractProxyWalksAWindowWiderThanOnePage(t *testing.T) {
 		server.URL+"/klines", server.URL+"/markPriceKlines",
 		server.URL+"/indexPriceKlines", server.URL+"/premiumIndexKlines", requestTimeout, unpaced())
 
-	contractKCandles, fetchError := contractProxy.FetchKCandles(
+	contractKCandles, err := contractProxy.FetchKCandles(
 		t.Context(), contractWindow(at(9, 0), at(9, 5)))
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	require.Len(t, contractKCandles, 2)
 	assert.Equal(t, at(9, 0), contractKCandles[0].OpenTime)
 	assert.Equal(t, at(9, 1), contractKCandles[1].OpenTime)
@@ -338,10 +338,10 @@ func TestContractProxyGivesUpWhenTheCallerHasGoneAway(t *testing.T) {
 	ctx, abandon := context.WithCancel(t.Context())
 	abandon()
 
-	_, fetchError := contractProxy.FetchKCandles(
+	_, err := contractProxy.FetchKCandles(
 		ctx, contractWindow(at(9, 0), at(9, 0)))
 
-	assert.ErrorIs(t, fetchError, context.Canceled)
+	assert.ErrorIs(t, err, context.Canceled)
 }
 
 func TestContractProxySaysSoWhenTheAddressCannotBeTurnedIntoARequest(t *testing.T) {
@@ -349,10 +349,10 @@ func TestContractProxySaysSoWhenTheAddressCannotBeTurnedIntoARequest(t *testing.
 		controlCharacterUrl, controlCharacterUrl, controlCharacterUrl, controlCharacterUrl,
 		requestTimeout, unpaced())
 
-	_, fetchError := contractProxy.FetchKCandles(
+	_, err := contractProxy.FetchKCandles(
 		t.Context(), contractWindow(at(9, 0), at(9, 0)))
 
-	assert.ErrorContains(t, fetchError, "reach contract market source")
+	assert.ErrorContains(t, err, "reach contract market source")
 }
 
 func TestContractProxySaysSoWhenTheMarkPriceAnswerIsMalformed(t *testing.T) {
@@ -382,10 +382,10 @@ func TestContractProxySaysSoWhenTheMarkPriceAnswerIsMalformed(t *testing.T) {
 				"["+tradedKLineJson(at(9, 0), 2541)+"]", testCase.markPriceBody())
 			contractProxy := venue.proxyFor(unpaced())
 
-			_, fetchError := contractProxy.FetchKCandles(
+			_, err := contractProxy.FetchKCandles(
 				t.Context(), contractWindow(at(9, 0), at(9, 0)))
 
-			assert.Error(t, fetchError)
+			assert.Error(t, err)
 		})
 	}
 }
@@ -397,10 +397,10 @@ func TestContractProxyMergesTheIndexPriceAndPremiumIndexIntoTheCandle(t *testing
 		"["+indexPriceKLineJson(at(9, 0), "87261.48869565")+"]",
 		"["+premiumIndexKLineJson(at(9, 0), "-0.00051123")+"]")
 
-	contractKCandles, fetchError := venue.proxyFor(unpaced()).FetchKCandles(
+	contractKCandles, err := venue.proxyFor(unpaced()).FetchKCandles(
 		t.Context(), contractWindow(at(9, 0), at(9, 0)))
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	require.Len(t, contractKCandles, 1)
 	fetchedCandle := contractKCandles[0]
 	require.True(t, fetchedCandle.IndexClose.Valid)
@@ -424,10 +424,10 @@ func TestContractProxyLeavesThePremiumIndexAbsentWhenThatMinuteIsMissing(t *test
 		"["+indexPriceKLineJson(at(9, 0), "1")+","+indexPriceKLineJson(at(9, 1), "1")+"]",
 		"["+premiumIndexKLineJson(at(9, 0), "0")+"]")
 
-	contractKCandles, fetchError := venue.proxyFor(unpaced()).FetchKCandles(
+	contractKCandles, err := venue.proxyFor(unpaced()).FetchKCandles(
 		t.Context(), contractWindow(at(9, 0), at(9, 1)))
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	require.Len(t, contractKCandles, 2)
 	assert.True(t, contractKCandles[0].PremiumIndexClose.Valid)
 	assert.True(t, contractKCandles[1].IndexClose.Valid)
@@ -462,10 +462,10 @@ func TestContractProxyFailsWhenTheIndexPriceOrPremiumIndexAnswerCannotBeRead(t *
 				server.URL+"/indexPriceKlines", server.URL+"/premiumIndexKlines",
 				requestTimeout, unpaced())
 
-			contractKCandles, fetchError := contractProxy.FetchKCandles(
+			contractKCandles, err := contractProxy.FetchKCandles(
 				t.Context(), contractWindow(at(9, 0), at(9, 0)))
 
-			assert.ErrorContains(t, fetchError, "500")
+			assert.ErrorContains(t, err, "500")
 			assert.Nil(t, contractKCandles)
 		})
 	}
@@ -475,10 +475,10 @@ func TestContractProxyAsksForNeitherLaterLineWhenNothingTraded(t *testing.T) {
 	venue := servedByContractVenue(t, "[]", "[]",
 		"["+indexPriceKLineJson(at(9, 0), "1")+"]", "["+premiumIndexKLineJson(at(9, 0), "0")+"]")
 
-	contractKCandles, fetchError := venue.proxyFor(unpaced()).FetchKCandles(
+	contractKCandles, err := venue.proxyFor(unpaced()).FetchKCandles(
 		t.Context(), contractWindow(at(9, 0), at(9, 5)))
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	assert.Empty(t, contractKCandles)
 	assert.Equal(t, int32(0), venue.indexPriceCalls.Load())
 	assert.Equal(t, int32(0), venue.premiumIndexCalls.Load())
@@ -487,10 +487,10 @@ func TestContractProxyAsksForNeitherLaterLineWhenNothingTraded(t *testing.T) {
 func TestContractProxyNamesThePairForTheIndexPriceAndTheSymbolForThePremium(t *testing.T) {
 	venue := servedByContractVenue(t, "["+tradedKLineJson(at(9, 0), 1)+"]", "[]")
 
-	_, fetchError := venue.proxyFor(unpaced()).FetchKCandles(
+	_, err := venue.proxyFor(unpaced()).FetchKCandles(
 		t.Context(), contractWindow(at(9, 0), at(9, 0)))
 
-	require.NoError(t, fetchError)
+	require.NoError(t, err)
 	indexPriceQuery := venue.indexPriceQuery.Load().(url.Values)
 	assert.Equal(t, "BTCUSDT", indexPriceQuery.Get("pair"))
 	assert.Empty(t, indexPriceQuery.Get("symbol"))

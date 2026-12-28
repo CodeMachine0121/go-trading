@@ -100,27 +100,27 @@ func (s *SchemaMigrator) Migrate() ([]string, error) {
 
 	ruleMove := tradingStrategyRuleMove{database: s.database}
 	// Rename before syncing, or AutoMigrate would create empty new tables beside the old ones.
-	if renameError := ruleMove.renameTables(); renameError != nil {
-		return nil, renameError
+	if err := ruleMove.renameTables(); err != nil {
+		return nil, err
 	}
 
 	// Move the rules before syncing, because the sync adds foreign keys to trading strategies that rows still carrying bot IDs would violate.
-	if prepareError := ruleMove.prepare(); prepareError != nil {
-		return nil, prepareError
+	if err := ruleMove.prepare(); err != nil {
+		return nil, err
 	}
 
-	if moveError := ruleMove.moveRows(); moveError != nil {
-		return nil, moveError
+	if err := ruleMove.moveRows(); err != nil {
+		return nil, err
 	}
 
 	// Clear before syncing, since a NOT NULL owner column cannot be added to a table with rows.
-	if clearError := ownerlessTables.clearIn(s.database); clearError != nil {
-		return nil, clearError
+	if err := ownerlessTables.clearIn(s.database); err != nil {
+		return nil, err
 	}
 
-	migrateError := s.database.AutoMigrate(migratedEntities...)
-	if migrateError != nil {
-		return nil, fmt.Errorf("auto migrate schema: %w", migrateError)
+	err := s.database.AutoMigrate(migratedEntities...)
+	if err != nil {
+		return nil, fmt.Errorf("auto migrate schema: %w", err)
 	}
 
 	symbolMove := watchedSymbolMove{database: s.database}
@@ -135,11 +135,11 @@ func (s *SchemaMigrator) Migrate() ([]string, error) {
 	}
 
 	// After the sync, so copies can be marked as adopted.
-	copyError := s.database.Transaction(func(transaction *gorm.DB) error {
+	err = s.database.Transaction(func(transaction *gorm.DB) error {
 		return newMarketplaceCopyMove(transaction).run()
 	})
-	if copyError != nil {
-		return nil, copyError
+	if err != nil {
+		return nil, err
 	}
 
 	// After the sync, so bots have the column to move into.

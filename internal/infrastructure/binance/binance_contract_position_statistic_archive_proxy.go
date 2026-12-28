@@ -55,21 +55,21 @@ func NewBinanceContractPositionStatisticArchiveProxy(
 func (p *BinanceContractPositionStatisticArchiveProxy) FetchDailyPositionStatistics(
 	ctx context.Context, symbol string, day time.Time,
 ) ([]contractmarketdata.ContractPositionStatisticArchiveVo, bool, error) {
-	if waitError := p.pacer.WaitForTurn(ctx); waitError != nil {
-		return nil, false, waitError
+	if err := p.pacer.WaitForTurn(ctx); err != nil {
+		return nil, false, err
 	}
 
 	dayName := day.UTC().Format(archiveDayLayout)
 	fileUrl := fmt.Sprintf("%s/%s/%s-metrics-%s.zip", p.archiveBaseUrl, symbol, symbol, dayName)
 
-	request, buildError := http.NewRequestWithContext(ctx, http.MethodGet, fileUrl, nil)
-	if buildError != nil {
-		return nil, false, fmt.Errorf("reach position statistic archive for %s on %s: %w", symbol, dayName, buildError)
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, fileUrl, nil)
+	if err != nil {
+		return nil, false, fmt.Errorf("reach position statistic archive for %s on %s: %w", symbol, dayName, err)
 	}
 
-	response, requestError := p.httpClient.Do(request)
-	if requestError != nil {
-		return nil, false, fmt.Errorf("reach position statistic archive for %s on %s: %w", symbol, dayName, requestError)
+	response, err := p.httpClient.Do(request)
+	if err != nil {
+		return nil, false, fmt.Errorf("reach position statistic archive for %s on %s: %w", symbol, dayName, err)
 	}
 	defer func() { _ = response.Body.Close() }()
 
@@ -82,28 +82,28 @@ func (p *BinanceContractPositionStatisticArchiveProxy) FetchDailyPositionStatist
 	}
 
 	unreadableDay := fmt.Sprintf("read position statistic archive for %s on %s", symbol, dayName)
-	zippedDay, readError := io.ReadAll(io.LimitReader(response.Body, archiveDayFileSizeCeiling))
-	if readError != nil {
-		return nil, false, fmt.Errorf("%s: %w", unreadableDay, readError)
+	zippedDay, err := io.ReadAll(io.LimitReader(response.Body, archiveDayFileSizeCeiling))
+	if err != nil {
+		return nil, false, fmt.Errorf("%s: %w", unreadableDay, err)
 	}
 
-	zipReader, zipError := zip.NewReader(bytes.NewReader(zippedDay), int64(len(zippedDay)))
-	if zipError != nil {
-		return nil, false, fmt.Errorf("%s: open day file: %w", unreadableDay, zipError)
+	zipReader, err := zip.NewReader(bytes.NewReader(zippedDay), int64(len(zippedDay)))
+	if err != nil {
+		return nil, false, fmt.Errorf("%s: open day file: %w", unreadableDay, err)
 	}
 	if len(zipReader.File) == 0 {
 		return nil, false, fmt.Errorf("%s: day file holds nothing", unreadableDay)
 	}
 
-	csvFile, openError := zipReader.File[0].Open()
-	if openError != nil {
-		return nil, false, fmt.Errorf("%s: open day file: %w", unreadableDay, openError)
+	csvFile, err := zipReader.File[0].Open()
+	if err != nil {
+		return nil, false, fmt.Errorf("%s: open day file: %w", unreadableDay, err)
 	}
 	defer func() { _ = csvFile.Close() }()
 
-	rows, csvError := csv.NewReader(csvFile).ReadAll()
-	if csvError != nil {
-		return nil, false, fmt.Errorf("%s: read day file: %w", unreadableDay, csvError)
+	rows, err := csv.NewReader(csvFile).ReadAll()
+	if err != nil {
+		return nil, false, fmt.Errorf("%s: read day file: %w", unreadableDay, err)
 	}
 	if len(rows) == 0 {
 		return nil, false, fmt.Errorf("%s: day file has no header", unreadableDay)

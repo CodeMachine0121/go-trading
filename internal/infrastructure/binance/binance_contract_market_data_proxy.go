@@ -58,10 +58,10 @@ func (p *BinanceContractMarketDataProxy) FetchKCandles(
 		Symbol: window.Symbol, Interval: kCandleInterval, Step: intervalStep,
 		StartTime: window.StartTime, EndTime: window.EndTime,
 	}
-	tradedRows, tradedError := p.fetchRows(
+	tradedRows, err := p.fetchRows(
 		ctx, p.baseUrl, symbolParameter, minuteWindow)
-	if tradedError != nil {
-		return nil, tradedError
+	if err != nil {
+		return nil, err
 	}
 
 	contractKCandles := make([]contractkcandle.ContractMarketKCandleVo, 0, len(tradedRows))
@@ -78,22 +78,22 @@ func (p *BinanceContractMarketDataProxy) FetchKCandles(
 		return contractKCandles, nil
 	}
 
-	markPrices, markError := p.fetchPriceLine(
+	markPrices, err := p.fetchPriceLine(
 		ctx, p.markPriceUrl, symbolParameter, minuteWindow)
-	if markError != nil {
-		return nil, markError
+	if err != nil {
+		return nil, err
 	}
 
-	indexPrices, indexError := p.fetchPriceLine(
+	indexPrices, err := p.fetchPriceLine(
 		ctx, p.indexPriceUrl, pairParameter, minuteWindow)
-	if indexError != nil {
-		return nil, indexError
+	if err != nil {
+		return nil, err
 	}
 
-	premiumIndexes, premiumIndexError := p.fetchPriceLine(
+	premiumIndexes, err := p.fetchPriceLine(
 		ctx, p.premiumIndexUrl, symbolParameter, minuteWindow)
-	if premiumIndexError != nil {
-		return nil, premiumIndexError
+	if err != nil {
+		return nil, err
 	}
 
 	// A missing line is left absent rather than dropping the candle, so the domain can reject it and record which line was missing.
@@ -126,19 +126,19 @@ func (p *BinanceContractMarketDataProxy) FetchKCandles(
 func (p *BinanceContractMarketDataProxy) FetchAggregatedKCandles(
 	ctx context.Context, window kcandle.AggregatedKCandleFetchWindowVo,
 ) ([]contractkcandle.ContractMarketKCandleVo, error) {
-	tradedRows, tradedError := p.fetchRows(
+	tradedRows, err := p.fetchRows(
 		ctx, p.baseUrl, symbolParameter, window)
-	if tradedError != nil {
-		return nil, tradedError
+	if err != nil {
+		return nil, err
 	}
 	if len(tradedRows) == 0 {
 		return []contractkcandle.ContractMarketKCandleVo{}, nil
 	}
 
-	markPrices, markError := p.fetchPriceLine(
+	markPrices, err := p.fetchPriceLine(
 		ctx, p.markPriceUrl, symbolParameter, window)
-	if markError != nil {
-		return nil, markError
+	if err != nil {
+		return nil, err
 	}
 
 	contractKCandles := make([]contractkcandle.ContractMarketKCandleVo, 0, len(tradedRows))
@@ -164,10 +164,10 @@ func (p *BinanceContractMarketDataProxy) fetchPriceLine(
 	contractParameter string,
 	window kcandle.AggregatedKCandleFetchWindowVo,
 ) (map[int64]priceLineFigures, error) {
-	rows, fetchError := p.fetchRows(
+	rows, err := p.fetchRows(
 		ctx, address, contractParameter, window)
-	if fetchError != nil {
-		return nil, fetchError
+	if err != nil {
+		return nil, err
 	}
 
 	pricesByOpenTime := make(map[int64]priceLineFigures, len(rows))
@@ -196,9 +196,9 @@ func (p *BinanceContractMarketDataProxy) fetchRows(
 			address: address, symbolParameter: contractParameter,
 			symbol: window.Symbol, interval: window.Interval, startTime: nextStartTime, endTime: window.EndTime,
 		}
-		kLines, readError := p.source.readKLines(ctx, page)
-		if readError != nil {
-			return nil, readError
+		kLines, err := p.source.readKLines(ctx, page)
+		if err != nil {
+			return nil, err
 		}
 
 		pageRows := make([]contractSourceRow, 0, len(kLines))

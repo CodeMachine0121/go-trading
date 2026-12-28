@@ -34,8 +34,8 @@ func TestADeliveryIsSentAndReadAsItAlwaysHas(t *testing.T) {
 	for _, statusCode := range []int{200, 201, 400, 401, 403, 404, 409, 429, 500, 502} {
 		for _, body := range bodies {
 			server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-				dumped, dumpError := httputil.DumpRequest(request, true)
-				assert.NoError(t, dumpError)
+				dumped, err := httputil.DumpRequest(request, true)
+				assert.NoError(t, err)
 				if sent := strings.ReplaceAll(string(dumped), request.Host, "telegram"); sent != seenRequest {
 					seenRequest = sent
 					fmt.Fprintf(&recorded, "%s\n", strings.ReplaceAll(sent, "\r\n", "\n"))
@@ -56,8 +56,8 @@ func TestADeliveryIsSentAndReadAsItAlwaysHas(t *testing.T) {
 		require.NoError(t, os.MkdirAll("testdata", 0o755))
 		require.NoError(t, os.WriteFile(deliveriesGolden, []byte(recorded.String()), 0o600))
 	}
-	golden, readError := os.ReadFile(deliveriesGolden)
-	require.NoError(t, readError)
+	golden, err := os.ReadFile(deliveriesGolden)
+	require.NoError(t, err)
 	assert.Equal(t, string(golden), recorded.String())
 }
 

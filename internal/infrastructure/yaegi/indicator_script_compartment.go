@@ -33,14 +33,14 @@ func (i indicatorScriptCompartment[Input]) execute(
 	input []Input,
 	parameters strategyscript.StrategyScriptParametersDomain,
 ) (map[string]indicator.IndicatorValueVo, error) {
-	outcome, runError := i.run(ctx, indicatorScriptRequest[Input]{
+	outcome, err := i.run(ctx, indicatorScriptRequest[Input]{
 		Script:     script,
 		ResultType: string(resultType.Value()),
 		Parameters: parameters.ToDtos(),
 		Input:      input,
 	}, 1, nil)
-	if runError != nil {
-		return nil, runError
+	if err != nil {
+		return nil, err
 	}
 
 	return outcome.closing.values(), nil
@@ -55,15 +55,15 @@ func (i indicatorScriptCompartment[Input]) executeForEachElement(
 	parameters strategyscript.StrategyScriptParametersDomain,
 	progress indicator.IReplayProgressSink,
 ) ([]map[string]indicator.IndicatorValueVo, error) {
-	outcome, runError := i.run(ctx, indicatorScriptRequest[Input]{
+	outcome, err := i.run(ctx, indicatorScriptRequest[Input]{
 		Script:         script,
 		ResultType:     string(resultType.Value()),
 		Parameters:     parameters.ToDtos(),
 		ForEachElement: true,
 		Input:          input,
 	}, len(input), progress)
-	if runError != nil {
-		return nil, runError
+	if err != nil {
+		return nil, err
 	}
 	// A short answer would leave bars without signals, so it fails the replay rather than reaching the replay's indexing.
 	if len(outcome.perElementValues) != len(input) {
@@ -94,9 +94,9 @@ func (i indicatorScriptCompartment[Input]) run(
 
 	isolation := i.isolation
 
-	if takeError := isolation.CompartmentSlots.take(
-		ctx, isolation.Workload); takeError != nil {
-		return compartmentOutcome{}, takeError
+	if err := isolation.CompartmentSlots.take(
+		ctx, isolation.Workload); err != nil {
+		return compartmentOutcome{}, err
 	}
 	// Deferred first so the slot is returned only after the child has been reaped on every path.
 	defer isolation.CompartmentSlots.release(isolation.Workload)
@@ -114,13 +114,13 @@ func (i indicatorScriptCompartment[Input]) run(
 
 	requestPipe, requestPipeError := command.StdinPipe()
 	answerPipe, answerPipeError := command.StdoutPipe()
-	startError := errors.Join(requestPipeError, answerPipeError)
-	if startError == nil {
-		startError = command.Start()
+	err := errors.Join(requestPipeError, answerPipeError)
+	if err == nil {
+		err = command.Start()
 	}
-	if startError != nil {
+	if err != nil {
 		return compartmentOutcome{}, fmt.Errorf(
-			"%w: 算式執行失敗：算式隔間無法啟動：%w", strategyscript.ErrIndicatorScriptFailed, startError)
+			"%w: 算式執行失敗：算式隔間無法啟動：%w", strategyscript.ErrIndicatorScriptFailed, err)
 	}
 
 	// If the child dies mid-write, the failure is read from its exit rather than from this write.

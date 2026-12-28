@@ -23,15 +23,15 @@ var tokenExpiry = time.Date(2099, 9, 6, 8, 0, 0, 0, time.UTC)
 func TestAccessTokenProxyIssuesAProofItCanReadBack(t *testing.T) {
 	accessTokenProxy := NewAccessTokenProxy(signingKey)
 
-	accessTokenVo, issueError := accessTokenProxy.Issue(user.AccessTokenClaimsVo{UserID: 7, ExpiresAt: tokenExpiry})
-	require.NoError(t, issueError)
+	accessTokenVo, err := accessTokenProxy.Issue(user.AccessTokenClaimsVo{UserID: 7, ExpiresAt: tokenExpiry})
+	require.NoError(t, err)
 
 	assert.NotEmpty(t, accessTokenVo.AccessToken)
 	assert.Equal(t, tokenExpiry, accessTokenVo.ExpiresAt)
 
-	userID, identifyError := accessTokenProxy.UserIdentifiedBy(accessTokenVo.AccessToken)
+	userID, err := accessTokenProxy.UserIdentifiedBy(accessTokenVo.AccessToken)
 
-	require.NoError(t, identifyError)
+	require.NoError(t, err)
 	assert.Equal(t, uint(7), userID)
 }
 
@@ -132,11 +132,11 @@ func unsignedTokenFor(subject string) string {
 func mustIssueForSubject(t *testing.T, subject string) string {
 	t.Helper()
 
-	claims, marshalError := json.Marshal(map[string]any{
+	claims, err := json.Marshal(map[string]any{
 		"sub": subject,
 		"exp": tokenExpiry.Unix(),
 	})
-	require.NoError(t, marshalError)
+	require.NoError(t, err)
 
 	header := base64.RawURLEncoding.EncodeToString([]byte(`{"alg":"HS256","typ":"JWT"}`))
 	payload := base64.RawURLEncoding.EncodeToString(claims)
@@ -148,11 +148,11 @@ func mustIssueForSubject(t *testing.T, subject string) string {
 func tokenSignedWithAnotherMethod(t *testing.T, subject string) string {
 	t.Helper()
 
-	signedToken, signError := jwt.NewWithClaims(jwt.SigningMethodHS512, jwt.RegisteredClaims{
+	signedToken, err := jwt.NewWithClaims(jwt.SigningMethodHS512, jwt.RegisteredClaims{
 		Subject:   subject,
 		ExpiresAt: jwt.NewNumericDate(tokenExpiry),
 	}).SignedString([]byte(signingKey))
-	require.NoError(t, signError)
+	require.NoError(t, err)
 
 	return signedToken
 }
@@ -180,13 +180,13 @@ func TestAccessTokenProxyWritesTheAudienceOnlyWhenThereIsOne(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			accessTokenProxy := NewAccessTokenProxy(signingKey)
-			accessTokenVo, issueError := accessTokenProxy.Issue(
+			accessTokenVo, err := accessTokenProxy.Issue(
 				user.AccessTokenClaimsVo{UserID: 7, Audience: testCase.audience, ExpiresAt: tokenExpiry})
-			require.NoError(t, issueError)
+			require.NoError(t, err)
 
-			claims, claimsError := accessTokenProxy.ClaimsOf(accessTokenVo.AccessToken)
+			claims, err := accessTokenProxy.ClaimsOf(accessTokenVo.AccessToken)
 
-			require.NoError(t, claimsError)
+			require.NoError(t, err)
 			assert.Equal(t, user.AccessTokenClaimsVo{UserID: 7, Audience: testCase.audience, ExpiresAt: tokenExpiry}, claims)
 			assert.Equal(t, testCase.audience != "", strings.Contains(decodedPayload(t, accessTokenVo.AccessToken), `"aud"`))
 		})
@@ -209,12 +209,12 @@ func TestAccessTokenProxyWritesTheConnectorOnlyWhenThereIsOne(t *testing.T) {
 				UserID: 7, Audience: "https://mcp.example.com/mcp",
 				ConnectorClientIdentifier: testCase.connectorClientIdentifier, ExpiresAt: tokenExpiry,
 			}
-			accessTokenVo, issueError := accessTokenProxy.Issue(issuedClaims)
-			require.NoError(t, issueError)
+			accessTokenVo, err := accessTokenProxy.Issue(issuedClaims)
+			require.NoError(t, err)
 
-			claims, claimsError := accessTokenProxy.ClaimsOf(accessTokenVo.AccessToken)
+			claims, err := accessTokenProxy.ClaimsOf(accessTokenVo.AccessToken)
 
-			require.NoError(t, claimsError)
+			require.NoError(t, err)
 			assert.Equal(t, issuedClaims, claims)
 			assert.Equal(t, testCase.connectorClientIdentifier != "",
 				strings.Contains(decodedPayload(t, accessTokenVo.AccessToken), `"client_id":"client-A"`))
@@ -224,13 +224,13 @@ func TestAccessTokenProxyWritesTheConnectorOnlyWhenThereIsOne(t *testing.T) {
 
 func TestAccessTokenProxyAcceptsAConnectorTokenForTheServiceItself(t *testing.T) {
 	accessTokenProxy := NewAccessTokenProxy(signingKey)
-	accessTokenVo, issueError := accessTokenProxy.Issue(
+	accessTokenVo, err := accessTokenProxy.Issue(
 		user.AccessTokenClaimsVo{UserID: 7, Audience: "https://mcp.example.com/mcp", ExpiresAt: tokenExpiry})
-	require.NoError(t, issueError)
+	require.NoError(t, err)
 
-	userID, identifyError := accessTokenProxy.UserIdentifiedBy(accessTokenVo.AccessToken)
+	userID, err := accessTokenProxy.UserIdentifiedBy(accessTokenVo.AccessToken)
 
-	require.NoError(t, identifyError)
+	require.NoError(t, err)
 	assert.Equal(t, uint(7), userID)
 }
 
@@ -271,8 +271,8 @@ func decodedPayload(t *testing.T, accessToken string) string {
 	t.Helper()
 	segments := strings.Split(accessToken, ".")
 	require.Len(t, segments, 3)
-	payload, decodeError := base64.RawURLEncoding.DecodeString(segments[1])
-	require.NoError(t, decodeError)
+	payload, err := base64.RawURLEncoding.DecodeString(segments[1])
+	require.NoError(t, err)
 
 	return string(payload)
 }

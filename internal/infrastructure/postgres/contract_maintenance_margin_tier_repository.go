@@ -22,7 +22,7 @@ func NewContractMaintenanceMarginTierRepository(database *gorm.DB) *ContractMain
 func (r *ContractMaintenanceMarginTierRepository) ReplaceLadders(
 	ctx context.Context, laddersBySymbol map[string][]contractmarketdata.ContractMaintenanceMarginTier,
 ) error {
-	transactionError := r.database.WithContext(ctx).
+	err := r.database.WithContext(ctx).
 		Transaction(func(transaction *gorm.DB) error {
 			for symbol, tiers := range laddersBySymbol {
 				if deleteError := transaction.
@@ -47,8 +47,8 @@ func (r *ContractMaintenanceMarginTierRepository) ReplaceLadders(
 
 			return nil
 		})
-	if transactionError != nil {
-		return fmt.Errorf("replace contract maintenance margin ladders: %w", transactionError)
+	if err != nil {
+		return fmt.Errorf("replace contract maintenance margin ladders: %w", err)
 	}
 
 	return nil

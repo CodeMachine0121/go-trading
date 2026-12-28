@@ -23,10 +23,10 @@ func (i *IndicatorScriptWorker) Serve(input io.Reader, output io.Writer) int {
 	encoder := gob.NewEncoder(output)
 
 	var header indicatorScriptRequestHeader
-	headerError := decoder.Decode(&header)
+	err := decoder.Decode(&header)
 
 	// Element messages of a replay are written as they are computed; the closing message is the one answer every request ends with.
-	closing := header.answer(headerError, decoder, func(element indicatorScriptResponse) error {
+	closing := header.answer(err, decoder, func(element indicatorScriptResponse) error {
 		return encoder.Encode(element)
 	})
 	if encodeError := encoder.Encode(closing); encodeError != nil {

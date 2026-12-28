@@ -105,8 +105,8 @@ func (w watchedSymbolMove) moveSymbols() error {
 		}
 
 		for _, column := range presentColumns {
-			if dropError := migrator.DropColumn(&retiredStrategyBotSymbolRow{}, column); dropError != nil {
-				return fmt.Errorf("drop moved bot column %s: %w", column, dropError)
+			if err := migrator.DropColumn(&retiredStrategyBotSymbolRow{}, column); err != nil {
+				return fmt.Errorf("drop moved bot column %s: %w", column, err)
 			}
 		}
 

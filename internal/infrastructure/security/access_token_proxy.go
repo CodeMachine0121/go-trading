@@ -50,11 +50,11 @@ func (p *AccessTokenProxy) Issue(
 		wireClaims.Audience = jwt.ClaimStrings{claims.Audience}
 	}
 
-	signedToken, signError := jwt.NewWithClaims(accessTokenSigningMethod, wireClaims).
+	signedToken, err := jwt.NewWithClaims(accessTokenSigningMethod, wireClaims).
 		SignedString(p.signingKey)
-	if signError != nil {
+	if err != nil {
 		return user.AccessTokenVo{}, fmt.Errorf(
-			"%w: %w", user.ErrAccessTokenUnavailable, signError)
+			"%w: %w", user.ErrAccessTokenUnavailable, err)
 	}
 
 	return user.AccessTokenVo{AccessToken: signedToken, ExpiresAt: claims.ExpiresAt.UTC()}, nil
@@ -68,19 +68,19 @@ func (p *AccessTokenProxy) ClaimsOf(accessToken string) (user.AccessTokenClaimsV
 
 	wireClaims := accessTokenWireClaims{}
 
-	_, parseError := jwt.ParseWithClaims(
+	_, err := jwt.ParseWithClaims(
 		accessToken,
 		&wireClaims,
 		func(*jwt.Token) (any, error) { return p.signingKey, nil },
 		jwt.WithValidMethods(acceptedSigningMethods),
 		jwt.WithExpirationRequired(),
 	)
-	if parseError != nil {
+	if err != nil {
 		return user.AccessTokenClaimsVo{}, user.ErrAuthenticationRequired
 	}
 
-	userID, parseIdentifierError := strconv.ParseUint(wireClaims.Subject, 10, strconv.IntSize)
-	if parseIdentifierError != nil || userID == 0 {
+	userID, err := strconv.ParseUint(wireClaims.Subject, 10, strconv.IntSize)
+	if err != nil || userID == 0 {
 		return user.AccessTokenClaimsVo{}, user.ErrAuthenticationRequired
 	}
 
@@ -98,9 +98,9 @@ func (p *AccessTokenProxy) ClaimsOf(accessToken string) (user.AccessTokenClaimsV
 }
 
 func (p *AccessTokenProxy) UserIdentifiedBy(accessToken string) (uint, error) {
-	claims, claimsError := p.ClaimsOf(accessToken)
-	if claimsError != nil {
-		return 0, claimsError
+	claims, err := p.ClaimsOf(accessToken)
+	if err != nil {
+		return 0, err
 	}
 
 	return claims.UserID, nil

@@ -61,20 +61,20 @@ func (m *marketplaceCopyMove) run() error {
 	}
 
 	for _, adoption := range adoptions {
-		if _, _, copyError := m.copyFor(marketplaceCopyKey{
+		if _, _, err := m.copyFor(marketplaceCopyKey{
 			ownerID: adoption.UserID, originalStrategyScriptID: adoption.StrategyScriptID,
-		}); copyError != nil {
-			return copyError
+		}); err != nil {
+			return err
 		}
 	}
 
-	scriptOwners, scriptOwnersError := m.ownersOf(&strategyscript.StrategyScript{})
-	if scriptOwnersError != nil {
-		return scriptOwnersError
+	scriptOwners, err := m.ownersOf(&strategyscript.StrategyScript{})
+	if err != nil {
+		return err
 	}
-	strategyOwners, strategyOwnersError := m.ownersOf(&tradingstrategy.TradingStrategy{})
-	if strategyOwnersError != nil {
-		return strategyOwnersError
+	strategyOwners, err := m.ownersOf(&tradingstrategy.TradingStrategy{})
+	if err != nil {
+		return err
 	}
 
 	signalSources := []tradingstrategy.TradingStrategySignalSource{}

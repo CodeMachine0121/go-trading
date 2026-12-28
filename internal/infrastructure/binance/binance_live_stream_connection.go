@@ -83,11 +83,11 @@ func newBinanceLiveStreamConnection(
 		pendingReplies:    map[int64]*binanceLiveStreamSubscription{},
 	}
 
-	socket, dialError := connection.dial(ctx)
-	if dialError != nil {
+	socket, err := connection.dial(ctx)
+	if err != nil {
 		cancel()
 
-		return nil, dialError
+		return nil, err
 	}
 	connection.mutex.Lock()
 	connection.current = socket
@@ -102,9 +102,9 @@ func newBinanceLiveStreamConnection(
 func (b *binanceLiveStreamConnection) dial(
 	ctx context.Context,
 ) (*binanceLiveStreamSocket, error) {
-	webSocket, _, dialError := websocket.Dial(ctx, b.baseUrl, nil) //nolint:bodyclose // the library documents that this response body never needs closing
-	if dialError != nil {
-		return nil, fmt.Errorf("follow k candles from %s: %w", b.baseUrl, dialError)
+	webSocket, _, err := websocket.Dial(ctx, b.baseUrl, nil) //nolint:bodyclose // the library documents that this response body never needs closing
+	if err != nil {
+		return nil, fmt.Errorf("follow k candles from %s: %w", b.baseUrl, err)
 	}
 
 	socketContext, cancel := context.WithCancel(b.connectionContext)
@@ -179,15 +179,15 @@ func (b *binanceLiveStreamConnection) subscribe(
 	answerTimer := time.NewTimer(subscribeAckTimeout)
 	defer answerTimer.Stop()
 
-	waitError := error(nil)
+	err := error(nil)
 	select {
 	case <-subscription.acknowledged:
 	case <-ctx.Done():
-		waitError = fmt.Errorf("follow k candles %s: %w", streamName, ctx.Err())
+		err = fmt.Errorf("follow k candles %s: %w", streamName, ctx.Err())
 	case <-b.ended:
-		waitError = errBinanceLiveConnectionEnded
+		err = errBinanceLiveConnectionEnded
 	case <-answerTimer.C:
-		waitError = fmt.Errorf("follow k candles %s: the source did not answer the subscription within %s",
+		err = fmt.Errorf("follow k candles %s: the source did not answer the subscription within %s",
 			streamName, subscribeAckTimeout)
 	}
 
@@ -196,18 +196,18 @@ func (b *binanceLiveStreamConnection) subscribe(
 
 	subscription.waiters--
 	// Checked under the mutex because end collects subscribers under it: joining after that would leave a channel nobody closes.
-	if waitError == nil && b.isEnded() {
-		waitError = errBinanceLiveConnectionEnded
+	if err == nil && b.isEnded() {
+		err = errBinanceLiveConnectionEnded
 	}
-	if waitError == nil && subscription.isRefused {
-		waitError = subscription.refusal
+	if err == nil && subscription.isRefused {
+		err = subscription.refusal
 	}
-	if waitError != nil {
+	if err != nil {
 		if subscription.isUnused() {
 			b.remove(subscription)
 		}
 
-		return nil, waitError
+		return nil, err
 	}
 
 	subscriber := &binanceLiveStreamSubscriber{
@@ -372,9 +372,9 @@ func (b *binanceLiveStreamConnection) rotate() {
 
 	ctx, cancel := context.WithTimeout(b.connectionContext, subscribeAckTimeout)
 	defer cancel()
-	replacement, dialError := b.dial(ctx)
-	if dialError != nil {
-		b.retryRotation(dialError)
+	replacement, err := b.dial(ctx)
+	if err != nil {
+		b.retryRotation(err)
 
 		return
 	}
@@ -400,27 +400,27 @@ func (b *binanceLiveStreamConnection) rotate() {
 
 	answerTimer := time.NewTimer(subscribeAckTimeout)
 	defer answerTimer.Stop()
-	rotationError := error(nil)
+	err = error(nil)
 	select {
-	case rotationError = <-answer:
+	case err = <-answer:
 	case <-replacement.ended:
-		rotationError = errors.New("the replacement connection ended before answering")
+		err = errors.New("the replacement connection ended before answering")
 	case <-b.ended:
-		rotationError = errBinanceLiveConnectionEnded
+		err = errBinanceLiveConnectionEnded
 	case <-answerTimer.C:
-		rotationError = fmt.Errorf("the source did not answer the replacement subscription within %s",
+		err = fmt.Errorf("the source did not answer the replacement subscription within %s",
 			subscribeAckTimeout)
 	}
 
 	b.mutex.Lock()
 	b.rotationAnswer = nil
-	if rotationError == nil && b.isEnded() {
-		rotationError = errBinanceLiveConnectionEnded
+	if err == nil && b.isEnded() {
+		err = errBinanceLiveConnectionEnded
 	}
-	if rotationError != nil {
+	if err != nil {
 		b.mutex.Unlock()
 		replacement.close()
-		b.retryRotation(rotationError)
+		b.retryRotation(err)
 
 		return
 	}
@@ -472,11 +472,11 @@ func (b *binanceLiveStreamConnection) rotate() {
 }
 
 // retryRotation keeps the old socket serving; at worst the venue cuts it at 24 hours, which ends its follows and the domain re-follows them.
-func (b *binanceLiveStreamConnection) retryRotation(rotationError error) {
+func (b *binanceLiveStreamConnection) retryRotation(err error) {
 	if b.isEnded() {
 		return
 	}
 	log.Printf("live market data: %s: rotating to a new connection failed, keeping the current one: %v",
-		b.baseUrl, rotationError)
+		b.baseUrl, err)
 	b.rotationTimer.Reset(min(rotationRetryDelay, b.rotationAge))
 }

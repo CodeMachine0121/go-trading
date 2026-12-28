@@ -58,9 +58,9 @@ func (r *TradeJournalSettingRepository) SaveFeeRates(
 		return tradejournal.TradeJournalSetting{}, fmt.Errorf("save trade journal fee rates: %w", result.Error)
 	}
 
-	storedSetting, _, findError := r.FindByUser(ctx, setting.UserID)
+	storedSetting, _, err := r.FindByUser(ctx, setting.UserID)
 
-	return storedSetting, findError
+	return storedSetting, err
 }
 
 func (r *TradeJournalSettingRepository) MarkDefaultMistakeTagsSeeded(

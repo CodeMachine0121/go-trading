@@ -76,8 +76,8 @@ func newScriptedVenue(t *testing.T, answer func(request controlRequest) string) 
 			return
 		}
 
-		connection, acceptError := websocket.Accept(responseWriter, request, nil)
-		if acceptError != nil {
+		connection, err := websocket.Accept(responseWriter, request, nil)
+		if err != nil {
 			return
 		}
 		closed := make(chan struct{})
@@ -222,9 +222,9 @@ func follow(
 	ctx, cancel := context.WithCancel(t.Context())
 	t.Cleanup(cancel)
 
-	liveKCandles, followError := proxy.FollowKCandles(
+	liveKCandles, err := proxy.FollowKCandles(
 		ctx, tradingsymbol.NewLiveFollowChannelVo(market.MarketCrypto, []string{symbol}))
-	require.NoError(t, followError)
+	require.NoError(t, err)
 
 	return liveKCandles, cancel
 }
@@ -282,12 +282,12 @@ func TestThisSourceRefusesAChannelCarryingMoreThanOneSymbol(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			_, followError := NewBinanceLiveMarketDataProxy("ws://127.0.0.1:1").
+			_, err := NewBinanceLiveMarketDataProxy("ws://127.0.0.1:1").
 				FollowKCandles(t.Context(),
 					tradingsymbol.NewLiveFollowChannelVo(market.MarketCrypto, testCase.symbols))
 
-			require.Error(t, followError)
-			assert.Contains(t, followError.Error(), "one symbol to a channel")
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), "one symbol to a channel")
 		})
 	}
 }
@@ -394,12 +394,12 @@ func TestARefusedSubscriptionFailsOnlyThatFollow(t *testing.T) {
 			proxy := NewBinanceLiveMarketDataProxy(venue.url())
 			bitcoin, _ := follow(t, proxy, "BTCUSDT")
 
-			liveKCandles, followError := proxy.FollowKCandles(
+			liveKCandles, err := proxy.FollowKCandles(
 				t.Context(), tradingsymbol.NewLiveFollowChannelVo(market.MarketCrypto, []string{"ETHUSDT"}))
 
-			require.Error(t, followError)
+			require.Error(t, err)
 			assert.Nil(t, liveKCandles)
-			assert.Contains(t, followError.Error(), "code 2")
+			assert.Contains(t, err.Error(), "code 2")
 			venue.push(t, 0, aKLine("BTCUSDT", false, "90"))
 			assert.Equal(t, "BTCUSDT", receive(t, bitcoin).Symbol, "被拒絕的只有那一檔")
 		})
@@ -421,10 +421,10 @@ func TestAnUnansweredSubscriptionGivesUpWithTheFollow(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 200*time.Millisecond)
 	defer cancel()
 	startedAt := time.Now()
-	_, followError := proxy.FollowKCandles(
+	_, err := proxy.FollowKCandles(
 		ctx, tradingsymbol.NewLiveFollowChannelVo(market.MarketCrypto, []string{"BTCUSDT"}))
 
-	require.Error(t, followError)
+	require.Error(t, err)
 	assert.Less(t, time.Since(startedAt), time.Second, "跟盤結束時就不再等來源回覆")
 	assert.Equal(t, "SUBSCRIBE", venue.nextRequest(t).Method)
 	request := venue.nextRequest(t)
@@ -443,9 +443,9 @@ func TestControlMessagesStayWithinTheVenueRate(t *testing.T) {
 	waitGroup := sync.WaitGroup{}
 	for index := 1; index < 10; index++ {
 		waitGroup.Go(func() {
-			_, followError := proxy.FollowKCandles(t.Context(), tradingsymbol.NewLiveFollowChannelVo(
+			_, err := proxy.FollowKCandles(t.Context(), tradingsymbol.NewLiveFollowChannelVo(
 				market.MarketCrypto, []string{fmt.Sprintf("SYMBOL%dUSDT", index)}))
-			assert.NoError(t, followError)
+			assert.NoError(t, err)
 		})
 	}
 	waitGroup.Wait()
@@ -718,10 +718,10 @@ func TestASourceThatCannotBeReachedIsReportedImmediately(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
 			defer cancel()
 
-			liveKCandles, followError := NewBinanceLiveMarketDataProxy(testCase.baseUrl).
+			liveKCandles, err := NewBinanceLiveMarketDataProxy(testCase.baseUrl).
 				FollowKCandles(ctx, tradingsymbol.NewLiveFollowChannelVo(market.MarketCrypto, []string{testCase.symbol}))
 
-			require.Error(t, followError)
+			require.Error(t, err)
 			assert.Nil(t, liveKCandles)
 		})
 	}

@@ -33,7 +33,7 @@ func (r *KCandleSummaryDayRepository) ListDaysInRange(
 	summaries := make([]kcandle.KCandleSummary, 0)
 
 	// One snapshot for both reads, or an invalidation landing between them would show a summarized day with its summaries already gone.
-	transactionError := r.database.WithContext(ctx).Transaction(
+	err := r.database.WithContext(ctx).Transaction(
 		func(transaction *gorm.DB) error {
 			dayResult := transaction.
 				Where(clause.Eq{Column: "symbol", Value: symbol}).
@@ -58,8 +58,8 @@ func (r *KCandleSummaryDayRepository) ListDaysInRange(
 
 			return nil
 		}, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
-	if transactionError != nil {
-		return nil, transactionError
+	if err != nil {
+		return nil, err
 	}
 
 	summariesByDay := make(map[time.Time][]kcandle.KCandleSummary, len(summaryDays))
@@ -82,7 +82,7 @@ func (r *KCandleSummaryDayRepository) SaveSummarized(
 ) (bool, error) {
 	isStored := false
 
-	transactionError := r.database.WithContext(ctx).Transaction(
+	err := r.database.WithContext(ctx).Transaction(
 		func(transaction *gorm.DB) error {
 			// One statement claims the day both when it has no state row yet and when its row is still at the revision the merge read.
 			stateResult := transaction.
@@ -119,8 +119,8 @@ func (r *KCandleSummaryDayRepository) SaveSummarized(
 
 			return nil
 		})
-	if transactionError != nil {
-		return false, transactionError
+	if err != nil {
+		return false, err
 	}
 
 	return isStored, nil
