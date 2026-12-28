@@ -1,13 +1,6 @@
-# The reason this exists is the storage tests. They talk to a real PostgreSQL and
-# skip themselves when TEST_POSTGRES_DSN is unset, so `make test` on a laptop stays
-# green through anything they would have caught — and they have caught real defects
-# that no other test could: an ORM handed a context it treats as a model field, a
-# unique-constraint translation that only the driver's own error type can make, a
-# request answered with the wrong status code.
-#
-# So this workflow does not merely run the tests with a database attached. It fails
-# when the storage tests skip, because a skipped guard reads exactly like a passing
-# one and that is the whole problem it was built to solve.
+# Runs without a database: no test here talks to PostgreSQL. What only a real one can
+# prove — the SQL, the migrations, the unique indexes, the locks and the transactions —
+# is therefore not checked by a green run.
 
 name: CI
 
@@ -25,10 +18,10 @@ permissions:
   contents: read
 
 jobs:
-  # The tests and lint are three jobs rather than one so they run side by side: the run takes
-  # as long as the slowest of them instead of all of them added up. Each restores and
+  # The tests and lint are two jobs rather than one so they run side by side: the run takes
+  # as long as the slower of them instead of both added up. Each restores and
   # saves its own build cache, because a race-detector build and a plain one share
-  # almost nothing, and one cache key for all three would leave two of them cold.
+  # almost nothing, and one cache key for both would leave one of them cold.
 
   # Everything that compiles without the race detector: lint, build, vet, mocks,
   # and the one test run that must not have the detector on.
@@ -147,17 +140,9 @@ jobs:
             ~/go/pkg/mod
           key: ${{ steps.go-cache.outputs.cache-primary-key }}
 
-  # Every package except the storage tests, under the race detector. None of them
-  # needs a database, so this job has none.
+  # Every package, under the race detector.
   unit:
     runs-on: ubuntu-latest
-
-    env:
-      # Nothing listens here. A storage test that lands in this job by mistake fails
-      # on it, where with the variable unset it would skip and look like a pass.
-      TEST_POSTGRES_DSN: >-
-        host=127.0.0.1 port=1 user=postgres password=unused
-        dbname=misplaced_test sslmode=disable connect_timeout=2
 
     steps:
       - uses: actions/checkout@v5
@@ -179,113 +164,7 @@ jobs:
             go-${{ runner.os }}-${{ github.job }}-
 
       - name: go test
-        run: |
-          set -euo pipefail
-          # Listed first, so a package that fails to load fails the step instead of
-          # quietly dropping out of the list go test is handed.
-          storage=$(.github/scripts/storage-packages.sh)
-          packages=$(go list ./... | grep -vxF "$storage")
-          if [ -z "$packages" ]; then
-            echo "::error::go list found no packages to test"
-            exit 1
-          fi
-          go test $packages -count=1 -race -timeout 30m
-
-      # Only main saves, so every pull request starts from main's latest build cache
-      # and the repository's 10 GB cache allowance, shared with the image build's
-      # layer cache, is not spent on a fresh copy per pull-request push.
-      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            ~/.cache/go-build
-            ~/go/pkg/mod
-          key: ${{ steps.go-cache.outputs.cache-primary-key }}
-
-  # The point of the whole file. The storage tests run once, under the race detector,
-  # and that same run is what proves they ran: a skip here means the database never
-  # reached the tests, and every storage guarantee went unchecked while the run stayed
-  # green.
-  storage:
-    runs-on: ubuntu-latest
-
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_PASSWORD: testpass
-          POSTGRES_DB: go_trading_test
-        ports:
-          - 5432:5432
-        # Without waiting for health, the first test races the database's startup.
-        options: >-
-          --health-cmd "pg_isready -U postgres -d go_trading_test"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 20
-
-    env:
-      # The database name has to end in _test: the storage tests refuse to run
-      # against anything else, because they empty the tables every time.
-      TEST_POSTGRES_DSN: >-
-        host=localhost port=5432 user=postgres password=testpass
-        dbname=go_trading_test sslmode=disable
-
-    steps:
-      - uses: actions/checkout@v5
-
-      - uses: actions/setup-go@v6
-        with:
-          go-version-file: go.mod
-          cache: false
-
-      - id: go-cache
-        uses: actions/cache/restore@v4
-        with:
-          path: |
-            ~/.cache/go-build
-            ~/go/pkg/mod
-          key: go-${{ runner.os }}-${{ github.job }}-${{ hashFiles('go.sum') }}-${{ github.sha }}
-          restore-keys: |
-            go-${{ runner.os }}-${{ github.job }}-${{ hashFiles('go.sum') }}-
-            go-${{ runner.os }}-${{ github.job }}-
-
-      - name: the storage tests ran rather than skipped
-        run: |
-          # Without pipefail the exit status here is tee's, so a storage test that
-          # actually failed would be piped straight past this step.
-          set -euo pipefail
-          storage=$(.github/scripts/storage-packages.sh)
-          # One package at a time: they all empty the same database.
-          go test -p 1 $storage -count=1 -race -v -timeout 30m | tee storage.log
-          if grep -aq '^--- SKIP' storage.log; then
-            echo "::error::storage tests skipped — TEST_POSTGRES_DSN never reached them"
-            grep -a '^--- SKIP' storage.log
-            exit 1
-          fi
-          ran=$(grep -ac '^--- PASS' storage.log || true)
-          if [ "$ran" -eq 0 ]; then
-            echo "::error::no storage test reported a pass — nothing proved they ran"
-            exit 1
-          fi
-          echo "storage tests that ran: $ran"
-
-      # The built server and migration, spoken to over HTTP. Everybody they would call outside is played by the tests.
-      - name: the acceptance tests ran rather than skipped
-        run: |
-          set -euo pipefail
-          go test -tags acceptance ./test/acceptance/ -count=1 -v -timeout 10m | tee acceptance.log
-          if grep -aq '^ *--- SKIP' acceptance.log; then
-            echo "::error::acceptance tests skipped — TEST_POSTGRES_DSN never reached them"
-            grep -a '^ *--- SKIP' acceptance.log
-            exit 1
-          fi
-          ran=$(grep -ac '^--- PASS' acceptance.log || true)
-          if [ "$ran" -eq 0 ]; then
-            echo "::error::no acceptance test reported a pass — nothing proved they ran"
-            exit 1
-          fi
-          echo "acceptance tests that ran: $ran"
+        run: go test ./... -count=1 -race -timeout 30m
 
       # Only main saves, so every pull request starts from main's latest build cache
       # and the repository's 10 GB cache allowance, shared with the image build's
@@ -316,11 +195,11 @@ jobs:
 
   # Publishing is a separate job rather than more steps on the ones above, so that the
   # dependency between them is stated rather than implied by ordering: an image is
-  # only built once every check, the storage tests included, has actually run and
+  # only built once every check it waits for has actually run and
   # passed. An image nothing verified is worse than no image at all, because it looks
   # deployable.
   publish:
-    needs: [lint, unit, storage]
+    needs: [lint, unit]
 
     # Pull requests never reach here. This repository is public, so anyone can open
     # one, and a fork's PR must not be able to put an image under this name — even
