@@ -108,7 +108,7 @@ func NewStrategyBotDomain(writeDto StrategyBotWriteDto) (StrategyBotDomain, erro
 
 // ChangesTradingDirectionOf tells whether saving this would give the stored bot a different trading direction.
 func (strategyBotDomain StrategyBotDomain) ChangesTradingDirectionOf(storedBot StrategyBot) bool {
-	return strategyBotDomain.tradingDirection.Differs(storedBot.ContractTradingMode)
+	return strategyBotDomain.tradingDirection.DiffersFrom(storedBot.ContractTradingMode)
 }
 
 // CheckFollowing refuses a trading strategy written for a different market data kind than this bot's.
@@ -177,9 +177,9 @@ func (strategyBotDomain StrategyBotDomain) ToEntity() StrategyBot {
 		PositionPlanLeverage:             strategyBotDomain.leverage,
 		AutoOrderEntrySlippageTolerancePercentage: strategyBotDomain.entrySlippageTolerancePercentage,
 		ContractTradingMode:                       strategyBotDomain.tradingDirection.ContractTradingMode(),
-		MutesBuyNotification:                      !notifications.Buy,
-		MutesSellNotification:                     !notifications.Sell,
-		SendsHoldNotification:                     notifications.Hold,
+		MutesBuyNotification:                      !notifications.NotifiesBuy,
+		MutesSellNotification:                     !notifications.NotifiesSell,
+		SendsHoldNotification:                     notifications.NotifiesHold,
 		RunState:                                  string(StrategyBotStopped),
 		WatchedSymbols:                            watchedSymbols,
 	}

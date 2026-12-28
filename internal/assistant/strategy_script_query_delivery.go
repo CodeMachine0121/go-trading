@@ -36,8 +36,8 @@ type strategyScriptDigest struct {
 	// Usage is chart or calculation; only calculation scripts can be signal sources.
 	Usage          string   `json:"usage"`
 	ParameterNames []string `json:"parameterNames"`
-	// Mine keeps the assistant from offering to rewrite a script the asker does not own.
-	Mine bool `json:"mine"`
+	// IsOwnedByAsker keeps the assistant from offering to rewrite a script the asker does not own.
+	IsOwnedByAsker bool `json:"mine"`
 }
 
 // Run lists the asker's own strategy scripts and those adopted from the marketplace as one list;
@@ -60,7 +60,7 @@ func (strategyScriptListAssistantQuery *StrategyScriptListAssistantQuery) Run(
 			ResultType:     strategyScriptDto.ResultType,
 			Usage:          strategyScriptDto.Usage,
 			ParameterNames: parameterNamesOf(strategyScriptDto.Parameters),
-			Mine:           true,
+			IsOwnedByAsker: true,
 		})
 	}
 
@@ -71,7 +71,7 @@ func (strategyScriptListAssistantQuery *StrategyScriptListAssistantQuery) Run(
 			ResultType:     publishedStrategyScriptDto.ResultType,
 			Usage:          publishedStrategyScriptDto.Usage,
 			ParameterNames: parameterNamesOf(publishedStrategyScriptDto.Parameters),
-			Mine:           false,
+			IsOwnedByAsker: false,
 		})
 	}
 

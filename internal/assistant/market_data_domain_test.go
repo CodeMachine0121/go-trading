@@ -53,7 +53,7 @@ func TestNewAssistantCandleLimitDomainHandsOverAtMostTheLimit(t *testing.T) {
 
 			require.NoError(t, limitError)
 			assert.Equal(t, testCase.expectedCount, candleLimit.Count())
-			assert.Equal(t, testCase.expectedTruncated, candleLimit.Truncated())
+			assert.Equal(t, testCase.expectedTruncated, candleLimit.IsTruncated())
 		})
 	}
 }

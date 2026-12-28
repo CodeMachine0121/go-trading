@@ -26,8 +26,8 @@ func (dailyUsageAllowanceDomain DailyUsageAllowanceDomain) ResetsAt() time.Time 
 	return dailyUsageAllowanceDomain.StartOfDay().AddDate(0, 0, 1)
 }
 
-// Exhausted treats reaching the allowance exactly as spent.
-func (dailyUsageAllowanceDomain DailyUsageAllowanceDomain) Exhausted(usageToday int) bool {
+// IsExhaustedBy treats reaching the allowance exactly as spent.
+func (dailyUsageAllowanceDomain DailyUsageAllowanceDomain) IsExhaustedBy(usageToday int) bool {
 	return usageToday >= dailyUsageAllowanceDomain.allowance
 }
 
@@ -37,7 +37,7 @@ func (dailyUsageAllowanceDomain DailyUsageAllowanceDomain) Allowance() int {
 
 // CheckRemaining refuses a question once the day's allowance is spent, naming when it comes back.
 func (dailyUsageAllowanceDomain DailyUsageAllowanceDomain) CheckRemaining(usageToday int) error {
-	if dailyUsageAllowanceDomain.Exhausted(usageToday) {
+	if dailyUsageAllowanceDomain.IsExhaustedBy(usageToday) {
 		return DailyUsageAllowanceExhausted(dailyUsageAllowanceDomain.Allowance(), dailyUsageAllowanceDomain.ResetsAt())
 	}
 

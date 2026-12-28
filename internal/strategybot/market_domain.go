@@ -299,8 +299,8 @@ func (tradingDirectionDomain StrategyBotTradingDirectionDomain) ContractTradingM
 	return string(tradingDirectionDomain.tradingMode.Value())
 }
 
-// Differs tells whether this direction is not the one the bot stores; a contract bot storing none reads as long-short.
-func (tradingDirectionDomain StrategyBotTradingDirectionDomain) Differs(storedContractTradingMode string) bool {
+// DiffersFrom tells whether this direction is not the one the bot stores; a contract bot storing none reads as long-short.
+func (tradingDirectionDomain StrategyBotTradingDirectionDomain) DiffersFrom(storedContractTradingMode string) bool {
 	if !tradingDirectionDomain.isContract {
 		return false
 	}

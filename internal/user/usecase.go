@@ -161,7 +161,7 @@ func (userUseCase *UserUseCase) RotateSession(
 	session := storedSession.ToDomain()
 	now := userUseCase.now()
 
-	if session.Revoked() {
+	if session.IsRevoked() {
 		return SessionTokensVo{}, time.Time{}, userUseCase.tornDownChain(executionContext, session.ChainID())
 	}
 

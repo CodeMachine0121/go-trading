@@ -417,8 +417,8 @@ func TestContractTradeRecordDomainNamesPositionsAsTheVenueDoes(t *testing.T) {
 		recordDomain := ContractTradeRecord{
 			Status: "open", Fills: []ContractTradeFill{unpriced}}.ToDomain()
 
-		assert.True(t, recordDomain.FeeRateMissing())
-		assert.False(t, openingTrade(t, "long", "97905").FeeRateMissing())
+		assert.True(t, recordDomain.IsFeeRateMissing())
+		assert.False(t, openingTrade(t, "long", "97905").IsFeeRateMissing())
 	})
 }
 
@@ -693,7 +693,7 @@ func TestContractTradeOutcomeDomainExcursions(t *testing.T) {
 		outcome := journalOutcomeOf(theBitcoinLong(), ContractTradeMarketFactsVo{
 			ExtremesRequested: true,
 			PriceExtremes: kcandle.PriceExtremesVo{
-				LowestPrice: decimal.RequireFromString("97110"), HighestPrice: decimal.RequireFromString("100960"), Has: true,
+				LowestPrice: decimal.RequireFromString("97110"), HighestPrice: decimal.RequireFromString("100960"), HasPrices: true,
 			},
 		}).Outcome()
 
@@ -711,7 +711,7 @@ func TestContractTradeOutcomeDomainExcursions(t *testing.T) {
 		outcome := journalOutcomeOf(record, ContractTradeMarketFactsVo{
 			ExtremesRequested: true,
 			PriceExtremes: kcandle.PriceExtremesVo{
-				LowestPrice: decimal.RequireFromString("97110"), HighestPrice: decimal.RequireFromString("100960"), Has: true,
+				LowestPrice: decimal.RequireFromString("97110"), HighestPrice: decimal.RequireFromString("100960"), HasPrices: true,
 			},
 		}).Outcome()
 
@@ -732,7 +732,7 @@ func TestContractTradeOutcomeDomainExcursions(t *testing.T) {
 		outcome := journalOutcomeOf(openBitcoinLong(), ContractTradeMarketFactsVo{
 			ExtremesRequested: true,
 			PriceExtremes: kcandle.PriceExtremesVo{
-				LowestPrice: decimal.RequireFromString("97110"), HighestPrice: decimal.RequireFromString("100960"), Has: true,
+				LowestPrice: decimal.RequireFromString("97110"), HighestPrice: decimal.RequireFromString("100960"), HasPrices: true,
 			},
 		}).Outcome()
 

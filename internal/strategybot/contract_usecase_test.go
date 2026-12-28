@@ -519,21 +519,21 @@ func TestStrategyBotUseCaseCreatesABotWithItsDirectionAndNotifications(t *testin
 				writeDto.TradingDirections = facing("long")
 				return writeDto
 			}, contract: true, expectedDirections: []string{"long"},
-			expectedNotifications: strategybot.StrategyBotNotificationsDto{Buy: true, Sell: true, Hold: false}},
+			expectedNotifications: strategybot.StrategyBotNotificationsDto{NotifiesBuy: true, NotifiesSell: true, NotifiesHold: false}},
 		{name: "a contract bot saying nothing faces both",
 			writeDto: func() strategybot.StrategyBotWriteDto {
 				writeDto := aContractBotWrite()
 				writeDto.DeclaredLeverage = decimal.NewFromInt(5)
 				return writeDto
 			}, contract: true, expectedDirections: []string{"long", "short"},
-			expectedNotifications: strategybot.StrategyBotNotificationsDto{Buy: true, Sell: true, Hold: false}},
+			expectedNotifications: strategybot.StrategyBotNotificationsDto{NotifiesBuy: true, NotifiesSell: true, NotifiesHold: false}},
 		{name: "a spot bot choosing its notifications",
 			writeDto: func() strategybot.StrategyBotWriteDto {
 				writeDto := aBotWrite()
 				writeDto.Notifications = strategybot.StrategyBotNotificationsWriteDto{Buy: &off, Hold: &on}
 				return writeDto
 			}, contract: false, expectedDirections: nil,
-			expectedNotifications: strategybot.StrategyBotNotificationsDto{Buy: false, Sell: true, Hold: true}},
+			expectedNotifications: strategybot.StrategyBotNotificationsDto{NotifiesBuy: false, NotifiesSell: true, NotifiesHold: true}},
 	}
 
 	for _, testCase := range testCases {
@@ -690,7 +690,7 @@ func TestStrategyBotUseCaseKeepsTheNotificationsARewriteLeavesOut(t *testing.T) 
 		context.Background(), strategyBotOwnerID, writeDto)
 
 	require.NoError(t, updateError)
-	assert.Equal(t, strategybot.StrategyBotNotificationsDto{Buy: true, Sell: false, Hold: true}, saved.NotificationsDto())
+	assert.Equal(t, strategybot.StrategyBotNotificationsDto{NotifiesBuy: true, NotifiesSell: false, NotifiesHold: true}, saved.NotificationsDto())
 }
 
 func TestStrategyBotUseCaseReportsAnAutoOrderItCouldNotReadWhenTurningABotAround(t *testing.T) {

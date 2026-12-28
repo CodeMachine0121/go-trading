@@ -26,7 +26,7 @@ func (codes singleUseCodes) unredeemed(
 	}
 
 	authorizationCode := storedCode.ToDomain()
-	if authorizationCode.Redeemed() {
+	if authorizationCode.IsRedeemed() {
 		return ConnectorAuthorizationCodeDomain{}, codes.revokedReplay(executionContext, authorizationCode)
 	}
 
@@ -55,7 +55,7 @@ func (codes singleUseCodes) redeem(
 func (codes singleUseCodes) revokedReplay(
 	executionContext context.Context, authorizationCode ConnectorAuthorizationCodeDomain,
 ) error {
-	if authorizationCode.Redeemed() {
+	if authorizationCode.IsRedeemed() {
 		if revokeError := codes.sessionChainRevoker.RevokeChain(
 			executionContext, authorizationCode.SessionChainID()); revokeError != nil {
 			return revokeError

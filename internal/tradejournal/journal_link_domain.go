@@ -17,8 +17,8 @@ func NewTradeJournalLinkDomain(round strategybot.StrategyBotRoundDto) TradeJourn
 	return TradeJournalLinkDomain{round: round}
 }
 
-// Offered for a contract round that suggests a position the venue would take, and for every spot buy or exit.
-func (linkDomain TradeJournalLinkDomain) Offered() bool {
+// IsOffered for a contract round that suggests a position the venue would take, and for every spot buy or exit.
+func (linkDomain TradeJournalLinkDomain) IsOffered() bool {
 	if !linkDomain.isContract() {
 		verdict := strategybot.StrategyBotRoundResultVo(linkDomain.round.Verdict)
 

@@ -77,7 +77,7 @@ func NewSignInLockoutDomain(
 
 // Refusal returns nil or the lock error in one call, so callers cannot check "locked" without also getting the message.
 func (signInLockoutDomain SignInLockoutDomain) Refusal() error {
-	if !signInLockoutDomain.locked() {
+	if !signInLockoutDomain.isLocked() {
 		return nil
 	}
 
@@ -88,7 +88,7 @@ func (signInLockoutDomain SignInLockoutDomain) Refusal() error {
 func (signInLockoutDomain SignInLockoutDomain) AfterFailure() SignInLockoutStateVo {
 	failedSignInCount := signInLockoutDomain.user.FailedSignInCount + 1
 	// A served lock is more than "not locked": a never-locked account's streak must keep climbing.
-	if signInLockoutDomain.user.LockedUntil != nil && !signInLockoutDomain.locked() {
+	if signInLockoutDomain.user.LockedUntil != nil && !signInLockoutDomain.isLocked() {
 		failedSignInCount = 1
 	}
 
@@ -109,8 +109,8 @@ func (signInLockoutDomain SignInLockoutDomain) AfterSuccess() SignInLockoutState
 	return SignInLockoutStateVo{FailedSignInCount: 0, LockedUntil: nil}
 }
 
-// locked treats the lock's end instant itself as already open.
-func (signInLockoutDomain SignInLockoutDomain) locked() bool {
+// isLocked treats the lock's end instant itself as already open.
+func (signInLockoutDomain SignInLockoutDomain) isLocked() bool {
 	if signInLockoutDomain.user.LockedUntil == nil {
 		return false
 	}

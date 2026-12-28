@@ -160,18 +160,18 @@ func NewStrategyBotNotificationDomain(notifications StrategyBotNotificationsDto)
 func NewStrategyBotNotificationDomainSettling(
 	declared StrategyBotNotificationsWriteDto, retained *StrategyBotNotificationsDto,
 ) StrategyBotNotificationDomain {
-	notifications := StrategyBotNotificationsDto{Buy: true, Sell: true, Hold: false}
+	notifications := StrategyBotNotificationsDto{NotifiesBuy: true, NotifiesSell: true, NotifiesHold: false}
 	if retained != nil {
 		notifications = *retained
 	}
 	if declared.Buy != nil {
-		notifications.Buy = *declared.Buy
+		notifications.NotifiesBuy = *declared.Buy
 	}
 	if declared.Sell != nil {
-		notifications.Sell = *declared.Sell
+		notifications.NotifiesSell = *declared.Sell
 	}
 	if declared.Hold != nil {
-		notifications.Hold = *declared.Hold
+		notifications.NotifiesHold = *declared.Hold
 	}
 
 	return StrategyBotNotificationDomain{notifications: notifications}
@@ -181,9 +181,9 @@ func NewStrategyBotNotificationDomainSettling(
 func (notificationDomain StrategyBotNotificationDomain) NotifiesSignal(signal position.SignalVo) bool {
 	switch signal {
 	case position.SignalBuy:
-		return notificationDomain.notifications.Buy
+		return notificationDomain.notifications.NotifiesBuy
 	case position.SignalSell:
-		return notificationDomain.notifications.Sell
+		return notificationDomain.notifications.NotifiesSell
 	default:
 		return false
 	}
@@ -191,7 +191,7 @@ func (notificationDomain StrategyBotNotificationDomain) NotifiesSignal(signal po
 
 // NotifiesHold answers for a watched symbol returning to holding.
 func (notificationDomain StrategyBotNotificationDomain) NotifiesHold() bool {
-	return notificationDomain.notifications.Hold
+	return notificationDomain.notifications.NotifiesHold
 }
 
 func (notificationDomain StrategyBotNotificationDomain) ToDto() StrategyBotNotificationsDto {

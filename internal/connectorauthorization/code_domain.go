@@ -36,7 +36,7 @@ func (connectorAuthorizationCodeDomain ConnectorAuthorizationCodeDomain) ToAcces
 	}
 }
 
-func (connectorAuthorizationCodeDomain ConnectorAuthorizationCodeDomain) Redeemed() bool {
+func (connectorAuthorizationCodeDomain ConnectorAuthorizationCodeDomain) IsRedeemed() bool {
 	return connectorAuthorizationCodeDomain.authorizationCode.SessionChainID != ""
 }
 
@@ -44,12 +44,12 @@ func (connectorAuthorizationCodeDomain ConnectorAuthorizationCodeDomain) Session
 	return connectorAuthorizationCodeDomain.authorizationCode.SessionChainID
 }
 
-func (connectorAuthorizationCodeDomain ConnectorAuthorizationCodeDomain) Expired(now time.Time) bool {
+func (connectorAuthorizationCodeDomain ConnectorAuthorizationCodeDomain) IsExpired(now time.Time) bool {
 	return !now.Before(connectorAuthorizationCodeDomain.authorizationCode.ExpiresAt)
 }
 
-// Accepts compares the redirect address exactly (no port leniency here) and proves possession via S256; a code bound to no resource predates the requirement and is refused.
-func (connectorAuthorizationCodeDomain ConnectorAuthorizationCodeDomain) Accepts(
+// CanBeExchangedBy compares the redirect address exactly (no port leniency here) and proves possession via S256; a code bound to no resource predates the requirement and is refused.
+func (connectorAuthorizationCodeDomain ConnectorAuthorizationCodeDomain) CanBeExchangedBy(
 	exchange ConnectorAuthorizationCodeExchangeDomain,
 ) bool {
 	authorizationCode := connectorAuthorizationCodeDomain.authorizationCode

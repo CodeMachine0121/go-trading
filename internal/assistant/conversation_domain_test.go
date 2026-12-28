@@ -553,7 +553,7 @@ func TestDailyUsageAllowanceIsSpentOnceItIsReached(t *testing.T) {
 			allowance := NewDailyUsageAllowanceDomain(
 				testCase.allowance, time.Date(2026, 9, 4, 13, 45, 10, 0, time.UTC))
 
-			assert.Equal(t, testCase.expectedExhausted, allowance.Exhausted(testCase.usageToday))
+			assert.Equal(t, testCase.expectedExhausted, allowance.IsExhaustedBy(testCase.usageToday))
 			assert.Equal(t, testCase.allowance, allowance.Allowance())
 		})
 	}

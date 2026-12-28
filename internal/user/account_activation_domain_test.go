@@ -29,7 +29,7 @@ func TestAccountActivationTellsWhetherSomebodyIsStillWaiting(t *testing.T) {
 				gatekeeping,
 			)
 
-			assert.Equal(t, testCase.expectedPending, activation.Pending())
+			assert.Equal(t, testCase.expectedPending, activation.IsPending())
 		})
 	}
 }

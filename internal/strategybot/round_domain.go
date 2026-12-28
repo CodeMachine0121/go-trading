@@ -81,7 +81,7 @@ func (roundDomain StrategyBotWatchedSymbolRoundDomain) Subject() string {
 func (roundDomain StrategyBotWatchedSymbolRoundDomain) CheckCurrentMarket(
 	reference StrategyBotReferencePriceDto, now time.Time,
 ) error {
-	return roundDomain.market.CheckCurrentMarket(reference.Time, reference.Known, now)
+	return roundDomain.market.CheckCurrentMarket(reference.Time, reference.IsKnown, now)
 }
 
 // Failed is what the round comes to when something it needs could not be had.
@@ -167,7 +167,7 @@ func (decisionDomain StrategyBotRoundDecisionDomain) ToConcludedOutcomeDto() Str
 // ToRoundDto is the round with everything a suggested position is worked out from.
 func (decisionDomain StrategyBotRoundDecisionDomain) ToRoundDto(reference StrategyBotReferencePriceDto) StrategyBotRoundDto {
 	roundDto := decisionDomain.roundDto()
-	roundDto.ReferencePrice, roundDto.ReferenceTime, roundDto.HasReference = reference.Price, reference.Time, reference.Known
+	roundDto.ReferencePrice, roundDto.ReferenceTime, roundDto.HasReference = reference.Price, reference.Time, reference.IsKnown
 	// From the bot, not the rules: capital and risk tolerance differ per bot sharing one strategy.
 	roundDto.PositionPlanSettings = decisionDomain.bot.PositionPlan
 	roundDto.AllocationPercentage = decisionDomain.watchedSymbol.AllocationPercentage

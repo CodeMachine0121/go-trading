@@ -91,9 +91,9 @@ type StrategyBotRunRecordWriteDto struct {
 
 // StrategyBotReferencePriceDto is the newest finished one-minute close a round goes by; not Known means it could not be read.
 type StrategyBotReferencePriceDto struct {
-	Price decimal.Decimal
-	Time  time.Time
-	Known bool
+	Price   decimal.Decimal
+	Time    time.Time
+	IsKnown bool
 }
 
 // StrategyBotRulesDto is what a whole round goes by: the trading strategy, and the script each of its signal sources runs, in the sources' order.

@@ -63,7 +63,7 @@ func (outcomeDomain ContractTradeOutcomeDomain) Outcome() ContractTradeOutcomeDt
 	outcomeDto := ContractTradeOutcomeDto{
 		GrossProfit:                figures.GrossProfit(),
 		TotalFee:                   totalFee,
-		FeeRateMissing:             outcomeDomain.record.FeeRateMissing(),
+		FeeRateMissing:             outcomeDomain.record.IsFeeRateMissing(),
 		Funding:                    funding,
 		NetProfit:                  netProfit,
 		NetProfitExcludesFunding:   !funding.Available,

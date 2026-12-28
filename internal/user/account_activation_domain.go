@@ -34,7 +34,7 @@ func NewAccountActivationDomain(
 	return AccountActivationDomain{user: user, policy: policy}
 }
 
-func (accountActivationDomain AccountActivationDomain) Pending() bool {
+func (accountActivationDomain AccountActivationDomain) IsPending() bool {
 	return !accountActivationDomain.user.IsEnabled
 }
 
@@ -42,7 +42,7 @@ func (accountActivationDomain AccountActivationDomain) Pending() bool {
 func (accountActivationDomain AccountActivationDomain) ToUserDto() UserDto {
 	userDto := accountActivationDomain.user.ToDto()
 
-	if accountActivationDomain.Pending() {
+	if accountActivationDomain.IsPending() {
 		instruction := accountActivationDomain.instruction()
 		userDto.ActivationInstruction = &instruction
 	}

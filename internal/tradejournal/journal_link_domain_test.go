@@ -65,7 +65,7 @@ func TestTradeJournalLinkDomainOffersALinkForAContractPositionOrASpotBuyOrExit(t
 			round := aRoundSuggestingALong()
 			testCase.shape(&round)
 
-			assert.Equal(t, testCase.expectedOffer, NewTradeJournalLinkDomain(round).Offered())
+			assert.Equal(t, testCase.expectedOffer, NewTradeJournalLinkDomain(round).IsOffered())
 		})
 	}
 }

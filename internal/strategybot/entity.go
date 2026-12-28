@@ -150,9 +150,9 @@ func (strategyBot StrategyBot) ToDto() StrategyBotDto {
 // NotificationsDto turns the stored switches back into which conclusions are announced.
 func (strategyBot StrategyBot) NotificationsDto() StrategyBotNotificationsDto {
 	return StrategyBotNotificationsDto{
-		Buy:  !strategyBot.MutesBuyNotification,
-		Sell: !strategyBot.MutesSellNotification,
-		Hold: strategyBot.SendsHoldNotification,
+		NotifiesBuy:  !strategyBot.MutesBuyNotification,
+		NotifiesSell: !strategyBot.MutesSellNotification,
+		NotifiesHold: strategyBot.SendsHoldNotification,
 	}
 }
 

@@ -108,7 +108,7 @@ func newTradeBook(t *testing.T) *tradeBook {
 		spotSymbols:  map[string]string{"BTCUSDT": "crypto", "ETHUSDT": "crypto", "2330": "taiwanStock", "0050": "taiwanStock"},
 		contracts:    map[string]tradingsymbol.ContractTradingSymbol{"BTCUSDT": contract("BTCUSDT"), "ETHUSDT": contract("ETHUSDT")},
 		latestPrices: map[string]string{"BTCUSDT": "104.5", "ETHUSDT": "3100", "2330": "1105"},
-		extremes:     kcandle.PriceExtremesVo{Has: true, LowestPrice: money("93.7"), HighestPrice: money("121.3")},
+		extremes:     kcandle.PriceExtremesVo{HasPrices: true, LowestPrice: money("93.7"), HighestPrice: money("121.3")},
 		tiers: []contractmarketdata.ContractMaintenanceMarginTier{{
 			Symbol: "BTCUSDT", Tier: 1, NotionalCap: money("50000"), MaximumLeverage: 100, MaintenanceMarginRate: money("0.004"),
 		}},

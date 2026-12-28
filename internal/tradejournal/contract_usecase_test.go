@@ -571,7 +571,7 @@ func TestContractTradeJournalUseCaseGetTrade(t *testing.T) {
 		fixture.contractKCandleRepository.EXPECT().ListLatestBySymbols(mock.Anything, []string{"BTCUSDT"}).
 			Return([]contractkcandle.ContractKCandle{{Symbol: "BTCUSDT", Close: decimal.RequireFromString("98500")}}, nil).Once()
 		fixture.contractKCandleRepository.EXPECT().FindPriceExtremesInRange(mock.Anything, "BTCUSDT", journalEntryAt, journalMoment).
-			Return(kcandle.PriceExtremesVo{HighestPrice: decimal.RequireFromString("100960"), LowestPrice: decimal.RequireFromString("97110"), Has: true}, nil).
+			Return(kcandle.PriceExtremesVo{HighestPrice: decimal.RequireFromString("100960"), LowestPrice: decimal.RequireFromString("97110"), HasPrices: true}, nil).
 			Once()
 		fixture.contractTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(27)).Return(stored, nil).Once()
 		fixture.tradingStrategyRepository.EXPECT().ListSummariesByOwnerAndIDs(mock.Anything, journalOwnerID, []uint{12}).

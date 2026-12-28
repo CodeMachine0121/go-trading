@@ -16,13 +16,13 @@ type SessionDomain struct {
 	session Session
 }
 
-// Revoked covers renewal, sign-out and chain teardown.
-func (sessionDomain SessionDomain) Revoked() bool {
+// IsRevoked covers renewal, sign-out and chain teardown.
+func (sessionDomain SessionDomain) IsRevoked() bool {
 	return sessionDomain.session.RevokedAt != nil
 }
 
-// Expired treats the expiry instant itself as past.
-func (sessionDomain SessionDomain) Expired(now time.Time) bool {
+// IsExpired treats the expiry instant itself as past.
+func (sessionDomain SessionDomain) IsExpired(now time.Time) bool {
 	return !now.Before(sessionDomain.session.ExpiresAt)
 }
 
@@ -53,22 +53,22 @@ func (sessionDomain SessionDomain) Renewed(
 	}
 }
 
-// HeldBy is true only for the channel that opened the session: web renewals pass an empty identifier.
-func (sessionDomain SessionDomain) HeldBy(connectorClientIdentifier string) bool {
+// IsHeldBy is true only for the channel that opened the session: web renewals pass an empty identifier.
+func (sessionDomain SessionDomain) IsHeldBy(connectorClientIdentifier string) bool {
 	return sessionDomain.session.ConnectorClientIdentifier == connectorClientIdentifier
 }
 
-// ConnectorWithoutAudience is a connector chain opened before a resource was required; renewing it would mint a token indistinguishable from a web one.
-func (sessionDomain SessionDomain) ConnectorWithoutAudience() bool {
+// IsConnectorWithoutAudience is a connector chain opened before a resource was required; renewing it would mint a token indistinguishable from a web one.
+func (sessionDomain SessionDomain) IsConnectorWithoutAudience() bool {
 	return sessionDomain.session.ConnectorClientIdentifier != "" && sessionDomain.session.Audience == ""
 }
 
 // CheckRenewalBy refuses without a word on why; none of its reasons is proof of theft, so the chain is left to expire.
 // It expects a session that has not been revoked: that one is theft, and its chain has to be torn down.
 func (sessionDomain SessionDomain) CheckRenewalBy(connectorClientIdentifier string, now time.Time) error {
-	if !sessionDomain.HeldBy(connectorClientIdentifier) ||
-		sessionDomain.ConnectorWithoutAudience() ||
-		sessionDomain.Expired(now) {
+	if !sessionDomain.IsHeldBy(connectorClientIdentifier) ||
+		sessionDomain.IsConnectorWithoutAudience() ||
+		sessionDomain.IsExpired(now) {
 		return ErrAuthenticationRequired
 	}
 

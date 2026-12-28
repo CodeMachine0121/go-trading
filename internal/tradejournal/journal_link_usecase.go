@@ -35,7 +35,7 @@ func NewTradeJournalLinkUseCase(
 // OfferJournalLink leaves the round unchanged when no identifier can be minted, since a missing link must never cost the person the signal.
 func (linkUseCase *TradeJournalLinkUseCase) OfferJournalLink(round strategybot.StrategyBotRoundDto) strategybot.StrategyBotRoundDto {
 	linkDomain := NewTradeJournalLinkDomain(round)
-	if !linkDomain.Offered() {
+	if !linkDomain.IsOffered() {
 		return round
 	}
 

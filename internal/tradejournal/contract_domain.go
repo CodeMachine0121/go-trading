@@ -121,8 +121,8 @@ func (recordDomain ContractTradeRecordDomain) EntryLeverage() decimal.Decimal {
 	return recordDomain.record.Leverage
 }
 
-// FeeRateMissing means at least one fee is zero only because no rate was set.
-func (recordDomain ContractTradeRecordDomain) FeeRateMissing() bool {
+// IsFeeRateMissing means at least one fee is zero only because no rate was set.
+func (recordDomain ContractTradeRecordDomain) IsFeeRateMissing() bool {
 	return slices.ContainsFunc(recordDomain.record.Fills, func(fill ContractTradeFill) bool {
 		return fill.FeeRateMissing
 	})

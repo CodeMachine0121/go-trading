@@ -107,7 +107,7 @@ func (authenticationUseCase *AuthenticationUseCase) activatedUserByID(
 	}
 
 	activation := NewAccountActivationDomain(user, authenticationUseCase.activationPolicy)
-	if activation.Pending() {
+	if activation.IsPending() {
 		return UserDto{}, activation.NotActivatedError()
 	}
 

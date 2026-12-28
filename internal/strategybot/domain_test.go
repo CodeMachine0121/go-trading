@@ -897,7 +897,7 @@ func TestStrategyBotTradingDirectionOfASpotBotIsNone(t *testing.T) {
 
 		require.NoError(t, settleError)
 		assert.Empty(t, tradingDirection.ContractTradingMode())
-		assert.False(t, tradingDirection.Differs("longOnly"), "a spot bot never turns around")
+		assert.False(t, tradingDirection.DiffersFrom("longOnly"), "a spot bot never turns around")
 	}
 }
 
@@ -921,7 +921,7 @@ func TestStrategyBotTradingDirectionTellsAChange(t *testing.T) {
 			tradingDirection, settleError := NewStrategyBotTradingDirectionDomain(contractKind, testCase.declared, "")
 			require.NoError(t, settleError)
 
-			assert.Equal(t, testCase.expectChange, tradingDirection.Differs(testCase.storedMode))
+			assert.Equal(t, testCase.expectChange, tradingDirection.DiffersFrom(testCase.storedMode))
 		})
 	}
 }
@@ -954,10 +954,10 @@ func TestStrategyBotNotificationsSettleOverTheDefaults(t *testing.T) {
 	}{
 		{name: "nothing said: buy and sell on, hold off",
 			declared: StrategyBotNotificationsWriteDto{},
-			expected: StrategyBotNotificationsDto{Buy: true, Sell: true, Hold: false}},
+			expected: StrategyBotNotificationsDto{NotifiesBuy: true, NotifiesSell: true, NotifiesHold: false}},
 		{name: "each said overrides its own",
 			declared: StrategyBotNotificationsWriteDto{Buy: &off, Hold: &on},
-			expected: StrategyBotNotificationsDto{Buy: false, Sell: true, Hold: true}},
+			expected: StrategyBotNotificationsDto{NotifiesBuy: false, NotifiesSell: true, NotifiesHold: true}},
 		{name: "all off",
 			declared: StrategyBotNotificationsWriteDto{Buy: &off, Sell: &off, Hold: &off},
 			expected: StrategyBotNotificationsDto{}},
@@ -968,9 +968,9 @@ func TestStrategyBotNotificationsSettleOverTheDefaults(t *testing.T) {
 			notifications := NewStrategyBotNotificationDomainSettling(testCase.declared, nil)
 
 			assert.Equal(t, testCase.expected, notifications.ToDto())
-			assert.Equal(t, testCase.expected.Buy, notifications.NotifiesSignal(position.SignalBuy))
-			assert.Equal(t, testCase.expected.Sell, notifications.NotifiesSignal(position.SignalSell))
-			assert.Equal(t, testCase.expected.Hold, notifications.NotifiesHold())
+			assert.Equal(t, testCase.expected.NotifiesBuy, notifications.NotifiesSignal(position.SignalBuy))
+			assert.Equal(t, testCase.expected.NotifiesSell, notifications.NotifiesSignal(position.SignalSell))
+			assert.Equal(t, testCase.expected.NotifiesHold, notifications.NotifiesHold())
 			assert.False(t, notifications.NotifiesSignal(position.SignalHold), "hold is never a signal to send")
 		})
 	}
@@ -1134,10 +1134,10 @@ func TestStrategyBotTradingDirectionKeepsTheRetainedOneWhenNothingIsSaid(t *test
 
 func TestStrategyBotNotificationsKeepTheRetainedOnesWhenNothingIsSaid(t *testing.T) {
 	on := true
-	retained := StrategyBotNotificationsDto{Buy: false, Sell: false, Hold: false}
+	retained := StrategyBotNotificationsDto{NotifiesBuy: false, NotifiesSell: false, NotifiesHold: false}
 
 	notifications := NewStrategyBotNotificationDomainSettling(
 		StrategyBotNotificationsWriteDto{Hold: &on}, &retained)
 
-	assert.Equal(t, StrategyBotNotificationsDto{Buy: false, Sell: false, Hold: true}, notifications.ToDto())
+	assert.Equal(t, StrategyBotNotificationsDto{NotifiesBuy: false, NotifiesSell: false, NotifiesHold: true}, notifications.ToDto())
 }

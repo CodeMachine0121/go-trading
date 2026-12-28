@@ -23,8 +23,8 @@ func NewConnectorAuthorizationRequestDomain(
 	}
 }
 
-// Open treats the expiry instant itself as past, a decided request as gone, and one without a resource as gone too since its code could never be exchanged.
-func (connectorAuthorizationRequestDomain ConnectorAuthorizationRequestDomain) Open(now time.Time) bool {
+// IsOpen treats the expiry instant itself as past, a decided request as gone, and one without a resource as gone too since its code could never be exchanged.
+func (connectorAuthorizationRequestDomain ConnectorAuthorizationRequestDomain) IsOpen(now time.Time) bool {
 	return connectorAuthorizationRequestDomain.authorizationRequest.Resource != "" &&
 		connectorAuthorizationRequestDomain.authorizationRequest.DecidedAt == nil &&
 		now.Before(connectorAuthorizationRequestDomain.authorizationRequest.ExpiresAt)

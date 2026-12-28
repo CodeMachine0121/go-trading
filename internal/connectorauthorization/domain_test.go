@@ -650,7 +650,7 @@ func TestConnectorAuthorizationRequestIsOpenUntilItExpiresOrIsDecided(t *testing
 				Resource:  testCase.resource,
 			}, nil)
 
-			assert.Equal(t, testCase.open, authorizationRequest.Open(connectorRuleMoment))
+			assert.Equal(t, testCase.open, authorizationRequest.IsOpen(connectorRuleMoment))
 		})
 	}
 }
@@ -816,7 +816,7 @@ func TestConnectorAuthorizationCodeAcceptsOnlyItsOwnConnectorAddressAndVerifier(
 			})
 			require.NoError(t, err)
 
-			assert.Equal(t, testCase.accepted, authorizationCode.Accepts(exchange))
+			assert.Equal(t, testCase.accepted, authorizationCode.CanBeExchangedBy(exchange))
 		})
 	}
 }
@@ -837,7 +837,7 @@ func TestConnectorAuthorizationCodeExpiresAfterFiveMinutes(t *testing.T) {
 				ExpiresAt: testCase.issuedAt.Add(5 * time.Minute),
 			}.ToDomain()
 
-			assert.Equal(t, testCase.expired, authorizationCode.Expired(connectorRuleMoment))
+			assert.Equal(t, testCase.expired, authorizationCode.IsExpired(connectorRuleMoment))
 		})
 	}
 }
@@ -875,7 +875,7 @@ func TestSessionDomainRenewsOnlyThroughTheChannelThatOpenedIt(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			session := user.Session{ConnectorClientIdentifier: testCase.sessionClientIdentifier}.ToDomain()
 
-			assert.Equal(t, testCase.held, session.HeldBy(testCase.presentedClientIdentifier))
+			assert.Equal(t, testCase.held, session.IsHeldBy(testCase.presentedClientIdentifier))
 		})
 	}
 }
@@ -976,7 +976,7 @@ func TestSessionDomainSpotsAConnectorChainWithoutAudience(t *testing.T) {
 				ConnectorClientIdentifier: testCase.sessionClientIdentifier, Audience: testCase.audience,
 			}.ToDomain()
 
-			assert.Equal(t, testCase.withoutAudience, session.ConnectorWithoutAudience())
+			assert.Equal(t, testCase.withoutAudience, session.IsConnectorWithoutAudience())
 		})
 	}
 }

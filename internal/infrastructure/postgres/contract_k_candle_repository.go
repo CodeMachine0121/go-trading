@@ -309,7 +309,7 @@ func (contractKCandleRepository *ContractKCandleRepository) FindPriceExtremesInR
 	return kcandle.PriceExtremesVo{
 		HighestPrice: extremes.HighestPrice.Decimal,
 		LowestPrice:  extremes.LowestPrice.Decimal,
-		Has:          true,
+		HasPrices:    true,
 	}, nil
 }
 

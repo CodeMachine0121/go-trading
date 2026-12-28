@@ -35,8 +35,8 @@ func (assistantCandleLimitDomain AssistantCandleLimitDomain) Count() int {
 	return assistantCandleLimitDomain.count
 }
 
-// Truncated means the assistant must be told it was shown less than it asked for.
-func (assistantCandleLimitDomain AssistantCandleLimitDomain) Truncated() bool {
+// IsTruncated means the assistant must be told it was shown less than it asked for.
+func (assistantCandleLimitDomain AssistantCandleLimitDomain) IsTruncated() bool {
 	return assistantCandleLimitDomain.truncated
 }
 

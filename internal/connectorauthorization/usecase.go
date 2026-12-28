@@ -215,7 +215,7 @@ func (connectorAuthorizationUseCase *ConnectorAuthorizationUseCase) openAuthoriz
 
 	authorizationRequest := NewConnectorAuthorizationRequestDomain(
 		storedRequest, connectorAuthorizationUseCase.authorizationPolicy.TrustedRedirectUris)
-	if !authorizationRequest.Open(connectorAuthorizationUseCase.now()) {
+	if !authorizationRequest.IsOpen(connectorAuthorizationUseCase.now()) {
 		return ConnectorAuthorizationRequestDomain{}, ErrConnectorAuthorizationRequestNotFound
 	}
 
@@ -259,7 +259,7 @@ func (connectorAuthorizationUseCase *ConnectorAuthorizationUseCase) ExchangeAuth
 	}
 
 	now := connectorAuthorizationUseCase.now()
-	if authorizationCode.Expired(now) || !authorizationCode.Accepts(exchange) {
+	if authorizationCode.IsExpired(now) || !authorizationCode.CanBeExchangedBy(exchange) {
 		return ConnectorTokensDto{}, ErrConnectorGrantInvalid
 	}
 

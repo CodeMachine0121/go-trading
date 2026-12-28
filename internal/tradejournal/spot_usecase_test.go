@@ -454,7 +454,7 @@ func TestSpotTradeJournalUseCaseReadsTrades(t *testing.T) {
 		fixture.kCandleRepository.EXPECT().ListLatestBySymbols(mock.Anything, []string{"2330"}).
 			Return([]kcandle.KCandle{{Symbol: "2330", Close: decimal.RequireFromString("1080")}}, nil).Once()
 		fixture.kCandleRepository.EXPECT().FindPriceExtremesInRange(mock.Anything, "2330", journalBuyAt, journalMoment).
-			Return(kcandle.PriceExtremesVo{Has: true, LowestPrice: decimal.RequireFromString("1020"),
+			Return(kcandle.PriceExtremesVo{HasPrices: true, LowestPrice: decimal.RequireFromString("1020"),
 				HighestPrice: decimal.RequireFromString("1090")}, nil).Once()
 		fixture.tradingStrategyRepository.EXPECT().ListSummariesByOwnerAndIDs(mock.Anything, journalOwnerID, []uint{followed}).
 			Return([]tradingstrategy.TradingStrategy{}, nil).Once()

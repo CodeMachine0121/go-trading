@@ -528,7 +528,7 @@ func TestSpotTradeOutcomeDomain(t *testing.T) {
 		outcome := NewSpotTradeOutcomeDomain(recordDomain, TradePriceFactsVo{
 			ExtremesRequested: true,
 			PriceExtremes: kcandle.PriceExtremesVo{
-				Has: true, LowestPrice: decimal.RequireFromString("1020"), HighestPrice: decimal.RequireFromString("1150"),
+				HasPrices: true, LowestPrice: decimal.RequireFromString("1020"), HighestPrice: decimal.RequireFromString("1150"),
 			},
 		}).Outcome()
 
@@ -566,7 +566,7 @@ func TestSpotTradeOutcomeDomain(t *testing.T) {
 		outcome := NewSpotTradeOutcomeDomain(recordDomain, TradePriceFactsVo{
 			LatestPrice: decimal.RequireFromString("1080"), HasLatestPrice: true, ExtremesRequested: true,
 			PriceExtremes: kcandle.PriceExtremesVo{
-				Has: true, LowestPrice: decimal.RequireFromString("1040"), HighestPrice: decimal.RequireFromString("1090"),
+				HasPrices: true, LowestPrice: decimal.RequireFromString("1040"), HighestPrice: decimal.RequireFromString("1090"),
 			},
 		}).Outcome()
 

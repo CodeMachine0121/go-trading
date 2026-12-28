@@ -30,7 +30,7 @@ func (player watchedSymbolRoundPlayer) play(
 		newestCandle, hasNewestCandle, candleError := player.contractKCandleUseCase.GetLatestContractKCandle(
 			executionContext, round.Symbol())
 		if candleError == nil && hasNewestCandle {
-			reference = StrategyBotReferencePriceDto{Price: newestCandle.Close, Time: newestCandle.OpenTime, Known: true}
+			reference = StrategyBotReferencePriceDto{Price: newestCandle.Close, Time: newestCandle.OpenTime, IsKnown: true}
 		}
 
 		if staleError := round.CheckCurrentMarket(reference, player.now()); staleError != nil {
@@ -68,7 +68,7 @@ func (player watchedSymbolRoundPlayer) play(
 	if !round.IsOnContract() {
 		newestCandle, hasNewestCandle, candleError := player.kCandleUseCase.GetLatestKCandle(executionContext, round.Symbol())
 		if candleError == nil && hasNewestCandle {
-			reference = StrategyBotReferencePriceDto{Price: newestCandle.Close, Time: newestCandle.OpenTime, Known: true}
+			reference = StrategyBotReferencePriceDto{Price: newestCandle.Close, Time: newestCandle.OpenTime, IsKnown: true}
 		}
 	}
 

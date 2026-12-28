@@ -30,7 +30,7 @@ func (excursionDomain TradeExcursionDomain) ExcursionFor(
 	if !extremesRequested {
 		return TradeExcursionDto{UnavailableReason: excursionUnavailableNotComputed}
 	}
-	if !priceExtremes.Has {
+	if !priceExtremes.HasPrices {
 		return TradeExcursionDto{UnavailableReason: excursionUnavailableNoMarketData}
 	}
 

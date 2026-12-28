@@ -26,7 +26,7 @@ type KCandleVo struct {
 type PriceExtremesVo struct {
 	HighestPrice decimal.Decimal
 	LowestPrice  decimal.Decimal
-	Has          bool
+	HasPrices    bool
 }
 
 // SymbolTimeWindowVo is one symbol's time window, both ends included.

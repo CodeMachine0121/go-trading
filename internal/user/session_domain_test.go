@@ -66,8 +66,8 @@ func TestSessionDomainTellsRevokedAndExpiredApart(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			sessionDomain := testCase.session.ToDomain()
 
-			assert.Equal(t, testCase.expectedRevoked, sessionDomain.Revoked())
-			assert.Equal(t, testCase.expectedExpired, sessionDomain.Expired(sessionNow))
+			assert.Equal(t, testCase.expectedRevoked, sessionDomain.IsRevoked())
+			assert.Equal(t, testCase.expectedExpired, sessionDomain.IsExpired(sessionNow))
 		})
 	}
 }
