@@ -137,9 +137,9 @@ func (k *kCandleFollowPersistence) saveClosedCandle(kCandle kcandle.KCandle) {
 	ctx, cancelWrite := context.WithTimeout(k.workContext, persistenceWriteTimeout)
 	defer cancelWrite()
 
-	if _, saveError := k.kCandles.Save(ctx, kCandle); saveError != nil {
+	if _, err := k.kCandles.Save(ctx, kCandle); err != nil {
 		log.Printf("live k candle follow: %s at %s not stored: %v",
-			kCandle.Symbol, kCandle.OpenTime.UTC(), saveError)
+			kCandle.Symbol, kCandle.OpenTime.UTC(), err)
 	}
 }
 
@@ -147,11 +147,11 @@ func (k *kCandleFollowPersistence) saveClosedCandle(kCandle kcandle.KCandle) {
 func (k *kCandleFollowPersistence) saveSnapshots() {
 	for _, snapshot := range k.pendingSnapshots.takeAll() {
 		ctx, cancelWrite := context.WithTimeout(k.workContext, persistenceWriteTimeout)
-		saveError := k.liveKCandleSnapshotRepository.Save(ctx, snapshot)
+		err := k.liveKCandleSnapshotRepository.Save(ctx, snapshot)
 		cancelWrite()
-		if saveError != nil {
+		if err != nil {
 			log.Printf("live k candle follow: %s could not be passed on to the other replicas: %v",
-				snapshot.Symbol, saveError)
+				snapshot.Symbol, err)
 		}
 
 		// Trimmed as minutes close, so the table holds only what a relay could still be reading; ObservedAt keeps the spacing off the wall clock.
@@ -164,11 +164,11 @@ func (k *kCandleFollowPersistence) saveSnapshots() {
 		k.lastTrimmedAt = snapshot.ObservedAt
 
 		trimContext, cancelTrim := context.WithTimeout(k.workContext, persistenceWriteTimeout)
-		trimError := k.liveKCandleSnapshotRepository.DeleteObservedBefore(
+		err = k.liveKCandleSnapshotRepository.DeleteObservedBefore(
 			trimContext, snapshot.ObservedAt.Add(-liveKCandleSnapshotRetention))
 		cancelTrim()
-		if trimError != nil {
-			log.Printf("live k candle follow: old snapshots could not be dropped: %v", trimError)
+		if err != nil {
+			log.Printf("live k candle follow: old snapshots could not be dropped: %v", err)
 		}
 	}
 }

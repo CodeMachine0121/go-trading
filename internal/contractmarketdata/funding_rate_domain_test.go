@@ -41,10 +41,10 @@ func TestNewContractFundingRateSettlementDomainKeepsWhatTheVenueSettled(t *testi
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			settlementDomain, buildError := NewContractFundingRateSettlementDomain(
+			settlementDomain, err := NewContractFundingRateSettlementDomain(
 				reportedSettlement(testCase.rate, testCase.markPrice), settlementCurrentTime)
 
-			require.NoError(t, buildError)
+			require.NoError(t, err)
 			stored := settlementDomain.ToEntity()
 			assert.Equal(t, "BTCUSDT", stored.Symbol)
 			assert.Equal(t, time.Date(2026, 9, 23, 8, 0, 0, 0, time.UTC), stored.SettlementTime)
@@ -83,11 +83,11 @@ func TestNewContractFundingRateSettlementDomainRefusesWhatCannotBeASettlement(t 
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			_, buildError := NewContractFundingRateSettlementDomain(
+			_, err := NewContractFundingRateSettlementDomain(
 				testCase.settlement, settlementCurrentTime)
 
-			assert.ErrorIs(t, buildError, ErrContractFundingRateSettlementValidation)
-			assert.ErrorContains(t, buildError, testCase.expectedMessage)
+			assert.ErrorIs(t, err, ErrContractFundingRateSettlementValidation)
+			assert.ErrorContains(t, err, testCase.expectedMessage)
 		})
 	}
 }
@@ -96,10 +96,10 @@ func TestNewContractFundingRateSettlementDomainKeepsTheMillisecondTheVenueNamed(
 	settlement := reportedSettlement("0.0001", figure("87000"))
 	settlement.SettlementTime = time.Date(2026, 9, 23, 8, 0, 0, int(time.Millisecond), time.UTC)
 
-	settlementDomain, buildError := NewContractFundingRateSettlementDomain(
+	settlementDomain, err := NewContractFundingRateSettlementDomain(
 		settlement, settlementCurrentTime)
 
-	require.NoError(t, buildError)
+	require.NoError(t, err)
 	assert.Equal(t, time.Date(2026, 9, 23, 8, 0, 0, int(time.Millisecond), time.UTC),
 		settlementDomain.ToEntity().SettlementTime)
 }

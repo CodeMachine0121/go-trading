@@ -59,9 +59,9 @@ func (s SummarizedSeriesReader[Candle, SummaryDay]) Read(
 			ctx, seriesQueryDomain.RangeQuery(), seriesQueryDomain.SourceCandleLimit())
 	}
 
-	sourceCandles, summariesError := s.Summaries(ctx, planDomain)
-	if summariesError != nil {
-		return nil, summariesError
+	sourceCandles, err := s.Summaries(ctx, planDomain)
+	if err != nil {
+		return nil, err
 	}
 
 	for _, minuteStretch := range planDomain.MinuteStretches() {
@@ -82,10 +82,10 @@ func (s SummarizedSeriesReader[Candle, SummaryDay]) Read(
 func (s SummarizedSeriesReader[Candle, SummaryDay]) Summaries(
 	ctx context.Context, planDomain KCandleSummaryPlanDomain,
 ) ([]Candle, error) {
-	storedDays, findError := s.summaryDayRepository.ListDaysInRange(ctx,
+	storedDays, err := s.summaryDayRepository.ListDaysInRange(ctx,
 		planDomain.Symbol(), planDomain.SummaryInterval(), planDomain.SummarizedStart(), planDomain.SummarizedEnd())
-	if findError != nil {
-		return nil, findError
+	if err != nil {
+		return nil, err
 	}
 
 	summaries := make([]Candle, 0)
@@ -155,9 +155,9 @@ func (s SummarizedSeriesReader[Candle, SummaryDay]) ReadLatestBuckets(
 
 	sourceCandles := make([]Candle, 0)
 	for {
-		stretchCandles, readError := s.Read(ctx, reachDomain.SeriesQuery(), now)
-		if readError != nil {
-			return nil, readError
+		stretchCandles, err := s.Read(ctx, reachDomain.SeriesQuery(), now)
+		if err != nil {
+			return nil, err
 		}
 		sourceCandles = append(sourceCandles, stretchCandles...)
 
@@ -170,10 +170,10 @@ func (s SummarizedSeriesReader[Candle, SummaryDay]) ReadLatestBuckets(
 			return sourceCandles, nil
 		}
 
-		earlierCandles, probeError := s.candleRepository.ListLatestBefore(
+		earlierCandles, err := s.candleRepository.ListLatestBefore(
 			ctx, reachDomain.Symbol(), reachDomain.EarlierCutoff(), 1)
-		if probeError != nil {
-			return nil, probeError
+		if err != nil {
+			return nil, err
 		}
 		if len(earlierCandles) == 0 {
 			return sourceCandles, nil

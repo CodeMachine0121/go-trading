@@ -28,9 +28,9 @@ func (c contractSeriesRounds) runForWatched(
 ) (ContractSeriesIngestionReportDto, error) {
 	currentTime := c.now()
 
-	watchedSymbols, findError := c.contractTradingSymbols.ListWatched(ctx)
-	if findError != nil {
-		return ContractSeriesIngestionReportDto{}, findError
+	watchedSymbols, err := c.contractTradingSymbols.ListWatched(ctx)
+	if err != nil {
+		return ContractSeriesIngestionReportDto{}, err
 	}
 
 	symbolReports := make([]ContractSeriesSymbolReportDto, len(watchedSymbols))
@@ -51,16 +51,16 @@ func (c contractSeriesRounds) runForWatched(
 func (c contractSeriesRounds) runForOne(
 	ctx context.Context, symbol string, catchUp contractCatchUp,
 ) (ContractSeriesSymbolReportDto, error) {
-	contractSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
-	if symbolError != nil {
+	contractSymbol, err := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
+	if err != nil {
 		return ContractSeriesSymbolReportDto{}, fmt.Errorf(
-			"%w: %w", tradingsymbol.ErrTradingSymbolNamed, symbolError)
+			"%w: %w", tradingsymbol.ErrTradingSymbolNamed, err)
 	}
 
-	registeredSymbol, isRegistered, findError := c.contractTradingSymbols.FindBySymbol(
+	registeredSymbol, isRegistered, err := c.contractTradingSymbols.FindBySymbol(
 		ctx, contractSymbol.Value())
-	if findError != nil {
-		return ContractSeriesSymbolReportDto{}, findError
+	if err != nil {
+		return ContractSeriesSymbolReportDto{}, err
 	}
 	if !isRegistered {
 		return ContractSeriesSymbolReportDto{}, fmt.Errorf(

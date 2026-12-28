@@ -26,10 +26,10 @@ type ContractFundingRateSettlementDomain struct {
 func NewContractFundingRateSettlementDomain(
 	settlementVo ContractFundingRateSettlementVo, currentTime time.Time,
 ) (ContractFundingRateSettlementDomain, error) {
-	contractSymbol, symbolError := market.NewTradingSymbolDomain(settlementVo.Symbol)
-	if symbolError != nil {
+	contractSymbol, err := market.NewTradingSymbolDomain(settlementVo.Symbol)
+	if err != nil {
 		return ContractFundingRateSettlementDomain{}, fmt.Errorf(
-			"%w: %w", ErrContractFundingRateSettlementValidation, symbolError)
+			"%w: %w", ErrContractFundingRateSettlementValidation, err)
 	}
 
 	if settlementVo.SettlementTime.After(currentTime) {

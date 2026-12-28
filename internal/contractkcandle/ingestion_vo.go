@@ -39,9 +39,9 @@ func (c ContractMarketKCandleVo) OpenedAt() time.Time {
 
 // ToStoredCandle applies the contract K candle rules, the only place a missing mark price turns into a refusal.
 func (c ContractMarketKCandleVo) ToStoredCandle(currentTime time.Time) (ContractKCandle, error) {
-	contractDomain, validationError := NewContractKCandleDomain(c.ToWriteDto(), currentTime)
-	if validationError != nil {
-		return ContractKCandle{}, validationError
+	contractDomain, err := NewContractKCandleDomain(c.ToWriteDto(), currentTime)
+	if err != nil {
+		return ContractKCandle{}, err
 	}
 
 	return contractDomain.ToEntity(), nil

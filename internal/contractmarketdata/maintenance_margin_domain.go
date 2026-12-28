@@ -30,10 +30,10 @@ type ContractMaintenanceMarginLadderDomain struct {
 func NewContractMaintenanceMarginLadderDomain(
 	ladder ContractMaintenanceMarginLadderVo,
 ) (ContractMaintenanceMarginLadderDomain, error) {
-	contractSymbol, symbolError := market.NewTradingSymbolDomain(ladder.Symbol)
-	if symbolError != nil {
+	contractSymbol, err := market.NewTradingSymbolDomain(ladder.Symbol)
+	if err != nil {
 		return ContractMaintenanceMarginLadderDomain{}, fmt.Errorf(
-			"%w: %w", ErrContractMaintenanceMarginTierValidation, symbolError)
+			"%w: %w", ErrContractMaintenanceMarginTierValidation, err)
 	}
 
 	if len(ladder.Tiers) == 0 {

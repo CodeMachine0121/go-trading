@@ -124,21 +124,21 @@ var summaryPlanNow = time.Date(2026, 10, 18, 10, 20, 0, 0, time.UTC)
 func summaryPlanAt(t *testing.T, interval string, startTime time.Time, endTime time.Time) KCandleSummaryPlanDomain {
 	t.Helper()
 
-	seriesQueryDomain, validationError := NewKCandleSeriesQueryDomain(
+	seriesQueryDomain, err := NewKCandleSeriesQueryDomain(
 		KCandleSeriesQueryDto{Symbol: "BTCUSDT", StartTime: startTime, EndTime: endTime, Interval: interval},
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}).
 			MarketOf(string(market.MarketCrypto)),
 		1000,
 	)
-	require.NoError(t, validationError)
+	require.NoError(t, err)
 
 	return NewKCandleSummaryPlanDomain(seriesQueryDomain, summaryPlanNow)
 }
 
 func summaryMoment(text string) time.Time {
-	moment, parseError := time.Parse(time.RFC3339Nano, text)
-	if parseError != nil {
-		panic(parseError)
+	moment, err := time.Parse(time.RFC3339Nano, text)
+	if err != nil {
+		panic(err)
 	}
 
 	return moment
@@ -266,10 +266,10 @@ func TestSummaryPlanIncludesOnlySummariesOfItsIntervalInsideItsStretch(t *testin
 }
 
 func TestMinuteCapacityCountsEveryMinuteOfTheStretch(t *testing.T) {
-	queryDomain, validationError := NewKCandleQueryDomain(KCandleQueryDto{
+	queryDomain, err := NewKCandleQueryDomain(KCandleQueryDto{
 		Symbol: "BTCUSDT", StartTime: summaryMoment("2026-10-10T00:00:00Z"), EndTime: summaryMoment("2026-10-10T23:59:59.999999Z"),
 	})
-	require.NoError(t, validationError)
+	require.NoError(t, err)
 
 	assert.Equal(t, 1440, queryDomain.MinuteCapacity())
 }

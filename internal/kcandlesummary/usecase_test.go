@@ -114,10 +114,10 @@ func TestBackgroundRoundGoesOnPastASymbolThatFailsAndReportsIt(t *testing.T) {
 			{Symbol: "ETHUSDT", Day: octoberDay(17), Summarized: true},
 		}, nil).Once()
 
-	roundError := underTest.useCase.RunRound(t.Context())
+	err := underTest.useCase.RunRound(t.Context())
 
-	assert.ErrorIs(t, roundError, readFailure)
-	assert.ErrorContains(t, roundError, "BTCUSDT")
+	assert.ErrorIs(t, err, readFailure)
+	assert.ErrorContains(t, err, "BTCUSDT")
 }
 
 func TestBackgroundRoundReportsAnUnreadableWatchlist(t *testing.T) {
@@ -149,9 +149,9 @@ func TestBackgroundRoundReportsAnUnreadableWatchlist(t *testing.T) {
 				tradingSymbolRepository, contractTradingSymbolRepository, now,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), nil, nil)
 
-			roundError := summaryUseCase.RunRound(t.Context())
+			err := summaryUseCase.RunRound(t.Context())
 
-			assert.ErrorIs(t, roundError, testCase.expectedError)
+			assert.ErrorIs(t, err, testCase.expectedError)
 		})
 	}
 }
@@ -164,10 +164,10 @@ func TestBackgroundRoundReportsAContractThatFails(t *testing.T) {
 		ListDaysInRange(mock.Anything, "ETHUSDT", market.AggregationIntervalOneDay, octoberDay(16), octoberDay(18)).
 		Return(nil, readFailure).Once()
 
-	roundError := underTest.useCase.RunRound(t.Context())
+	err := underTest.useCase.RunRound(t.Context())
 
-	assert.ErrorIs(t, roundError, readFailure)
-	assert.ErrorContains(t, roundError, "ETHUSDT")
+	assert.ErrorIs(t, err, readFailure)
+	assert.ErrorContains(t, err, "ETHUSDT")
 }
 
 func TestBackgroundRoundStoresTheFinishedDayWithEachOfItsHours(t *testing.T) {

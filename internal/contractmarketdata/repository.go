@@ -57,7 +57,7 @@ type IContractMaintenanceMarginTierRepository interface {
 type IContractPositionStatisticArchiveProxy interface {
 	FetchDailyPositionStatistics(
 		ctx context.Context, symbol string, day time.Time,
-	) (statistics []ContractPositionStatisticArchiveVo, found bool, fetchError error)
+	) (statistics []ContractPositionStatisticArchiveVo, found bool, err error)
 }
 
 // IContractPositionStatisticProxy returns five-minute statistics from startTime to endTime inclusive, oldest first, merged from three venue endpoints.

@@ -101,20 +101,20 @@ func TestADayIsReadFromTheSourceItsAgeCallsFor(t *testing.T) {
 					return testCase.liveError
 				}).Maybe()
 			held := orderFlowBarsHolding("1h", barOpen, barOpen)
-			reach, reachError := held.reach(orderFlowStep(t, 10))
-			require.NoError(t, reachError)
+			reach, err := held.reach(orderFlowStep(t, 10))
+			require.NoError(t, err)
 
-			bars, attachError := contractOrderFlowAt(proxy, orderFlowNoon, NewContractOrderFlowMemory(roomyOrderFlowBudget)).
+			bars, err := contractOrderFlowAt(proxy, orderFlowNoon, NewContractOrderFlowMemory(roomyOrderFlowBudget)).
 				AttachFootprints(t.Context(), reach, held.bars, 0)
 
 			assert.Equal(t, testCase.expectedCalls, calls)
 			if testCase.expectedError != "" {
-				assert.EqualError(t, attachError, testCase.expectedError)
-				assert.ErrorIs(t, attachError, ErrContractOrderFlowUnavailable)
+				assert.EqualError(t, err, testCase.expectedError)
+				assert.ErrorIs(t, err, ErrContractOrderFlowUnavailable)
 
 				return
 			}
-			require.NoError(t, attachError)
+			require.NoError(t, err)
 			require.Len(t, bars, 1)
 			assert.InDelta(t, testCase.expectedDelta, bars[0].Footprint.Delta, 0)
 		})
@@ -141,17 +141,17 @@ func TestAnInterruptedDayIsAskedOnlyForTheRestAndThenRemembered(t *testing.T) {
 			}).Once(),
 	)
 	held := orderFlowBarsHolding("1h", orderFlowMorning, orderFlowMorning)
-	reach, reachError := held.reach(orderFlowStep(t, 10))
-	require.NoError(t, reachError)
+	reach, err := held.reach(orderFlowStep(t, 10))
+	require.NoError(t, err)
 	orderFlow := contractOrderFlowAt(proxy, orderFlowNoon, NewContractOrderFlowMemory(roomyOrderFlowBudget))
 
 	_, interruptedError := orderFlow.AttachFootprints(t.Context(), reach, held.bars, 0)
 	resumedBars, resumedError := orderFlow.AttachFootprints(t.Context(), reach, held.bars, 0)
-	rememberedBars, rememberedError := orderFlow.AttachFootprints(t.Context(), reach, held.bars, 0)
+	rememberedBars, err := orderFlow.AttachFootprints(t.Context(), reach, held.bars, 0)
 
 	require.ErrorIs(t, interruptedError, ErrContractOrderFlowUnavailable)
 	require.NoError(t, resumedError)
-	require.NoError(t, rememberedError)
+	require.NoError(t, err)
 	assert.InDelta(t, 4, resumedBars[0].Footprint.Delta, 0)
 	assert.Equal(t, resumedBars, rememberedBars)
 }
@@ -168,8 +168,8 @@ func TestRunsNeedingTheSameDayAtOnceFetchItOnce(t *testing.T) {
 			return true, nil
 		}).Once()
 	held := orderFlowBarsHolding("1h", yesterday, yesterday)
-	reach, reachError := held.reach(orderFlowStep(t, 10))
-	require.NoError(t, reachError)
+	reach, err := held.reach(orderFlowStep(t, 10))
+	require.NoError(t, err)
 	orderFlow := contractOrderFlowAt(proxy, orderFlowNoon, NewContractOrderFlowMemory(roomyOrderFlowBudget))
 
 	var runs sync.WaitGroup
@@ -220,14 +220,14 @@ func TestRunningOutOfTimeIsToldApartByWhoseTimeItWas(t *testing.T) {
 					return executionContext.Err()
 				}).Maybe()
 			held := orderFlowBarsHolding("1h", orderFlowMorning, orderFlowMorning)
-			reach, reachError := held.reach(orderFlowStep(t, 10))
-			require.NoError(t, reachError)
+			reach, err := held.reach(orderFlowStep(t, 10))
+			require.NoError(t, err)
 
-			_, attachError := contractOrderFlowAt(proxy, testCase.now, NewContractOrderFlowMemory(roomyOrderFlowBudget)).
+			_, err = contractOrderFlowAt(proxy, testCase.now, NewContractOrderFlowMemory(roomyOrderFlowBudget)).
 				AttachFootprints(ctx, reach, held.bars, testCase.allowance)
 
-			require.EqualError(t, attachError, testCase.expectedText)
-			assert.ErrorIs(t, attachError, testCase.expectedError)
+			require.EqualError(t, err, testCase.expectedText)
+			assert.ErrorIs(t, err, testCase.expectedError)
 			// The allowance may run out before the venue is asked at all.
 			assert.LessOrEqual(t, timesAsked.Load(), int32(1))
 		})
@@ -237,11 +237,11 @@ func TestRunningOutOfTimeIsToldApartByWhoseTimeItWas(t *testing.T) {
 func TestARunNeedingNoOrderFlowKeepsItsBarsAsTheyAre(t *testing.T) {
 	held := orderFlowBarsHolding("1h", orderFlowMorning, orderFlowMorning)
 
-	bars, attachError := contractOrderFlowAt(NewMockContractTradeHistoryProxy(t), orderFlowNoon,
+	bars, err := contractOrderFlowAt(NewMockContractTradeHistoryProxy(t), orderFlowNoon,
 		NewContractOrderFlowMemory(roomyOrderFlowBudget)).
 		AttachFootprints(t.Context(), OrderFlowReachDomain{}, held.bars, 0)
 
-	require.NoError(t, attachError)
+	require.NoError(t, err)
 	assert.Equal(t, held.bars, bars)
 }
 

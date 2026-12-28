@@ -278,10 +278,10 @@ func TestAddToWatchlist(t *testing.T) {
 			RegisteredAt: registrationTime,
 		}).Return(nil).Once()
 
-		addError := fixture.tradingSymbolUseCase.AddToWatchlist(
+		err := fixture.tradingSymbolUseCase.AddToWatchlist(
 			t.Context(), WatchlistEntryDto{Symbol: "2330", Market: "taiwanStock"})
 
-		assert.NoError(t, addError)
+		assert.NoError(t, err)
 	})
 
 	t.Run("stores what the venue calls it, alongside the code", func(t *testing.T) {
@@ -300,10 +300,10 @@ func TestAddToWatchlist(t *testing.T) {
 			RegisteredAt: registrationTime,
 		}).Return(nil).Once()
 
-		addError := fixture.tradingSymbolUseCase.AddToWatchlist(
+		err := fixture.tradingSymbolUseCase.AddToWatchlist(
 			t.Context(), WatchlistEntryDto{Symbol: "2330", Market: "taiwanStock"})
 
-		assert.NoError(t, addError)
+		assert.NoError(t, err)
 	})
 
 	t.Run("writes the venue's name every time, so adding back is how a rename lands", func(t *testing.T) {
@@ -324,10 +324,10 @@ func TestAddToWatchlist(t *testing.T) {
 				return nil
 			}).Once()
 
-		addError := fixture.tradingSymbolUseCase.AddToWatchlist(
+		err := fixture.tradingSymbolUseCase.AddToWatchlist(
 			t.Context(), WatchlistEntryDto{Symbol: "2330", Market: "taiwanStock"})
 
-		assert.NoError(t, addError)
+		assert.NoError(t, err)
 	})
 
 	t.Run("a market that names nothing leaves the name empty rather than repeating the code", func(t *testing.T) {
@@ -345,10 +345,10 @@ func TestAddToWatchlist(t *testing.T) {
 				return nil
 			}).Once()
 
-		addError := fixture.tradingSymbolUseCase.AddToWatchlist(
+		err := fixture.tradingSymbolUseCase.AddToWatchlist(
 			t.Context(), WatchlistEntryDto{Symbol: "BTCUSDT", Market: "crypto"})
 
-		assert.NoError(t, addError)
+		assert.NoError(t, err)
 	})
 
 	t.Run("refuses a code the market has never heard of, and writes nothing", func(t *testing.T) {
@@ -356,10 +356,10 @@ func TestAddToWatchlist(t *testing.T) {
 		fixture.symbolLookupProxy.EXPECT().
 			LookUpSymbol(mock.Anything, market.MarketTaiwanStock, "9999").Return(SymbolListingVo{}, nil).Once()
 
-		addError := fixture.tradingSymbolUseCase.AddToWatchlist(
+		err := fixture.tradingSymbolUseCase.AddToWatchlist(
 			t.Context(), WatchlistEntryDto{Symbol: "9999", Market: "taiwanStock"})
 
-		assert.ErrorIs(t, addError, ErrTradingSymbolNotInMarket)
+		assert.ErrorIs(t, err, ErrTradingSymbolNotInMarket)
 	})
 
 	t.Run("refuses when the market cannot be asked, and writes nothing", func(t *testing.T) {
@@ -369,30 +369,30 @@ func TestAddToWatchlist(t *testing.T) {
 			LookUpSymbol(mock.Anything, market.MarketTaiwanStock, "2330").
 			Return(SymbolListingVo{}, errors.New("market source unreachable")).Once()
 
-		addError := fixture.tradingSymbolUseCase.AddToWatchlist(
+		err := fixture.tradingSymbolUseCase.AddToWatchlist(
 			t.Context(), WatchlistEntryDto{Symbol: "2330", Market: "taiwanStock"})
 
-		assert.ErrorIs(t, addError, ErrMarketDataSourceUnavailable)
-		assert.NotErrorIs(t, addError, ErrTradingSymbolNotInMarket)
+		assert.ErrorIs(t, err, ErrMarketDataSourceUnavailable)
+		assert.NotErrorIs(t, err, ErrTradingSymbolNotInMarket)
 	})
 
 	t.Run("refuses a blank code without asking any market", func(t *testing.T) {
 		// No lookup expectation is set, so reaching it would fail the test.
 		fixture := newTradingSymbolUseCaseUnderTest(t)
 
-		addError := fixture.tradingSymbolUseCase.AddToWatchlist(
+		err := fixture.tradingSymbolUseCase.AddToWatchlist(
 			t.Context(), WatchlistEntryDto{Symbol: "   ", Market: "taiwanStock"})
 
-		assert.ErrorIs(t, addError, ErrWatchlistEntryValidation)
+		assert.ErrorIs(t, err, ErrWatchlistEntryValidation)
 	})
 
 	t.Run("refuses a market nobody offers without asking any market", func(t *testing.T) {
 		fixture := newTradingSymbolUseCaseUnderTest(t)
 
-		addError := fixture.tradingSymbolUseCase.AddToWatchlist(
+		err := fixture.tradingSymbolUseCase.AddToWatchlist(
 			t.Context(), WatchlistEntryDto{Symbol: "AAPL", Market: "nasdaq"})
 
-		assert.ErrorIs(t, addError, ErrWatchlistEntryValidation)
+		assert.ErrorIs(t, err, ErrWatchlistEntryValidation)
 	})
 
 	t.Run("adding one already watched leaves one entry", func(t *testing.T) {
@@ -414,10 +414,10 @@ func TestAddToWatchlist(t *testing.T) {
 			RegisteredAt: alreadyRegisteredAt,
 		}).Return(nil).Once()
 
-		addError := fixture.tradingSymbolUseCase.AddToWatchlist(
+		err := fixture.tradingSymbolUseCase.AddToWatchlist(
 			t.Context(), WatchlistEntryDto{Symbol: "2330", Market: "taiwanStock"})
 
-		assert.NoError(t, addError)
+		assert.NoError(t, err)
 	})
 
 	t.Run("adding back one that was removed keeps its place in the queue", func(t *testing.T) {
@@ -439,10 +439,10 @@ func TestAddToWatchlist(t *testing.T) {
 			RegisteredAt: originallyRegisteredAt,
 		}).Return(nil).Once()
 
-		addError := fixture.tradingSymbolUseCase.AddToWatchlist(
+		err := fixture.tradingSymbolUseCase.AddToWatchlist(
 			t.Context(), WatchlistEntryDto{Symbol: "2330", Market: "taiwanStock"})
 
-		assert.NoError(t, addError)
+		assert.NoError(t, err)
 	})
 
 	t.Run("reports a failure reading what is already registered", func(t *testing.T) {
@@ -453,10 +453,10 @@ func TestAddToWatchlist(t *testing.T) {
 		fixture.tradingSymbolRepository.EXPECT().
 			FindBySymbol(mock.Anything, "2330").Return(TradingSymbol{}, false, storageFailure).Once()
 
-		addError := fixture.tradingSymbolUseCase.AddToWatchlist(
+		err := fixture.tradingSymbolUseCase.AddToWatchlist(
 			t.Context(), WatchlistEntryDto{Symbol: "2330", Market: "taiwanStock"})
 
-		assert.ErrorIs(t, addError, storageFailure)
+		assert.ErrorIs(t, err, storageFailure)
 	})
 }
 
@@ -478,9 +478,9 @@ func TestRemoveFromWatchlist(t *testing.T) {
 			RegisteredAt: registeredAt,
 		}).Return(nil).Once()
 
-		removeError := fixture.tradingSymbolUseCase.RemoveFromWatchlist(t.Context(), "2330")
+		err := fixture.tradingSymbolUseCase.RemoveFromWatchlist(t.Context(), "2330")
 
-		assert.NoError(t, removeError)
+		assert.NoError(t, err)
 	})
 
 	t.Run("removing one nobody registered is not a failure", func(t *testing.T) {
@@ -488,9 +488,9 @@ func TestRemoveFromWatchlist(t *testing.T) {
 		fixture.tradingSymbolRepository.EXPECT().
 			FindBySymbol(mock.Anything, "2330").Return(TradingSymbol{}, false, nil).Once()
 
-		removeError := fixture.tradingSymbolUseCase.RemoveFromWatchlist(t.Context(), "2330")
+		err := fixture.tradingSymbolUseCase.RemoveFromWatchlist(t.Context(), "2330")
 
-		assert.NoError(t, removeError)
+		assert.NoError(t, err)
 	})
 
 	t.Run("removing one that was not being watched writes nothing", func(t *testing.T) {
@@ -499,17 +499,17 @@ func TestRemoveFromWatchlist(t *testing.T) {
 			FindBySymbol(mock.Anything, "2330").
 			Return(TradingSymbol{Symbol: "2330", IsWatched: false}, true, nil).Once()
 
-		removeError := fixture.tradingSymbolUseCase.RemoveFromWatchlist(t.Context(), "2330")
+		err := fixture.tradingSymbolUseCase.RemoveFromWatchlist(t.Context(), "2330")
 
-		assert.NoError(t, removeError)
+		assert.NoError(t, err)
 	})
 
 	t.Run("refuses a blank code", func(t *testing.T) {
 		fixture := newTradingSymbolUseCaseUnderTest(t)
 
-		removeError := fixture.tradingSymbolUseCase.RemoveFromWatchlist(t.Context(), "   ")
+		err := fixture.tradingSymbolUseCase.RemoveFromWatchlist(t.Context(), "   ")
 
-		assert.ErrorIs(t, removeError, ErrWatchlistEntryValidation)
+		assert.ErrorIs(t, err, ErrWatchlistEntryValidation)
 	})
 
 	t.Run("reports a failure reading what is registered", func(t *testing.T) {
@@ -518,9 +518,9 @@ func TestRemoveFromWatchlist(t *testing.T) {
 		fixture.tradingSymbolRepository.EXPECT().
 			FindBySymbol(mock.Anything, "2330").Return(TradingSymbol{}, false, storageFailure).Once()
 
-		removeError := fixture.tradingSymbolUseCase.RemoveFromWatchlist(t.Context(), "2330")
+		err := fixture.tradingSymbolUseCase.RemoveFromWatchlist(t.Context(), "2330")
 
-		assert.ErrorIs(t, removeError, storageFailure)
+		assert.ErrorIs(t, err, storageFailure)
 	})
 }
 

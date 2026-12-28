@@ -37,18 +37,18 @@ func NewContractMaintenanceMarginTierUseCase(
 func (u *ContractMaintenanceMarginTierUseCase) RefreshLadders(
 	ctx context.Context,
 ) (ContractMaintenanceMarginRefreshReportDto, error) {
-	reportedLadders, fetchError := u.tierProxy.FetchMaintenanceMarginLadders(ctx)
-	if errors.Is(fetchError, ErrContractAccountCredentialsMissing) {
-		return ContractMaintenanceMarginRefreshReportDto{}, fetchError
+	reportedLadders, err := u.tierProxy.FetchMaintenanceMarginLadders(ctx)
+	if errors.Is(err, ErrContractAccountCredentialsMissing) {
+		return ContractMaintenanceMarginRefreshReportDto{}, err
 	}
-	if fetchError != nil {
+	if err != nil {
 		return ContractMaintenanceMarginRefreshReportDto{}, fmt.Errorf(
-			"%w: %w", tradingsymbol.ErrMarketDataSourceUnavailable, fetchError)
+			"%w: %w", tradingsymbol.ErrMarketDataSourceUnavailable, err)
 	}
 
-	registeredSymbols, findError := u.contractTradingSymbolRepository.List(ctx)
-	if findError != nil {
-		return ContractMaintenanceMarginRefreshReportDto{}, findError
+	registeredSymbols, err := u.contractTradingSymbolRepository.List(ctx)
+	if err != nil {
+		return ContractMaintenanceMarginRefreshReportDto{}, err
 	}
 	isRegistered := make(map[string]bool, len(registeredSymbols))
 	for _, registeredSymbol := range registeredSymbols {
@@ -90,14 +90,14 @@ func (u *ContractMaintenanceMarginTierUseCase) RefreshLadders(
 func (u *ContractMaintenanceMarginTierUseCase) List(
 	ctx context.Context, symbol string,
 ) ([]ContractMaintenanceMarginTierDto, error) {
-	contractSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
-	if symbolError != nil {
-		return nil, fmt.Errorf("%w: %w", ErrContractMaintenanceMarginTierValidation, symbolError)
+	contractSymbol, err := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrContractMaintenanceMarginTierValidation, err)
 	}
 
-	tiers, findError := u.tierRepository.ListBySymbol(ctx, contractSymbol.Value())
-	if findError != nil {
-		return nil, findError
+	tiers, err := u.tierRepository.ListBySymbol(ctx, contractSymbol.Value())
+	if err != nil {
+		return nil, err
 	}
 
 	tierDtos := make([]ContractMaintenanceMarginTierDto, 0, len(tiers))

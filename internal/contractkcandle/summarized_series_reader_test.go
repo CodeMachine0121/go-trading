@@ -50,11 +50,11 @@ func (s summarizedContractSeriesUnderTest) series(
 
 // expectMinutes answers one minute read of exactly this stretch with these minutes.
 func (s summarizedContractSeriesUnderTest) expectMinutes(
-	startTime time.Time, endTime time.Time, expectedLimit int, minutes []ContractKCandle, readError error,
+	startTime time.Time, endTime time.Time, expectedLimit int, minutes []ContractKCandle, err error,
 ) *mock.Call {
 	return s.kCandleRepository.EXPECT().
 		ListInRange(mock.Anything, stretchOf(startTime, endTime), expectedLimit).
-		Return(minutes, readError).Once()
+		Return(minutes, err).Once()
 }
 
 // expectProbe answers the one-row look for any stored minute from the first missing day to the summarized end.
@@ -90,8 +90,8 @@ func TestDailySeriesOfSummarizedDaysIsTakenFromTheSummaries(t *testing.T) {
 		}, nil).Once()
 	underTest.expectMinutes(octoberDay(13), octoberDay(13), 1, nil, nil)
 
-	series, seriesError := underTest.series(t, "1d", octoberDay(10), octoberDay(13))
-	require.NoError(t, seriesError)
+	series, err := underTest.series(t, "1d", octoberDay(10), octoberDay(13))
+	require.NoError(t, err)
 
 	require.Len(t, series.KCandles, 3)
 	for index, expectedClose := range []string{"101", "102", "103"} {
@@ -114,8 +114,8 @@ func TestFourHourSeriesIsMergedFromHourlySummaries(t *testing.T) {
 		Return([]ContractKCandleSummaryDay{summarizedContractDay(octoberDay(10), hourlySummaries...)}, nil).Once()
 	underTest.expectMinutes(octoberDay(11), octoberDay(11), 1, nil, nil)
 
-	series, seriesError := underTest.series(t, "4h", octoberDay(10), octoberDay(11))
-	require.NoError(t, seriesError)
+	series, err := underTest.series(t, "4h", octoberDay(10), octoberDay(11))
+	require.NoError(t, err)
 
 	require.Len(t, series.KCandles, 6)
 	assert.True(t, series.KCandles[0].Open.Equal(decimal.RequireFromString("100")))
@@ -137,8 +137,8 @@ func TestTodaysDailyCandleIsMergedFromTodaysMinutes(t *testing.T) {
 		contractMinuteAt(octoberDay(18).Add(time.Minute), "104", "1"),
 	}, nil)
 
-	series, seriesError := underTest.series(t, "1d", octoberDay(17), summarizedSeriesNow)
-	require.NoError(t, seriesError)
+	series, err := underTest.series(t, "1d", octoberDay(17), summarizedSeriesNow)
+	require.NoError(t, err)
 
 	require.Len(t, series.KCandles, 2)
 	assert.True(t, series.KCandles[0].Close.Equal(decimal.RequireFromString("101")))
@@ -159,8 +159,8 @@ func TestTodaysHourlyCandlesAreMergedFromTodaysMinutes(t *testing.T) {
 		contractMinuteAt(octoberDay(18).Add(10*time.Hour+5*time.Minute), "108", "2"),
 	}, nil)
 
-	series, seriesError := underTest.series(t, "1h", octoberDay(17), summarizedSeriesNow)
-	require.NoError(t, seriesError)
+	series, err := underTest.series(t, "1h", octoberDay(17), summarizedSeriesNow)
+	require.NoError(t, err)
 
 	require.Len(t, series.KCandles, 3)
 	assert.Equal(t, octoberDay(17).Add(23*time.Hour), series.KCandles[0].OpenTime)
@@ -176,8 +176,8 @@ func TestFineSeriesStillMergesEveryMinute(t *testing.T) {
 		contractMinuteAt(octoberDay(13).Add(time.Minute), "104", "1"),
 	}, nil)
 
-	series, seriesError := underTest.series(t, "15m", octoberDay(13), octoberDay(13).Add(time.Hour))
-	require.NoError(t, seriesError)
+	series, err := underTest.series(t, "15m", octoberDay(13), octoberDay(13).Add(time.Hour))
+	require.NoError(t, err)
 
 	require.Len(t, series.KCandles, 1)
 	assert.True(t, series.KCandles[0].Close.Equal(decimal.RequireFromString("104")))
@@ -219,8 +219,8 @@ func TestMissingDaysAreMergedFromTheirMinutesAndStored(t *testing.T) {
 				Return(testCase.isStored, nil).Once()
 			underTest.expectMinutes(octoberDay(12), octoberDay(12), 1, nil, nil)
 
-			series, seriesError := underTest.series(t, "1d", octoberDay(10), octoberDay(12))
-			require.NoError(t, seriesError)
+			series, err := underTest.series(t, "1d", octoberDay(10), octoberDay(12))
+			require.NoError(t, err)
 
 			require.Len(t, series.KCandles, 2)
 			assert.True(t, series.KCandles[0].Close.Equal(decimal.RequireFromString("101")))
@@ -253,8 +253,8 @@ func TestDayWithoutMinutesIsStoredAsEmptyAndHasNoCandle(t *testing.T) {
 		Return(true, nil).Once()
 	underTest.expectMinutes(octoberDay(13), octoberDay(13), 1, nil, nil)
 
-	series, seriesError := underTest.series(t, "1d", octoberDay(11), octoberDay(13))
-	require.NoError(t, seriesError)
+	series, err := underTest.series(t, "1d", octoberDay(11), octoberDay(13))
+	require.NoError(t, err)
 
 	require.Len(t, series.KCandles, 1)
 	assert.Equal(t, octoberDay(12), series.KCandles[0].OpenTime)
@@ -268,8 +268,8 @@ func TestStretchWithNoMinutesAtAllIsNeitherMergedNorStored(t *testing.T) {
 	underTest.expectMinutes(octoberDay(1), octoberDay(13).Add(-time.Microsecond), 1, nil, nil)
 	underTest.expectMinutes(octoberDay(13), octoberDay(13), 1, nil, nil)
 
-	series, seriesError := underTest.series(t, "1d", octoberDay(1), octoberDay(13))
-	require.NoError(t, seriesError)
+	series, err := underTest.series(t, "1d", octoberDay(1), octoberDay(13))
+	require.NoError(t, err)
 
 	assert.Empty(t, series.KCandles)
 }
@@ -290,9 +290,9 @@ func TestFillingStopsAtTheFirstDayThatCannotBeReadKeepingTheDaysBefore(t *testin
 		underTest.expectMinutes(octoberDay(11), octoberDay(11).Add(lastMicrosecondOfADay), minutesInADay, nil, readFailure),
 	)
 
-	_, seriesError := underTest.series(t, "1d", octoberDay(10), octoberDay(13))
+	_, err := underTest.series(t, "1d", octoberDay(10), octoberDay(13))
 
-	assert.ErrorIs(t, seriesError, readFailure)
+	assert.ErrorIs(t, err, readFailure)
 }
 
 func TestCoarseSeriesReportsWhicheverReadFails(t *testing.T) {
@@ -329,9 +329,9 @@ func TestCoarseSeriesReportsWhicheverReadFails(t *testing.T) {
 			underTest := newSummarizedContractSeriesUnderTest(t)
 			testCase.arrange(underTest)
 
-			_, seriesError := underTest.series(t, "1d", octoberDay(11), octoberDay(12))
+			_, err := underTest.series(t, "1d", octoberDay(11), octoberDay(12))
 
-			assert.ErrorIs(t, seriesError, failure)
+			assert.ErrorIs(t, err, failure)
 		})
 	}
 }
@@ -368,8 +368,8 @@ func TestNineHundredSummarizedDaysAnswerEveryFigureOfEachDaysSummary(t *testing.
 		Return(summaryDays, nil).Once()
 	underTest.expectMinutes(lastDayEnd, lastDayEnd, 1, nil, nil)
 
-	series, seriesError := underTest.series(t, "1d", firstDay, lastDayEnd)
-	require.NoError(t, seriesError)
+	series, err := underTest.series(t, "1d", firstDay, lastDayEnd)
+	require.NoError(t, err)
 
 	require.Len(t, series.KCandles, 900)
 	for dayIndex, summaryDay := range summaryDays {
@@ -398,8 +398,8 @@ func TestFourHourBucketWithOneHourMissingThePremiumHasNoPremium(t *testing.T) {
 		Return([]ContractKCandleSummaryDay{summarizedContractDay(octoberDay(10), hourlySummaries...)}, nil).Once()
 	underTest.expectMinutes(octoberDay(11), octoberDay(11), 1, nil, nil)
 
-	series, seriesError := underTest.series(t, "4h", octoberDay(10), octoberDay(11))
-	require.NoError(t, seriesError)
+	series, err := underTest.series(t, "4h", octoberDay(10), octoberDay(11))
+	require.NoError(t, err)
 
 	require.Len(t, series.KCandles, 6)
 	assert.False(t, series.KCandles[0].PremiumIndexOpen.Valid, "the 01:00 hour has no premium index")
@@ -432,8 +432,8 @@ func TestWeekWithTwoDaysWithoutMinutesHasFiveDailyCandles(t *testing.T) {
 		}).Times(7)
 	underTest.expectMinutes(octoberDay(17), octoberDay(17), 1, nil, nil)
 
-	series, seriesError := underTest.series(t, "1d", octoberDay(10), octoberDay(17))
-	require.NoError(t, seriesError)
+	series, err := underTest.series(t, "1d", octoberDay(10), octoberDay(17))
+	require.NoError(t, err)
 
 	require.Len(t, series.KCandles, 5)
 	for _, kCandle := range series.KCandles {
@@ -524,8 +524,8 @@ func TestContractSummaryFlightCoalescesConcurrentDifferentIntervals(t *testing.T
 func latestBuckets(t *testing.T, interval string) kcandle.IndicatorSourceReachDomain {
 	t.Helper()
 
-	intervalDomain, intervalError := market.NewAggregationIntervalDomain(interval)
-	require.NoError(t, intervalError)
+	intervalDomain, err := market.NewAggregationIntervalDomain(interval)
+	require.NoError(t, err)
 
 	return kcandle.NewIndicatorSourceReachDomain("BTCUSDT", intervalDomain, 2, octoberDay(18))
 }
@@ -549,11 +549,11 @@ func TestContractLatestBucketsAreReadStretchByStretch(t *testing.T) {
 		return ContractKCandleSummaryDay{Symbol: "BTCUSDT", Day: octoberDay(day), Revision: 1, Summarized: true}
 	}
 	daysBetween := func(
-		days *MockContractKCandleSummaryDayRepository, firstDay int, endDay int, summaryDays []ContractKCandleSummaryDay, readError error,
+		days *MockContractKCandleSummaryDayRepository, firstDay int, endDay int, summaryDays []ContractKCandleSummaryDay, err error,
 	) *mock.Call {
 		return days.EXPECT().ListDaysInRange(
 			mock.Anything, "BTCUSDT", market.AggregationIntervalOneDay, octoberDay(firstDay), octoberDay(endDay)).
-			Return(summaryDays, readError).Once()
+			Return(summaryDays, err).Once()
 	}
 	testCases := []struct {
 		name     string
@@ -604,10 +604,10 @@ func TestContractLatestBucketsAreReadStretchByStretch(t *testing.T) {
 			days := NewMockContractKCandleSummaryDayRepository(t)
 			testCase.arrange(candles, days)
 
-			found, readError := NewContractKCandleSummarizedSeriesReader(candles, days, nil).
+			found, err := NewContractKCandleSummarizedSeriesReader(candles, days, nil).
 				ReadLatestBuckets(t.Context(), latestBuckets(t, testCase.interval), summarizedSeriesNow)
 
-			assert.ErrorIs(t, readError, testCase.failure)
+			assert.ErrorIs(t, err, testCase.failure)
 			assert.Equal(t, testCase.expected, bucketOpenTimes(found))
 		})
 	}

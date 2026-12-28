@@ -44,18 +44,18 @@ func NewContractKCandleUseCase(
 func (u *ContractKCandleUseCase) GetSeries(
 	ctx context.Context, seriesQueryDto kcandle.KCandleSeriesQueryDto,
 ) (ContractKCandleSeriesDto, error) {
-	seriesQueryDomain, validationError := kcandle.NewKCandleSeriesQueryDomain(
+	seriesQueryDomain, err := kcandle.NewKCandleSeriesQueryDomain(
 		seriesQueryDto, u.roundTheClockMarket, u.queryMaxResults)
-	if validationError != nil {
+	if err != nil {
 		// Re-badged so callers recognise the contract validation sentinel.
 		return ContractKCandleSeriesDto{}, fmt.Errorf(
-			"%w: %w", ErrContractKCandleValidation, validationError)
+			"%w: %w", ErrContractKCandleValidation, err)
 	}
 
-	sourceCandles, readError := u.summarizedSeriesReader.Read(
+	sourceCandles, err := u.summarizedSeriesReader.Read(
 		ctx, seriesQueryDomain, u.now())
-	if readError != nil {
-		return ContractKCandleSeriesDto{}, readError
+	if err != nil {
+		return ContractKCandleSeriesDto{}, err
 	}
 
 	return NewContractKCandleSeriesDomain(
@@ -66,16 +66,16 @@ func (u *ContractKCandleUseCase) GetSeries(
 func (u *ContractKCandleUseCase) Save(
 	ctx context.Context, writeDto ContractKCandleWriteDto,
 ) (ContractKCandleDto, error) {
-	contractDomain, validationError := NewContractKCandleDomain(
+	contractDomain, err := NewContractKCandleDomain(
 		writeDto, u.now())
-	if validationError != nil {
-		return ContractKCandleDto{}, validationError
+	if err != nil {
+		return ContractKCandleDto{}, err
 	}
 
-	savedCandle, saveError := u.contractKCandleRepository.Save(
+	savedCandle, err := u.contractKCandleRepository.Save(
 		ctx, contractDomain.ToEntity())
-	if saveError != nil {
-		return ContractKCandleDto{}, saveError
+	if err != nil {
+		return ContractKCandleDto{}, err
 	}
 
 	// Register the contract as unwatched if not already known so hand-saved candles stay discoverable without scanning k_candle_contracts.
@@ -91,17 +91,17 @@ func (u *ContractKCandleUseCase) Save(
 func (u *ContractKCandleUseCase) ListInRange(
 	ctx context.Context, queryDto kcandle.KCandleQueryDto,
 ) ([]ContractKCandleDto, error) {
-	queryDomain, validationError := kcandle.NewKCandleQueryDomain(queryDto)
-	if validationError != nil {
+	queryDomain, err := kcandle.NewKCandleQueryDomain(queryDto)
+	if err != nil {
 		// The shared query model answers with the spot sentinel; re-badge it or callers report a bad request as a server error.
-		return nil, fmt.Errorf("%w: %w", ErrContractKCandleValidation, validationError)
+		return nil, fmt.Errorf("%w: %w", ErrContractKCandleValidation, err)
 	}
 
 	// Fetching one extra row detects "too many" without a separate count.
-	contractCandles, findError := u.contractKCandleRepository.ListInRange(
+	contractCandles, err := u.contractKCandleRepository.ListInRange(
 		ctx, queryDomain, u.queryMaxResults+1)
-	if findError != nil {
-		return nil, findError
+	if err != nil {
+		return nil, err
 	}
 
 	if len(contractCandles) > u.queryMaxResults {
@@ -121,16 +121,16 @@ func (u *ContractKCandleUseCase) ListInRange(
 func (u *ContractKCandleUseCase) Get(
 	ctx context.Context, symbol string, openTime time.Time,
 ) (ContractKCandleDto, error) {
-	tradingSymbol, symbolError := market.NewTradingSymbolDomain(symbol)
-	if symbolError != nil {
+	tradingSymbol, err := market.NewTradingSymbolDomain(symbol)
+	if err != nil {
 		return ContractKCandleDto{}, fmt.Errorf(
-			"%w: %w", ErrContractKCandleValidation, symbolError)
+			"%w: %w", ErrContractKCandleValidation, err)
 	}
 
-	contractCandle, findError := u.contractKCandleRepository.FindBySymbolAndOpenTime(
+	contractCandle, err := u.contractKCandleRepository.FindBySymbolAndOpenTime(
 		ctx, tradingSymbol.Value(), openTime.UTC())
-	if findError != nil {
-		return ContractKCandleDto{}, findError
+	if err != nil {
+		return ContractKCandleDto{}, err
 	}
 
 	return contractCandle.ToDto(), nil
@@ -140,16 +140,16 @@ func (u *ContractKCandleUseCase) Get(
 func (u *ContractKCandleUseCase) GetLatest(
 	ctx context.Context, symbol string,
 ) (ContractKCandleDto, bool, error) {
-	tradingSymbol, symbolError := market.NewTradingSymbolDomain(symbol)
-	if symbolError != nil {
+	tradingSymbol, err := market.NewTradingSymbolDomain(symbol)
+	if err != nil {
 		return ContractKCandleDto{}, false, fmt.Errorf(
-			"%w: %w", ErrContractKCandleValidation, symbolError)
+			"%w: %w", ErrContractKCandleValidation, err)
 	}
 
-	contractCandles, findError := u.contractKCandleRepository.ListLatest(
+	contractCandles, err := u.contractKCandleRepository.ListLatest(
 		ctx, tradingSymbol.Value(), 1)
-	if findError != nil {
-		return ContractKCandleDto{}, false, findError
+	if err != nil {
+		return ContractKCandleDto{}, false, err
 	}
 
 	if len(contractCandles) == 0 {
@@ -163,16 +163,16 @@ func (u *ContractKCandleUseCase) GetLatest(
 func (u *ContractKCandleUseCase) Update(
 	ctx context.Context, writeDto ContractKCandleWriteDto,
 ) (ContractKCandleDto, error) {
-	contractDomain, validationError := NewContractKCandleDomain(
+	contractDomain, err := NewContractKCandleDomain(
 		writeDto, u.now())
-	if validationError != nil {
-		return ContractKCandleDto{}, validationError
+	if err != nil {
+		return ContractKCandleDto{}, err
 	}
 
-	updatedCandle, updateError := u.contractKCandleRepository.Update(
+	updatedCandle, err := u.contractKCandleRepository.Update(
 		ctx, contractDomain.ToEntity())
-	if updateError != nil {
-		return ContractKCandleDto{}, updateError
+	if err != nil {
+		return ContractKCandleDto{}, err
 	}
 
 	return updatedCandle.ToDto(), nil
@@ -182,9 +182,9 @@ func (u *ContractKCandleUseCase) Update(
 func (u *ContractKCandleUseCase) Delete(
 	ctx context.Context, symbol string, openTime time.Time,
 ) error {
-	tradingSymbol, symbolError := market.NewTradingSymbolDomain(symbol)
-	if symbolError != nil {
-		return fmt.Errorf("%w: %w", ErrContractKCandleValidation, symbolError)
+	tradingSymbol, err := market.NewTradingSymbolDomain(symbol)
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrContractKCandleValidation, err)
 	}
 
 	return u.contractKCandleRepository.Delete(

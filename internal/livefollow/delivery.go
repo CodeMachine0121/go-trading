@@ -116,10 +116,10 @@ func (h *KCandleFollowHandler) WatchKCandles(ginContext *gin.Context) {
 		return
 	}
 
-	updates, watchError := h.kCandleFollowUseCase.
+	updates, err := h.kCandleFollowUseCase.
 		WatchKCandles(ginContext.Request.Context(), symbol)
 
-	h.stream(ginContext, updates, watchError)
+	h.stream(ginContext, updates, err)
 }
 
 // WatchContractKCandles handles GET /contract-k-candles/live?symbol=BTCUSDT, never following the spot market of the same code.
@@ -131,27 +131,27 @@ func (h *KCandleFollowHandler) WatchContractKCandles(ginContext *gin.Context) {
 		return
 	}
 
-	updates, watchError := h.contractKCandleFollowUseCase.
+	updates, err := h.contractKCandleFollowUseCase.
 		WatchContractKCandles(ginContext.Request.Context(), symbol)
 
-	h.stream(ginContext, updates, watchError)
+	h.stream(ginContext, updates, err)
 }
 
 // stream answers a refused follow with the matching status, otherwise writes each update as an SSE event, and a ping comment whenever the stream has been silent for a heartbeat interval, until the updates or the request end.
 func (h *KCandleFollowHandler) stream(
-	ginContext *gin.Context, updates <-chan KCandleFollowUpdateDto, watchError error,
+	ginContext *gin.Context, updates <-chan KCandleFollowUpdateDto, err error,
 ) {
-	if watchError != nil {
+	if err != nil {
 		// An unknown market is the caller's to fix and must not read like a system shutting down.
 		switch {
-		case errors.Is(watchError, tradingsymbol.ErrTradingSymbolNotRegistered):
-			ginContext.JSON(http.StatusNotFound, gin.H{"message": watchError.Error()})
-		case errors.Is(watchError, contractkcandle.ErrContractKCandleValidation):
-			ginContext.JSON(http.StatusBadRequest, gin.H{"message": watchError.Error()})
-		case errors.Is(watchError, ErrContractTradingSymbolNotWatched):
-			ginContext.JSON(http.StatusConflict, gin.H{"message": watchError.Error()})
+		case errors.Is(err, tradingsymbol.ErrTradingSymbolNotRegistered):
+			ginContext.JSON(http.StatusNotFound, gin.H{"message": err.Error()})
+		case errors.Is(err, contractkcandle.ErrContractKCandleValidation):
+			ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
+		case errors.Is(err, ErrContractTradingSymbolNotWatched):
+			ginContext.JSON(http.StatusConflict, gin.H{"message": err.Error()})
 		default:
-			ginContext.JSON(http.StatusServiceUnavailable, gin.H{"message": watchError.Error()})
+			ginContext.JSON(http.StatusServiceUnavailable, gin.H{"message": err.Error()})
 		}
 
 		return

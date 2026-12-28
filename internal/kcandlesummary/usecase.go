@@ -52,14 +52,14 @@ func NewKCandleSummaryUseCase(
 func (u *KCandleSummaryUseCase) RunRound(ctx context.Context) error {
 	todayStart := u.now().UTC().Truncate(kcandle.KCandleSummaryDayLength)
 
-	watchedSymbols, findError := u.watchedTradingSymbolLister.ListWatched(ctx)
-	if findError != nil {
-		return findError
+	watchedSymbols, err := u.watchedTradingSymbolLister.ListWatched(ctx)
+	if err != nil {
+		return err
 	}
-	watchedContracts, findContractsError := u.watchedContractTradingSymbolLister.
+	watchedContracts, err := u.watchedContractTradingSymbolLister.
 		ListWatched(ctx)
-	if findContractsError != nil {
-		return findContractsError
+	if err != nil {
+		return err
 	}
 
 	symbolErrors := make([]error, 0)
@@ -93,15 +93,15 @@ func (u *KCandleSummaryUseCase) RunRound(ctx context.Context) error {
 func (u *KCandleSummaryUseCase) recentDaysOf(
 	symbol string, symbolMarket string, todayStart time.Time,
 ) (kcandle.KCandleSummaryPlanDomain, error) {
-	seriesQueryDomain, validationError := kcandle.NewKCandleSeriesQueryDomain(kcandle.KCandleSeriesQueryDto{
+	seriesQueryDomain, err := kcandle.NewKCandleSeriesQueryDomain(kcandle.KCandleSeriesQueryDto{
 		Symbol:    symbol,
 		StartTime: todayStart.Add(-recentSummaryWindow),
 		EndTime:   todayStart,
 		Interval:  string(market.AggregationIntervalOneDay),
 	}, u.marketCatalogDomain.MarketOf(symbolMarket),
 		int(recentSummaryWindow/kcandle.KCandleSummaryDayLength)+1)
-	if validationError != nil {
-		return kcandle.KCandleSummaryPlanDomain{}, validationError
+	if err != nil {
+		return kcandle.KCandleSummaryPlanDomain{}, err
 	}
 
 	return kcandle.NewKCandleSummaryPlanDomain(seriesQueryDomain, todayStart), nil

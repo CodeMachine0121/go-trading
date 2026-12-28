@@ -26,33 +26,33 @@ func NewContractFundingRateSettlementHandler(
 func (h *ContractFundingRateSettlementHandler) ListInRange(
 	ginContext *gin.Context,
 ) {
-	startTime, startTimeError := time.Parse(time.RFC3339, ginContext.Query("startTime"))
-	if startTimeError != nil {
+	startTime, err := time.Parse(time.RFC3339, ginContext.Query("startTime"))
+	if err != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "startTime 必須為 RFC3339 格式的時間"})
 
 		return
 	}
 
-	endTime, endTimeError := time.Parse(time.RFC3339, ginContext.Query("endTime"))
-	if endTimeError != nil {
+	endTime, err := time.Parse(time.RFC3339, ginContext.Query("endTime"))
+	if err != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "endTime 必須為 RFC3339 格式的時間"})
 
 		return
 	}
 
-	settlementDtos, findError := h.contractFundingRateUseCase.
+	settlementDtos, err := h.contractFundingRateUseCase.
 		ListSettlementsInRange(ginContext.Request.Context(), kcandle.KCandleQueryDto{
 			Symbol:    ginContext.Query("symbol"),
 			StartTime: startTime,
 			EndTime:   endTime,
 		})
-	if errors.Is(findError, ErrContractFundingRateSettlementValidation) {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": findError.Error()})
+	if errors.Is(err, ErrContractFundingRateSettlementValidation) {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 
 		return
 	}
-	if findError != nil {
-		ginContext.JSON(http.StatusBadGateway, gin.H{"message": findError.Error()})
+	if err != nil {
+		ginContext.JSON(http.StatusBadGateway, gin.H{"message": err.Error()})
 
 		return
 	}

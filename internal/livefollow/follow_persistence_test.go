@@ -31,8 +31,8 @@ func TestClosedCandlesBeyondTheQueueAreDroppedAndNamed(t *testing.T) {
 
 			return kcandle.KCandle{}, nil
 		}).Times(1 + closedKCandleQueueSize)
-	_, watchError := testBed.useCase.WatchKCandles(t.Context(), "BTCUSDT")
-	require.NoError(t, watchError)
+	_, err := testBed.useCase.WatchKCandles(t.Context(), "BTCUSDT")
+	require.NoError(t, err)
 	reportClosedMinute := func(minutesBack int) {
 		feed.report(liveKCandleAt(followOpenTime.Add(-time.Duration(minutesBack)*time.Minute), "118", true))
 	}
@@ -134,8 +134,8 @@ func TestARelayThatCannotReadIsToldAsStalledAndTriesAgainFromTheSamePlace(t *tes
 	)
 	useCase := newSnapshotFollowUnderTest(t, snapshots, nil)
 	require.NoError(t, useCase.RefreshRelayedFollows(t.Context()))
-	updates, watchError := useCase.WatchKCandles(t.Context(), "2330")
-	require.NoError(t, watchError)
+	updates, err := useCase.WatchKCandles(t.Context(), "2330")
+	require.NoError(t, err)
 	close(letTheFirstReadFail)
 
 	stalled, candle := firstUpdateFrom(t, updates), firstUpdateFrom(t, updates)

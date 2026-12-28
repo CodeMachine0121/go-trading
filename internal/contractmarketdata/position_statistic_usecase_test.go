@@ -89,9 +89,9 @@ func TestPositionStatisticRoundAsksFromAnHourBehindTheLastHeldStatisticToNow(t *
 		return len(contractPositionStatistics) == 1
 	})).Return(1, nil).Once()
 
-	report, roundError := underTest.useCase.RunRound(t.Context())
+	report, err := underTest.useCase.RunRound(t.Context())
 
-	require.NoError(t, roundError)
+	require.NoError(t, err)
 	require.Len(t, report.SymbolReports, 1)
 	assert.Equal(t, 1, report.SymbolReports[0].StoredCount)
 	assert.Empty(t, report.SymbolReports[0].FetchFailureReason)
@@ -109,9 +109,9 @@ func TestPositionStatisticRoundStartsThirtyDaysBackForAContractNeverRecorded(t *
 		return len(contractPositionStatistics) == 0
 	})).Return(0, nil).Once()
 
-	report, roundError := underTest.useCase.RunRound(t.Context())
+	report, err := underTest.useCase.RunRound(t.Context())
 
-	require.NoError(t, roundError)
+	require.NoError(t, err)
 	assert.Equal(t, 0, report.SymbolReports[0].StoredCount)
 	assert.Empty(t, report.SymbolReports[0].FetchFailureReason)
 }
@@ -122,9 +122,9 @@ func TestPositionStatisticRoundAsksNothingWhenNothingCanBeAskedAboutYet(t *testi
 	underTest.watching("BTCUSDT")
 	underTest.latestHeld("BTCUSDT", statisticMoment(12, 0))
 
-	report, roundError := underTest.useCase.RunRound(t.Context())
+	report, err := underTest.useCase.RunRound(t.Context())
 
-	require.NoError(t, roundError)
+	require.NoError(t, err)
 	assert.Equal(t, 0, report.SymbolReports[0].StoredCount)
 	assert.Empty(t, report.SymbolReports[0].FetchFailureReason)
 }
@@ -141,9 +141,9 @@ func TestPositionStatisticRoundSkipsTheMomentMissingASplitAndStoresTheRest(t *te
 		return len(contractPositionStatistics) == 1
 	})).Return(1, nil).Once()
 
-	report, roundError := underTest.useCase.RunRound(t.Context())
+	report, err := underTest.useCase.RunRound(t.Context())
 
-	require.NoError(t, roundError)
+	require.NoError(t, err)
 	symbolReport := report.SymbolReports[0]
 	assert.Equal(t, 1, symbolReport.StoredCount)
 	require.Len(t, symbolReport.SkippedRecords, 1)
@@ -164,9 +164,9 @@ func TestPositionStatisticRoundLeavesOneContractsFailureToItself(t *testing.T) {
 		return len(contractPositionStatistics) == 1
 	})).Return(1, nil).Once()
 
-	report, roundError := underTest.useCase.RunRound(t.Context())
+	report, err := underTest.useCase.RunRound(t.Context())
 
-	require.NoError(t, roundError)
+	require.NoError(t, err)
 	require.Len(t, report.SymbolReports, 2)
 	assert.Contains(t, report.SymbolReports[0].FetchFailureReason, "venue unreachable")
 	assert.Equal(t, 0, report.SymbolReports[0].StoredCount)
@@ -197,9 +197,9 @@ func TestPositionStatisticRoundReportsStorageFailingForThatContract(t *testing.T
 			underTest.watching("BTCUSDT")
 			testCase.arrange(underTest)
 
-			report, roundError := underTest.useCase.RunRound(t.Context())
+			report, err := underTest.useCase.RunRound(t.Context())
 
-			require.NoError(t, roundError)
+			require.NoError(t, err)
 			assert.Contains(t, report.SymbolReports[0].FetchFailureReason, "storage unreachable")
 		})
 	}
@@ -209,9 +209,9 @@ func TestPositionStatisticRoundAsksNothingOfAnEmptyWatchlist(t *testing.T) {
 	underTest := newPositionStatisticUseCaseUnderTest(t)
 	underTest.watching()
 
-	report, roundError := underTest.useCase.RunRound(t.Context())
+	report, err := underTest.useCase.RunRound(t.Context())
 
-	require.NoError(t, roundError)
+	require.NoError(t, err)
 	assert.Empty(t, report.SymbolReports)
 }
 
@@ -219,9 +219,9 @@ func TestPositionStatisticRoundDoesNotRunWhenTheWatchlistCannotBeRead(t *testing
 	underTest := newPositionStatisticUseCaseUnderTest(t)
 	underTest.symbolRepository.EXPECT().ListWatched(mock.Anything).Return(nil, errors.New("storage unreachable")).Once()
 
-	_, roundError := underTest.useCase.RunRound(t.Context())
+	_, err := underTest.useCase.RunRound(t.Context())
 
-	assert.ErrorContains(t, roundError, "storage unreachable")
+	assert.ErrorContains(t, err, "storage unreachable")
 }
 
 func TestPositionStatisticRoundForOneContract(t *testing.T) {
@@ -255,14 +255,14 @@ func TestPositionStatisticRoundForOneContract(t *testing.T) {
 			underTest := newPositionStatisticUseCaseUnderTest(t)
 			testCase.arrange(underTest)
 
-			symbolReport, catchUpError := underTest.useCase.RunRoundFor(t.Context(), testCase.symbol)
+			symbolReport, err := underTest.useCase.RunRoundFor(t.Context(), testCase.symbol)
 
 			if testCase.expectedError != nil {
-				assert.ErrorIs(t, catchUpError, testCase.expectedError)
+				assert.ErrorIs(t, err, testCase.expectedError)
 
 				return
 			}
-			require.NoError(t, catchUpError)
+			require.NoError(t, err)
 			assert.Equal(t, testCase.expectedStored, symbolReport.StoredCount)
 		})
 	}
@@ -273,9 +273,9 @@ func TestPositionStatisticRoundForOneContractPassesAStorageFailureOn(t *testing.
 	underTest.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
 		Return(tradingsymbol.ContractTradingSymbol{}, false, errors.New("storage unreachable")).Once()
 
-	_, catchUpError := underTest.useCase.RunRoundFor(t.Context(), "BTCUSDT")
+	_, err := underTest.useCase.RunRoundFor(t.Context(), "BTCUSDT")
 
-	assert.ErrorContains(t, catchUpError, "storage unreachable")
+	assert.ErrorContains(t, err, "storage unreachable")
 }
 
 func TestPositionStatisticsReadBack(t *testing.T) {
@@ -309,15 +309,15 @@ func TestPositionStatisticsReadBack(t *testing.T) {
 					Return(testCase.held, testCase.heldError).Once()
 			}
 
-			statistics, findError := underTest.useCase.ListInRange(t.Context(), testCase.queryDto)
+			statistics, err := underTest.useCase.ListInRange(t.Context(), testCase.queryDto)
 
 			if testCase.expectedMessage != "" {
-				assert.ErrorContains(t, findError, testCase.expectedMessage)
-				assert.Equal(t, testCase.isValidation, errors.Is(findError, ErrContractPositionStatisticValidation))
+				assert.ErrorContains(t, err, testCase.expectedMessage)
+				assert.Equal(t, testCase.isValidation, errors.Is(err, ErrContractPositionStatisticValidation))
 
 				return
 			}
-			require.NoError(t, findError)
+			require.NoError(t, err)
 			require.Len(t, statistics, testCase.expectedCount)
 			assert.Equal(t, statisticMoment(9, 0), statistics[0].StatisticTime)
 			assert.Equal(t, statisticMoment(9, 5), statistics[1].StatisticTime)
@@ -345,9 +345,9 @@ func TestPositionStatisticRoundAsksAgainAboutAMomentSkippedBehindOnesThatWereSto
 			return 1, nil
 		}).Once()
 
-	report, roundError := underTest.useCase.RunRound(t.Context())
+	report, err := underTest.useCase.RunRound(t.Context())
 
-	require.NoError(t, roundError)
+	require.NoError(t, err)
 	assert.Equal(t, 1, report.SymbolReports[0].StoredCount)
 }
 
@@ -368,9 +368,9 @@ func TestContractPositionStatisticUseCaseRecordsContractsThroughToStorage(t *tes
 		act  func(statisticUseCase *ContractPositionStatisticUseCase) (int, error)
 	}{
 		{name: "名單上每一檔", act: func(statisticUseCase *ContractPositionStatisticUseCase) (int, error) {
-			report, roundError := statisticUseCase.RunRound(t.Context())
-			if roundError != nil {
-				return 0, roundError
+			report, err := statisticUseCase.RunRound(t.Context())
+			if err != nil {
+				return 0, err
 			}
 			require.Len(t, report.SymbolReports, 1)
 
@@ -398,9 +398,9 @@ func TestContractPositionStatisticUseCaseRecordsContractsThroughToStorage(t *tes
 				statisticRepository, symbolRepository, statisticProxy,
 				NewMockContractPositionStatisticArchiveProxy(t), now, 1000)
 
-			storedCount, actError := testCase.act(statisticUseCase)
+			storedCount, err := testCase.act(statisticUseCase)
 
-			require.NoError(t, actError)
+			require.NoError(t, err)
 			assert.Equal(t, 1, storedCount)
 		})
 	}
@@ -490,11 +490,11 @@ func TestAStatisticHistorySyncWalksTheArchiveDayByDay(t *testing.T) {
 				func() time.Time { return statisticRoundTime }, 3)
 			recorded := []ContractPositionStatisticSyncProgressDto{}
 
-			syncError := useCase.SyncHistory(t.Context(), "BTCUSDT",
+			err := useCase.SyncHistory(t.Context(), "BTCUSDT",
 				NewContractPositionStatisticHistoryDomain(statisticRoundTime, 48*time.Hour),
 				func(progress ContractPositionStatisticSyncProgressDto) { recorded = append(recorded, progress) })
 
-			require.ErrorIs(t, syncError, testCase.expectedError)
+			require.ErrorIs(t, err, testCase.expectedError)
 			assert.Equal(t, testCase.expectedProgress, recorded)
 		})
 	}

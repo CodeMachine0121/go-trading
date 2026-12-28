@@ -39,34 +39,34 @@ func NewContractWatchlistUseCase(
 func (u *ContractWatchlistUseCase) AddToWatchlist(
 	ctx context.Context, symbol string,
 ) error {
-	if addError := u.contractTradingSymbolUseCase.AddToWatchlist(
-		ctx, symbol); addError != nil {
-		return addError
+	if err := u.contractTradingSymbolUseCase.AddToWatchlist(
+		ctx, symbol); err != nil {
+		return err
 	}
 
-	if _, catchUpError := u.contractKCandleIngestionUseCase.
-		CatchUpSymbol(ctx, symbol); catchUpError != nil {
+	if _, err := u.contractKCandleIngestionUseCase.
+		CatchUpSymbol(ctx, symbol); err != nil {
 		log.Printf("contract watchlist: %s was added but its candles could not be caught up: %v",
-			symbol, catchUpError)
+			symbol, err)
 	}
 
-	fundingRateReport, fundingRateError := u.contractFundingRateUseCase.
+	fundingRateReport, err := u.contractFundingRateUseCase.
 		RunRoundFor(ctx, symbol)
-	u.noteCatchUpFailure(symbol, "funding rates", fundingRateReport, fundingRateError)
+	u.noteCatchUpFailure(symbol, "funding rates", fundingRateReport, err)
 
-	positionStatisticReport, positionStatisticError := u.
+	positionStatisticReport, err := u.
 		contractPositionStatisticUseCase.RunRoundFor(ctx, symbol)
 	u.noteCatchUpFailure(
-		symbol, "position statistics", positionStatisticReport, positionStatisticError)
+		symbol, "position statistics", positionStatisticReport, err)
 
 	// The venue returns every contract's ladder at once, so refresh them all; without an account there is nothing to ask.
-	marginReport, marginError := u.maintenanceMarginTierUseCase.
+	marginReport, err := u.maintenanceMarginTierUseCase.
 		RefreshLadders(ctx)
 	switch {
-	case errors.Is(marginError, contractmarketdata.ErrContractAccountCredentialsMissing):
-	case marginError != nil:
+	case errors.Is(err, contractmarketdata.ErrContractAccountCredentialsMissing):
+	case err != nil:
 		log.Printf("contract watchlist: %s was added but its maintenance margin ladder could not be fetched: %v",
-			symbol, marginError)
+			symbol, err)
 	default:
 		for _, refusedLadder := range marginReport.RefusedLadders {
 			log.Printf("contract watchlist: %s was added but the maintenance margin ladder of %s was kept as it was: %s",
@@ -87,11 +87,11 @@ func (u *ContractWatchlistUseCase) RemoveFromWatchlist(
 
 // noteCatchUpFailure logs both an outright error and a report of venue/storage failures, since a round reports per-contract failures instead of erroring.
 func (u *ContractWatchlistUseCase) noteCatchUpFailure(
-	symbol string, seriesName string, symbolReport contractmarketdata.ContractSeriesSymbolReportDto, catchUpError error,
+	symbol string, seriesName string, symbolReport contractmarketdata.ContractSeriesSymbolReportDto, err error,
 ) {
-	if catchUpError != nil {
+	if err != nil {
 		log.Printf("contract watchlist: %s was added but its %s could not be caught up: %v",
-			symbol, seriesName, catchUpError)
+			symbol, seriesName, err)
 
 		return
 	}

@@ -31,9 +31,9 @@ func newSpotHistorySyncUnderTest(t *testing.T) ingestionUnderTest {
 
 func startSpotHistorySync(t *testing.T, underTest ingestionUnderTest) error {
 	t.Helper()
-	_, startError := underTest.useCase.StartSymbolHistorySync(t.Context(), historySyncOf("BTCUSDT", 2), historyCeilingDays)
+	_, err := underTest.useCase.StartSymbolHistorySync(t.Context(), historySyncOf("BTCUSDT", 2), historyCeilingDays)
 
-	return startError
+	return err
 }
 
 // writtenDuring is every version of the run a sync writes until it is closed, after the first one that starts it.

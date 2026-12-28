@@ -158,17 +158,17 @@ func (h *ContractKCandleHandler) Create(
 ) {
 	var contractRequest KCandleContractRequest
 
-	if bindError := ginContext.ShouldBindJSON(&contractRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
+	if err := ginContext.ShouldBindJSON(&contractRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
 
 		return
 	}
 
-	contractDto, saveError := h.contractKCandleUseCase.
+	contractDto, err := h.contractKCandleUseCase.
 		Save(ginContext.Request.Context(),
 			contractRequest.ToWriteDto(contractRequest.Symbol, contractRequest.OpenTime))
-	if saveError != nil {
-		h.respondWithError(ginContext, saveError)
+	if err != nil {
+		h.respondWithError(ginContext, err)
 
 		return
 	}
@@ -192,14 +192,14 @@ func (h *ContractKCandleHandler) ListInRange(
 		return
 	}
 
-	contractDtos, findError := h.contractKCandleUseCase.
+	contractDtos, err := h.contractKCandleUseCase.
 		ListInRange(ginContext.Request.Context(), kcandle.KCandleQueryDto{
 			Symbol:    ginContext.Query("symbol"),
 			StartTime: startTime,
 			EndTime:   endTime,
 		})
-	if findError != nil {
-		h.respondWithError(ginContext, findError)
+	if err != nil {
+		h.respondWithError(ginContext, err)
 
 		return
 	}
@@ -225,8 +225,8 @@ func (h *ContractKCandleHandler) GetSeries(
 
 	displayableCandleCount := (*int)(nil)
 	if declaredCount := ginContext.Query("displayableCandleCount"); declaredCount != "" {
-		parsedCount, parseError := strconv.Atoi(declaredCount)
-		if parseError != nil {
+		parsedCount, err := strconv.Atoi(declaredCount)
+		if err != nil {
 			ginContext.JSON(http.StatusBadRequest, gin.H{
 				"message": "displayableCandleCount 必須是整數",
 				"field":   "displayableCandleCount",
@@ -237,7 +237,7 @@ func (h *ContractKCandleHandler) GetSeries(
 		displayableCandleCount = &parsedCount
 	}
 
-	seriesDto, findError := h.contractKCandleUseCase.
+	seriesDto, err := h.contractKCandleUseCase.
 		GetSeries(ginContext.Request.Context(), kcandle.KCandleSeriesQueryDto{
 			Symbol:                 ginContext.Query("symbol"),
 			StartTime:              startTime,
@@ -245,8 +245,8 @@ func (h *ContractKCandleHandler) GetSeries(
 			Interval:               ginContext.Query("interval"),
 			DisplayableCandleCount: displayableCandleCount,
 		})
-	if findError != nil {
-		h.respondWithError(ginContext, findError)
+	if err != nil {
+		h.respondWithError(ginContext, err)
 
 		return
 	}
@@ -264,10 +264,10 @@ func (h *ContractKCandleHandler) Get(
 		return
 	}
 
-	contractDto, findError := h.contractKCandleUseCase.
+	contractDto, err := h.contractKCandleUseCase.
 		Get(ginContext.Request.Context(), ginContext.Param("symbol"), openTime)
-	if findError != nil {
-		h.respondWithError(ginContext, findError)
+	if err != nil {
+		h.respondWithError(ginContext, err)
 
 		return
 	}
@@ -289,8 +289,8 @@ func (h *ContractKCandleHandler) Update(
 
 	var contractRequest KCandleContractRequest
 
-	if bindError := ginContext.ShouldBindJSON(&contractRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
+	if err := ginContext.ShouldBindJSON(&contractRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
 
 		return
 	}
@@ -303,11 +303,11 @@ func (h *ContractKCandleHandler) Update(
 		return
 	}
 
-	contractDto, updateError := h.contractKCandleUseCase.
+	contractDto, err := h.contractKCandleUseCase.
 		Update(ginContext.Request.Context(),
 			contractRequest.ToWriteDto(symbol, openTime))
-	if updateError != nil {
-		h.respondWithError(ginContext, updateError)
+	if err != nil {
+		h.respondWithError(ginContext, err)
 
 		return
 	}
@@ -325,10 +325,10 @@ func (h *ContractKCandleHandler) Delete(
 		return
 	}
 
-	deleteError := h.contractKCandleUseCase.Delete(
+	err := h.contractKCandleUseCase.Delete(
 		ginContext.Request.Context(), ginContext.Param("symbol"), openTime)
-	if deleteError != nil {
-		h.respondWithError(ginContext, deleteError)
+	if err != nil {
+		h.respondWithError(ginContext, err)
 
 		return
 	}
@@ -340,8 +340,8 @@ func (h *ContractKCandleHandler) Delete(
 func (h *ContractKCandleHandler) readTime(
 	ginContext *gin.Context, name string, value string,
 ) (time.Time, bool) {
-	parsedTime, parseError := time.Parse(time.RFC3339, value)
-	if parseError != nil {
+	parsedTime, err := time.Parse(time.RFC3339, value)
+	if err != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": name + " 必須為 RFC3339 格式的時間"})
 
 		return time.Time{}, false
@@ -351,18 +351,18 @@ func (h *ContractKCandleHandler) readTime(
 }
 
 func (h *ContractKCandleHandler) respondWithError(
-	ginContext *gin.Context, respondedError error,
+	ginContext *gin.Context, err error,
 ) {
-	if errors.Is(respondedError, ErrContractKCandleValidation) {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": respondedError.Error()})
+	if errors.Is(err, ErrContractKCandleValidation) {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 
 		return
 	}
-	if errors.Is(respondedError, ErrContractKCandleNotFound) {
-		ginContext.JSON(http.StatusNotFound, gin.H{"message": respondedError.Error()})
+	if errors.Is(err, ErrContractKCandleNotFound) {
+		ginContext.JSON(http.StatusNotFound, gin.H{"message": err.Error()})
 
 		return
 	}
 
-	ginContext.JSON(http.StatusBadGateway, gin.H{"message": respondedError.Error()})
+	ginContext.JSON(http.StatusBadGateway, gin.H{"message": err.Error()})
 }

@@ -45,9 +45,9 @@ func TestContractTradingSymbolUseCaseListsRegisteredSymbolsSortedByName(t *testi
 			{Symbol: "1000PEPEUSDT", IsWatched: false},
 		}, nil).Once()
 
-	contractSymbols, listError := underTest.useCase.List(t.Context())
+	contractSymbols, err := underTest.useCase.List(t.Context())
 
-	require.NoError(t, listError)
+	require.NoError(t, err)
 	require.Len(t, contractSymbols, 3)
 	assert.Equal(t, "1000PEPEUSDT", contractSymbols[0].Symbol)
 	assert.False(t, contractSymbols[0].IsWatched)
@@ -66,9 +66,9 @@ func TestContractTradingSymbolUseCaseAddsAListedContract(t *testing.T) {
 		Symbol: "1000PEPEUSDT", IsWatched: true,
 	}).Return(nil).Once()
 
-	addError := underTest.useCase.AddToWatchlist(t.Context(), "1000PEPEUSDT")
+	err := underTest.useCase.AddToWatchlist(t.Context(), "1000PEPEUSDT")
 
-	assert.NoError(t, addError)
+	assert.NoError(t, err)
 }
 
 func TestContractTradingSymbolUseCaseRefusesAContractTheVenueDoesNotList(t *testing.T) {
@@ -76,9 +76,9 @@ func TestContractTradingSymbolUseCaseRefusesAContractTheVenueDoesNotList(t *test
 	underTest.lookupProxy.EXPECT().LookUpSymbol(mock.Anything, "NOSUCHPAIR").
 		Return(ContractSymbolListingVo{}, nil).Once()
 
-	addError := underTest.useCase.AddToWatchlist(t.Context(), "NOSUCHPAIR")
+	err := underTest.useCase.AddToWatchlist(t.Context(), "NOSUCHPAIR")
 
-	assert.ErrorIs(t, addError, ErrTradingSymbolNotInMarket)
+	assert.ErrorIs(t, err, ErrTradingSymbolNotInMarket)
 }
 
 func TestContractTradingSymbolUseCaseAddsNothingWhenTheVenueCannotBeReached(t *testing.T) {
@@ -86,9 +86,9 @@ func TestContractTradingSymbolUseCaseAddsNothingWhenTheVenueCannotBeReached(t *t
 	underTest.lookupProxy.EXPECT().LookUpSymbol(mock.Anything, "BTCUSDT").
 		Return(ContractSymbolListingVo{}, errContractVenueUnreachable).Once()
 
-	addError := underTest.useCase.AddToWatchlist(t.Context(), "BTCUSDT")
+	err := underTest.useCase.AddToWatchlist(t.Context(), "BTCUSDT")
 
-	assert.ErrorIs(t, addError, ErrMarketDataSourceUnavailable)
+	assert.ErrorIs(t, err, ErrMarketDataSourceUnavailable)
 }
 
 func TestContractTradingSymbolUseCaseRefusesANameItCannotRead(t *testing.T) {
@@ -109,9 +109,9 @@ func TestContractTradingSymbolUseCaseStopsFollowingWithoutForgettingTheContract(
 		Symbol: "BTCUSDT", IsWatched: false,
 	}).Return(nil).Once()
 
-	removeError := underTest.useCase.RemoveFromWatchlist(t.Context(), "BTCUSDT")
+	err := underTest.useCase.RemoveFromWatchlist(t.Context(), "BTCUSDT")
 
-	assert.NoError(t, removeError)
+	assert.NoError(t, err)
 }
 
 func TestContractTradingSymbolUseCaseTreatsRemovingWhatIsNotFollowedAsDone(t *testing.T) {
@@ -227,9 +227,9 @@ func TestContractTradingSymbolUseCaseRecordsTheSpecificationWhenAddingAContract(
 			return nil
 		}).Once()
 
-	addError := underTest.useCase.AddToWatchlist(t.Context(), "BTCUSDT")
+	err := underTest.useCase.AddToWatchlist(t.Context(), "BTCUSDT")
 
-	assert.NoError(t, addError)
+	assert.NoError(t, err)
 }
 
 func TestContractTradingSymbolUseCaseRefreshesEveryKnownContractTheVenueStillLists(t *testing.T) {
@@ -260,9 +260,9 @@ func TestContractTradingSymbolUseCaseRefreshesEveryKnownContractTheVenueStillLis
 			return nil
 		}).Once()
 
-	refreshedCount, refreshError := underTest.useCase.RefreshTradingSpecifications(t.Context())
+	refreshedCount, err := underTest.useCase.RefreshTradingSpecifications(t.Context())
 
-	require.NoError(t, refreshError)
+	require.NoError(t, err)
 	assert.Equal(t, 2, refreshedCount)
 }
 
@@ -279,9 +279,9 @@ func TestContractTradingSymbolUseCaseRefreshLeavesOutASpecificationThatCannotBeO
 		return len(contractTradingSymbols) == 1
 	})).Return(nil).Once()
 
-	refreshedCount, refreshError := underTest.useCase.RefreshTradingSpecifications(t.Context())
+	refreshedCount, err := underTest.useCase.RefreshTradingSpecifications(t.Context())
 
-	require.NoError(t, refreshError)
+	require.NoError(t, err)
 	assert.Equal(t, 1, refreshedCount)
 }
 
@@ -292,9 +292,9 @@ func TestContractTradingSymbolUseCaseRefreshWritesNothingWhenNothingIsListed(t *
 	underTest.lookupProxy.EXPECT().FetchTradingSpecifications(mock.Anything).Return(
 		[]ContractTradingSpecificationVo{reportedSpecificationOf("BTCUSDT", "0.1", nil)}, nil).Once()
 
-	refreshedCount, refreshError := underTest.useCase.RefreshTradingSpecifications(t.Context())
+	refreshedCount, err := underTest.useCase.RefreshTradingSpecifications(t.Context())
 
-	require.NoError(t, refreshError)
+	require.NoError(t, err)
 	assert.Equal(t, 0, refreshedCount)
 }
 
@@ -328,9 +328,9 @@ func TestContractTradingSymbolUseCaseRefreshChangesNothingWhenItCannotFinish(t *
 			underTest := newContractSymbolUnderTest(t)
 			testCase.arrange(underTest)
 
-			refreshedCount, refreshError := underTest.useCase.RefreshTradingSpecifications(t.Context())
+			refreshedCount, err := underTest.useCase.RefreshTradingSpecifications(t.Context())
 
-			assert.ErrorIs(t, refreshError, testCase.expectedError)
+			assert.ErrorIs(t, err, testCase.expectedError)
 			assert.Equal(t, 0, refreshedCount)
 		})
 	}
@@ -352,9 +352,9 @@ func TestContractTradingSymbolUseCaseListsEachContractWithItsSpecification(t *te
 		{Symbol: "ETHUSDT", IsWatched: true},
 	}, nil).Once()
 
-	listed, listError := underTest.useCase.List(t.Context())
+	listed, err := underTest.useCase.List(t.Context())
 
-	require.NoError(t, listError)
+	require.NoError(t, err)
 	require.Len(t, listed, 2)
 	require.NotNil(t, listed[0].TradingSpecification)
 	assert.True(t, decimal.RequireFromString("0.1").Equal(listed[0].TradingSpecification.TickSize))
@@ -385,8 +385,8 @@ func TestContractTradingSymbolUseCaseRefreshesSpecificationsThroughToStorage(t *
 	symbolUseCase := NewContractTradingSymbolUseCase(
 		symbolRepository, NewMockContractKCandleSymbolLister(t), lookupProxy, now)
 
-	refreshedCount, refreshError := symbolUseCase.RefreshTradingSpecifications(t.Context())
+	refreshedCount, err := symbolUseCase.RefreshTradingSpecifications(t.Context())
 
-	require.NoError(t, refreshError)
+	require.NoError(t, err)
 	assert.Equal(t, 1, refreshedCount)
 }

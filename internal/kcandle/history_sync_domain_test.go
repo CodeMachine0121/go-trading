@@ -49,10 +49,10 @@ func TestKCandleHistorySyncCapacityRefusesOnceEveryPlaceIsTaken(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			capacity := NewKCandleHistorySyncCapacityDomain(testCase.maximumConcurrentSyncs)
 
-			admitError := capacity.CheckRunningCount(testCase.runningCount)
+			err := capacity.CheckRunningCount(testCase.runningCount)
 
-			require.ErrorIs(t, admitError, ErrKCandleHistorySyncCapacityReached)
-			assert.Contains(t, admitError.Error(), testCase.expectedMessage)
+			require.ErrorIs(t, err, ErrKCandleHistorySyncCapacityReached)
+			assert.Contains(t, err.Error(), testCase.expectedMessage)
 		})
 	}
 }

@@ -38,8 +38,8 @@ func TestContractTradingSpecificationDomainFillsTheFundingIntervalTheVenueLeftUn
 			specification.FundingIntervalHours = testCase.reported
 			confirmedAt := time.Date(2026, 9, 23, 8, 0, 0, 0, time.FixedZone("UTC+8", 8*3600))
 
-			specificationDomain, buildError := NewContractTradingSpecificationDomain(specification)
-			require.NoError(t, buildError)
+			specificationDomain, err := NewContractTradingSpecificationDomain(specification)
+			require.NoError(t, err)
 			applied := specificationDomain.ApplyTo(
 				ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, confirmedAt)
 
@@ -65,9 +65,9 @@ func TestContractTradingSpecificationDomainAcceptsWaivedFees(t *testing.T) {
 	specification.MaintenanceMarginRate = decimal.Zero
 	specification.LiquidationFeeRate = decimal.Zero
 
-	_, buildError := NewContractTradingSpecificationDomain(specification)
+	_, err := NewContractTradingSpecificationDomain(specification)
 
-	assert.NoError(t, buildError)
+	assert.NoError(t, err)
 }
 
 func TestContractTradingSpecificationDomainRefusesWhatCannotBeASpecification(t *testing.T) {
@@ -105,10 +105,10 @@ func TestContractTradingSpecificationDomainRefusesWhatCannotBeASpecification(t *
 			specification := reportedSpecification()
 			testCase.breakIt(&specification)
 
-			_, buildError := NewContractTradingSpecificationDomain(specification)
+			_, err := NewContractTradingSpecificationDomain(specification)
 
-			assert.ErrorIs(t, buildError, ErrContractTradingSpecificationValidation)
-			assert.ErrorContains(t, buildError, testCase.expectedMessage)
+			assert.ErrorIs(t, err, ErrContractTradingSpecificationValidation)
+			assert.ErrorContains(t, err, testCase.expectedMessage)
 		})
 	}
 }

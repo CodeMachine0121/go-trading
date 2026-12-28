@@ -28,29 +28,29 @@ func (h *ContractKCandleBackfillHandler) CatchUpSymbol(
 	ginContext *gin.Context,
 ) {
 	var backfillRequest kcandle.KCandleBackfillRequest
-	if bindError := ginContext.ShouldBindJSON(&backfillRequest); bindError != nil {
+	if err := ginContext.ShouldBindJSON(&backfillRequest); err != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "請指定交易標的"})
 
 		return
 	}
 
-	report, catchUpError := h.contractKCandleIngestionUseCase.
+	report, err := h.contractKCandleIngestionUseCase.
 		CatchUpSymbol(ginContext.Request.Context(), backfillRequest.Symbol)
-	if catchUpError != nil {
+	if err != nil {
 		// An unregistered contract is the caller's to fix and must not read like an unavailable source.
-		if errors.Is(catchUpError, tradingsymbol.ErrTradingSymbolNotRegistered) {
-			ginContext.JSON(http.StatusNotFound, gin.H{"message": catchUpError.Error()})
+		if errors.Is(err, tradingsymbol.ErrTradingSymbolNotRegistered) {
+			ginContext.JSON(http.StatusNotFound, gin.H{"message": err.Error()})
 
 			return
 		}
 
-		if errors.Is(catchUpError, tradingsymbol.ErrTradingSymbolNamed) {
-			ginContext.JSON(http.StatusBadRequest, gin.H{"message": catchUpError.Error()})
+		if errors.Is(err, tradingsymbol.ErrTradingSymbolNamed) {
+			ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 
 			return
 		}
 
-		ginContext.JSON(http.StatusBadGateway, gin.H{"message": catchUpError.Error()})
+		ginContext.JSON(http.StatusBadGateway, gin.H{"message": err.Error()})
 
 		return
 	}

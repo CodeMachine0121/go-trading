@@ -21,9 +21,9 @@ func (c *contractOrderFlowDayGatherer) gather(
 	symbol := reach.Symbol()
 	priceStep := reach.PriceStep()
 
-	releaseGathering, waitError := c.memory.Gathering(ctx, symbol, dayStart, priceStep)
-	if waitError != nil {
-		return ContractOrderFlowDayDomain{}, waitError
+	releaseGathering, err := c.memory.Gathering(ctx, symbol, dayStart, priceStep)
+	if err != nil {
+		return ContractOrderFlowDayDomain{}, err
 	}
 	defer releaseGathering()
 
@@ -59,13 +59,13 @@ func (c *contractOrderFlowDayGatherer) gather(
 
 	from := day.CoveredUntil()
 	ledger := NewOrderFlowMinuteLedgerDomain(priceStep)
-	liveError := c.contractTradeHistoryProxy.VisitTradesBetween(
+	err = c.contractTradeHistoryProxy.VisitTradesBetween(
 		ctx, symbol, from, neededUntil, ledger.Record)
-	if liveError != nil {
+	if err != nil {
 		// Whole minutes read before the interruption are kept, so the next attempt only asks for the rest.
 		c.memory.Keep(symbol, day.Extending(ledger, ledger.CompleteUntil(from)))
 
-		return ContractOrderFlowDayDomain{}, liveError
+		return ContractOrderFlowDayDomain{}, err
 	}
 
 	day = day.Extending(ledger, neededUntil)

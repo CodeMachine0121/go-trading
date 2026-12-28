@@ -18,9 +18,9 @@ type KCandleQueryDomain struct {
 
 // NewKCandleQueryDomain deliberately does not require start and end to sit on a K candle boundary.
 func NewKCandleQueryDomain(queryDto KCandleQueryDto) (KCandleQueryDomain, error) {
-	tradingSymbol, symbolError := market.NewTradingSymbolDomain(queryDto.Symbol)
-	if symbolError != nil {
-		return KCandleQueryDomain{}, fmt.Errorf("%w: %w", ErrKCandleValidation, symbolError)
+	tradingSymbol, err := market.NewTradingSymbolDomain(queryDto.Symbol)
+	if err != nil {
+		return KCandleQueryDomain{}, fmt.Errorf("%w: %w", ErrKCandleValidation, err)
 	}
 
 	startTime := queryDto.StartTime.UTC()
@@ -68,9 +68,9 @@ type KCandleSeriesQueryDomain struct {
 func NewKCandleSeriesQueryDomain(
 	seriesQueryDto KCandleSeriesQueryDto, marketDomain market.MarketDomain, maxBucketCount int,
 ) (KCandleSeriesQueryDomain, error) {
-	rangeQuery, rangeValidationError := NewKCandleQueryDomain(seriesQueryDto.ToQueryDto())
-	if rangeValidationError != nil {
-		return KCandleSeriesQueryDomain{}, rangeValidationError
+	rangeQuery, err := NewKCandleQueryDomain(seriesQueryDto.ToQueryDto())
+	if err != nil {
+		return KCandleSeriesQueryDomain{}, err
 	}
 
 	// The interval comes from an explicit interval, a displayable count, or nothing, never the first two together.

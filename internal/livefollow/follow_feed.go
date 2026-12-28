@@ -51,14 +51,14 @@ func (k *kCandleFollowFeed) keep(
 		// A per-attempt context ensures an abandoned (e.g. silent) connection is really closed before the next dial, so there is never more than one line.
 		attemptContext, abandonAttempt := context.WithCancel(ctx)
 
-		liveKCandles, followError := k.liveMarketDataProxy.
+		liveKCandles, err := k.liveMarketDataProxy.
 			FollowKCandles(attemptContext, openChannel.channel)
-		if followError == nil {
+		if err == nil {
 			healthDomain.MarkConnected(k.now())
 			openChannel.deliver(attemptContext, healthDomain, liveKCandles)
 		} else {
 			log.Printf("live k candle follow: %s %s could not be followed: %v",
-				k.feedName, openChannel.channel.Key, followError)
+				k.feedName, openChannel.channel.Key, err)
 		}
 
 		abandonAttempt()

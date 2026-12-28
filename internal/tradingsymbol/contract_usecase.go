@@ -37,10 +37,10 @@ func NewContractTradingSymbolUseCase(
 func (u *ContractTradingSymbolUseCase) List(
 	ctx context.Context,
 ) ([]ContractTradingSymbolDto, error) {
-	registeredSymbols, findRegisteredError := u.
+	registeredSymbols, err := u.
 		contractTradingSymbolRepository.List(ctx)
-	if findRegisteredError != nil {
-		return nil, findRegisteredError
+	if err != nil {
+		return nil, err
 	}
 
 	dtoBySymbol := make(map[string]ContractTradingSymbolDto, len(registeredSymbols))
@@ -60,16 +60,16 @@ func (u *ContractTradingSymbolUseCase) List(
 func (u *ContractTradingSymbolUseCase) RegisterHeld(
 	ctx context.Context,
 ) ([]string, error) {
-	registeredSymbols, findRegisteredError := u.
+	registeredSymbols, err := u.
 		contractTradingSymbolRepository.List(ctx)
-	if findRegisteredError != nil {
-		return nil, findRegisteredError
+	if err != nil {
+		return nil, err
 	}
 
-	heldSymbols, findHeldError := u.
+	heldSymbols, err := u.
 		contractKCandleSymbolLister.ListDistinctSymbols(ctx)
-	if findHeldError != nil {
-		return nil, findHeldError
+	if err != nil {
+		return nil, err
 	}
 
 	alreadyRegistered := make(map[string]bool, len(registeredSymbols))
@@ -108,15 +108,15 @@ func (u *ContractTradingSymbolUseCase) RegisterHeld(
 func (u *ContractTradingSymbolUseCase) AddToWatchlist(
 	ctx context.Context, symbol string,
 ) error {
-	contractSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
-	if symbolError != nil {
-		return fmt.Errorf("%w: %w", ErrWatchlistEntryValidation, symbolError)
+	contractSymbol, err := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrWatchlistEntryValidation, err)
 	}
 
-	listing, lookupError := u.contractSymbolLookupProxy.LookUpSymbol(
+	listing, err := u.contractSymbolLookupProxy.LookUpSymbol(
 		ctx, contractSymbol.Value())
-	if lookupError != nil {
-		return fmt.Errorf("%w: %w", ErrMarketDataSourceUnavailable, lookupError)
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrMarketDataSourceUnavailable, err)
 	}
 
 	if !listing.IsListed {
@@ -127,9 +127,9 @@ func (u *ContractTradingSymbolUseCase) AddToWatchlist(
 	watchedSymbol := ContractTradingSymbol{Symbol: contractSymbol.Value(), IsWatched: true}
 
 	// Record the specification from the same answer; an unparsable one does not block following and is fixed by the daily refresh.
-	specificationDomain, specificationError := NewContractTradingSpecificationDomain(
+	specificationDomain, err := NewContractTradingSpecificationDomain(
 		listing.Specification)
-	if specificationError == nil {
+	if err == nil {
 		watchedSymbol = specificationDomain.ApplyTo(watchedSymbol, u.now())
 	}
 
@@ -140,16 +140,16 @@ func (u *ContractTradingSymbolUseCase) AddToWatchlist(
 func (u *ContractTradingSymbolUseCase) RefreshTradingSpecifications(
 	ctx context.Context,
 ) (int, error) {
-	registeredSymbols, findError := u.contractTradingSymbolRepository.
+	registeredSymbols, err := u.contractTradingSymbolRepository.
 		List(ctx)
-	if findError != nil {
-		return 0, findError
+	if err != nil {
+		return 0, err
 	}
 
-	reportedSpecifications, fetchError := u.contractSymbolLookupProxy.
+	reportedSpecifications, err := u.contractSymbolLookupProxy.
 		FetchTradingSpecifications(ctx)
-	if fetchError != nil {
-		return 0, fmt.Errorf("%w: %w", ErrMarketDataSourceUnavailable, fetchError)
+	if err != nil {
+		return 0, fmt.Errorf("%w: %w", ErrMarketDataSourceUnavailable, err)
 	}
 
 	specificationsBySymbol := make(map[string]ContractTradingSpecificationDomain, len(reportedSpecifications))
@@ -188,15 +188,15 @@ func (u *ContractTradingSymbolUseCase) RefreshTradingSpecifications(
 func (u *ContractTradingSymbolUseCase) RemoveFromWatchlist(
 	ctx context.Context, symbol string,
 ) error {
-	contractSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
-	if symbolError != nil {
-		return fmt.Errorf("%w: %w", ErrWatchlistEntryValidation, symbolError)
+	contractSymbol, err := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrWatchlistEntryValidation, err)
 	}
 
-	registeredSymbol, isRegistered, findError := u.
+	registeredSymbol, isRegistered, err := u.
 		contractTradingSymbolRepository.FindBySymbol(ctx, contractSymbol.Value())
-	if findError != nil {
-		return findError
+	if err != nil {
+		return err
 	}
 
 	if !isRegistered || !registeredSymbol.IsWatched {

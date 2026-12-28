@@ -85,7 +85,7 @@ func (k *kCandleFollowSymbol) leave(viewerId int) bool {
 func (k *kCandleFollowSymbol) publish(update KCandleFollowUpdateDto) {
 	// A failed encoding leaves EncodedJson empty and the viewer's writer encodes it instead.
 	if len(update.EncodedJson) == 0 {
-		if encoded, encodeError := json.Marshal(update); encodeError == nil {
+		if encoded, err := json.Marshal(update); err == nil {
 			update.EncodedJson = encoded
 		}
 	}

@@ -41,10 +41,10 @@ func newSummarizedSpotSeriesUnderTest(t *testing.T) summarizedSpotSeriesUnderTes
 	}
 }
 
-func (s summarizedSpotSeriesUnderTest) expectSpotProbe(firstMissingDay time.Time, summarizedEnd time.Time, probeError error) *mock.Call {
+func (s summarizedSpotSeriesUnderTest) expectSpotProbe(firstMissingDay time.Time, summarizedEnd time.Time, err error) *mock.Call {
 	return s.kCandleRepository.EXPECT().
 		ListInRange(mock.Anything, stretchOf(firstMissingDay, summarizedEnd.Add(-time.Microsecond)), 1).
-		Return([]KCandle{{Symbol: "BTCUSDT", OpenTime: firstMissingDay}}, probeError).Once()
+		Return([]KCandle{{Symbol: "BTCUSDT", OpenTime: firstMissingDay}}, err).Once()
 }
 
 func TestSpotDailySeriesKeepsFiguresNoMinuteReportedUnreported(t *testing.T) {
@@ -66,10 +66,10 @@ func TestSpotDailySeriesKeepsFiguresNoMinuteReportedUnreported(t *testing.T) {
 	underTest.kCandleRepository.EXPECT().
 		ListInRange(mock.Anything, stretchOf(octoberDay(12), octoberDay(12)), 1).Return(nil, nil).Once()
 
-	series, seriesError := underTest.useCase.GetSeries(t.Context(), KCandleSeriesQueryDto{
+	series, err := underTest.useCase.GetSeries(t.Context(), KCandleSeriesQueryDto{
 		Symbol: "BTCUSDT", StartTime: octoberDay(11), EndTime: octoberDay(12), Interval: "1d",
 	})
-	require.NoError(t, seriesError)
+	require.NoError(t, err)
 
 	require.Len(t, series.KCandles, 1)
 	assert.False(t, series.KCandles[0].QuoteVolume.Valid)
@@ -118,11 +118,11 @@ func TestSpotCoarseSeriesReportsWhicheverReadFails(t *testing.T) {
 			underTest := newSummarizedSpotSeriesUnderTest(t)
 			testCase.arrange(underTest)
 
-			_, seriesError := underTest.useCase.GetSeries(t.Context(), KCandleSeriesQueryDto{
+			_, err := underTest.useCase.GetSeries(t.Context(), KCandleSeriesQueryDto{
 				Symbol: "BTCUSDT", StartTime: octoberDay(11), EndTime: octoberDay(12), Interval: "1d",
 			})
 
-			assert.ErrorIs(t, seriesError, failure)
+			assert.ErrorIs(t, err, failure)
 		})
 	}
 }
@@ -371,10 +371,10 @@ func TestSummaryFlightCancelingAllWaitersAbortsUnderlyingWorkAndEvictsKey(t *tes
 		t.Fatal("underlying work was not canceled after the last waiter left")
 	}
 
-	recoveredSeries, recoveredErr := underTest.useCase.GetSeries(t.Context(), KCandleSeriesQueryDto{
+	recoveredSeries, err := underTest.useCase.GetSeries(t.Context(), KCandleSeriesQueryDto{
 		Symbol: "BTCUSDT", StartTime: octoberDay(11), EndTime: octoberDay(12), Interval: "1d",
 	})
-	require.NoError(t, recoveredErr)
+	require.NoError(t, err)
 	require.Len(t, recoveredSeries.KCandles, 1)
 }
 
@@ -382,8 +382,8 @@ func TestSummaryFlightCancelingAllWaitersAbortsUnderlyingWorkAndEvictsKey(t *tes
 func latestBuckets(t *testing.T, interval string) IndicatorSourceReachDomain {
 	t.Helper()
 
-	intervalDomain, intervalError := market.NewAggregationIntervalDomain(interval)
-	require.NoError(t, intervalError)
+	intervalDomain, err := market.NewAggregationIntervalDomain(interval)
+	require.NoError(t, err)
 
 	return NewIndicatorSourceReachDomain("BTCUSDT", intervalDomain, 2, octoberDay(18))
 }
@@ -407,11 +407,11 @@ func TestSpotLatestBucketsAreReadStretchByStretch(t *testing.T) {
 		return KCandleSummaryDay{Symbol: "BTCUSDT", Day: octoberDay(day), Revision: 1, Summarized: true}
 	}
 	daysBetween := func(
-		days *MockKCandleSummaryDayRepository, firstDay int, endDay int, summaryDays []KCandleSummaryDay, readError error,
+		days *MockKCandleSummaryDayRepository, firstDay int, endDay int, summaryDays []KCandleSummaryDay, err error,
 	) *mock.Call {
 		return days.EXPECT().ListDaysInRange(
 			mock.Anything, "BTCUSDT", market.AggregationIntervalOneDay, octoberDay(firstDay), octoberDay(endDay)).
-			Return(summaryDays, readError).Once()
+			Return(summaryDays, err).Once()
 	}
 	testCases := []struct {
 		name     string
@@ -462,10 +462,10 @@ func TestSpotLatestBucketsAreReadStretchByStretch(t *testing.T) {
 			days := NewMockKCandleSummaryDayRepository(t)
 			testCase.arrange(candles, days)
 
-			found, readError := NewKCandleSummarizedSeriesReader(candles, days, nil).
+			found, err := NewKCandleSummarizedSeriesReader(candles, days, nil).
 				ReadLatestBuckets(t.Context(), latestBuckets(t, testCase.interval), summarizedSeriesNow)
 
-			assert.ErrorIs(t, readError, testCase.failure)
+			assert.ErrorIs(t, err, testCase.failure)
 			assert.Equal(t, testCase.expected, bucketOpenTimes(found))
 		})
 	}

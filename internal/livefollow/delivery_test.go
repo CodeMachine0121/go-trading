@@ -81,7 +81,7 @@ type followRouterUnderTest struct {
 }
 
 func newFollowRouterUnderTest(
-	t *testing.T, followError error, options ...KCandleFollowHandlerOption,
+	t *testing.T, err error, options ...KCandleFollowHandlerOption,
 ) followRouterUnderTest {
 	gin.SetMode(gin.TestMode)
 	liveMarketDataProxy := NewMockLiveMarketDataProxy(t)
@@ -98,8 +98,8 @@ func newFollowRouterUnderTest(
 	liveKCandles := make(chan LiveKCandleVo, 4)
 	liveMarketDataProxy.EXPECT().FollowKCandles(mock.Anything, mock.Anything).RunAndReturn(
 		func(context.Context, tradingsymbol.LiveFollowChannelVo) (<-chan LiveKCandleVo, error) {
-			if followError != nil {
-				return nil, followError
+			if err != nil {
+				return nil, err
 			}
 
 			return liveKCandles, nil
@@ -483,10 +483,10 @@ func TestAViewerWithoutAPlaceIsToldInOneEventAndTheStreamStaysOpen(t *testing.T)
 func TestStoppingTheFeatureEndsBothKindsOfFollow(t *testing.T) {
 	spot := newFollowTestBed(t, func(string) (<-chan LiveKCandleVo, error) { return newLiveFeed().kCandles, nil })
 	contract, _ := oneContractFeed(t)
-	spotUpdates, spotError := spot.useCase.WatchKCandles(t.Context(), "BTCUSDT")
-	require.NoError(t, spotError)
-	contractUpdates, contractError := contract.useCase.WatchContractKCandles(t.Context(), "BTCUSDT")
-	require.NoError(t, contractError)
+	spotUpdates, err := spot.useCase.WatchKCandles(t.Context(), "BTCUSDT")
+	require.NoError(t, err)
+	contractUpdates, err := contract.useCase.WatchContractKCandles(t.Context(), "BTCUSDT")
+	require.NoError(t, err)
 
 	Feature{
 		Spot:     spot.useCase,

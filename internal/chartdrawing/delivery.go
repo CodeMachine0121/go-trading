@@ -168,9 +168,9 @@ func (h *ChartDrawingHandler) GetBoard(ginContext *gin.Context) {
 
 func (h *ChartDrawingHandler) ReplaceBoard(ginContext *gin.Context) {
 	var boardRequest ChartDrawingBoardRequest
-	if bindError := ginContext.ShouldBindJSON(&boardRequest); bindError != nil {
+	if err := ginContext.ShouldBindJSON(&boardRequest); err != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{
-			"message": "要整份交回繪圖板，並以 revision 說出是根據第幾版改的（從沒存過給 0）：" + wiretypename.Keep(bindError, wiretypename.Models).Error(),
+			"message": "要整份交回繪圖板，並以 revision 說出是根據第幾版改的（從沒存過給 0）：" + wiretypename.Keep(err, wiretypename.Models).Error(),
 		})
 		return
 	}
@@ -187,8 +187,8 @@ func (h *ChartDrawingHandler) ReplaceBoard(ginContext *gin.Context) {
 
 func (h *ChartDrawingHandler) AddAssistantDrawings(ginContext *gin.Context) {
 	var batchRequest AssistantChartDrawingBatchRequest
-	if bindError := ginContext.ShouldBindJSON(&batchRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
+	if err := ginContext.ShouldBindJSON(&batchRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
 		return
 	}
 
@@ -211,8 +211,8 @@ func (h *ChartDrawingHandler) RemoveAssistantDrawings(ginContext *gin.Context) {
 			continue
 		}
 
-		drawingID, parseError := strconv.ParseUint(trimmedToken, 10, strconv.IntSize)
-		if parseError != nil || drawingID == 0 || drawingID > math.MaxInt64 {
+		drawingID, err := strconv.ParseUint(trimmedToken, 10, strconv.IntSize)
+		if err != nil || drawingID == 0 || drawingID > math.MaxInt64 {
 			ginContext.JSON(http.StatusBadRequest, gin.H{"message": "ids 必須是以逗號分隔的正整數繪圖編號"})
 			return
 		}

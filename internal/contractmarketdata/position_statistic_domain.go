@@ -69,9 +69,9 @@ func NewContractPositionStatisticArchiveDomain(
 		*split.longShortRatio = split.ratio
 	}
 
-	statisticDomain, validationError := NewContractPositionStatisticDomain(statistic, currentTime)
-	if validationError != nil {
-		return ContractPositionStatisticArchiveDomain{}, validationError
+	statisticDomain, err := NewContractPositionStatisticDomain(statistic, currentTime)
+	if err != nil {
+		return ContractPositionStatisticArchiveDomain{}, err
 	}
 
 	return ContractPositionStatisticArchiveDomain{statistic: statisticDomain}, nil
@@ -92,10 +92,10 @@ type ContractPositionStatisticDomain struct {
 func NewContractPositionStatisticDomain(
 	statisticVo ContractPositionStatisticVo, currentTime time.Time,
 ) (ContractPositionStatisticDomain, error) {
-	contractSymbol, symbolError := market.NewTradingSymbolDomain(statisticVo.Symbol)
-	if symbolError != nil {
+	contractSymbol, err := market.NewTradingSymbolDomain(statisticVo.Symbol)
+	if err != nil {
 		return ContractPositionStatisticDomain{}, fmt.Errorf(
-			"%w: %w", ErrContractPositionStatisticValidation, symbolError)
+			"%w: %w", ErrContractPositionStatisticValidation, err)
 	}
 
 	statisticTime := statisticVo.StatisticTime.UTC()

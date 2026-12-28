@@ -53,18 +53,18 @@ func (u *ContractFundingRateUseCase) RunRoundFor(
 func (u *ContractFundingRateUseCase) ListSettlementsInRange(
 	ctx context.Context, queryDto kcandle.KCandleQueryDto,
 ) ([]ContractFundingRateSettlementDto, error) {
-	queryDomain, validationError := kcandle.NewKCandleQueryDomain(queryDto)
-	if validationError != nil {
+	queryDomain, err := kcandle.NewKCandleQueryDomain(queryDto)
+	if err != nil {
 		// Re-badge the query model's K candle sentinel error as this path's own.
 		return nil, fmt.Errorf("%w: %w",
-			ErrContractFundingRateSettlementValidation, validationError)
+			ErrContractFundingRateSettlementValidation, err)
 	}
 
 	// Fetch one more than the maximum so "too many" shows without a separate count.
-	settlements, findError := u.settlementRepository.ListInRange(
+	settlements, err := u.settlementRepository.ListInRange(
 		ctx, queryDomain, u.queryMaxResults+1)
-	if findError != nil {
-		return nil, findError
+	if err != nil {
+		return nil, err
 	}
 
 	if len(settlements) > u.queryMaxResults {
@@ -88,10 +88,10 @@ func (u *ContractFundingRateUseCase) catchUpSymbol(
 ) ContractSeriesSymbolReportDto {
 	symbolReport := NewContractSeriesSymbolReportDomain(contractSymbol.Symbol)
 
-	latestSettlement, hasLatest, findError := u.settlementRepository.
+	latestSettlement, hasLatest, err := u.settlementRepository.
 		FindLatest(ctx, contractSymbol.Symbol)
-	if findError != nil {
-		symbolReport.NoteFetchFailure(findError.Error())
+	if err != nil {
+		symbolReport.NoteFetchFailure(err.Error())
 
 		return symbolReport.ToDto()
 	}
@@ -102,10 +102,10 @@ func (u *ContractFundingRateUseCase) catchUpSymbol(
 		after = latestSettlement.SettlementTime
 	}
 
-	reportedSettlements, fetchError := u.fundingRateProxy.
+	reportedSettlements, err := u.fundingRateProxy.
 		FetchFundingRateSettlements(ctx, contractSymbol.Symbol, after)
-	if fetchError != nil {
-		symbolReport.NoteFetchFailure(fetchError.Error())
+	if err != nil {
+		symbolReport.NoteFetchFailure(err.Error())
 
 		return symbolReport.ToDto()
 	}
@@ -121,10 +121,10 @@ func (u *ContractFundingRateUseCase) catchUpSymbol(
 		judgedSettlements = append(judgedSettlements, settlementDomain.ToEntity())
 	}
 
-	storedCount, saveError := u.settlementRepository.SaveAllIfAbsent(
+	storedCount, err := u.settlementRepository.SaveAllIfAbsent(
 		ctx, judgedSettlements)
-	if saveError != nil {
-		symbolReport.NoteFetchFailure(saveError.Error())
+	if err != nil {
+		symbolReport.NoteFetchFailure(err.Error())
 
 		return symbolReport.ToDto()
 	}

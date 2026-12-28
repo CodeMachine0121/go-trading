@@ -46,15 +46,15 @@ func NewContractKCandleFollowUseCase(
 func (u *ContractKCandleFollowUseCase) WatchContractKCandles(
 	ctx context.Context, symbol string,
 ) (<-chan KCandleFollowUpdateDto, error) {
-	contractSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
-	if symbolError != nil {
-		return nil, fmt.Errorf("%w: %w", contractkcandle.ErrContractKCandleValidation, symbolError)
+	contractSymbol, err := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", contractkcandle.ErrContractKCandleValidation, err)
 	}
 
-	contractTradingSymbol, isRegistered, findError := u.
+	contractTradingSymbol, isRegistered, err := u.
 		contractTradingSymbols.FindBySymbol(ctx, contractSymbol.Value())
-	if findError != nil {
-		return nil, findError
+	if err != nil {
+		return nil, err
 	}
 
 	if !isRegistered {

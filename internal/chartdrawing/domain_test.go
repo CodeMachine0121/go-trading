@@ -15,9 +15,9 @@ var chartDrawingLimits = ChartDrawingLimitsVo{BoardCapacity: 200, BoardAnchorCap
 var chartDrawingMoment = time.Date(2026, 10, 19, 8, 0, 0, 0, time.UTC)
 
 func chartDrawingPlace(t *testing.T) ChartDrawingPlaceDomain {
-	place, placeError := NewChartDrawingPlaceDomain(
+	place, err := NewChartDrawingPlaceDomain(
 		ChartDrawingBoardPlaceDto{OwnerID: 7, Market: "spot", Symbol: "btcusdt"})
-	require.NoError(t, placeError)
+	require.NoError(t, err)
 
 	return place
 }
@@ -66,16 +66,16 @@ func TestChartDrawingPlaceDomain(t *testing.T) {
 	})
 
 	t.Run("a market other than spot or contract is refused", func(t *testing.T) {
-		_, placeError := NewChartDrawingPlaceDomain(ChartDrawingBoardPlaceDto{Market: "option", Symbol: "BTCUSDT"})
+		_, err := NewChartDrawingPlaceDomain(ChartDrawingBoardPlaceDto{Market: "option", Symbol: "BTCUSDT"})
 
-		assert.ErrorIs(t, placeError, ErrChartDrawingValidation)
-		assert.ErrorContains(t, placeError, "市場只能是現貨（spot）或合約（contract）")
+		assert.ErrorIs(t, err, ErrChartDrawingValidation)
+		assert.ErrorContains(t, err, "市場只能是現貨（spot）或合約（contract）")
 	})
 
 	t.Run("an empty symbol is refused", func(t *testing.T) {
-		_, placeError := NewChartDrawingPlaceDomain(ChartDrawingBoardPlaceDto{Market: "contract"})
+		_, err := NewChartDrawingPlaceDomain(ChartDrawingBoardPlaceDto{Market: "contract"})
 
-		assert.ErrorIs(t, placeError, ErrChartDrawingValidation)
+		assert.ErrorIs(t, err, ErrChartDrawingValidation)
 	})
 }
 
@@ -113,10 +113,10 @@ func TestChartDrawingBoardDomainChecksEveryDrawing(t *testing.T) {
 
 	for _, testCase := range cases {
 		t.Run(testCase.name+" refuses the whole board", func(t *testing.T) {
-			_, replaceError := boardOf(t, 0).Replace(0, []ChartDrawingWriteDto{testCase.drawing})
+			_, err := boardOf(t, 0).Replace(0, []ChartDrawingWriteDto{testCase.drawing})
 
-			assert.ErrorIs(t, replaceError, ErrChartDrawingValidation)
-			assert.ErrorContains(t, replaceError, testCase.refusalText)
+			assert.ErrorIs(t, err, ErrChartDrawingValidation)
+			assert.ErrorContains(t, err, testCase.refusalText)
 		})
 	}
 
@@ -134,9 +134,9 @@ func TestChartDrawingBoardDomainChecksEveryDrawing(t *testing.T) {
 
 	for _, testCase := range acceptedCases {
 		t.Run(testCase.name+" is accepted as given", func(t *testing.T) {
-			replacedBoard, replaceError := boardOf(t, 0).Replace(0, []ChartDrawingWriteDto{testCase.drawing})
+			replacedBoard, err := boardOf(t, 0).Replace(0, []ChartDrawingWriteDto{testCase.drawing})
 
-			require.NoError(t, replaceError)
+			require.NoError(t, err)
 			savedDrawing := replacedBoard.ToDto().Drawings[0]
 			assert.Equal(t, testCase.drawing.Kind, savedDrawing.Kind)
 			for position, anchor := range testCase.drawing.Anchors {
@@ -153,11 +153,11 @@ func TestChartDrawingBoardDomainReplace(t *testing.T) {
 	t.Run("the saved board replaces the old one and new drawings are hand drawn with fresh numbers", func(t *testing.T) {
 		board := boardOf(t, 3, storedDrawing(1, ChartDrawingSourceManual), storedDrawing(2, ChartDrawingSourceAssistant))
 
-		replacedBoard, replaceError := board.Replace(3, []ChartDrawingWriteDto{
+		replacedBoard, err := board.Replace(3, []ChartDrawingWriteDto{
 			horizontalLineWrite(1, "100"), horizontalLineWrite(0, "250"),
 		})
 
-		require.NoError(t, replaceError)
+		require.NoError(t, err)
 		boardDto := replacedBoard.ToDto()
 		assert.Equal(t, int64(4), boardDto.Revision)
 		require.Len(t, boardDto.Drawings, 2)
@@ -170,9 +170,9 @@ func TestChartDrawingBoardDomainReplace(t *testing.T) {
 	t.Run("an assistant drawing moved by the person stays the assistant's with its answer", func(t *testing.T) {
 		board := boardOf(t, 3, storedDrawing(2, ChartDrawingSourceAssistant))
 
-		replacedBoard, replaceError := board.Replace(3, []ChartDrawingWriteDto{horizontalLineWrite(2, "175")})
+		replacedBoard, err := board.Replace(3, []ChartDrawingWriteDto{horizontalLineWrite(2, "175")})
 
-		require.NoError(t, replaceError)
+		require.NoError(t, err)
 		movedDrawing := replacedBoard.ToDto().Drawings[0]
 		assert.Equal(t, "175", movedDrawing.Anchors[0].Price.String())
 		assert.Equal(t, "assistant", movedDrawing.Source)
@@ -183,9 +183,9 @@ func TestChartDrawingBoardDomainReplace(t *testing.T) {
 	t.Run("an unknown number is a new hand drawing with a new number", func(t *testing.T) {
 		board := boardOf(t, 1, storedDrawing(4, ChartDrawingSourceAssistant))
 
-		replacedBoard, replaceError := board.Replace(1, []ChartDrawingWriteDto{horizontalLineWrite(99, "100")})
+		replacedBoard, err := board.Replace(1, []ChartDrawingWriteDto{horizontalLineWrite(99, "100")})
 
-		require.NoError(t, replaceError)
+		require.NoError(t, err)
 		assert.Equal(t, uint(5), replacedBoard.ToDto().Drawings[0].ID)
 		assert.Equal(t, "manual", replacedBoard.ToDto().Drawings[0].Source)
 	})
@@ -193,11 +193,11 @@ func TestChartDrawingBoardDomainReplace(t *testing.T) {
 	t.Run("a number listed twice keeps its drawing only once", func(t *testing.T) {
 		board := boardOf(t, 1, storedDrawing(4, ChartDrawingSourceAssistant))
 
-		replacedBoard, replaceError := board.Replace(1, []ChartDrawingWriteDto{
+		replacedBoard, err := board.Replace(1, []ChartDrawingWriteDto{
 			horizontalLineWrite(4, "100"), horizontalLineWrite(4, "200"),
 		})
 
-		require.NoError(t, replaceError)
+		require.NoError(t, err)
 		drawings := replacedBoard.ToDto().Drawings
 		assert.Equal(t, []uint{4, 5}, []uint{drawings[0].ID, drawings[1].ID})
 		assert.Equal(t, []string{"assistant", "manual"}, []string{drawings[0].Source, drawings[1].Source})
@@ -206,9 +206,9 @@ func TestChartDrawingBoardDomainReplace(t *testing.T) {
 	t.Run("an empty board removes every drawing", func(t *testing.T) {
 		board := boardOf(t, 2, storedDrawing(1, ChartDrawingSourceManual), storedDrawing(2, ChartDrawingSourceAssistant))
 
-		replacedBoard, replaceError := board.Replace(2, nil)
+		replacedBoard, err := board.Replace(2, nil)
 
-		require.NoError(t, replaceError)
+		require.NoError(t, err)
 		assert.Empty(t, replacedBoard.ToDto().Drawings)
 		assert.NotNil(t, replacedBoard.ToDto().Drawings)
 		assert.Equal(t, int64(3), replacedBoard.Revision())
@@ -219,22 +219,22 @@ func TestChartDrawingBoardDomainReplace(t *testing.T) {
 			OpenTime: time.Now().Add(24 * time.Hour), Price: decimal.RequireFromString("1"),
 		}}}
 
-		_, replaceError := boardOf(t, 0).Replace(0, []ChartDrawingWriteDto{tomorrow})
+		_, err := boardOf(t, 0).Replace(0, []ChartDrawingWriteDto{tomorrow})
 
-		assert.NoError(t, replaceError)
+		assert.NoError(t, err)
 	})
 
 	t.Run("a board changed since the given revision is refused with the board as it is", func(t *testing.T) {
 		board := boardOf(t, 4, storedDrawing(1, ChartDrawingSourceAssistant))
 
-		_, replaceError := board.Replace(3, nil)
+		_, err := board.Replace(3, nil)
 
-		assert.ErrorIs(t, replaceError, ErrChartDrawingBoardRevisionConflict)
-		revisionConflictError, isRevisionConflict := errors.AsType[ChartDrawingBoardRevisionConflictError](replaceError)
+		assert.ErrorIs(t, err, ErrChartDrawingBoardRevisionConflict)
+		revisionConflictError, isRevisionConflict := errors.AsType[ChartDrawingBoardRevisionConflictError](err)
 		require.True(t, isRevisionConflict)
 		assert.Equal(t, int64(4), revisionConflictError.CurrentBoard.Revision)
 		assert.Len(t, revisionConflictError.CurrentBoard.Drawings, 1)
-		assert.Contains(t, replaceError.Error(), "繪圖板在你讀取之後已經變了（現在是第 4 版）")
+		assert.Contains(t, err.Error(), "繪圖板在你讀取之後已經變了（現在是第 4 版）")
 	})
 
 	t.Run("exactly the capacity is saved and one more is refused", func(t *testing.T) {
@@ -253,13 +253,13 @@ func TestChartDrawingBoardDomainReplace(t *testing.T) {
 
 	t.Run("a style not given takes the kind's default", func(t *testing.T) {
 		locked := true
-		replacedBoard, replaceError := boardOf(t, 0).Replace(0, []ChartDrawingWriteDto{
+		replacedBoard, err := boardOf(t, 0).Replace(0, []ChartDrawingWriteDto{
 			{Kind: "rectangle", Anchors: []ChartDrawingAnchorDto{anchorAt("1"), anchorAt("2")}},
 			{Kind: "fibonacciRetracement", Anchors: []ChartDrawingAnchorDto{anchorAt("1"), anchorAt("2")},
 				Style: ChartDrawingStyleWriteDto{Locked: &locked}},
 		})
 
-		require.NoError(t, replaceError)
+		require.NoError(t, err)
 		drawings := replacedBoard.ToDto().Drawings
 		assert.Equal(t, []string{"purple", "gray"}, []string{drawings[0].Color, drawings[1].Color})
 		assert.Equal(t, "solid", drawings[0].LineStyle)
@@ -273,10 +273,10 @@ func TestChartDrawingBoardDomainAppendAssistantDrawings(t *testing.T) {
 	assistantDrawings := func(t *testing.T, count int) []ChartDrawingDomain {
 		drawings := make([]ChartDrawingDomain, 0, count)
 		for range count {
-			drawing, drawingError := NewChartDrawingDomain("horizontalLine",
+			drawing, err := NewChartDrawingDomain("horizontalLine",
 				[]ChartDrawingAnchorDto{anchorAt("1")}, ChartDrawingStyleWriteDto{},
 				ChartDrawingProvenanceVo{Source: ChartDrawingSourceAssistant})
-			require.NoError(t, drawingError)
+			require.NoError(t, err)
 			drawings = append(drawings, drawing)
 		}
 
@@ -292,9 +292,9 @@ func TestChartDrawingBoardDomainAppendAssistantDrawings(t *testing.T) {
 	}
 
 	t.Run("the batch goes on top and the revision moves on", func(t *testing.T) {
-		appendedBoard, addedDrawings, appendError := boardWith(t, 5).AppendAssistantDrawings(assistantDrawings(t, 3))
+		appendedBoard, addedDrawings, err := boardWith(t, 5).AppendAssistantDrawings(assistantDrawings(t, 3))
 
-		require.NoError(t, appendError)
+		require.NoError(t, err)
 		assert.Len(t, appendedBoard.ToDto().Drawings, 8)
 		assert.Equal(t, int64(3), appendedBoard.Revision())
 		assert.Equal(t, []uint{6, 7, 8}, []uint{addedDrawings[0].ID, addedDrawings[1].ID, addedDrawings[2].ID})
@@ -303,17 +303,17 @@ func TestChartDrawingBoardDomainAppendAssistantDrawings(t *testing.T) {
 	})
 
 	t.Run("filling the board exactly is accepted", func(t *testing.T) {
-		appendedBoard, _, appendError := boardWith(t, 190).AppendAssistantDrawings(assistantDrawings(t, 10))
+		appendedBoard, _, err := boardWith(t, 190).AppendAssistantDrawings(assistantDrawings(t, 10))
 
-		require.NoError(t, appendError)
+		require.NoError(t, err)
 		assert.Len(t, appendedBoard.ToDto().Drawings, 200)
 	})
 
 	t.Run("one more than the free places refuses the whole batch", func(t *testing.T) {
-		_, _, appendError := boardWith(t, 190).AppendAssistantDrawings(assistantDrawings(t, 11))
+		_, _, err := boardWith(t, 190).AppendAssistantDrawings(assistantDrawings(t, 11))
 
-		assert.ErrorIs(t, appendError, ErrChartDrawingValidation)
-		assert.ErrorContains(t, appendError, "這份只剩 10 個空位")
+		assert.ErrorIs(t, err, ErrChartDrawingValidation)
+		assert.ErrorContains(t, err, "這份只剩 10 個空位")
 	})
 }
 
@@ -332,42 +332,42 @@ func TestChartDrawingBoardDomainRemoveAssistantDrawings(t *testing.T) {
 	}
 
 	t.Run("naming none removes every assistant drawing", func(t *testing.T) {
-		remainingBoard, removedDrawingIDs, removeError := boardWithBoth(t).RemoveAssistantDrawings(nil)
+		remainingBoard, removedDrawingIDs, err := boardWithBoth(t).RemoveAssistantDrawings(nil)
 
-		require.NoError(t, removeError)
+		require.NoError(t, err)
 		assert.Equal(t, []uint{2, 3}, removedDrawingIDs)
 		assert.Equal(t, []uint{1}, remainingIDs(remainingBoard))
 		assert.Equal(t, int64(6), remainingBoard.Revision())
 	})
 
 	t.Run("naming one removes only that one", func(t *testing.T) {
-		remainingBoard, removedDrawingIDs, removeError := boardWithBoth(t).RemoveAssistantDrawings([]uint{2})
+		remainingBoard, removedDrawingIDs, err := boardWithBoth(t).RemoveAssistantDrawings([]uint{2})
 
-		require.NoError(t, removeError)
+		require.NoError(t, err)
 		assert.Equal(t, []uint{2}, removedDrawingIDs)
 		assert.Equal(t, []uint{1, 3}, remainingIDs(remainingBoard))
 	})
 
 	t.Run("naming a hand drawing removes nothing", func(t *testing.T) {
-		_, _, removeError := boardWithBoth(t).RemoveAssistantDrawings([]uint{1, 2})
+		_, _, err := boardWithBoth(t).RemoveAssistantDrawings([]uint{1, 2})
 
-		assert.ErrorIs(t, removeError, ErrChartDrawingHandDrawn)
-		assert.ErrorContains(t, removeError, "編號 1 的繪圖是使用者手畫的，助手不能移除")
+		assert.ErrorIs(t, err, ErrChartDrawingHandDrawn)
+		assert.ErrorContains(t, err, "編號 1 的繪圖是使用者手畫的，助手不能移除")
 	})
 
 	t.Run("naming an unknown drawing removes nothing", func(t *testing.T) {
-		_, _, removeError := boardWithBoth(t).RemoveAssistantDrawings([]uint{9})
+		_, _, err := boardWithBoth(t).RemoveAssistantDrawings([]uint{9})
 
-		assert.ErrorIs(t, removeError, ErrChartDrawingNotFound)
-		assert.ErrorContains(t, removeError, "這份繪圖板上沒有編號 9 的繪圖")
+		assert.ErrorIs(t, err, ErrChartDrawingNotFound)
+		assert.ErrorContains(t, err, "這份繪圖板上沒有編號 9 的繪圖")
 	})
 
 	t.Run("nothing of the assistant's leaves the board and its revision alone", func(t *testing.T) {
 		board := boardOf(t, 5, storedDrawing(1, ChartDrawingSourceManual))
 
-		remainingBoard, removedDrawingIDs, removeError := board.RemoveAssistantDrawings(nil)
+		remainingBoard, removedDrawingIDs, err := board.RemoveAssistantDrawings(nil)
 
-		require.NoError(t, removeError)
+		require.NoError(t, err)
 		assert.Empty(t, removedDrawingIDs)
 		assert.Equal(t, []uint{1}, remainingIDs(remainingBoard))
 		assert.Equal(t, int64(5), remainingBoard.Revision())
@@ -376,9 +376,9 @@ func TestChartDrawingBoardDomainRemoveAssistantDrawings(t *testing.T) {
 
 func TestChartDrawingBoardDomainToEntity(t *testing.T) {
 	t.Run("the row carries the place, the next revision and the numbering", func(t *testing.T) {
-		replacedBoard, replaceError := boardOf(t, 1, storedDrawing(4, ChartDrawingSourceManual)).
+		replacedBoard, err := boardOf(t, 1, storedDrawing(4, ChartDrawingSourceManual)).
 			Replace(1, []ChartDrawingWriteDto{horizontalLineWrite(0, "1")})
-		require.NoError(t, replaceError)
+		require.NoError(t, err)
 
 		boardEntity := replacedBoard.ToEntity()
 
@@ -424,10 +424,10 @@ func TestChartDrawingBoardDomainKeepsABrushStroke(t *testing.T) {
 		t.Run(testCase.name+" refuses the whole board and leaves it as it was", func(t *testing.T) {
 			board := boardOf(t, 1, storedDrawing(1, ChartDrawingSourceManual))
 
-			_, replaceError := board.Replace(1, []ChartDrawingWriteDto{testCase.drawing})
+			_, err := board.Replace(1, []ChartDrawingWriteDto{testCase.drawing})
 
-			assert.ErrorIs(t, replaceError, ErrChartDrawingValidation)
-			assert.ErrorContains(t, replaceError, testCase.refusalText)
+			assert.ErrorIs(t, err, ErrChartDrawingValidation)
+			assert.ErrorContains(t, err, testCase.refusalText)
 			assert.Equal(t, []ChartDrawingDto{storedDrawing(1, ChartDrawingSourceManual)}, board.ToDto().Drawings)
 		})
 	}
@@ -445,9 +445,9 @@ func TestChartDrawingBoardDomainKeepsABrushStroke(t *testing.T) {
 		t.Run(testCase.name+" keeps every anchor in order", func(t *testing.T) {
 			drawing := brushWrite(testCase.anchorCount)
 
-			replacedBoard, replaceError := boardOf(t, 0).Replace(0, []ChartDrawingWriteDto{drawing})
+			replacedBoard, err := boardOf(t, 0).Replace(0, []ChartDrawingWriteDto{drawing})
 
-			require.NoError(t, replaceError)
+			require.NoError(t, err)
 			savedDrawing := replacedBoard.ToDto().Drawings[0]
 			assert.Equal(t, "brush", savedDrawing.Kind)
 			assert.Equal(t, drawing.Anchors, savedDrawing.Anchors)
@@ -458,10 +458,10 @@ func TestChartDrawingBoardDomainKeepsABrushStroke(t *testing.T) {
 		stroke := brushWrite(30)
 		board := boardOf(t, 2, ChartDrawingDto{ID: 1, Kind: "brush", Anchors: stroke.Anchors, Source: "manual"})
 
-		_, _, removeError := board.RemoveAssistantDrawings([]uint{1})
+		_, _, err := board.RemoveAssistantDrawings([]uint{1})
 
-		assert.ErrorIs(t, removeError, ErrChartDrawingHandDrawn)
-		assert.ErrorContains(t, removeError, "編號 1 的繪圖是使用者手畫的，助手不能移除")
+		assert.ErrorIs(t, err, ErrChartDrawingHandDrawn)
+		assert.ErrorContains(t, err, "編號 1 的繪圖是使用者手畫的，助手不能移除")
 	})
 
 	t.Run("an anchor between candle starts keeps its exact moment", func(t *testing.T) {
@@ -469,9 +469,9 @@ func TestChartDrawingBoardDomainKeepsABrushStroke(t *testing.T) {
 		drawing := ChartDrawingWriteDto{Kind: "brush", Anchors: []ChartDrawingAnchorDto{
 			anchorAt("1"), {OpenTime: betweenCandles, Price: decimal.RequireFromString("2")}}}
 
-		replacedBoard, replaceError := boardOf(t, 0).Replace(0, []ChartDrawingWriteDto{drawing})
+		replacedBoard, err := boardOf(t, 0).Replace(0, []ChartDrawingWriteDto{drawing})
 
-		require.NoError(t, replaceError)
+		require.NoError(t, err)
 		assert.Equal(t, betweenCandles, replacedBoard.ToDto().Drawings[0].Anchors[1].OpenTime)
 	})
 
@@ -491,9 +491,9 @@ func TestChartDrawingBoardDomainKeepsABrushStroke(t *testing.T) {
 			drawing := brushWrite(2)
 			drawing.Style = testCase.style
 
-			replacedBoard, replaceError := boardOf(t, 0).Replace(0, []ChartDrawingWriteDto{drawing})
+			replacedBoard, err := boardOf(t, 0).Replace(0, []ChartDrawingWriteDto{drawing})
 
-			require.NoError(t, replaceError)
+			require.NoError(t, err)
 			savedDrawing := replacedBoard.ToDto().Drawings[0]
 			assert.Equal(t, testCase.expected, ChartDrawingDto{
 				Color: savedDrawing.Color, LineWidth: savedDrawing.LineWidth, LineStyle: savedDrawing.LineStyle,
@@ -522,9 +522,9 @@ func TestChartDrawingBoardDomainCapsTheAnchorsOnABoard(t *testing.T) {
 	}
 
 	t.Run("a saved board of exactly 4000 anchors is accepted", func(t *testing.T) {
-		replacedBoard, replaceError := boardOf(t, 0).Replace(0, brushes(20, 200))
+		replacedBoard, err := boardOf(t, 0).Replace(0, brushes(20, 200))
 
-		require.NoError(t, replaceError)
+		require.NoError(t, err)
 		assert.Len(t, replacedBoard.ToDto().Drawings, 20)
 		assert.Equal(t, 4000, anchorsOn(replacedBoard.ToDto()))
 		assert.Equal(t, int64(1), replacedBoard.Revision())
@@ -534,10 +534,10 @@ func TestChartDrawingBoardDomainCapsTheAnchorsOnABoard(t *testing.T) {
 		board := boardOf(t, 1, storedDrawing(1, ChartDrawingSourceManual))
 		overCeiling := append(brushes(20, 200), horizontalLineWrite(0, "1"))
 
-		_, replaceError := board.Replace(1, overCeiling)
+		_, err := board.Replace(1, overCeiling)
 
-		assert.ErrorIs(t, replaceError, ErrChartDrawingValidation)
-		assert.ErrorContains(t, replaceError, "一份繪圖板的繪圖最多共 4000 個錨點，收到 4001 個")
+		assert.ErrorIs(t, err, ErrChartDrawingValidation)
+		assert.ErrorContains(t, err, "一份繪圖板的繪圖最多共 4000 個錨點，收到 4001 個")
 		assert.Equal(t, int64(1), board.Revision())
 		assert.Len(t, board.ToDto().Drawings, 1)
 	})
@@ -548,10 +548,10 @@ func TestChartDrawingBoardDomainCapsTheAnchorsOnABoard(t *testing.T) {
 			drawings = append(drawings, horizontalLineWrite(0, "1"))
 		}
 
-		_, replaceError := boardOf(t, 0).Replace(0, drawings)
+		_, err := boardOf(t, 0).Replace(0, drawings)
 
-		assert.ErrorIs(t, replaceError, ErrChartDrawingValidation)
-		assert.ErrorContains(t, replaceError, "一份繪圖板最多 200 個繪圖")
+		assert.ErrorIs(t, err, ErrChartDrawingValidation)
+		assert.ErrorContains(t, err, "一份繪圖板最多 200 個繪圖")
 	})
 
 	boardHolding := func(t *testing.T, anchorCount int) ChartDrawingBoardDomain {
@@ -567,27 +567,27 @@ func TestChartDrawingBoardDomainCapsTheAnchorsOnABoard(t *testing.T) {
 		return boardOf(t, 5, drawings...)
 	}
 	trendLine := func(t *testing.T) []ChartDrawingDomain {
-		drawing, drawingError := NewChartDrawingDomain("trendLine",
+		drawing, err := NewChartDrawingDomain("trendLine",
 			[]ChartDrawingAnchorDto{anchorAt("1"), anchorAt("2")}, ChartDrawingStyleWriteDto{},
 			ChartDrawingProvenanceVo{Source: ChartDrawingSourceAssistant})
-		require.NoError(t, drawingError)
+		require.NoError(t, err)
 
 		return []ChartDrawingDomain{drawing}
 	}
 
 	t.Run("an assistant line that fills the anchors exactly is added", func(t *testing.T) {
-		appendedBoard, addedDrawings, appendError := boardHolding(t, 3998).AppendAssistantDrawings(trendLine(t))
+		appendedBoard, addedDrawings, err := boardHolding(t, 3998).AppendAssistantDrawings(trendLine(t))
 
-		require.NoError(t, appendError)
+		require.NoError(t, err)
 		assert.Equal(t, "trendLine", addedDrawings[0].Kind)
 		assert.Equal(t, 4000, anchorsOn(appendedBoard.ToDto()))
 		assert.Equal(t, int64(6), appendedBoard.Revision())
 	})
 
 	t.Run("an assistant line past the anchor ceiling refuses the whole batch", func(t *testing.T) {
-		_, _, appendError := boardHolding(t, 3999).AppendAssistantDrawings(trendLine(t))
+		_, _, err := boardHolding(t, 3999).AppendAssistantDrawings(trendLine(t))
 
-		assert.ErrorIs(t, appendError, ErrChartDrawingValidation)
-		assert.ErrorContains(t, appendError, "一份繪圖板的繪圖最多共 4000 個錨點，這份只剩 1 個錨點的空間，這一批有 2 個")
+		assert.ErrorIs(t, err, ErrChartDrawingValidation)
+		assert.ErrorContains(t, err, "一份繪圖板的繪圖最多共 4000 個錨點，這份只剩 1 個錨點的空間，這一批有 2 個")
 	})
 }

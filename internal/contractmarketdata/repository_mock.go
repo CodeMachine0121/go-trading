@@ -882,8 +882,8 @@ func (_c *MockContractPositionStatisticArchiveProxy_FetchDailyPositionStatistics
 	return _c
 }
 
-func (_c *MockContractPositionStatisticArchiveProxy_FetchDailyPositionStatistics_Call) Return(statistics []ContractPositionStatisticArchiveVo, found bool, fetchError error) *MockContractPositionStatisticArchiveProxy_FetchDailyPositionStatistics_Call {
-	_c.Call.Return(statistics, found, fetchError)
+func (_c *MockContractPositionStatisticArchiveProxy_FetchDailyPositionStatistics_Call) Return(statistics []ContractPositionStatisticArchiveVo, found bool, err error) *MockContractPositionStatisticArchiveProxy_FetchDailyPositionStatistics_Call {
+	_c.Call.Return(statistics, found, err)
 	return _c
 }
 

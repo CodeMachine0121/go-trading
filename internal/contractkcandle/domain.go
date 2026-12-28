@@ -74,7 +74,7 @@ type ContractKCandleDomain struct {
 func NewContractKCandleDomain(
 	writeDto ContractKCandleWriteDto, currentTime time.Time,
 ) (ContractKCandleDomain, error) {
-	kCandle, kCandleError := kcandle.NewKCandleDomain(kcandle.KCandleWriteDto{
+	kCandle, err := kcandle.NewKCandleDomain(kcandle.KCandleWriteDto{
 		Symbol:              writeDto.Symbol,
 		OpenTime:            writeDto.OpenTime,
 		Open:                writeDto.Open,
@@ -86,8 +86,8 @@ func NewContractKCandleDomain(
 		TakerBuyBaseVolume:  writeDto.TakerBuyBaseVolume,
 		TakerBuyQuoteVolume: writeDto.TakerBuyQuoteVolume,
 	}, currentTime)
-	if kCandleError != nil {
-		return ContractKCandleDomain{}, fmt.Errorf("%w: %w", ErrContractKCandleValidation, kCandleError)
+	if err != nil {
+		return ContractKCandleDomain{}, fmt.Errorf("%w: %w", ErrContractKCandleValidation, err)
 	}
 
 	// Unlike spot, the single contract source reports every figure, so a missing one means an incomplete candle; listed so the same omission is always named first.
@@ -136,10 +136,10 @@ func NewContractKCandleDomain(
 			"%w: 標記的最高價不得低於最低價", ErrContractKCandleValidation)
 	}
 
-	indexLine, indexError := newContractPriceLineDomain(
+	indexLine, err := newContractPriceLineDomain(
 		"指數價格", writeDto.IndexOpen, writeDto.IndexHigh, writeDto.IndexLow, writeDto.IndexClose)
-	if indexError != nil {
-		return ContractKCandleDomain{}, indexError
+	if err != nil {
+		return ContractKCandleDomain{}, err
 	}
 	// An index averages spot prices, none of which is negative.
 	if indexLine.hasNegativeFigure() {
@@ -148,11 +148,11 @@ func NewContractKCandleDomain(
 	}
 
 	// The premium index is a proportion that is negative whenever the contract trades below its index, so only high >= low applies.
-	premiumIndexLine, premiumIndexError := newContractPriceLineDomain(
+	premiumIndexLine, err := newContractPriceLineDomain(
 		"溢價指數", writeDto.PremiumIndexOpen, writeDto.PremiumIndexHigh,
 		writeDto.PremiumIndexLow, writeDto.PremiumIndexClose)
-	if premiumIndexError != nil {
-		return ContractKCandleDomain{}, premiumIndexError
+	if err != nil {
+		return ContractKCandleDomain{}, err
 	}
 
 	return ContractKCandleDomain{

@@ -53,9 +53,9 @@ func (k *KCandleHistorySyncs[Run]) Start(ctx context.Context, syncRun Run) (Run,
 	defer k.startMutex.Unlock()
 
 	var notStarted Run
-	runningCount, countError := k.runRepository.CountRunning(ctx)
-	if countError != nil {
-		return notStarted, countError
+	runningCount, err := k.runRepository.CountRunning(ctx)
+	if err != nil {
+		return notStarted, err
 	}
 
 	if admitError := k.capacity.CheckRunningCount(runningCount); admitError != nil {
@@ -84,8 +84,8 @@ func (k *KCandleHistorySyncs[Run]) Carry(
 	}()
 
 	failureReason := ""
-	if workError := work(context.Background()); workError != nil {
-		failureReason = workError.Error()
+	if err := work(context.Background()); err != nil {
+		failureReason = err.Error()
 	}
 
 	k.end(syncRun, failureReason)
@@ -98,9 +98,9 @@ func (k *KCandleHistorySyncs[Run]) SaveProgress(syncRun IHistorySyncRunDomain[Ru
 
 func (k *KCandleHistorySyncs[Run]) Get(ctx context.Context, id uint) (Run, error) {
 	var notFound Run
-	syncRun, found, findError := k.runRepository.FindByID(ctx, id)
-	if findError != nil {
-		return notFound, findError
+	syncRun, found, err := k.runRepository.FindByID(ctx, id)
+	if err != nil {
+		return notFound, err
 	}
 	if !found {
 		return notFound, ErrKCandleHistorySyncRunNotFound
@@ -127,12 +127,12 @@ func (k *KCandleHistorySyncs[Run]) end(syncRun IHistorySyncRunDomain[Run], failu
 // save writes the run up to attempts times, logging each failure; a lost closing write would leave the row running until the next restart sweep.
 func (k *KCandleHistorySyncs[Run]) save(id uint, syncRun Run, attempts int) {
 	for attempt := range attempts {
-		_, saveError := k.runRepository.Save(context.Background(), syncRun)
-		if saveError == nil {
+		_, err := k.runRepository.Save(context.Background(), syncRun)
+		if err == nil {
 			return
 		}
 
-		log.Printf("%s %d could not be brought up to date: %v", k.name, id, saveError)
+		log.Printf("%s %d could not be brought up to date: %v", k.name, id, err)
 
 		if attempt+1 < attempts {
 			k.sleep(betweenWriteAttempts)

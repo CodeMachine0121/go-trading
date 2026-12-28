@@ -124,9 +124,9 @@ func TestContractApplicationCatchesAContractUpTheMomentItIsAdded(t *testing.T) {
 		Return([]contractmarketdata.ContractPositionStatisticVo{}, nil).Once()
 	underTest.statisticRepository.EXPECT().SaveAllIfAbsent(mock.Anything, mock.Anything).Return(0, nil).Once()
 
-	addError := underTest.watchlistUseCase.AddToWatchlist(t.Context(), "BTCUSDT")
+	err := underTest.watchlistUseCase.AddToWatchlist(t.Context(), "BTCUSDT")
 
-	assert.NoError(t, addError)
+	assert.NoError(t, err)
 }
 
 func TestContractApplicationKeepsTheContractOnTheWatchlistWhenTheCatchUpFails(t *testing.T) {
@@ -138,9 +138,9 @@ func TestContractApplicationKeepsTheContractOnTheWatchlistWhenTheCatchUpFails(t 
 	underTest.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
 		tradingsymbol.ContractTradingSymbol{}, false, nil).Times(3)
 
-	addError := underTest.watchlistUseCase.AddToWatchlist(t.Context(), "BTCUSDT")
+	err := underTest.watchlistUseCase.AddToWatchlist(t.Context(), "BTCUSDT")
 
-	assert.NoError(t, addError)
+	assert.NoError(t, err)
 }
 
 func TestContractApplicationDoesNotCatchUpAContractItRefusedToAdd(t *testing.T) {
@@ -148,9 +148,9 @@ func TestContractApplicationDoesNotCatchUpAContractItRefusedToAdd(t *testing.T) 
 	underTest.lookupProxy.EXPECT().LookUpSymbol(mock.Anything, "NOSUCHPAIR").
 		Return(tradingsymbol.ContractSymbolListingVo{}, nil).Once()
 
-	addError := underTest.watchlistUseCase.AddToWatchlist(t.Context(), "NOSUCHPAIR")
+	err := underTest.watchlistUseCase.AddToWatchlist(t.Context(), "NOSUCHPAIR")
 
-	assert.ErrorIs(t, addError, tradingsymbol.ErrTradingSymbolNotInMarket)
+	assert.ErrorIs(t, err, tradingsymbol.ErrTradingSymbolNotInMarket)
 }
 
 func TestContractApplicationListsAndStopsFollowingContracts(t *testing.T) {
@@ -212,9 +212,9 @@ func TestContractApplicationSaysWhichSeriesCouldNotBeCaughtUpWhenAContractIsAdde
 	underTest.statisticProxy.EXPECT().FetchPositionStatistics(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		Return(nil, errors.New("statistics venue unreachable")).Once()
 
-	addError := underTest.watchlistUseCase.AddToWatchlist(t.Context(), "BTCUSDT")
+	err := underTest.watchlistUseCase.AddToWatchlist(t.Context(), "BTCUSDT")
 
-	require.NoError(t, addError)
+	require.NoError(t, err)
 	written := ""
 	for len(records.lines) > 0 {
 		written += <-records.lines
@@ -280,9 +280,9 @@ func TestContractApplicationFetchesTheMaintenanceMarginLadderWhenAContractIsAdde
 			return nil
 		}).Once()
 
-	addError := underTest.watchlistUseCase.AddToWatchlist(t.Context(), "BTCUSDT")
+	err := underTest.watchlistUseCase.AddToWatchlist(t.Context(), "BTCUSDT")
 
-	require.NoError(t, addError)
+	require.NoError(t, err)
 }
 
 func TestContractApplicationSaysNothingAboutTheLadderWhenThereIsNoAccount(t *testing.T) {
@@ -365,7 +365,7 @@ func TestRemovingAContractOnlyStopsFollowingIt(t *testing.T) {
 	positionStatisticReport, positionStatisticError := positionStatisticUseCase.RunRound(t.Context())
 	aDay := kcandle.KCandleQueryDto{Symbol: "BTCUSDT", StartTime: settledAt.Add(-time.Hour), EndTime: settledAt.Add(time.Hour)}
 	heldSettlements, settlementsError := fundingRateUseCase.ListSettlementsInRange(t.Context(), aDay)
-	heldStatistics, statisticsError := positionStatisticUseCase.ListInRange(t.Context(), aDay)
+	heldStatistics, err := positionStatisticUseCase.ListInRange(t.Context(), aDay)
 
 	require.NoError(t, removeError)
 	require.NoError(t, fundingRateError)
@@ -375,7 +375,7 @@ func TestRemovingAContractOnlyStopsFollowingIt(t *testing.T) {
 	require.NoError(t, settlementsError)
 	require.Len(t, heldSettlements, 1)
 	assert.Equal(t, settledAt, heldSettlements[0].SettlementTime)
-	require.NoError(t, statisticsError)
+	require.NoError(t, err)
 	require.Len(t, heldStatistics, 1)
 	assert.Equal(t, settledAt, heldStatistics[0].StatisticTime)
 }

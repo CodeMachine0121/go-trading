@@ -46,9 +46,9 @@ func TestNewContractPositionStatisticDomainKeepsALawfulStatistic(t *testing.T) {
 			statistic := reportedStatistic()
 			testCase.adjust(&statistic)
 
-			statisticDomain, buildError := NewContractPositionStatisticDomain(statistic, statisticCurrentTime)
+			statisticDomain, err := NewContractPositionStatisticDomain(statistic, statisticCurrentTime)
 
-			require.NoError(t, buildError)
+			require.NoError(t, err)
 			stored := statisticDomain.ToEntity()
 			assert.Equal(t, "BTCUSDT", stored.Symbol)
 			assert.Equal(t, time.Date(2026, 9, 23, 9, 5, 0, 0, time.UTC), stored.StatisticTime)
@@ -107,10 +107,10 @@ func TestNewContractPositionStatisticDomainRefusesAnUnlawfulStatistic(t *testing
 			statistic := reportedStatistic()
 			testCase.breakStatistic(&statistic)
 
-			_, buildError := NewContractPositionStatisticDomain(statistic, statisticCurrentTime)
+			_, err := NewContractPositionStatisticDomain(statistic, statisticCurrentTime)
 
-			assert.ErrorIs(t, buildError, ErrContractPositionStatisticValidation)
-			assert.ErrorContains(t, buildError, testCase.expectedMessage)
+			assert.ErrorIs(t, err, ErrContractPositionStatisticValidation)
+			assert.ErrorContains(t, err, testCase.expectedMessage)
 		})
 	}
 }
@@ -233,9 +233,9 @@ func TestContractPositionStatisticArchiveDomainWorksTheSharesOutOfTheRatio(t *te
 				archived := archivedStatistic()
 				side.setRatio(&archived, figure(ratioCase.ratio))
 
-				archiveDomain, buildError := NewContractPositionStatisticArchiveDomain(archived, archiveJudgedAt)
+				archiveDomain, err := NewContractPositionStatisticArchiveDomain(archived, archiveJudgedAt)
 
-				require.NoError(t, buildError)
+				require.NoError(t, err)
 				longShare, shortShare, longShortRatio := side.storedOf(archiveDomain.ToEntity())
 				assert.True(t, decimal.RequireFromString(ratioCase.expectedLong).Equal(longShare), "多方佔比 %s", longShare)
 				assert.True(t, decimal.RequireFromString(ratioCase.expectedShort).Equal(shortShare), "空方佔比 %s", shortShare)
@@ -246,9 +246,9 @@ func TestContractPositionStatisticArchiveDomainWorksTheSharesOutOfTheRatio(t *te
 }
 
 func TestContractPositionStatisticArchiveDomainKeepsWhatItDoesNotWorkOut(t *testing.T) {
-	archiveDomain, buildError := NewContractPositionStatisticArchiveDomain(archivedStatistic(), archiveJudgedAt)
+	archiveDomain, err := NewContractPositionStatisticArchiveDomain(archivedStatistic(), archiveJudgedAt)
 
-	require.NoError(t, buildError)
+	require.NoError(t, err)
 	stored := archiveDomain.ToEntity()
 	assert.Equal(t, "ETHUSDT", stored.Symbol)
 	assert.Equal(t, time.Date(2026, 3, 1, 9, 5, 0, 0, time.UTC), stored.StatisticTime)
@@ -297,10 +297,10 @@ func TestContractPositionStatisticArchiveDomainRefusesAReadingItCannotWorkWith(t
 			archived := archivedStatistic()
 			testCase.adjust(&archived)
 
-			_, buildError := NewContractPositionStatisticArchiveDomain(archived, archiveJudgedAt)
+			_, err := NewContractPositionStatisticArchiveDomain(archived, archiveJudgedAt)
 
-			require.ErrorIs(t, buildError, ErrContractPositionStatisticValidation)
-			assert.Contains(t, buildError.Error(), testCase.expectedMessage)
+			require.ErrorIs(t, err, ErrContractPositionStatisticValidation)
+			assert.Contains(t, err.Error(), testCase.expectedMessage)
 		})
 	}
 }

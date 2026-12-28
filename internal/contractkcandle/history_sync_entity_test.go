@@ -35,10 +35,10 @@ func TestContractKCandleHistorySyncRunFromBeforeTheStatisticsHasNoneOfThem(t *te
 }
 
 func TestContractKCandleHistorySyncRunLeavesTheCandleFiguresWhereCallersAlreadyReadThem(t *testing.T) {
-	encoded, encodeError := json.Marshal(ContractKCandleHistorySyncRun{
+	encoded, err := json.Marshal(ContractKCandleHistorySyncRun{
 		ID: 7, StoredCount: 1000, PositionStatisticTotalDays: 181, PositionStatisticStoredCount: 500,
 	}.ToDto())
-	require.NoError(t, encodeError)
+	require.NoError(t, err)
 
 	decoded := map[string]json.RawMessage{}
 	require.NoError(t, json.Unmarshal(encoded, &decoded))

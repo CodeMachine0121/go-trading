@@ -25,9 +25,9 @@ func NewKCandleIngester[Reported IReportedKCandle[Candle], Candle IOpenedCandle]
 func (k KCandleIngester[Reported, Candle]) BackfillWindow(
 	ctx context.Context, ingestionDomain KCandleIngestionDomain, target KCandleIngestionTargetVo,
 ) (market.KCandleFetchWindowVo, error) {
-	latestStored, findError := k.candleRepository.ListLatest(ctx, target.Symbol, 1)
-	if findError != nil {
-		return market.KCandleFetchWindowVo{}, findError
+	latestStored, err := k.candleRepository.ListLatest(ctx, target.Symbol, 1)
+	if err != nil {
+		return market.KCandleFetchWindowVo{}, err
 	}
 
 	if len(latestStored) == 0 {
@@ -49,9 +49,9 @@ func (k KCandleIngester[Reported, Candle]) IngestWindow(
 ) KCandleSymbolIngestionReportDto {
 	symbolReport := NewKCandleSymbolIngestionReportDomain(target.Symbol, target.Market.Value())
 
-	window, windowError := windowOf(target)
-	if windowError != nil {
-		symbolReport.NoteFetchFailure(windowError.Error())
+	window, err := windowOf(target)
+	if err != nil {
+		symbolReport.NoteFetchFailure(err.Error())
 
 		return symbolReport.ToDto()
 	}
@@ -61,9 +61,9 @@ func (k KCandleIngester[Reported, Candle]) IngestWindow(
 		return symbolReport.ToDto()
 	}
 
-	candles, fetchError := k.fetch(ctx, ingestionDomain, tradableWindow, symbolReport)
-	if fetchError != nil {
-		symbolReport.NoteFetchFailure(fetchError.Error())
+	candles, err := k.fetch(ctx, ingestionDomain, tradableWindow, symbolReport)
+	if err != nil {
+		symbolReport.NoteFetchFailure(err.Error())
 
 		return symbolReport.ToDto()
 	}
@@ -104,12 +104,12 @@ func (k KCandleIngester[Reported, Candle]) WalkHistory(
 			continue
 		}
 
-		alreadyHeld, countError := k.candleRepository.CountInRange(
+		alreadyHeld, err := k.candleRepository.CountInRange(
 			ctx, target.Symbol, tradableChunk.StartTime, tradableChunk.EndTime)
-		if countError != nil {
+		if err != nil {
 			recordProgress(chunkIndex, symbolReport.ToDto())
 
-			return countError
+			return err
 		}
 		if alreadyHeld >= target.Market.TradingKCandleCountBetween(tradableChunk.StartTime, tradableChunk.EndTime) {
 			symbolReport.NoteHeldInFull()
@@ -117,16 +117,16 @@ func (k KCandleIngester[Reported, Candle]) WalkHistory(
 			continue
 		}
 
-		candles, fetchError := k.fetch(ctx, ingestionDomain, tradableChunk, symbolReport)
-		if fetchError != nil {
+		candles, err := k.fetch(ctx, ingestionDomain, tradableChunk, symbolReport)
+		if err != nil {
 			// A chunk is one trading day, so a source holding nothing for it is a closed day the calendar did not
 			// know; skip it rather than give up on the years after it.
-			isHeldNowhere := errors.Is(fetchError, ErrMarketDataNotHeld)
-			if isHeldNowhere && symbolReport.NotePresumedClosedDay(fetchError.Error()) {
+			isHeldNowhere := errors.Is(err, ErrMarketDataNotHeld)
+			if isHeldNowhere && symbolReport.NotePresumedClosedDay(err.Error()) {
 				continue
 			}
 			if !isHeldNowhere {
-				symbolReport.NoteFetchFailure(fetchError.Error())
+				symbolReport.NoteFetchFailure(err.Error())
 			}
 
 			// Abandon the rest instead of hammering a refusing source into a ban; stored chunks stay and a rerun
@@ -136,11 +136,11 @@ func (k KCandleIngester[Reported, Candle]) WalkHistory(
 			return nil
 		}
 
-		storedCount, saveError := k.candleRepository.SaveAllIfAbsent(ctx, candles)
-		if saveError != nil {
+		storedCount, err := k.candleRepository.SaveAllIfAbsent(ctx, candles)
+		if err != nil {
 			recordProgress(chunkIndex, symbolReport.ToDto())
 
-			return saveError
+			return err
 		}
 
 		symbolReport.NoteStored(storedCount)
@@ -159,9 +159,9 @@ func (k KCandleIngester[Reported, Candle]) fetch(
 	window market.KCandleFetchWindowVo,
 	symbolReport *KCandleSymbolIngestionReportDomain,
 ) ([]Candle, error) {
-	reportedCandles, fetchError := k.candleSource.FetchKCandles(ctx, window)
-	if fetchError != nil {
-		return nil, fetchError
+	reportedCandles, err := k.candleSource.FetchKCandles(ctx, window)
+	if err != nil {
+		return nil, err
 	}
 	symbolReport.NoteAsked()
 

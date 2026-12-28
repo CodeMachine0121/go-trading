@@ -28,8 +28,8 @@ func TestContractMaintenanceMarginLadderDomainKeepsASensibleLadderInTierOrder(t 
 	}}
 	confirmedAt := time.Date(2026, 9, 23, 8, 0, 0, 0, time.FixedZone("UTC+8", 8*3600))
 
-	ladderDomain, buildError := NewContractMaintenanceMarginLadderDomain(ladder)
-	require.NoError(t, buildError)
+	ladderDomain, err := NewContractMaintenanceMarginLadderDomain(ladder)
+	require.NoError(t, err)
 	stored := ladderDomain.ToEntities(confirmedAt)
 
 	assert.Equal(t, "BTCUSDT", ladderDomain.Symbol())
@@ -84,21 +84,21 @@ func TestContractMaintenanceMarginLadderDomainRefusesALadderThatCannotBeOne(t *t
 				symbol = ""
 			}
 
-			_, buildError := NewContractMaintenanceMarginLadderDomain(
+			_, err := NewContractMaintenanceMarginLadderDomain(
 				ContractMaintenanceMarginLadderVo{Symbol: symbol, Tiers: testCase.tiers})
 
-			assert.ErrorIs(t, buildError, ErrContractMaintenanceMarginTierValidation)
-			assert.ErrorContains(t, buildError, testCase.expectedMessage)
+			assert.ErrorIs(t, err, ErrContractMaintenanceMarginTierValidation)
+			assert.ErrorContains(t, err, testCase.expectedMessage)
 		})
 	}
 }
 
 func TestContractMaintenanceMarginLadderDomainAcceptsTiersThatMeetEdgeToEdge(t *testing.T) {
-	_, buildError := NewContractMaintenanceMarginLadderDomain(ContractMaintenanceMarginLadderVo{
+	_, err := NewContractMaintenanceMarginLadderDomain(ContractMaintenanceMarginLadderVo{
 		Symbol: "BTCUSDT", Tiers: []ContractMaintenanceMarginTierVo{
 			tierOf(1, "0", "50000", "0", "0", 125),
 			tierOf(2, "50000", "250000", "1", "50", 1),
 		}})
 
-	assert.NoError(t, buildError)
+	assert.NoError(t, err)
 }

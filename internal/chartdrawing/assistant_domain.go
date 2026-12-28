@@ -95,13 +95,13 @@ type AssistantChartDrawingBatchDomain struct {
 func NewAssistantChartDrawingBatchDomain(
 	batchDto AssistantChartDrawingBatchDto, limits ChartDrawingLimitsVo,
 ) (AssistantChartDrawingBatchDomain, error) {
-	place, placeError := NewChartDrawingPlaceDomain(batchDto.Place)
-	if placeError != nil {
-		return AssistantChartDrawingBatchDomain{}, placeError
+	place, err := NewChartDrawingPlaceDomain(batchDto.Place)
+	if err != nil {
+		return AssistantChartDrawingBatchDomain{}, err
 	}
 
-	interval, intervalError := market.NewAggregationIntervalDomain(batchDto.Interval)
-	if intervalError != nil || batchDto.Interval == "" {
+	interval, err := market.NewAggregationIntervalDomain(batchDto.Interval)
+	if err != nil || batchDto.Interval == "" {
 		return AssistantChartDrawingBatchDomain{}, fmt.Errorf(
 			"%w: 要說出是看哪一種彙總刻度畫的；彙總刻度只能是 1m、5m、15m、1h、4h、1d 其中之一", ErrChartDrawingValidation)
 	}
@@ -200,18 +200,18 @@ func (a AssistantChartDrawingBatchDomain) ToDrawings(
 	for drawingPosition, request := range a.requests {
 		anchorDtos := make([]ChartDrawingAnchorDto, 0, len(request.anchors))
 		for anchorPosition, anchor := range request.anchors {
-			anchorDto, pinError := anchor.PinnedTo(candlesByOpenTime)
-			if pinError != nil {
+			anchorDto, err := anchor.PinnedTo(candlesByOpenTime)
+			if err != nil {
 				return nil, fmt.Errorf("%w: 第 %d 個繪圖第 %d 個錨點：%w",
-					ErrChartDrawingValidation, drawingPosition+1, anchorPosition+1, pinError)
+					ErrChartDrawingValidation, drawingPosition+1, anchorPosition+1, err)
 			}
 			anchorDtos = append(anchorDtos, anchorDto)
 		}
 
-		drawing, drawingError := NewChartDrawingDomain(
+		drawing, err := NewChartDrawingDomain(
 			request.kind, anchorDtos, request.style, a.provenance)
-		if drawingError != nil {
-			return nil, fmt.Errorf("%w: 第 %d 個繪圖：%w", ErrChartDrawingValidation, drawingPosition+1, drawingError)
+		if err != nil {
+			return nil, fmt.Errorf("%w: 第 %d 個繪圖：%w", ErrChartDrawingValidation, drawingPosition+1, err)
 		}
 
 		drawings = append(drawings, drawing)

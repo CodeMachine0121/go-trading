@@ -121,8 +121,8 @@ func NewKCandleHandler(kCandleUseCase *KCandleUseCase) *KCandleHandler {
 func (h *KCandleHandler) Create(ginContext *gin.Context) {
 	var kCandleRequest KCandleRequest
 
-	if bindError := ginContext.ShouldBindJSON(&kCandleRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
+	if err := ginContext.ShouldBindJSON(&kCandleRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
 		return
 	}
 
@@ -183,8 +183,8 @@ func (h *KCandleHandler) GetSeries(ginContext *gin.Context) {
 	}
 	// Only a non-integer is refused here; a zero or negative number is left for the query's own validation.
 	if declaredCount := ginContext.Query("displayableCandleCount"); declaredCount != "" {
-		displayableCandleCount, parseError := strconv.Atoi(declaredCount)
-		if parseError != nil {
+		displayableCandleCount, err := strconv.Atoi(declaredCount)
+		if err != nil {
 			ginContext.JSON(http.StatusBadRequest, gin.H{
 				"message": "displayableCandleCount 必須是整數",
 				"field":   "displayableCandleCount",
@@ -232,8 +232,8 @@ func (h *KCandleHandler) Update(ginContext *gin.Context) {
 
 	var kCandleRequest KCandleRequest
 
-	if bindError := ginContext.ShouldBindJSON(&kCandleRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
+	if err := ginContext.ShouldBindJSON(&kCandleRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
 		return
 	}
 
@@ -274,8 +274,8 @@ func (h *KCandleHandler) Delete(ginContext *gin.Context) {
 func (h *KCandleHandler) readTime(
 	ginContext *gin.Context, name string, value string,
 ) (time.Time, bool) {
-	parsedTime, parseError := time.Parse(time.RFC3339, value)
-	if parseError != nil {
+	parsedTime, err := time.Parse(time.RFC3339, value)
+	if err != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": name + " 必須為 RFC3339 格式的時間"})
 		return time.Time{}, false
 	}

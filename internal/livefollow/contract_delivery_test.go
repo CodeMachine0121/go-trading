@@ -29,7 +29,7 @@ type contractFollowRouterUnderTest struct {
 	stop         func()
 }
 
-func newContractFollowRouterUnderTest(t *testing.T, repositoryError error) contractFollowRouterUnderTest {
+func newContractFollowRouterUnderTest(t *testing.T, err error) contractFollowRouterUnderTest {
 	gin.SetMode(gin.TestMode)
 
 	var readings atomic.Int64
@@ -45,8 +45,8 @@ func newContractFollowRouterUnderTest(t *testing.T, repositoryError error) contr
 	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
 	contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, symbol string) (tradingsymbol.ContractTradingSymbol, bool, error) {
-			if repositoryError != nil {
-				return tradingsymbol.ContractTradingSymbol{}, false, repositoryError
+			if err != nil {
+				return tradingsymbol.ContractTradingSymbol{}, false, err
 			}
 
 			switch symbol {

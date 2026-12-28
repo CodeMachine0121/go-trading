@@ -23,10 +23,10 @@ func NewContractTradingSymbolHandler(
 func (h *ContractTradingSymbolHandler) List(
 	ginContext *gin.Context,
 ) {
-	contractTradingSymbolDtos, findError := h.
+	contractTradingSymbolDtos, err := h.
 		contractTradingSymbolUseCase.List(ginContext.Request.Context())
-	if findError != nil {
-		ginContext.JSON(http.StatusBadGateway, gin.H{"message": findError.Error()})
+	if err != nil {
+		ginContext.JSON(http.StatusBadGateway, gin.H{"message": err.Error()})
 
 		return
 	}

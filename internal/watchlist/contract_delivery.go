@@ -28,16 +28,16 @@ func (h *ContractWatchlistHandler) AddToWatchlist(
 	ginContext *gin.Context,
 ) {
 	var watchlistEntryRequest ContractWatchlistEntryRequest
-	if bindError := ginContext.ShouldBindJSON(&watchlistEntryRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
+	if err := ginContext.ShouldBindJSON(&watchlistEntryRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
 
 		return
 	}
 
-	addError := h.contractWatchlistUseCase.AddToWatchlist(
+	err := h.contractWatchlistUseCase.AddToWatchlist(
 		ginContext.Request.Context(), watchlistEntryRequest.Symbol)
-	if addError != nil {
-		h.reportWatchlistFailure(ginContext, addError)
+	if err != nil {
+		h.reportWatchlistFailure(ginContext, err)
 
 		return
 	}
@@ -50,10 +50,10 @@ func (h *ContractWatchlistHandler) AddToWatchlist(
 func (h *ContractWatchlistHandler) RemoveFromWatchlist(
 	ginContext *gin.Context,
 ) {
-	removeError := h.contractWatchlistUseCase.
+	err := h.contractWatchlistUseCase.
 		RemoveFromWatchlist(ginContext.Request.Context(), ginContext.Param("symbol"))
-	if removeError != nil {
-		h.reportWatchlistFailure(ginContext, removeError)
+	if err != nil {
+		h.reportWatchlistFailure(ginContext, err)
 
 		return
 	}
@@ -62,16 +62,16 @@ func (h *ContractWatchlistHandler) RemoveFromWatchlist(
 }
 
 func (h *ContractWatchlistHandler) reportWatchlistFailure(
-	ginContext *gin.Context, watchlistError error,
+	ginContext *gin.Context, err error,
 ) {
 	switch {
-	case errors.Is(watchlistError, tradingsymbol.ErrWatchlistEntryValidation),
-		errors.Is(watchlistError, tradingsymbol.ErrTradingSymbolNotInMarket):
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": watchlistError.Error()})
-	case errors.Is(watchlistError, tradingsymbol.ErrMarketDataSourceUnavailable):
-		ginContext.JSON(http.StatusServiceUnavailable, gin.H{"message": watchlistError.Error()})
+	case errors.Is(err, tradingsymbol.ErrWatchlistEntryValidation),
+		errors.Is(err, tradingsymbol.ErrTradingSymbolNotInMarket):
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
+	case errors.Is(err, tradingsymbol.ErrMarketDataSourceUnavailable):
+		ginContext.JSON(http.StatusServiceUnavailable, gin.H{"message": err.Error()})
 	default:
-		ginContext.JSON(http.StatusBadGateway, gin.H{"message": watchlistError.Error()})
+		ginContext.JSON(http.StatusBadGateway, gin.H{"message": err.Error()})
 	}
 }
 

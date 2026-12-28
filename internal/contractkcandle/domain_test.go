@@ -49,9 +49,9 @@ func figure(value string) decimal.NullDecimal {
 func TestNewContractKCandleDomainStoresEveryFigureWhenAllAreGiven(t *testing.T) {
 	writeDto := validContractWriteDto()
 
-	contractDomain, buildError := NewContractKCandleDomain(writeDto, contractCurrentTime)
+	contractDomain, err := NewContractKCandleDomain(writeDto, contractCurrentTime)
 
-	assert.NoError(t, buildError)
+	assert.NoError(t, err)
 	storedCandle := contractDomain.ToEntity()
 	assert.Equal(t, "BTCUSDT", storedCandle.Symbol)
 	assert.Equal(t, writeDto.OpenTime, storedCandle.OpenTime)
@@ -115,10 +115,10 @@ func TestNewContractKCandleDomainRejectsAMissingFigure(t *testing.T) {
 			writeDto := validContractWriteDto()
 			testCase.breakWriteDto(&writeDto)
 
-			_, buildError := NewContractKCandleDomain(writeDto, contractCurrentTime)
+			_, err := NewContractKCandleDomain(writeDto, contractCurrentTime)
 
-			assert.ErrorIs(t, buildError, ErrContractKCandleValidation)
-			assert.Contains(t, buildError.Error(), testCase.expectedMessage)
+			assert.ErrorIs(t, err, ErrContractKCandleValidation)
+			assert.Contains(t, err.Error(), testCase.expectedMessage)
 		})
 	}
 }
@@ -180,10 +180,10 @@ func TestNewContractKCandleDomainRejectsAnUnlawfulFigure(t *testing.T) {
 			writeDto := validContractWriteDto()
 			testCase.breakWriteDto(&writeDto)
 
-			_, buildError := NewContractKCandleDomain(writeDto, contractCurrentTime)
+			_, err := NewContractKCandleDomain(writeDto, contractCurrentTime)
 
-			assert.ErrorIs(t, buildError, ErrContractKCandleValidation)
-			assert.Contains(t, buildError.Error(), testCase.expectedMessage)
+			assert.ErrorIs(t, err, ErrContractKCandleValidation)
+			assert.Contains(t, err.Error(), testCase.expectedMessage)
 		})
 	}
 }
@@ -192,9 +192,9 @@ func TestNewContractKCandleDomainAcceptsAZeroTradeCount(t *testing.T) {
 	writeDto := validContractWriteDto()
 	writeDto.TradeCount = tradeCountOf(0)
 
-	contractDomain, buildError := NewContractKCandleDomain(writeDto, contractCurrentTime)
+	contractDomain, err := NewContractKCandleDomain(writeDto, contractCurrentTime)
 
-	assert.NoError(t, buildError)
+	assert.NoError(t, err)
 	assert.Equal(t, int64(0), contractDomain.ToEntity().TradeCount)
 }
 
@@ -209,9 +209,9 @@ func TestNewContractKCandleDomainAcceptsAMarkPriceFarFromTheLastPrice(t *testing
 	writeDto.MarkLow = decimal.NewNullDecimal(decimal.RequireFromString("100000"))
 	writeDto.MarkClose = decimal.NewNullDecimal(decimal.RequireFromString("100000"))
 
-	contractDomain, buildError := NewContractKCandleDomain(writeDto, contractCurrentTime)
+	contractDomain, err := NewContractKCandleDomain(writeDto, contractCurrentTime)
 
-	assert.NoError(t, buildError)
+	assert.NoError(t, err)
 	storedCandle := contractDomain.ToEntity()
 	assert.True(t, decimal.RequireFromString("100").Equal(storedCandle.Close))
 	assert.True(t, decimal.RequireFromString("100000").Equal(storedCandle.MarkClose))
@@ -235,9 +235,9 @@ func TestNewContractKCandleDomainKeepsTheIndexPriceAndPremiumIndexAsGiven(t *tes
 			writeDto.PremiumIndexLow = figure(testCase.premiumLow)
 			writeDto.PremiumIndexClose = figure(testCase.premiumClose)
 
-			contractDomain, buildError := NewContractKCandleDomain(writeDto, contractCurrentTime)
+			contractDomain, err := NewContractKCandleDomain(writeDto, contractCurrentTime)
 
-			assert.NoError(t, buildError)
+			assert.NoError(t, err)
 			storedCandle := contractDomain.ToEntity()
 			assert.True(t, decimal.RequireFromString(testCase.premiumOpen).Equal(storedCandle.PremiumIndexOpen.Decimal))
 			assert.True(t, decimal.RequireFromString(testCase.premiumHigh).Equal(storedCandle.PremiumIndexHigh.Decimal))
@@ -310,10 +310,10 @@ func TestNewContractKCandleDomainJudgesTheIndexPriceAndPremiumIndex(t *testing.T
 			writeDto := validContractWriteDto()
 			testCase.breakWriteDto(&writeDto)
 
-			_, buildError := NewContractKCandleDomain(writeDto, contractCurrentTime)
+			_, err := NewContractKCandleDomain(writeDto, contractCurrentTime)
 
-			assert.ErrorIs(t, buildError, ErrContractKCandleValidation)
-			assert.ErrorContains(t, buildError, testCase.expectedMessage)
+			assert.ErrorIs(t, err, ErrContractKCandleValidation)
+			assert.ErrorContains(t, err, testCase.expectedMessage)
 		})
 	}
 }
@@ -324,7 +324,7 @@ func TestNewContractKCandleDomainAcceptsAnIndexPriceFarFromTheLastPrice(t *testi
 	writeDto.High = decimal.RequireFromString("90000")
 	writeDto.IndexClose = figure("87000")
 
-	_, buildError := NewContractKCandleDomain(writeDto, contractCurrentTime)
+	_, err := NewContractKCandleDomain(writeDto, contractCurrentTime)
 
-	assert.NoError(t, buildError)
+	assert.NoError(t, err)
 }

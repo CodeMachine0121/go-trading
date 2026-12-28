@@ -105,10 +105,10 @@ func TestAssistantChartDrawingBatchDomainRefusesWithoutReadingTheMarket(t *testi
 
 	for _, testCase := range cases {
 		t.Run(testCase.name, func(t *testing.T) {
-			_, batchError := NewAssistantChartDrawingBatchDomain(testCase.batch, chartDrawingLimits)
+			_, err := NewAssistantChartDrawingBatchDomain(testCase.batch, chartDrawingLimits)
 
-			assert.ErrorIs(t, batchError, ErrChartDrawingValidation)
-			assert.ErrorContains(t, batchError, testCase.refusalText)
+			assert.ErrorIs(t, err, ErrChartDrawingValidation)
+			assert.ErrorContains(t, err, testCase.refusalText)
 		})
 	}
 
@@ -122,32 +122,32 @@ func TestAssistantChartDrawingBatchDomainRefusesWithoutReadingTheMarket(t *testi
 	}
 
 	t.Run("twenty drawings are one batch and all of them are drawn", func(t *testing.T) {
-		batch, batchError := NewAssistantChartDrawingBatchDomain(batchOfSize(20), chartDrawingLimits)
-		require.NoError(t, batchError)
+		batch, err := NewAssistantChartDrawingBatchDomain(batchOfSize(20), chartDrawingLimits)
+		require.NoError(t, err)
 
-		drawings, drawingsError := batch.ToDrawings([]ChartDrawingAnchorCandleDto{anchorCandle(assistantAnchorMoment)})
+		drawings, err := batch.ToDrawings([]ChartDrawingAnchorCandleDto{anchorCandle(assistantAnchorMoment)})
 
-		require.NoError(t, drawingsError)
+		require.NoError(t, err)
 		assert.Len(t, drawings, 20)
 	})
 
 	t.Run("twenty-one drawings are refused", func(t *testing.T) {
-		_, batchError := NewAssistantChartDrawingBatchDomain(batchOfSize(21), chartDrawingLimits)
+		_, err := NewAssistantChartDrawingBatchDomain(batchOfSize(21), chartDrawingLimits)
 
-		assert.ErrorIs(t, batchError, ErrChartDrawingValidation)
-		assert.ErrorContains(t, batchError, "一次最多新增 20 個繪圖，收到 21 個")
+		assert.ErrorIs(t, err, ErrChartDrawingValidation)
+		assert.ErrorContains(t, err, "一次最多新增 20 個繪圖，收到 21 個")
 	})
 }
 
 func TestAssistantChartDrawingBatchDomainReadsOneBucketPerAnchorTime(t *testing.T) {
 	secondMoment := assistantAnchorMoment.Add(4 * time.Hour)
-	batch, batchError := NewAssistantChartDrawingBatchDomain(assistantBatch("4h",
+	batch, err := NewAssistantChartDrawingBatchDomain(assistantBatch("4h",
 		AssistantChartDrawingWriteDto{Kind: "trendLine", Anchors: []AssistantChartDrawingAnchorWriteDto{
 			pricedAnchor(assistantAnchorMoment, "60000"), pricedAnchor(secondMoment, "63000"),
 		}},
 		assistantHorizontalLine(snappedAnchor(assistantAnchorMoment, "low")),
 	), chartDrawingLimits)
-	require.NoError(t, batchError)
+	require.NoError(t, err)
 
 	assert.Equal(t, []kcandle.KCandleSeriesQueryDto{
 		{Symbol: "BTCUSDT", StartTime: assistantAnchorMoment, EndTime: secondMoment.Add(-time.Nanosecond), Interval: "4h"},
@@ -160,25 +160,25 @@ func TestAssistantChartDrawingBatchDomainPinsAnchorsToCandles(t *testing.T) {
 	t.Run("a snap takes that price of the candle", func(t *testing.T) {
 		snapCases := map[string]string{"open": "61500", "high": "62400", "low": "61200", "close": "61800"}
 		for snapTo, expectedPrice := range snapCases {
-			batch, batchError := NewAssistantChartDrawingBatchDomain(
+			batch, err := NewAssistantChartDrawingBatchDomain(
 				assistantBatch("1h", assistantHorizontalLine(snappedAnchor(assistantAnchorMoment, snapTo))), chartDrawingLimits)
-			require.NoError(t, batchError)
+			require.NoError(t, err)
 
-			drawings, drawingsError := batch.ToDrawings([]ChartDrawingAnchorCandleDto{anchorCandle(assistantAnchorMoment)})
+			drawings, err := batch.ToDrawings([]ChartDrawingAnchorCandleDto{anchorCandle(assistantAnchorMoment)})
 
-			require.NoError(t, drawingsError)
+			require.NoError(t, err)
 			assert.Equal(t, expectedPrice, drawings[0].ToDto(1).Anchors[0].Price.String(), snapTo)
 		}
 	})
 
 	t.Run("a given price is kept and the drawing records the answer it came from", func(t *testing.T) {
-		batch, batchError := NewAssistantChartDrawingBatchDomain(
+		batch, err := NewAssistantChartDrawingBatchDomain(
 			assistantBatch("1h", assistantHorizontalLine(pricedAnchor(assistantAnchorMoment, "60000"))), chartDrawingLimits)
-		require.NoError(t, batchError)
+		require.NoError(t, err)
 
-		drawings, drawingsError := batch.ToDrawings([]ChartDrawingAnchorCandleDto{anchorCandle(assistantAnchorMoment)})
+		drawings, err := batch.ToDrawings([]ChartDrawingAnchorCandleDto{anchorCandle(assistantAnchorMoment)})
 
-		require.NoError(t, drawingsError)
+		require.NoError(t, err)
 		drawing := drawings[0].ToDto(1)
 		assert.Equal(t, "60000", drawing.Anchors[0].Price.String())
 		assert.Equal(t, "assistant", drawing.Source)
@@ -195,25 +195,25 @@ func TestAssistantChartDrawingBatchDomainPinsAnchorsToCandles(t *testing.T) {
 		batchDto := assistantBatch("1h", assistantHorizontalLine(pricedAnchor(assistantAnchorMoment, "60000")))
 		batchDto.ConversationID = 0
 		batchDto.TurnID = 0
-		batch, batchError := NewAssistantChartDrawingBatchDomain(batchDto, chartDrawingLimits)
-		require.NoError(t, batchError)
+		batch, err := NewAssistantChartDrawingBatchDomain(batchDto, chartDrawingLimits)
+		require.NoError(t, err)
 
-		drawings, drawingsError := batch.ToDrawings([]ChartDrawingAnchorCandleDto{anchorCandle(assistantAnchorMoment)})
+		drawings, err := batch.ToDrawings([]ChartDrawingAnchorCandleDto{anchorCandle(assistantAnchorMoment)})
 
-		require.NoError(t, drawingsError)
+		require.NoError(t, err)
 		assert.Equal(t, "assistant", drawings[0].ToDto(1).Source)
 		assert.Nil(t, drawings[0].ToDto(1).AssistantConversationID)
 		assert.Nil(t, drawings[0].ToDto(1).AssistantTurnID)
 	})
 
 	t.Run("an anchor without a candle refuses the whole batch", func(t *testing.T) {
-		batch, batchError := NewAssistantChartDrawingBatchDomain(assistantBatch("1d",
+		batch, err := NewAssistantChartDrawingBatchDomain(assistantBatch("1d",
 			assistantHorizontalLine(snappedAnchor(time.Date(2026, 10, 25, 0, 0, 0, 0, time.UTC), "close"))), chartDrawingLimits)
-		require.NoError(t, batchError)
+		require.NoError(t, err)
 
-		_, drawingsError := batch.ToDrawings(nil)
+		_, err = batch.ToDrawings(nil)
 
-		assert.ErrorIs(t, drawingsError, ErrChartDrawingValidation)
-		assert.ErrorContains(t, drawingsError, "第 1 個繪圖第 1 個錨點：2026-10-25T00:00:00Z 沒有 1d K 線")
+		assert.ErrorIs(t, err, ErrChartDrawingValidation)
+		assert.ErrorContains(t, err, "第 1 個繪圖第 1 個錨點：2026-10-25T00:00:00Z 沒有 1d K 線")
 	})
 }

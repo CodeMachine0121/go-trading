@@ -120,19 +120,19 @@ func (c contractIngestionUnderTest) holdingStatistics(day time.Time, heldCount i
 }
 
 func (c contractIngestionUnderTest) archiveAnswers(
-	day time.Time, statistics []contractmarketdata.ContractPositionStatisticArchiveVo, found bool, fetchError error,
+	day time.Time, statistics []contractmarketdata.ContractPositionStatisticArchiveVo, found bool, err error,
 ) {
 	c.archiveProxy.EXPECT().
-		FetchDailyPositionStatistics(mock.Anything, "BTCUSDT", day).Return(statistics, found, fetchError).Once()
+		FetchDailyPositionStatistics(mock.Anything, "BTCUSDT", day).Return(statistics, found, err).Once()
 }
 
 func (c contractIngestionUnderTest) startSyncing(t *testing.T, lookbackDays int) ContractKCandleHistorySyncRunDto {
 	t.Helper()
 
-	startedRun, startError := c.useCase.StartSymbolHistorySync(
+	startedRun, err := c.useCase.StartSymbolHistorySync(
 		t.Context(), kcandle.KCandleHistorySyncDto{Symbol: "BTCUSDT", LookbackDays: lookbackDays},
 		contractHistoryCeilingDays)
-	require.NoError(t, startError)
+	require.NoError(t, err)
 
 	return startedRun
 }
@@ -456,12 +456,12 @@ func TestContractHistorySyncWritesHowManyDaysAreBehindItBeforeAskingAboutTheNext
 func TestContractHistorySyncRefusingALookbackAsksTheArchiveNothing(t *testing.T) {
 	underTest := newContractHistorySyncUnderTest(t, statisticSyncAt)
 
-	_, startError := underTest.useCase.StartSymbolHistorySync(
+	_, err := underTest.useCase.StartSymbolHistorySync(
 		t.Context(), kcandle.KCandleHistorySyncDto{Symbol: "BTCUSDT", LookbackDays: contractHistoryCeilingDays + 1},
 		contractHistoryCeilingDays)
 
-	require.Error(t, startError)
-	assert.Contains(t, startError.Error(), "3650")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "3650")
 }
 
 func TestContractHistorySyncRunReadsBackWithBothGroupsApart(t *testing.T) {
@@ -475,9 +475,9 @@ func TestContractHistorySyncRunReadsBackWithBothGroupsApart(t *testing.T) {
 			PositionStatisticFetchFailureReason: "archive refused",
 		}, true, nil).Once()
 
-	readRun, readError := underTest.useCase.GetSymbolHistorySync(t.Context(), 7)
+	readRun, err := underTest.useCase.GetSymbolHistorySync(t.Context(), 7)
 
-	require.NoError(t, readError)
+	require.NoError(t, err)
 	assert.Equal(t, 1000, readRun.StoredCount)
 	assert.Equal(t, 2, readRun.SkippedCount)
 	assert.Equal(t, "candles refused", readRun.FetchFailureReason)
@@ -492,9 +492,9 @@ func TestContractHistorySyncRunCannotBeReadWhenStorageBreaks(t *testing.T) {
 	underTest.syncRunRepository.EXPECT().FindByID(mock.Anything, uint(7)).
 		Return(ContractKCandleHistorySyncRun{}, false, errStatisticsBroken).Once()
 
-	_, readError := underTest.useCase.GetSymbolHistorySync(t.Context(), 7)
+	_, err := underTest.useCase.GetSymbolHistorySync(t.Context(), 7)
 
-	assert.ErrorIs(t, readError, errStatisticsBroken)
+	assert.ErrorIs(t, err, errStatisticsBroken)
 }
 
 func TestContractHistorySyncStoresNothingWhenEveryDayIsAlreadyWhole(t *testing.T) {
@@ -557,10 +557,10 @@ func newRegisteredContractSyncUnderTest(t *testing.T) contractIngestionUnderTest
 
 func startContractHistorySync(t *testing.T, underTest contractIngestionUnderTest) error {
 	t.Helper()
-	_, startError := underTest.useCase.StartSymbolHistorySync(t.Context(),
+	_, err := underTest.useCase.StartSymbolHistorySync(t.Context(),
 		kcandle.KCandleHistorySyncDto{Symbol: "BTCUSDT", LookbackDays: 2}, contractHistoryCeilingDays)
 
-	return startError
+	return err
 }
 
 // writtenDuring is every version of the run a sync writes until it is closed, after the first one that starts it.

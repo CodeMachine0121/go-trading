@@ -37,9 +37,9 @@ type WatchlistEntryDomain struct {
 func NewWatchlistEntryDomain(
 	entryDto WatchlistEntryDto, marketCatalogDomain market.MarketCatalogDomain,
 ) (WatchlistEntryDomain, error) {
-	tradingSymbolDomain, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(entryDto.Symbol))
-	if symbolError != nil {
-		return WatchlistEntryDomain{}, fmt.Errorf("%w: %w", ErrWatchlistEntryValidation, symbolError)
+	tradingSymbolDomain, err := market.NewTradingSymbolDomain(strings.TrimSpace(entryDto.Symbol))
+	if err != nil {
+		return WatchlistEntryDomain{}, fmt.Errorf("%w: %w", ErrWatchlistEntryValidation, err)
 	}
 
 	if !marketCatalogDomain.IsRecognised(entryDto.Market) {

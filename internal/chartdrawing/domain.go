@@ -93,10 +93,10 @@ func (c ChartDrawingBoardDomain) Replace(
 			provenance = ChartDrawingProvenanceVo{Source: ChartDrawingSourceManual}
 		}
 
-		drawing, drawingError := NewChartDrawingDomain(writeDto.Kind, writeDto.Anchors, writeDto.Style, provenance)
-		if drawingError != nil {
+		drawing, err := NewChartDrawingDomain(writeDto.Kind, writeDto.Anchors, writeDto.Style, provenance)
+		if err != nil {
 			return ChartDrawingBoardDomain{}, fmt.Errorf(
-				"%w: 第 %d 個繪圖：%w", ErrChartDrawingValidation, position+1, drawingError)
+				"%w: 第 %d 個繪圖：%w", ErrChartDrawingValidation, position+1, err)
 		}
 
 		drawingID := writeDto.ID
@@ -240,9 +240,9 @@ func NewChartDrawingDomain(
 	kindValue string, anchorDtos []ChartDrawingAnchorDto, styleDto ChartDrawingStyleWriteDto,
 	provenance ChartDrawingProvenanceVo,
 ) (ChartDrawingDomain, error) {
-	kind, kindError := NewChartDrawingKindDomain(kindValue)
-	if kindError != nil {
-		return ChartDrawingDomain{}, kindError
+	kind, err := NewChartDrawingKindDomain(kindValue)
+	if err != nil {
+		return ChartDrawingDomain{}, err
 	}
 
 	if anchorCountError := kind.CheckAnchorCount(len(anchorDtos)); anchorCountError != nil {
@@ -261,9 +261,9 @@ func NewChartDrawingDomain(
 		anchors = append(anchors, ChartDrawingAnchorDto{OpenTime: anchorDto.OpenTime.UTC(), Price: anchorDto.Price})
 	}
 
-	style, styleError := NewChartDrawingStyleDomain(kind, styleDto)
-	if styleError != nil {
-		return ChartDrawingDomain{}, styleError
+	style, err := NewChartDrawingStyleDomain(kind, styleDto)
+	if err != nil {
+		return ChartDrawingDomain{}, err
 	}
 
 	return ChartDrawingDomain{kind: kind, anchors: anchors, style: style, provenance: provenance}, nil
@@ -383,9 +383,9 @@ func NewChartDrawingPlaceDomain(placeDto ChartDrawingBoardPlaceDto) (ChartDrawin
 			"%w: 市場只能是現貨（spot）或合約（contract），收到的是「%s」", ErrChartDrawingValidation, placeDto.Market)
 	}
 
-	tradingSymbol, symbolError := market.NewTradingSymbolDomain(placeDto.Symbol)
-	if symbolError != nil {
-		return ChartDrawingPlaceDomain{}, fmt.Errorf("%w: %w", ErrChartDrawingValidation, symbolError)
+	tradingSymbol, err := market.NewTradingSymbolDomain(placeDto.Symbol)
+	if err != nil {
+		return ChartDrawingPlaceDomain{}, fmt.Errorf("%w: %w", ErrChartDrawingValidation, err)
 	}
 
 	return ChartDrawingPlaceDomain{ownerID: placeDto.OwnerID, market: tradableMarket, symbol: tradingSymbol.Value()}, nil

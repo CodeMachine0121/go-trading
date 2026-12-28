@@ -29,15 +29,15 @@ func NewWatchlistUseCase(
 func (u *WatchlistUseCase) AddToWatchlist(
 	ctx context.Context, entryDto tradingsymbol.WatchlistEntryDto,
 ) error {
-	if addError := u.tradingSymbolUseCase.AddToWatchlist(
-		ctx, entryDto); addError != nil {
-		return addError
+	if err := u.tradingSymbolUseCase.AddToWatchlist(
+		ctx, entryDto); err != nil {
+		return err
 	}
 
-	if _, catchUpError := u.kCandleIngestionUseCase.CatchUpSymbol(
-		ctx, entryDto.Symbol); catchUpError != nil {
+	if _, err := u.kCandleIngestionUseCase.CatchUpSymbol(
+		ctx, entryDto.Symbol); err != nil {
 		log.Printf("watchlist: %s was added but could not be caught up: %v",
-			entryDto.Symbol, catchUpError)
+			entryDto.Symbol, err)
 	}
 
 	return nil

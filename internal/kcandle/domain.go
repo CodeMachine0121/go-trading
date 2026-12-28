@@ -37,9 +37,9 @@ type KCandleDomain struct {
 
 // NewKCandleDomain validates every K candle rule, judging "in the future" against currentTime.
 func NewKCandleDomain(writeDto KCandleWriteDto, currentTime time.Time) (KCandleDomain, error) {
-	tradingSymbol, symbolError := market.NewTradingSymbolDomain(writeDto.Symbol)
-	if symbolError != nil {
-		return KCandleDomain{}, fmt.Errorf("%w: %w", ErrKCandleValidation, symbolError)
+	tradingSymbol, err := market.NewTradingSymbolDomain(writeDto.Symbol)
+	if err != nil {
+		return KCandleDomain{}, fmt.Errorf("%w: %w", ErrKCandleValidation, err)
 	}
 
 	openTime := writeDto.OpenTime.UTC()

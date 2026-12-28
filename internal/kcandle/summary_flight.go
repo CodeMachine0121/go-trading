@@ -38,9 +38,9 @@ func (k *KCandleSummaryFlight[T]) Do(
 	day time.Time,
 	work func(context.Context) (T, error),
 ) (T, error) {
-	if contextError := ctx.Err(); contextError != nil {
+	if err := ctx.Err(); err != nil {
 		var zero T
-		return zero, contextError
+		return zero, err
 	}
 
 	key := kCandleSummaryFlightKey{symbol: symbol, dayStart: day.UTC().Unix()}
@@ -62,11 +62,11 @@ func (k *KCandleSummaryFlight[T]) Do(
 
 		go func() {
 			defer cancelWork()
-			value, workError := work(workContext)
+			value, err := work(workContext)
 
 			k.mutex.Lock()
 			call.value = value
-			call.err = workError
+			call.err = err
 			if k.inFlight[key] == call {
 				delete(k.inFlight, key)
 			}

@@ -43,10 +43,10 @@ func NewTradingSymbolUseCase(
 func (u *TradingSymbolUseCase) List(
 	ctx context.Context,
 ) ([]TradingSymbolDto, error) {
-	registeredSymbols, findRegisteredError := u.tradingSymbolRepository.List(
+	registeredSymbols, err := u.tradingSymbolRepository.List(
 		ctx)
-	if findRegisteredError != nil {
-		return nil, findRegisteredError
+	if err != nil {
+		return nil, err
 	}
 
 	registrationsByName := make(map[string]TradingSymbol, len(registeredSymbols))
@@ -95,14 +95,14 @@ func (u *TradingSymbolUseCase) List(
 func (u *TradingSymbolUseCase) RegisterHeld(
 	ctx context.Context,
 ) ([]string, error) {
-	registeredSymbols, findRegisteredError := u.tradingSymbolRepository.List(ctx)
-	if findRegisteredError != nil {
-		return nil, findRegisteredError
+	registeredSymbols, err := u.tradingSymbolRepository.List(ctx)
+	if err != nil {
+		return nil, err
 	}
 
-	heldSymbols, findHeldError := u.kCandleSymbolLister.ListDistinctSymbols(ctx)
-	if findHeldError != nil {
-		return nil, findHeldError
+	heldSymbols, err := u.kCandleSymbolLister.ListDistinctSymbols(ctx)
+	if err != nil {
+		return nil, err
 	}
 
 	alreadyRegistered := u.namesOf(registeredSymbols)
@@ -138,9 +138,9 @@ func (u *TradingSymbolUseCase) RegisterHeld(
 func (u *TradingSymbolUseCase) RegisterDefaults(
 	ctx context.Context,
 ) ([]string, error) {
-	registeredSymbols, findError := u.tradingSymbolRepository.List(ctx)
-	if findError != nil {
-		return nil, findError
+	registeredSymbols, err := u.tradingSymbolRepository.List(ctx)
+	if err != nil {
+		return nil, err
 	}
 
 	alreadyRegistered := u.namesOf(registeredSymbols)
@@ -172,16 +172,16 @@ func (u *TradingSymbolUseCase) RegisterDefaults(
 func (u *TradingSymbolUseCase) AddToWatchlist(
 	ctx context.Context, entryDto WatchlistEntryDto,
 ) error {
-	watchlistEntryDomain, validationError := NewWatchlistEntryDomain(
+	watchlistEntryDomain, err := NewWatchlistEntryDomain(
 		entryDto, u.marketCatalogDomain)
-	if validationError != nil {
-		return validationError
+	if err != nil {
+		return err
 	}
 
-	listing, lookupError := u.symbolLookupProxy.LookUpSymbol(
+	listing, err := u.symbolLookupProxy.LookUpSymbol(
 		ctx, watchlistEntryDomain.Market(), watchlistEntryDomain.Symbol())
-	if lookupError != nil {
-		return fmt.Errorf("%w: %w", ErrMarketDataSourceUnavailable, lookupError)
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrMarketDataSourceUnavailable, err)
 	}
 
 	if !listing.IsListed {
@@ -190,10 +190,10 @@ func (u *TradingSymbolUseCase) AddToWatchlist(
 			watchlistEntryDomain.Symbol(), watchlistEntryDomain.Market())
 	}
 
-	previouslyRegistered, _, findError := u.tradingSymbolRepository.FindBySymbol(
+	previouslyRegistered, _, err := u.tradingSymbolRepository.FindBySymbol(
 		ctx, watchlistEntryDomain.Symbol())
-	if findError != nil {
-		return findError
+	if err != nil {
+		return err
 	}
 
 	// The display name is rewritten every time, so re-adding picks up a company rename.
@@ -207,15 +207,15 @@ func (u *TradingSymbolUseCase) AddToWatchlist(
 func (u *TradingSymbolUseCase) RemoveFromWatchlist(
 	ctx context.Context, symbol string,
 ) error {
-	tradingSymbolDomain, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
-	if symbolError != nil {
-		return fmt.Errorf("%w: %w", ErrWatchlistEntryValidation, symbolError)
+	tradingSymbolDomain, err := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrWatchlistEntryValidation, err)
 	}
 
-	registeredSymbol, isRegistered, findError := u.tradingSymbolRepository.
+	registeredSymbol, isRegistered, err := u.tradingSymbolRepository.
 		FindBySymbol(ctx, tradingSymbolDomain.Value())
-	if findError != nil {
-		return findError
+	if err != nil {
+		return err
 	}
 
 	if !isRegistered || !registeredSymbol.IsWatched {

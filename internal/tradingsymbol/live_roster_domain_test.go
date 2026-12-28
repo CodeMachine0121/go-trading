@@ -15,8 +15,8 @@ import (
 func rosterAt(t *testing.T, moment string) time.Time {
 	t.Helper()
 
-	parsedTime, parseError := time.Parse(time.RFC3339, moment)
-	require.NoError(t, parseError)
+	parsedTime, err := time.Parse(time.RFC3339, moment)
+	require.NoError(t, err)
 
 	return parsedTime
 }

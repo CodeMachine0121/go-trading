@@ -30,10 +30,10 @@ func TestNewKCandleDomainAcceptsACandleFromAMarketThatReportsFewerFigures(t *tes
 	writeDto.TakerBuyBaseVolume = decimal.NullDecimal{}
 	writeDto.TakerBuyQuoteVolume = decimal.NullDecimal{}
 
-	kCandleDomain, validationError := NewKCandleDomain(
+	kCandleDomain, err := NewKCandleDomain(
 		writeDto, time.Date(2026, 8, 29, 9, 0, 0, 0, time.UTC))
 
-	assert.NoError(t, validationError)
+	assert.NoError(t, err)
 
 	storedKCandle := kCandleDomain.ToEntity()
 	assert.False(t, storedKCandle.QuoteVolume.Valid)
@@ -60,9 +60,9 @@ func TestNewKCandleDomainAcceptsAnyWholeMinute(t *testing.T) {
 			writeDto := validWriteDto()
 			writeDto.OpenTime = testCase.openTime
 
-			kCandleDomain, validationError := NewKCandleDomain(writeDto, currentTime)
+			kCandleDomain, err := NewKCandleDomain(writeDto, currentTime)
 
-			assert.NoError(t, validationError)
+			assert.NoError(t, err)
 			assert.Equal(t, testCase.openTime, kCandleDomain.ToEntity().OpenTime)
 		})
 	}

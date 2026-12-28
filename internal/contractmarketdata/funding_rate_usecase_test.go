@@ -86,9 +86,9 @@ func TestFundingRateRoundAsksOnlyForWhatCameAfterTheLastHeldSettlement(t *testin
 			return 1, nil
 		}).Once()
 
-	report, roundError := underTest.useCase.RunRound(t.Context())
+	report, err := underTest.useCase.RunRound(t.Context())
 
-	require.NoError(t, roundError)
+	require.NoError(t, err)
 	require.Len(t, report.SymbolReports, 1)
 	assert.Equal(t, "BTCUSDT", report.SymbolReports[0].Symbol)
 	assert.Equal(t, 1, report.SymbolReports[0].StoredCount)
@@ -105,9 +105,9 @@ func TestFundingRateRoundAsksFromTheFirstSettlementWhenNothingIsHeld(t *testing.
 		return len(contractFundingRateSettlements) == 0
 	})).Return(0, nil).Once()
 
-	report, roundError := underTest.useCase.RunRound(t.Context())
+	report, err := underTest.useCase.RunRound(t.Context())
 
-	require.NoError(t, roundError)
+	require.NoError(t, err)
 	assert.Equal(t, 0, report.SymbolReports[0].StoredCount)
 	assert.Empty(t, report.SymbolReports[0].FetchFailureReason)
 	assert.Equal(t, 0, report.SymbolReports[0].SkippedCount)
@@ -126,9 +126,9 @@ func TestFundingRateRoundSkipsTheSettlementThatBreaksARuleAndStoresTheRest(t *te
 		return len(contractFundingRateSettlements) == 1
 	})).Return(1, nil).Once()
 
-	report, roundError := underTest.useCase.RunRound(t.Context())
+	report, err := underTest.useCase.RunRound(t.Context())
 
-	require.NoError(t, roundError)
+	require.NoError(t, err)
 	symbolReport := report.SymbolReports[0]
 	assert.Equal(t, 1, symbolReport.StoredCount)
 	assert.Equal(t, 1, symbolReport.SkippedCount)
@@ -150,9 +150,9 @@ func TestFundingRateRoundLeavesOneContractsFailureToItself(t *testing.T) {
 		return len(contractFundingRateSettlements) == 1
 	})).Return(1, nil).Once()
 
-	report, roundError := underTest.useCase.RunRound(t.Context())
+	report, err := underTest.useCase.RunRound(t.Context())
 
-	require.NoError(t, roundError)
+	require.NoError(t, err)
 	require.Len(t, report.SymbolReports, 2)
 	assert.Equal(t, "BTCUSDT", report.SymbolReports[0].Symbol)
 	assert.Contains(t, report.SymbolReports[0].FetchFailureReason, "venue unreachable")
@@ -185,9 +185,9 @@ func TestFundingRateRoundReportsStorageFailingForThatContract(t *testing.T) {
 			underTest.watching("BTCUSDT")
 			testCase.arrange(underTest)
 
-			report, roundError := underTest.useCase.RunRound(t.Context())
+			report, err := underTest.useCase.RunRound(t.Context())
 
-			require.NoError(t, roundError)
+			require.NoError(t, err)
 			assert.Contains(t, report.SymbolReports[0].FetchFailureReason, "storage unreachable")
 			assert.Equal(t, 0, report.SymbolReports[0].StoredCount)
 		})
@@ -198,9 +198,9 @@ func TestFundingRateRoundAsksNothingOfAnEmptyWatchlist(t *testing.T) {
 	underTest := newFundingRateUseCaseUnderTest(t)
 	underTest.watching()
 
-	report, roundError := underTest.useCase.RunRound(t.Context())
+	report, err := underTest.useCase.RunRound(t.Context())
 
-	require.NoError(t, roundError)
+	require.NoError(t, err)
 	assert.Empty(t, report.SymbolReports)
 }
 
@@ -208,9 +208,9 @@ func TestFundingRateRoundDoesNotRunWhenTheWatchlistCannotBeRead(t *testing.T) {
 	underTest := newFundingRateUseCaseUnderTest(t)
 	underTest.symbolRepository.EXPECT().ListWatched(mock.Anything).Return(nil, errors.New("storage unreachable")).Once()
 
-	_, roundError := underTest.useCase.RunRound(t.Context())
+	_, err := underTest.useCase.RunRound(t.Context())
 
-	assert.ErrorContains(t, roundError, "storage unreachable")
+	assert.ErrorContains(t, err, "storage unreachable")
 }
 
 func TestFundingRateRoundForOneContractCatchesUpARegisteredOne(t *testing.T) {
@@ -224,9 +224,9 @@ func TestFundingRateRoundForOneContractCatchesUpARegisteredOne(t *testing.T) {
 		return len(contractFundingRateSettlements) == 1
 	})).Return(1, nil).Once()
 
-	symbolReport, catchUpError := underTest.useCase.RunRoundFor(t.Context(), " btcusdt ")
+	symbolReport, err := underTest.useCase.RunRoundFor(t.Context(), " btcusdt ")
 
-	require.NoError(t, catchUpError)
+	require.NoError(t, err)
 	assert.Equal(t, "BTCUSDT", symbolReport.Symbol)
 	assert.Equal(t, 1, symbolReport.StoredCount)
 }
@@ -251,9 +251,9 @@ func TestFundingRateRoundForOneContractRefusesWhatItCannotReach(t *testing.T) {
 			underTest := newFundingRateUseCaseUnderTest(t)
 			testCase.arrange(underTest)
 
-			_, catchUpError := underTest.useCase.RunRoundFor(t.Context(), testCase.symbol)
+			_, err := underTest.useCase.RunRoundFor(t.Context(), testCase.symbol)
 
-			assert.ErrorIs(t, catchUpError, testCase.expectedError)
+			assert.ErrorIs(t, err, testCase.expectedError)
 		})
 	}
 }
@@ -263,9 +263,9 @@ func TestFundingRateRoundForOneContractPassesAStorageFailureOn(t *testing.T) {
 	underTest.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
 		Return(tradingsymbol.ContractTradingSymbol{}, false, errors.New("storage unreachable")).Once()
 
-	_, catchUpError := underTest.useCase.RunRoundFor(t.Context(), "BTCUSDT")
+	_, err := underTest.useCase.RunRoundFor(t.Context(), "BTCUSDT")
 
-	assert.ErrorContains(t, catchUpError, "storage unreachable")
+	assert.ErrorContains(t, err, "storage unreachable")
 }
 
 func TestFundingRateSettlementsReadBackEarliestFirst(t *testing.T) {
@@ -276,11 +276,11 @@ func TestFundingRateSettlementsReadBackEarliestFirst(t *testing.T) {
 			{Symbol: "BTCUSDT", SettlementTime: settledAt(8), FundingRate: decimal.RequireFromString("-0.0002")},
 		}, nil).Once()
 
-	settlements, findError := underTest.useCase.ListSettlementsInRange(t.Context(), kcandle.KCandleQueryDto{
+	settlements, err := underTest.useCase.ListSettlementsInRange(t.Context(), kcandle.KCandleQueryDto{
 		Symbol: "BTCUSDT", StartTime: settledAt(0), EndTime: settledAt(8),
 	})
 
-	require.NoError(t, findError)
+	require.NoError(t, err)
 	require.Len(t, settlements, 2)
 	assert.Equal(t, settledAt(0), settlements[0].SettlementTime)
 	assert.True(t, decimal.RequireFromString("-0.0002").Equal(settlements[1].FundingRate))
@@ -307,10 +307,10 @@ func TestFundingRateSettlementsRefuseAQueryTheyCannotAnswer(t *testing.T) {
 			underTest := newFundingRateUseCaseUnderTest(t)
 			testCase.arrange(underTest)
 
-			_, findError := underTest.useCase.ListSettlementsInRange(t.Context(), testCase.queryDto)
+			_, err := underTest.useCase.ListSettlementsInRange(t.Context(), testCase.queryDto)
 
-			assert.ErrorIs(t, findError, ErrContractFundingRateSettlementValidation)
-			assert.ErrorContains(t, findError, testCase.expectedMessage)
+			assert.ErrorIs(t, err, ErrContractFundingRateSettlementValidation)
+			assert.ErrorContains(t, err, testCase.expectedMessage)
 		})
 	}
 }
@@ -320,12 +320,12 @@ func TestFundingRateSettlementsPassAStorageFailureOn(t *testing.T) {
 	underTest.settlementRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return(nil, errors.New("storage unreachable")).Once()
 
-	_, findError := underTest.useCase.ListSettlementsInRange(t.Context(), kcandle.KCandleQueryDto{
+	_, err := underTest.useCase.ListSettlementsInRange(t.Context(), kcandle.KCandleQueryDto{
 		Symbol: "BTCUSDT", StartTime: settledAt(0), EndTime: settledAt(8),
 	})
 
-	assert.ErrorContains(t, findError, "storage unreachable")
-	assert.NotErrorIs(t, findError, ErrContractFundingRateSettlementValidation)
+	assert.ErrorContains(t, err, "storage unreachable")
+	assert.NotErrorIs(t, err, ErrContractFundingRateSettlementValidation)
 }
 
 func TestContractFundingRateUseCaseCatchesContractsUpThroughToStorage(t *testing.T) {
@@ -341,9 +341,9 @@ func TestContractFundingRateUseCaseCatchesContractsUpThroughToStorage(t *testing
 		act  func(fundingRateUseCase *ContractFundingRateUseCase) (int, error)
 	}{
 		{name: "名單上每一檔", act: func(fundingRateUseCase *ContractFundingRateUseCase) (int, error) {
-			report, roundError := fundingRateUseCase.RunRound(t.Context())
-			if roundError != nil {
-				return 0, roundError
+			report, err := fundingRateUseCase.RunRound(t.Context())
+			if err != nil {
+				return 0, err
 			}
 			require.Len(t, report.SymbolReports, 1)
 
@@ -370,9 +370,9 @@ func TestContractFundingRateUseCaseCatchesContractsUpThroughToStorage(t *testing
 			fundingRateUseCase := NewContractFundingRateUseCase(
 				settlementRepository, symbolRepository, fundingRateProxy, now, 1000)
 
-			storedCount, actError := testCase.act(fundingRateUseCase)
+			storedCount, err := testCase.act(fundingRateUseCase)
 
-			require.NoError(t, actError)
+			require.NoError(t, err)
 			assert.Equal(t, 1, storedCount)
 		})
 	}

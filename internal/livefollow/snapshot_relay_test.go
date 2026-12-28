@@ -212,8 +212,8 @@ func TestAReplicaOffDutyShowsItsViewersWhatTheReplicaOnDutySaw(t *testing.T) {
 	testBed.theReplicaOnDutySaw("1007", time.Date(2026, 9, 8, 2, 0, 0, 0, time.UTC))
 	require.NoError(t, testBed.useCase.RefreshRelayedFollows(t.Context()))
 
-	updates, watchError := testBed.useCase.WatchKCandles(t.Context(), "2330")
-	require.NoError(t, watchError)
+	updates, err := testBed.useCase.WatchKCandles(t.Context(), "2330")
+	require.NoError(t, err)
 
 	update := firstCandleUpdateFrom(t, updates)
 	assert.Equal(t, "1007", update.KCandle.Close.String())
@@ -225,8 +225,8 @@ func TestARelayPassesOnlyWhatTheReplicaOnDutyHeardAgain(t *testing.T) {
 	firstSeenAt := time.Date(2026, 9, 8, 2, 0, 0, 0, time.UTC)
 	testBed.theReplicaOnDutySaw("1007", firstSeenAt)
 	require.NoError(t, testBed.useCase.RefreshRelayedFollows(t.Context()))
-	updates, watchError := testBed.useCase.WatchKCandles(t.Context(), "2330")
-	require.NoError(t, watchError)
+	updates, err := testBed.useCase.WatchKCandles(t.Context(), "2330")
+	require.NoError(t, err)
 	firstCandleUpdateFrom(t, updates)
 
 	testBed.theReplicaOnDutySaw("1009", firstSeenAt.Add(5*time.Second))
@@ -272,8 +272,8 @@ func TestARelayedViewerIsToldWhenTheReplicaOnDutyGoesSilent(t *testing.T) {
 	testBed := newRelayTestBedGoingQuietAfter(t, 50*time.Millisecond)
 	testBed.theReplicaOnDutySaw("1007", time.Date(2026, 9, 8, 2, 0, 0, 0, time.UTC))
 	require.NoError(t, testBed.useCase.RefreshRelayedFollows(t.Context()))
-	updates, watchError := testBed.useCase.WatchKCandles(t.Context(), "2330")
-	require.NoError(t, watchError)
+	updates, err := testBed.useCase.WatchKCandles(t.Context(), "2330")
+	require.NoError(t, err)
 	firstCandleUpdateFrom(t, updates)
 
 	// The snapshot is never refreshed again, as when the replica on duty dies.
@@ -294,8 +294,8 @@ func TestARelayedViewerSeesAMinuteCloseEvenWhenTheNextOneFollowsAtOnce(t *testin
 	testBed := newRelayTestBed(t)
 	seenAt := time.Date(2026, 9, 8, 2, 0, 0, 0, time.UTC)
 	require.NoError(t, testBed.useCase.RefreshRelayedFollows(t.Context()))
-	updates, watchError := testBed.useCase.WatchKCandles(t.Context(), "2330")
-	require.NoError(t, watchError)
+	updates, err := testBed.useCase.WatchKCandles(t.Context(), "2330")
+	require.NoError(t, err)
 
 	// The source reports the closed minute and the next one in the same breath.
 	testBed.theReplicaOnDutySawMinute(time.Date(2026, 9, 8, 1, 59, 0, 0, time.UTC), "1007", true, seenAt)
@@ -312,8 +312,8 @@ func TestARelayNeverPassesOnACandleFromBeforeAnOutageAsLive(t *testing.T) {
 	// Seen an hour ago, as when the replica on duty died before this replica came up.
 	testBed.theReplicaOnDutySaw("1007", time.Date(2026, 9, 8, 1, 0, 0, 0, time.UTC))
 	require.NoError(t, testBed.useCase.RefreshRelayedFollows(t.Context()))
-	updates, watchError := testBed.useCase.WatchKCandles(t.Context(), "2330")
-	require.NoError(t, watchError)
+	updates, err := testBed.useCase.WatchKCandles(t.Context(), "2330")
+	require.NoError(t, err)
 
 	deadline := time.After(500 * time.Millisecond)
 	for {
@@ -330,8 +330,8 @@ func TestARelayPassesEachSightingOnOnlyOnce(t *testing.T) {
 	testBed := newRelayTestBed(t)
 	testBed.theReplicaOnDutySaw("1007", time.Date(2026, 9, 8, 2, 0, 0, 0, time.UTC))
 	require.NoError(t, testBed.useCase.RefreshRelayedFollows(t.Context()))
-	updates, watchError := testBed.useCase.WatchKCandles(t.Context(), "2330")
-	require.NoError(t, watchError)
+	updates, err := testBed.useCase.WatchKCandles(t.Context(), "2330")
+	require.NoError(t, err)
 	firstCandleUpdateFrom(t, updates)
 
 	deadline := time.After(200 * time.Millisecond)
@@ -374,8 +374,8 @@ func TestAFormingMinuteNeverReplacesTheClosedMinuteBeforeIt(t *testing.T) {
 	testBed, openGate := newRelayTestBedWithSnapshotGate(t)
 	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 	nextOf(t, testBed.sourceAsked)
-	updates, watchError := testBed.useCase.WatchKCandles(t.Context(), "2330")
-	require.NoError(t, watchError)
+	updates, err := testBed.useCase.WatchKCandles(t.Context(), "2330")
+	require.NoError(t, err)
 
 	// The first sighting holds the store busy while the rest queue up behind it.
 	testBed.sourceFeed <- taiwanLiveKCandleOf(time.Date(2026, 9, 8, 1, 58, 0, 0, time.UTC), "1003", false)
@@ -422,8 +422,8 @@ func TestRosteredViewersSeeCandlesWhileSnapshotsAreSlow(t *testing.T) {
 	testBed, _ := newRelayTestBedWithSnapshotGate(t)
 	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 	nextOf(t, testBed.sourceAsked)
-	updates, watchError := testBed.useCase.WatchKCandles(t.Context(), "2330")
-	require.NoError(t, watchError)
+	updates, err := testBed.useCase.WatchKCandles(t.Context(), "2330")
+	require.NoError(t, err)
 
 	testBed.sourceFeed <- taiwanLiveKCandle("1005")
 	nextOf(t, testBed.savedSnapshots)
@@ -460,8 +460,8 @@ func TestSnapshotsAreWrittenInTheOrderTheyWereSeenSoARelayMissesNoClose(t *testi
 	onDuty, openGate := newRelayTestBedWithSnapshotGate(t, "2330", "2317")
 	require.NoError(t, onDuty.useCase.RefreshFixedFollows(t.Context()))
 	nextOf(t, onDuty.sourceAsked)
-	onDutyUpdates, watchError := onDuty.useCase.WatchKCandles(t.Context(), "2330")
-	require.NoError(t, watchError)
+	onDutyUpdates, err := onDuty.useCase.WatchKCandles(t.Context(), "2330")
+	require.NoError(t, err)
 
 	minuteOf := func(symbol string, minute int, closePrice string, closed bool) LiveKCandleVo {
 		liveKCandle := taiwanLiveKCandleOf(time.Date(2026, 9, 8, 1, minute, 0, 0, time.UTC), closePrice, closed)

@@ -80,9 +80,9 @@ func TestMaintenanceMarginRefreshReplacesTheLadderOfEveryRegisteredContractRepor
 			return nil
 		}).Once()
 
-	refreshReport, refreshError := underTest.useCase.RefreshLadders(t.Context())
+	refreshReport, err := underTest.useCase.RefreshLadders(t.Context())
 
-	require.NoError(t, refreshError)
+	require.NoError(t, err)
 	assert.Equal(t, 2, refreshReport.RefreshedCount)
 	assert.Empty(t, refreshReport.RefusedLadders)
 }
@@ -104,9 +104,9 @@ func TestMaintenanceMarginRefreshKeepsOnlyTheContractWhoseLadderCannotBeOne(t *t
 			return nil
 		}).Once()
 
-	refreshReport, refreshError := underTest.useCase.RefreshLadders(t.Context())
+	refreshReport, err := underTest.useCase.RefreshLadders(t.Context())
 
-	require.NoError(t, refreshError)
+	require.NoError(t, err)
 	assert.Equal(t, 1, refreshReport.RefreshedCount)
 	require.Len(t, refreshReport.RefusedLadders, 1)
 	assert.Equal(t, "BTCUSDT", refreshReport.RefusedLadders[0].Symbol)
@@ -120,9 +120,9 @@ func TestMaintenanceMarginRefreshWritesNothingWhenNoRegisteredContractIsReported
 			ladderTier(1, "0", "10000", "0.0065")}}}, nil).Once()
 	underTest.registered("BTCUSDT")
 
-	refreshReport, refreshError := underTest.useCase.RefreshLadders(t.Context())
+	refreshReport, err := underTest.useCase.RefreshLadders(t.Context())
 
-	require.NoError(t, refreshError)
+	require.NoError(t, err)
 	assert.Equal(t, 0, refreshReport.RefreshedCount)
 }
 
@@ -162,9 +162,9 @@ func TestMaintenanceMarginRefreshChangesNothingWhenItCannotFinish(t *testing.T) 
 			underTest := newMarginTierUseCaseUnderTest(t)
 			testCase.arrange(underTest)
 
-			refreshReport, refreshError := underTest.useCase.RefreshLadders(t.Context())
+			refreshReport, err := underTest.useCase.RefreshLadders(t.Context())
 
-			assert.ErrorIs(t, refreshError, testCase.expectedError)
+			assert.ErrorIs(t, err, testCase.expectedError)
 			assert.Equal(t, 0, refreshReport.RefreshedCount)
 		})
 	}
@@ -178,9 +178,9 @@ func TestMaintenanceMarginTiersReadBack(t *testing.T) {
 			{Symbol: "BTCUSDT", Tier: 2, NotionalCap: decimal.RequireFromString("250000"), ConfirmedAt: ladderConfirmedAt},
 		}, nil).Once()
 
-	tiers, findError := underTest.useCase.List(t.Context(), " btcusdt ")
+	tiers, err := underTest.useCase.List(t.Context(), " btcusdt ")
 
-	require.NoError(t, findError)
+	require.NoError(t, err)
 	require.Len(t, tiers, 2)
 	assert.Equal(t, 1, tiers[0].Tier)
 	assert.Equal(t, 2, tiers[1].Tier)
@@ -190,17 +190,17 @@ func TestMaintenanceMarginTiersReadBack(t *testing.T) {
 func TestMaintenanceMarginTiersRefuseAQueryWithoutAContract(t *testing.T) {
 	underTest := newMarginTierUseCaseUnderTest(t)
 
-	_, findError := underTest.useCase.List(t.Context(), " ")
+	_, err := underTest.useCase.List(t.Context(), " ")
 
-	assert.ErrorIs(t, findError, ErrContractMaintenanceMarginTierValidation)
-	assert.ErrorContains(t, findError, "必須指定交易標的")
+	assert.ErrorIs(t, err, ErrContractMaintenanceMarginTierValidation)
+	assert.ErrorContains(t, err, "必須指定交易標的")
 }
 
 func TestMaintenanceMarginTiersPassAStorageFailureOn(t *testing.T) {
 	underTest := newMarginTierUseCaseUnderTest(t)
 	underTest.tierRepository.EXPECT().ListBySymbol(mock.Anything, "BTCUSDT").Return(nil, errStorageUnreachable).Once()
 
-	_, findError := underTest.useCase.List(t.Context(), "BTCUSDT")
+	_, err := underTest.useCase.List(t.Context(), "BTCUSDT")
 
-	assert.ErrorIs(t, findError, errStorageUnreachable)
+	assert.ErrorIs(t, err, errStorageUnreachable)
 }

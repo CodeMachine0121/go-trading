@@ -97,10 +97,10 @@ func TestWatchlistUseCaseAddToWatchlist(t *testing.T) {
 				return []kcandle.MarketKCandleVo{}, nil
 			}).Once()
 
-		addError := fixture.watchlistUseCase.AddToWatchlist(
+		err := fixture.watchlistUseCase.AddToWatchlist(
 			t.Context(), tradingsymbol.WatchlistEntryDto{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)})
 
-		assert.NoError(t, addError)
+		assert.NoError(t, err)
 		assert.Len(t, caughtUp, 1, "加進觀察清單之後應該立刻去補那一檔，而不是等下一輪")
 	})
 
@@ -116,10 +116,10 @@ func TestWatchlistUseCaseAddToWatchlist(t *testing.T) {
 		fixture.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
 			Return(tradingsymbol.TradingSymbol{}, false, errors.New("storage unreachable")).Once()
 
-		addError := fixture.watchlistUseCase.AddToWatchlist(
+		err := fixture.watchlistUseCase.AddToWatchlist(
 			t.Context(), tradingsymbol.WatchlistEntryDto{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)})
 
-		assert.NoError(t, addError)
+		assert.NoError(t, err)
 	})
 
 	t.Run("nothing is caught up when the add itself was refused", func(t *testing.T) {
@@ -127,9 +127,9 @@ func TestWatchlistUseCaseAddToWatchlist(t *testing.T) {
 		fixture.symbolLookupProxy.EXPECT().
 			LookUpSymbol(mock.Anything, market.MarketTaiwanStock, "9999").Return(tradingsymbol.SymbolListingVo{}, nil).Once()
 
-		addError := fixture.watchlistUseCase.AddToWatchlist(
+		err := fixture.watchlistUseCase.AddToWatchlist(
 			t.Context(), tradingsymbol.WatchlistEntryDto{Symbol: "9999", Market: string(market.MarketTaiwanStock)})
 
-		assert.ErrorIs(t, addError, tradingsymbol.ErrTradingSymbolNotInMarket)
+		assert.ErrorIs(t, err, tradingsymbol.ErrTradingSymbolNotInMarket)
 	})
 }

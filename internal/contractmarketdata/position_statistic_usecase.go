@@ -57,15 +57,15 @@ func (u *ContractPositionStatisticUseCase) RunRoundFor(
 func (u *ContractPositionStatisticUseCase) ListInRange(
 	ctx context.Context, queryDto kcandle.KCandleQueryDto,
 ) ([]ContractPositionStatisticDto, error) {
-	queryDomain, validationError := kcandle.NewKCandleQueryDomain(queryDto)
-	if validationError != nil {
-		return nil, fmt.Errorf("%w: %w", ErrContractPositionStatisticValidation, validationError)
+	queryDomain, err := kcandle.NewKCandleQueryDomain(queryDto)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrContractPositionStatisticValidation, err)
 	}
 
-	statistics, findError := u.statisticRepository.ListInRange(
+	statistics, err := u.statisticRepository.ListInRange(
 		ctx, queryDomain, u.queryMaxResults+1)
-	if findError != nil {
-		return nil, findError
+	if err != nil {
+		return nil, err
 	}
 
 	if len(statistics) > u.queryMaxResults {
@@ -106,20 +106,20 @@ func (u *ContractPositionStatisticUseCase) SyncHistory(
 	for dayIndex, day := range days {
 		recordProgress(progressAt(dayIndex))
 
-		heldCount, countError := u.statisticRepository.CountInRange(
+		heldCount, err := u.statisticRepository.CountInRange(
 			ctx, symbol, day.FirstStatisticTime, day.LastStatisticTime)
-		if countError != nil {
-			return countError
+		if err != nil {
+			return err
 		}
 		if historyDomain.IsDayComplete(heldCount) {
 			continue
 		}
 
-		archivedStatistics, found, fetchError := u.
+		archivedStatistics, found, err := u.
 			positionStatisticArchiveProxy.FetchDailyPositionStatistics(ctx, symbol, day.Day)
-		if fetchError != nil {
+		if err != nil {
 			// Abandon the remaining days: an archive that refused one will refuse the rest.
-			symbolReport.NoteFetchFailure(fetchError.Error())
+			symbolReport.NoteFetchFailure(err.Error())
 			recordProgress(progressAt(dayIndex))
 
 			return nil
@@ -139,10 +139,10 @@ func (u *ContractPositionStatisticUseCase) SyncHistory(
 			judgedStatistics = append(judgedStatistics, archiveDomain.ToEntity())
 		}
 
-		storedCount, saveError := u.statisticRepository.SaveAllIfAbsent(
+		storedCount, err := u.statisticRepository.SaveAllIfAbsent(
 			ctx, judgedStatistics)
-		if saveError != nil {
-			return saveError
+		if err != nil {
+			return err
 		}
 		symbolReport.NoteStored(storedCount)
 	}
@@ -160,10 +160,10 @@ func (u *ContractPositionStatisticUseCase) recordSymbol(
 ) ContractSeriesSymbolReportDto {
 	symbolReport := NewContractSeriesSymbolReportDomain(contractSymbol.Symbol)
 
-	latestStatistic, hasLatest, findError := u.statisticRepository.
+	latestStatistic, hasLatest, err := u.statisticRepository.
 		FindLatest(ctx, contractSymbol.Symbol)
-	if findError != nil {
-		symbolReport.NoteFetchFailure(findError.Error())
+	if err != nil {
+		symbolReport.NoteFetchFailure(err.Error())
 
 		return symbolReport.ToDto()
 	}
@@ -174,10 +174,10 @@ func (u *ContractPositionStatisticUseCase) recordSymbol(
 		return symbolReport.ToDto()
 	}
 
-	reportedStatistics, fetchError := u.positionStatisticProxy.
+	reportedStatistics, err := u.positionStatisticProxy.
 		FetchPositionStatistics(ctx, contractSymbol.Symbol, window.StartTime(), window.EndTime())
-	if fetchError != nil {
-		symbolReport.NoteFetchFailure(fetchError.Error())
+	if err != nil {
+		symbolReport.NoteFetchFailure(err.Error())
 
 		return symbolReport.ToDto()
 	}
@@ -193,10 +193,10 @@ func (u *ContractPositionStatisticUseCase) recordSymbol(
 		judgedStatistics = append(judgedStatistics, statisticDomain.ToEntity())
 	}
 
-	storedCount, saveError := u.statisticRepository.SaveAllIfAbsent(
+	storedCount, err := u.statisticRepository.SaveAllIfAbsent(
 		ctx, judgedStatistics)
-	if saveError != nil {
-		symbolReport.NoteFetchFailure(saveError.Error())
+	if err != nil {
+		symbolReport.NoteFetchFailure(err.Error())
 
 		return symbolReport.ToDto()
 	}

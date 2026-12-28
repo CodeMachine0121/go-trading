@@ -41,8 +41,8 @@ func minuteOfContract(minute int, level int64) ContractKCandle {
 func fiveMinutes(t *testing.T) market.AggregationIntervalDomain {
 	t.Helper()
 
-	interval, intervalError := market.NewAggregationIntervalDomain("5m")
-	require.NoError(t, intervalError)
+	interval, err := market.NewAggregationIntervalDomain("5m")
+	require.NoError(t, err)
 
 	return interval
 }
@@ -148,11 +148,11 @@ func TestKCandleSeriesQueryDomainCutsContractCandlesIntoTheBucketsItChose(t *tes
 	roundTheClock := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}).
 		MarketOf(string(market.MarketCrypto))
 	displayable := 100
-	seriesQuery, queryError := kcandle.NewKCandleSeriesQueryDomain(kcandle.KCandleSeriesQueryDto{
+	seriesQuery, err := kcandle.NewKCandleSeriesQueryDomain(kcandle.KCandleSeriesQueryDto{
 		Symbol: "BTCUSDT", StartTime: time.Date(2026, 9, 23, 0, 0, 0, 0, time.UTC),
 		EndTime: time.Date(2026, 9, 23, 23, 59, 0, 0, time.UTC), DisplayableCandleCount: &displayable,
 	}, roundTheClock, 1000)
-	require.NoError(t, queryError)
+	require.NoError(t, err)
 
 	series := NewContractKCandleSeriesDomain(seriesQuery.RangeQuery().Symbol(), seriesQuery.Interval(), []ContractKCandle{
 		minuteOfContract(0, 100), minuteOfContract(20, 120),

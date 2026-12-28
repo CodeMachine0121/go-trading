@@ -67,10 +67,10 @@ func NewKCandleFollowUseCase(
 func (u *KCandleFollowUseCase) WatchKCandles(
 	ctx context.Context, symbol string,
 ) (<-chan KCandleFollowUpdateDto, error) {
-	registeredSymbol, isRegistered, findError := u.tradingSymbols.
+	registeredSymbol, isRegistered, err := u.tradingSymbols.
 		FindBySymbol(ctx, symbol)
-	if findError != nil {
-		return nil, findError
+	if err != nil {
+		return nil, err
 	}
 
 	// The market comes only from registration; it is deliberately never guessed from the symbol name.
@@ -85,9 +85,9 @@ func (u *KCandleFollowUseCase) WatchKCandles(
 			ctx, symbol, marketDomain.Value(), u.feed)
 	}
 
-	rosteredUpdates, isOnRoster, watchError := u.registry.watchFollowed(ctx, symbol)
-	if watchError != nil || isOnRoster {
-		return rosteredUpdates, watchError
+	rosteredUpdates, isOnRoster, err := u.registry.watchFollowed(ctx, symbol)
+	if err != nil || isOnRoster {
+		return rosteredUpdates, err
 	}
 
 	// A symbol off the roster is told so rather than given a live-looking follow the roster never asked for. Its channel
@@ -124,10 +124,10 @@ func (u *KCandleFollowUseCase) RefreshRelayedFollows(
 func (u *KCandleFollowUseCase) followRoster(
 	ctx context.Context, feed *kCandleFollowFeed,
 ) error {
-	watchedSymbols, findError := u.tradingSymbols.ListWatched(
+	watchedSymbols, err := u.tradingSymbols.ListWatched(
 		ctx)
-	if findError != nil {
-		return findError
+	if err != nil {
+		return err
 	}
 
 	// One clock reading for the whole round, so the roster and the end reasons use the same trading day.
@@ -204,10 +204,10 @@ func (u *KCandleFollowUseCase) report(
 	}
 
 	// Stored through the ordinary K candle rules; failures are only logged because the scheduled round will cover them.
-	kCandleDomain, validationError := kcandle.NewKCandleDomain(liveKCandle.ToWriteDto(), now)
-	if validationError != nil {
+	kCandleDomain, err := kcandle.NewKCandleDomain(liveKCandle.ToWriteDto(), now)
+	if err != nil {
 		log.Printf("live k candle follow: %s at %s skipped: %v",
-			liveKCandle.Symbol, liveKCandle.OpenTime.UTC(), validationError)
+			liveKCandle.Symbol, liveKCandle.OpenTime.UTC(), err)
 
 		return
 	}

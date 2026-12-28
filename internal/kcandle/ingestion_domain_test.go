@@ -17,9 +17,9 @@ const backfillLookback = 24 * time.Hour
 func ingestionDomain(t *testing.T, currentTime time.Time, roundCandleCount int) KCandleIngestionDomain {
 	t.Helper()
 
-	ingestionDomain, buildError := NewKCandleIngestionDomain(
+	ingestionDomain, err := NewKCandleIngestionDomain(
 		currentTime, roundCandleCount, backfillLookback)
-	require.NoError(t, buildError)
+	require.NoError(t, err)
 
 	return ingestionDomain
 }
@@ -246,8 +246,8 @@ func TestABackfillStartedAtAnEdgeProducesAWholeOldestBucket(t *testing.T) {
 		},
 	}
 
-	dailyInterval, intervalError := market.NewAggregationIntervalDomain("1d")
-	require.NoError(t, intervalError)
+	dailyInterval, err := market.NewAggregationIntervalDomain("1d")
+	require.NoError(t, err)
 	buckets := NewKCandleSeriesDomain("BTCUSDT", dailyInterval, storedKCandles).Buckets()
 
 	require.Len(t, buckets, 1)
@@ -278,8 +278,8 @@ func TestABucketIsWholeEvenWhenTheMarketOnlyTradedPartOfTheDay(t *testing.T) {
 		},
 	}
 
-	dailyInterval, intervalError := market.NewAggregationIntervalDomain("1d")
-	require.NoError(t, intervalError)
+	dailyInterval, err := market.NewAggregationIntervalDomain("1d")
+	require.NoError(t, err)
 	buckets := NewKCandleSeriesDomain("BTCUSDT", dailyInterval, storedKCandles).Buckets()
 
 	require.Len(t, buckets, 1)
@@ -292,9 +292,9 @@ func TestABucketIsWholeEvenWhenTheMarketOnlyTradedPartOfTheDay(t *testing.T) {
 func TestALookbackShorterThanOneBucketIsRaisedToIt(t *testing.T) {
 	// A lookback shorter than one bucket is raised to one, since aligning an hour's lookback could otherwise reach back a day and a half.
 	oneHourLookback := time.Hour
-	ingestionDomain, buildError := NewKCandleIngestionDomain(
+	ingestionDomain, err := NewKCandleIngestionDomain(
 		time.Date(2026, 8, 30, 0, 30, 0, 0, time.UTC), 5, oneHourLookback)
-	require.NoError(t, buildError)
+	require.NoError(t, err)
 
 	window := ingestionDomain.BackfillWindow("BTCUSDT", market.MarketCrypto, time.Time{})
 
@@ -308,9 +308,9 @@ func TestTheReachIsNeverMoreThanTwiceTheLookback(t *testing.T) {
 		time.Minute, time.Hour, 24 * time.Hour, 72 * time.Hour,
 	} {
 		currentTime := time.Date(2026, 8, 30, 23, 59, 0, 0, time.UTC)
-		ingestionDomain, buildError := NewKCandleIngestionDomain(
+		ingestionDomain, err := NewKCandleIngestionDomain(
 			currentTime, 5, declaredLookback)
-		require.NoError(t, buildError)
+		require.NoError(t, err)
 
 		window := ingestionDomain.BackfillWindow("BTCUSDT", market.MarketCrypto, time.Time{})
 		reach := currentTime.Sub(window.StartTime)
@@ -326,11 +326,11 @@ func TestTheReachIsNeverMoreThanTwiceTheLookback(t *testing.T) {
 func TestALookbackOfNoDistanceAtAllIsRefused(t *testing.T) {
 	// Zero or negative lookbacks are refused, since aligning zero would fetch a whole day for every empty symbol.
 	for _, declaredLookback := range []time.Duration{0, -time.Hour} {
-		_, buildError := NewKCandleIngestionDomain(
+		_, err := NewKCandleIngestionDomain(
 			time.Date(2026, 8, 30, 14, 3, 0, 0, time.UTC), 5, declaredLookback)
 
-		assert.ErrorIs(t, buildError, ErrKCandleIngestionValidation)
-		assert.Contains(t, buildError.Error(), "回補上限必須大於零")
+		assert.ErrorIs(t, err, ErrKCandleIngestionValidation)
+		assert.Contains(t, err.Error(), "回補上限必須大於零")
 	}
 }
 
@@ -358,10 +358,10 @@ func TestEveryFinishedCandleHasClosed(t *testing.T) {
 }
 
 func TestNewKCandleIngestionDomainRejectsACandleCountOfZeroOrLess(t *testing.T) {
-	_, buildError := NewKCandleIngestionDomain(ingestionAt(9, 7, 0), 0, backfillLookback)
+	_, err := NewKCandleIngestionDomain(ingestionAt(9, 7, 0), 0, backfillLookback)
 
-	require.ErrorIs(t, buildError, ErrKCandleIngestionValidation)
-	assert.Contains(t, buildError.Error(), "單輪取回根數必須大於零")
+	require.ErrorIs(t, err, ErrKCandleIngestionValidation)
+	assert.Contains(t, err.Error(), "單輪取回根數必須大於零")
 }
 
 func TestKCandleFetchWindowVoReportsWhetherItCoversAnything(t *testing.T) {
@@ -439,14 +439,14 @@ func openTimesOf(marketKCandles []MarketKCandleVo) []time.Time {
 
 func TestTheOldestBucketOfACoarseIntervalStartsWhereABackfillDid(t *testing.T) {
 	// The edge must come from a real backfill; taken from BucketStart it would pass even with the alignment removed.
-	ingestionDomain, ingestionError := NewKCandleIngestionDomain(
+	ingestionDomain, err := NewKCandleIngestionDomain(
 		time.Date(2026, 9, 8, 14, 3, 0, 0, time.UTC), 5, 24*time.Hour)
-	require.NoError(t, ingestionError)
+	require.NoError(t, err)
 	edge := ingestionDomain.
 		BackfillWindow("BTCUSDT", market.MarketCrypto, time.Time{}).StartTime
 
-	fourHourInterval, buildError := market.NewAggregationIntervalDomain("4h")
-	require.NoError(t, buildError)
+	fourHourInterval, err := market.NewAggregationIntervalDomain("4h")
+	require.NoError(t, err)
 
 	buckets := NewKCandleSeriesDomain("BTCUSDT", fourHourInterval,
 		[]KCandle{
@@ -489,8 +489,8 @@ func historyMarketCatalog() market.MarketCatalogDomain {
 func historyIngestionDomainAt(t *testing.T, currentTime time.Time) KCandleIngestionDomain {
 	t.Helper()
 
-	ingestionDomain, buildError := NewKCandleIngestionDomain(currentTime, 5, 24*time.Hour)
-	require.NoError(t, buildError)
+	ingestionDomain, err := NewKCandleIngestionDomain(currentTime, 5, 24*time.Hour)
+	require.NoError(t, err)
 
 	return ingestionDomain
 }
@@ -606,10 +606,10 @@ func TestKCandleHistoryLookbackIsAStretchOfWholeDays(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			lookback, lookbackError := NewKCandleHistoryLookbackDomain(
+			lookback, err := NewKCandleHistoryLookbackDomain(
 				testCase.days, historyLookbackCeiling)
 
-			require.NoError(t, lookbackError)
+			require.NoError(t, err)
 			assert.Equal(t, testCase.expectedDuration, lookback.Duration())
 		})
 	}
@@ -627,21 +627,21 @@ func TestKCandleHistoryLookbackRefusesAStretchThatIsNotOne(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			_, lookbackError := NewKCandleHistoryLookbackDomain(
+			_, err := NewKCandleHistoryLookbackDomain(
 				testCase.days, historyLookbackCeiling)
 
-			require.ErrorIs(t, lookbackError, ErrKCandleHistoryLookback)
+			require.ErrorIs(t, err, ErrKCandleHistoryLookback)
 		})
 	}
 }
 
 func TestKCandleHistoryLookbackRefusalNamesTheCeiling(t *testing.T) {
 	// The refusal must say what may be asked for instead.
-	_, lookbackError := NewKCandleHistoryLookbackDomain(
+	_, err := NewKCandleHistoryLookbackDomain(
 		historyLookbackCeiling+1, historyLookbackCeiling)
 
-	require.ErrorIs(t, lookbackError, ErrKCandleHistoryLookback)
-	assert.Contains(t, lookbackError.Error(), "90")
+	require.ErrorIs(t, err, ErrKCandleHistoryLookback)
+	assert.Contains(t, err.Error(), "90")
 }
 
 func skippedAt(minute int) SkippedKCandleDto {

@@ -159,8 +159,8 @@ func TestAContractAndTheSpotMarketOfTheSameCodeAreFollowedApart(t *testing.T) {
 
 	contractViewer, contractViewerLeaves := context.WithCancel(context.Background())
 	defer contractViewerLeaves()
-	contractUpdates, contractError := contractBed.useCase.WatchContractKCandles(contractViewer, "BTCUSDT")
-	require.NoError(t, contractError)
+	contractUpdates, err := contractBed.useCase.WatchContractKCandles(contractViewer, "BTCUSDT")
+	require.NoError(t, err)
 
 	assert.Equal(t, 1, spotBed.useCase.FollowedSymbolCount(), "現貨那一份不因合約有人在看而多或少")
 	assert.Equal(t, 1, contractBed.useCase.FollowedSymbolCount())
@@ -196,17 +196,17 @@ func TestOnlyAContractOnTheContractWatchlistIsFollowed(t *testing.T) {
 			viewer, viewerLeaves := context.WithCancel(context.Background())
 			defer viewerLeaves()
 
-			_, watchError := testBed.useCase.WatchContractKCandles(viewer, testCase.symbol)
+			_, err := testBed.useCase.WatchContractKCandles(viewer, testCase.symbol)
 
 			if testCase.expectedError == nil {
-				require.NoError(t, watchError)
+				require.NoError(t, err)
 				assert.Equal(t, 1, testBed.useCase.FollowedSymbolCount())
 
 				return
 			}
 
-			require.ErrorIs(t, watchError, testCase.expectedError)
-			assert.ErrorContains(t, watchError, testCase.expectedWording)
+			require.ErrorIs(t, err, testCase.expectedError)
+			assert.ErrorContains(t, err, testCase.expectedWording)
 			assert.Equal(t, 0, testBed.useCase.FollowedSymbolCount(), "被拒絕的不該開始跟")
 		})
 	}
@@ -220,9 +220,9 @@ func TestWatchingAContractFailsWhenItsEntryCannotBeRead(t *testing.T) {
 		NewMockLiveMarketDataProxy(t), contractTradingSymbolRepository,
 		testsupport.NeverReadsTime(t), time.Nanosecond, time.Hour, time.Millisecond)
 
-	_, watchError := followUseCase.WatchContractKCandles(context.Background(), "BTCUSDT")
+	_, err := followUseCase.WatchContractKCandles(context.Background(), "BTCUSDT")
 
-	assert.EqualError(t, watchError, "the database went away")
+	assert.EqualError(t, err, "the database went away")
 }
 
 // What arrives is the last-price candle and nothing else.
@@ -321,8 +321,8 @@ func TestStoppingEndsEveryContractFollowAndTurnsLateViewersAway(t *testing.T) {
 	assert.False(t, stillOpen, "關機時每一位觀看者的更新都要關上")
 	assert.Equal(t, 0, testBed.useCase.FollowedSymbolCount())
 
-	_, lateError := testBed.useCase.WatchContractKCandles(context.Background(), "BTCUSDT")
-	assert.ErrorIs(t, lateError, ErrKCandleFollowStopped)
+	_, err := testBed.useCase.WatchContractKCandles(context.Background(), "BTCUSDT")
+	assert.ErrorIs(t, err, ErrKCandleFollowStopped)
 
 	// Leaving after the shutdown changes nothing and does not panic.
 	viewerLeaves()
@@ -392,13 +392,13 @@ func TestAContractTakenOffTheWatchlistMidWatchKeepsItsViewer(t *testing.T) {
 
 	viewer, viewerLeaves := context.WithCancel(context.Background())
 	defer viewerLeaves()
-	updates, watchError := followUseCase.WatchContractKCandles(viewer, "BTCUSDT")
-	require.NoError(t, watchError)
+	updates, err := followUseCase.WatchContractKCandles(viewer, "BTCUSDT")
+	require.NoError(t, err)
 
 	isWatched.Store(false)
 
-	_, newcomerError := followUseCase.WatchContractKCandles(context.Background(), "BTCUSDT")
-	assert.ErrorIs(t, newcomerError, ErrContractTradingSymbolNotWatched, "新來的觀看者照規則被拒絕")
+	_, err = followUseCase.WatchContractKCandles(context.Background(), "BTCUSDT")
+	assert.ErrorIs(t, err, ErrContractTradingSymbolNotWatched, "新來的觀看者照規則被拒絕")
 
 	feed.report(liveKCandleAt(followOpenTime, "64000.5", false))
 	assert.Equal(t, "64000.5", firstUpdateFrom(t, updates).KCandle.Close.String(),
@@ -444,13 +444,13 @@ func TestStoppingTheContractLiveFollowEndsEveryViewer(t *testing.T) {
 
 	viewer, viewerLeaves := context.WithCancel(context.Background())
 	defer viewerLeaves()
-	updates, watchError := followUseCase.WatchContractKCandles(viewer, "BTCUSDT")
-	require.NoError(t, watchError)
+	updates, err := followUseCase.WatchContractKCandles(viewer, "BTCUSDT")
+	require.NoError(t, err)
 
 	followUseCase.Stop()
 
 	_, stillOpen := <-updates
 	assert.False(t, stillOpen)
-	_, lateError := followUseCase.WatchContractKCandles(context.Background(), "BTCUSDT")
-	assert.ErrorIs(t, lateError, ErrKCandleFollowStopped)
+	_, err = followUseCase.WatchContractKCandles(context.Background(), "BTCUSDT")
+	assert.ErrorIs(t, err, ErrKCandleFollowStopped)
 }

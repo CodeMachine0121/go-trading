@@ -57,9 +57,9 @@ func NewKCandleIngestionUseCase(
 func (u *KCandleIngestionUseCase) RunScheduledRound(
 	ctx context.Context,
 ) (KCandleIngestionReportDto, error) {
-	watchedSymbols, ingestionDomain, prepareError := u.prepareRun(ctx)
-	if prepareError != nil {
-		return KCandleIngestionReportDto{}, prepareError
+	watchedSymbols, ingestionDomain, err := u.prepareRun(ctx)
+	if err != nil {
+		return KCandleIngestionReportDto{}, err
 	}
 
 	report := u.ingestSymbols(ctx, watchedSymbols, ingestionDomain,
@@ -75,9 +75,9 @@ func (u *KCandleIngestionUseCase) RunScheduledRound(
 func (u *KCandleIngestionUseCase) RunBackfill(
 	ctx context.Context,
 ) (KCandleIngestionReportDto, error) {
-	watchedSymbols, ingestionDomain, prepareError := u.prepareRun(ctx)
-	if prepareError != nil {
-		return KCandleIngestionReportDto{}, prepareError
+	watchedSymbols, ingestionDomain, err := u.prepareRun(ctx)
+	if err != nil {
+		return KCandleIngestionReportDto{}, err
 	}
 
 	report := u.ingestSymbols(ctx, watchedSymbols, ingestionDomain,
@@ -92,10 +92,10 @@ func (u *KCandleIngestionUseCase) RunBackfill(
 func (u *KCandleIngestionUseCase) CatchUpSymbol(
 	ctx context.Context, symbol string,
 ) (KCandleIngestionReportDto, error) {
-	registeredSymbol, ingestionDomain, reachError := u.reachSymbolOnDemand(
+	registeredSymbol, ingestionDomain, err := u.reachSymbolOnDemand(
 		ctx, symbol)
-	if reachError != nil {
-		return KCandleIngestionReportDto{}, reachError
+	if err != nil {
+		return KCandleIngestionReportDto{}, err
 	}
 
 	return u.ingestSymbols(
@@ -112,16 +112,16 @@ func (u *KCandleIngestionUseCase) StartSymbolHistorySync(
 	ctx context.Context, syncDto KCandleHistorySyncDto, ceilingDays int,
 ) (KCandleHistorySyncRunDto, error) {
 	// Validated before any read, so a bad lookback is reported as such.
-	lookback, lookbackError := NewKCandleHistoryLookbackDomain(
+	lookback, err := NewKCandleHistoryLookbackDomain(
 		syncDto.LookbackDays, ceilingDays)
-	if lookbackError != nil {
-		return KCandleHistorySyncRunDto{}, lookbackError
+	if err != nil {
+		return KCandleHistorySyncRunDto{}, err
 	}
 
-	registeredSymbol, ingestionDomain, reachError := u.reachSymbolOnDemand(
+	registeredSymbol, ingestionDomain, err := u.reachSymbolOnDemand(
 		ctx, syncDto.Symbol)
-	if reachError != nil {
-		return KCandleHistorySyncRunDto{}, reachError
+	if err != nil {
+		return KCandleHistorySyncRunDto{}, err
 	}
 
 	target := KCandleIngestionTargetVo{
@@ -130,7 +130,7 @@ func (u *KCandleIngestionUseCase) StartSymbolHistorySync(
 	}
 	chunks := ingestionDomain.HistoryChunks(target.Symbol, target.Market.Value(), lookback.Duration())
 
-	syncRun, startError := u.historySyncs.Start(ctx, KCandleHistorySyncRun{
+	syncRun, err := u.historySyncs.Start(ctx, KCandleHistorySyncRun{
 		Symbol:       target.Symbol,
 		LookbackDays: syncDto.LookbackDays,
 		Status:       string(KCandleHistorySyncRunning),
@@ -138,8 +138,8 @@ func (u *KCandleIngestionUseCase) StartSymbolHistorySync(
 		TotalChunks:  len(chunks),
 		StartedAt:    ingestionDomain.CurrentTime(),
 	})
-	if startError != nil {
-		return KCandleHistorySyncRunDto{}, startError
+	if err != nil {
+		return KCandleHistorySyncRunDto{}, err
 	}
 
 	syncRunDomain := NewKCandleHistorySyncRunDomain(syncRun)
@@ -157,9 +157,9 @@ func (u *KCandleIngestionUseCase) StartSymbolHistorySync(
 func (u *KCandleIngestionUseCase) GetSymbolHistorySync(
 	ctx context.Context, id uint,
 ) (KCandleHistorySyncRunDto, error) {
-	syncRun, findError := u.historySyncs.Get(ctx, id)
-	if findError != nil {
-		return KCandleHistorySyncRunDto{}, findError
+	syncRun, err := u.historySyncs.Get(ctx, id)
+	if err != nil {
+		return KCandleHistorySyncRunDto{}, err
 	}
 
 	return syncRun.ToDto(), nil
@@ -176,21 +176,21 @@ func (u *KCandleIngestionUseCase) FailInterruptedWork(
 func (u *KCandleIngestionUseCase) reachSymbolOnDemand(
 	ctx context.Context, symbol string,
 ) (tradingsymbol.TradingSymbol, KCandleIngestionDomain, error) {
-	tradingSymbolDomain, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
-	if symbolError != nil {
+	tradingSymbolDomain, err := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
+	if err != nil {
 		return tradingsymbol.TradingSymbol{}, KCandleIngestionDomain{}, fmt.Errorf("%w: %w",
-			tradingsymbol.ErrTradingSymbolNamed, symbolError)
+			tradingsymbol.ErrTradingSymbolNamed, err)
 	}
 
-	ingestionDomain, buildError := u.buildIngestionDomain()
-	if buildError != nil {
-		return tradingsymbol.TradingSymbol{}, KCandleIngestionDomain{}, buildError
+	ingestionDomain, err := u.buildIngestionDomain()
+	if err != nil {
+		return tradingsymbol.TradingSymbol{}, KCandleIngestionDomain{}, err
 	}
 
-	registeredSymbol, isRegistered, findError := u.tradingSymbolReader.
+	registeredSymbol, isRegistered, err := u.tradingSymbolReader.
 		FindBySymbol(ctx, tradingSymbolDomain.Value())
-	if findError != nil {
-		return tradingsymbol.TradingSymbol{}, KCandleIngestionDomain{}, findError
+	if err != nil {
+		return tradingsymbol.TradingSymbol{}, KCandleIngestionDomain{}, err
 	}
 
 	// The market comes only from registration; it is deliberately never guessed from the symbol name.
@@ -209,15 +209,15 @@ func (u *KCandleIngestionUseCase) reachSymbolOnDemand(
 func (u *KCandleIngestionUseCase) prepareRun(
 	ctx context.Context,
 ) ([]tradingsymbol.TradingSymbol, KCandleIngestionDomain, error) {
-	ingestionDomain, buildError := u.buildIngestionDomain()
-	if buildError != nil {
-		return nil, KCandleIngestionDomain{}, buildError
+	ingestionDomain, err := u.buildIngestionDomain()
+	if err != nil {
+		return nil, KCandleIngestionDomain{}, err
 	}
 
-	watchedSymbols, findError := u.tradingSymbolReader.ListWatched(
+	watchedSymbols, err := u.tradingSymbolReader.ListWatched(
 		ctx)
-	if findError != nil {
-		return nil, KCandleIngestionDomain{}, findError
+	if err != nil {
+		return nil, KCandleIngestionDomain{}, err
 	}
 
 	return watchedSymbols, ingestionDomain, nil

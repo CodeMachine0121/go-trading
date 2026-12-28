@@ -103,9 +103,9 @@ func TestContractKCandleUseCaseStoresACandleAndAutoRegistersTheSymbol(t *testing
 		RegisterAll(mock.Anything, []tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT"}}).
 		Return(nil).Once()
 
-	savedCandle, saveError := underTest.useCase.Save(t.Context(), contractWriteDto())
+	savedCandle, err := underTest.useCase.Save(t.Context(), contractWriteDto())
 
-	require.NoError(t, saveError)
+	require.NoError(t, err)
 	assert.Equal(t, "BTCUSDT", savedCandle.Symbol)
 	assert.True(t, decimal.RequireFromString("110").Equal(savedCandle.Close))
 	assert.True(t, decimal.RequireFromString("111").Equal(savedCandle.MarkClose))
@@ -121,9 +121,9 @@ func TestContractKCandleUseCaseReportsAutoRegistrationFailureOnSave(t *testing.T
 		RegisterAll(mock.Anything, []tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT"}}).
 		Return(registrationFailure).Once()
 
-	_, saveError := underTest.useCase.Save(t.Context(), contractWriteDto())
+	_, err := underTest.useCase.Save(t.Context(), contractWriteDto())
 
-	assert.ErrorIs(t, saveError, registrationFailure)
+	assert.ErrorIs(t, err, registrationFailure)
 }
 
 func TestContractKCandleUseCaseRefusesACandleWithoutItsMarkPrice(t *testing.T) {
@@ -131,9 +131,9 @@ func TestContractKCandleUseCaseRefusesACandleWithoutItsMarkPrice(t *testing.T) {
 	writeDto := contractWriteDto()
 	writeDto.MarkClose = decimal.NullDecimal{}
 
-	_, saveError := underTest.useCase.Save(t.Context(), writeDto)
+	_, err := underTest.useCase.Save(t.Context(), writeDto)
 
-	assert.ErrorIs(t, saveError, ErrContractKCandleValidation)
+	assert.ErrorIs(t, err, ErrContractKCandleValidation)
 }
 
 func TestContractKCandleUseCaseReadsARangeAndRefusesOneTooWide(t *testing.T) {
@@ -147,19 +147,19 @@ func TestContractKCandleUseCaseReadsARangeAndRefusesOneTooWide(t *testing.T) {
 			storedContractCandle(ingestionAt(9, 1, 0), "101"),
 		}, nil).Once()
 
-	contractCandles, findError := underTest.useCase.ListInRange(t.Context(), queryDto)
+	contractCandles, err := underTest.useCase.ListInRange(t.Context(), queryDto)
 
-	require.NoError(t, findError)
+	require.NoError(t, err)
 	require.Len(t, contractCandles, 2)
 	assert.True(t, decimal.RequireFromString("111").Equal(contractCandles[0].MarkClose))
 
 	underTest.repository.EXPECT().ListInRange(mock.Anything, mock.Anything, contractQueryMaxResults+1).
 		Return(make([]ContractKCandle, contractQueryMaxResults+1), nil).Once()
 
-	_, tooWideError := underTest.useCase.ListInRange(t.Context(), queryDto)
+	_, err = underTest.useCase.ListInRange(t.Context(), queryDto)
 
-	assert.ErrorIs(t, tooWideError, ErrContractKCandleValidation)
-	assert.Contains(t, tooWideError.Error(), "3")
+	assert.ErrorIs(t, err, ErrContractKCandleValidation)
+	assert.Contains(t, err.Error(), "3")
 }
 
 func TestContractKCandleUseCaseAnswersAnEmptyRangeWithNothingRatherThanAFailure(t *testing.T) {
@@ -167,12 +167,12 @@ func TestContractKCandleUseCaseAnswersAnEmptyRangeWithNothingRatherThanAFailure(
 	underTest.repository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return([]ContractKCandle{}, nil).Once()
 
-	contractCandles, findError := underTest.useCase.ListInRange(
+	contractCandles, err := underTest.useCase.ListInRange(
 		t.Context(), kcandle.KCandleQueryDto{
 			Symbol: "BTCUSDT", StartTime: ingestionAt(9, 0, 0), EndTime: ingestionAt(9, 9, 0),
 		})
 
-	require.NoError(t, findError)
+	require.NoError(t, err)
 	assert.Empty(t, contractCandles)
 }
 
@@ -188,12 +188,12 @@ func TestContractKCandleUseCaseReadsUpdatesAndDeletesOneNamedCandle(t *testing.T
 		t.Context(), "BTCUSDT", ingestionAt(9, 0, 0))
 	updatedCandle, updateError := underTest.useCase.Update(
 		t.Context(), contractWriteDto())
-	deleteError := underTest.useCase.Delete(
+	err := underTest.useCase.Delete(
 		t.Context(), "BTCUSDT", ingestionAt(9, 0, 0))
 
 	require.NoError(t, readError)
 	require.NoError(t, updateError)
-	require.NoError(t, deleteError)
+	require.NoError(t, err)
 	assert.True(t, decimal.RequireFromString("110").Equal(readCandle.Close))
 	assert.True(t, decimal.RequireFromString("120").Equal(updatedCandle.Close))
 }
@@ -213,9 +213,9 @@ func TestContractKCandleUseCaseRefusesAnUpdateThatBreaksARule(t *testing.T) {
 	writeDto := contractWriteDto()
 	writeDto.TradeCount = nil
 
-	_, updateError := underTest.useCase.Update(t.Context(), writeDto)
+	_, err := underTest.useCase.Update(t.Context(), writeDto)
 
-	assert.ErrorIs(t, updateError, ErrContractKCandleValidation)
+	assert.ErrorIs(t, err, ErrContractKCandleValidation)
 }
 
 func TestContractKCandleUseCasePassesStorageFailuresOn(t *testing.T) {
@@ -244,11 +244,11 @@ func TestContractKCandleUseCasePassesStorageFailuresOn(t *testing.T) {
 func TestContractKCandleUseCaseRefusesAQueryItCannotRead(t *testing.T) {
 	underTest := newContractServiceUnderTest(t)
 
-	_, queryError := underTest.useCase.ListInRange(t.Context(), kcandle.KCandleQueryDto{
+	_, err := underTest.useCase.ListInRange(t.Context(), kcandle.KCandleQueryDto{
 		Symbol: "", StartTime: ingestionAt(9, 0, 0), EndTime: ingestionAt(9, 9, 0),
 	})
 
-	assert.Error(t, queryError)
+	assert.Error(t, err)
 }
 
 func TestContractKCandleUseCaseMergesAStretchByInterval(t *testing.T) {
@@ -265,11 +265,11 @@ func TestContractKCandleUseCaseMergesAStretchByInterval(t *testing.T) {
 			return []ContractKCandle{first, second}, nil
 		}).Once()
 
-	series, seriesError := underTest.useCase.GetSeries(t.Context(), kcandle.KCandleSeriesQueryDto{
+	series, err := underTest.useCase.GetSeries(t.Context(), kcandle.KCandleSeriesQueryDto{
 		Symbol: "btcusdt", StartTime: ingestionAt(9, 0, 0), EndTime: ingestionAt(9, 9, 0), Interval: "5m",
 	})
 
-	require.NoError(t, seriesError)
+	require.NoError(t, err)
 	assert.Equal(t, "5m", series.Interval)
 	require.Len(t, series.KCandles, 1)
 	assert.Equal(t, int64(15), series.KCandles[0].TradeCount)
@@ -291,11 +291,11 @@ func TestContractKCandleUseCaseMergesAWeekendStretchBecauseContractsNeverClose(t
 			}, nil
 		}).Once()
 
-	series, seriesError := underTest.useCase.GetSeries(t.Context(), kcandle.KCandleSeriesQueryDto{
+	series, err := underTest.useCase.GetSeries(t.Context(), kcandle.KCandleSeriesQueryDto{
 		Symbol: "BTCUSDT", StartTime: ingestionAt(3, 0, 0), EndTime: ingestionAt(5, 59, 0), Interval: "1h",
 	})
 
-	require.NoError(t, seriesError)
+	require.NoError(t, err)
 	require.Len(t, series.KCandles, 2)
 	assert.Equal(t, ingestionAt(3, 0, 0), series.KCandles[0].OpenTime.UTC())
 	assert.Equal(t, ingestionAt(5, 0, 0), series.KCandles[1].OpenTime.UTC())
@@ -324,10 +324,10 @@ func TestContractKCandleUseCaseRefusesASeriesItCannotAnswerInItsOwnWords(t *test
 		t.Run(testCase.name, func(t *testing.T) {
 			underTest := newContractServiceUnderTest(t)
 
-			_, seriesError := underTest.useCase.GetSeries(t.Context(), testCase.queryDto)
+			_, err := underTest.useCase.GetSeries(t.Context(), testCase.queryDto)
 
-			assert.ErrorIs(t, seriesError, ErrContractKCandleValidation)
-			assert.ErrorContains(t, seriesError, testCase.expectedMessage)
+			assert.ErrorIs(t, err, ErrContractKCandleValidation)
+			assert.ErrorContains(t, err, testCase.expectedMessage)
 		})
 	}
 }
@@ -337,12 +337,12 @@ func TestContractKCandleUseCasePassesAStorageFailureOnWhenMergingASeries(t *test
 	underTest.repository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return(nil, errors.New("storage unreachable")).Once()
 
-	_, seriesError := underTest.useCase.GetSeries(t.Context(), kcandle.KCandleSeriesQueryDto{
+	_, err := underTest.useCase.GetSeries(t.Context(), kcandle.KCandleSeriesQueryDto{
 		Symbol: "BTCUSDT", StartTime: ingestionAt(9, 0, 0), EndTime: ingestionAt(9, 9, 0), Interval: "5m",
 	})
 
-	assert.ErrorContains(t, seriesError, "storage unreachable")
-	assert.NotErrorIs(t, seriesError, ErrContractKCandleValidation)
+	assert.ErrorContains(t, err, "storage unreachable")
+	assert.NotErrorIs(t, err, ErrContractKCandleValidation)
 }
 
 func TestContractKCandleUseCaseReadsAContractsNewestCandle(t *testing.T) {
@@ -364,9 +364,9 @@ func TestContractKCandleUseCaseReadsAContractsNewestCandle(t *testing.T) {
 			underTest.repository.EXPECT().ListLatest(mock.Anything, "BTCUSDT", 1).
 				Return(testCase.storedCandles, nil).Once()
 
-			latestCandle, found, readError := underTest.useCase.GetLatest(t.Context(), "BTCUSDT")
+			latestCandle, found, err := underTest.useCase.GetLatest(t.Context(), "BTCUSDT")
 
-			require.NoError(t, readError)
+			require.NoError(t, err)
 			assert.Equal(t, testCase.expectedFound, found)
 			if testCase.expectedFound {
 				assert.Equal(t, testCase.expectedClose, latestCandle.Close.String())
@@ -378,9 +378,9 @@ func TestContractKCandleUseCaseReadsAContractsNewestCandle(t *testing.T) {
 func TestContractKCandleUseCaseRefusesTheNewestCandleOfNoSymbol(t *testing.T) {
 	underTest := newContractServiceUnderTest(t)
 
-	_, _, readError := underTest.useCase.GetLatest(t.Context(), "")
+	_, _, err := underTest.useCase.GetLatest(t.Context(), "")
 
-	assert.ErrorIs(t, readError, ErrContractKCandleValidation)
+	assert.ErrorIs(t, err, ErrContractKCandleValidation)
 }
 
 func TestContractKCandleUseCaseReportsANewestCandleItCouldNotRead(t *testing.T) {
@@ -388,9 +388,9 @@ func TestContractKCandleUseCaseReportsANewestCandleItCouldNotRead(t *testing.T) 
 	underTest.repository.EXPECT().ListLatest(mock.Anything, "BTCUSDT", 1).
 		Return(nil, errors.New("the database went away")).Once()
 
-	_, _, readError := underTest.useCase.GetLatest(t.Context(), "BTCUSDT")
+	_, _, err := underTest.useCase.GetLatest(t.Context(), "BTCUSDT")
 
-	assert.EqualError(t, readError, "the database went away")
+	assert.EqualError(t, err, "the database went away")
 }
 
 func contractAt(hour int, minute int) time.Time {
@@ -484,10 +484,10 @@ func TestContractApplicationCarriesACandleThroughToStorage(t *testing.T) {
 		RegisterAll(mock.Anything, []tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT"}}).
 		Return(nil).Once()
 
-	savedCandle, saveError := underTest.candleUseCase.Save(
+	savedCandle, err := underTest.candleUseCase.Save(
 		t.Context(), contractCandleWriteDto())
 
-	require.NoError(t, saveError)
+	require.NoError(t, err)
 	assert.True(t, decimal.RequireFromString("111").Equal(savedCandle.MarkClose))
 	assert.Equal(t, int64(7), savedCandle.TradeCount)
 }
@@ -534,11 +534,11 @@ func TestContractIngestionApplicationDrivesEveryWayOfFetching(t *testing.T) {
 
 	roundReport, roundError := underTest.ingestionUseCase.RunScheduledRound(t.Context())
 	backfillReport, backfillError := underTest.ingestionUseCase.RunBackfill(t.Context())
-	catchUpReport, catchUpError := underTest.ingestionUseCase.CatchUpSymbol(t.Context(), "BTCUSDT")
+	catchUpReport, err := underTest.ingestionUseCase.CatchUpSymbol(t.Context(), "BTCUSDT")
 
 	require.NoError(t, roundError)
 	require.NoError(t, backfillError)
-	require.NoError(t, catchUpError)
+	require.NoError(t, err)
 	assert.Len(t, roundReport.SymbolReports, 1)
 	assert.Len(t, backfillReport.SymbolReports, 1)
 	assert.Len(t, catchUpReport.SymbolReports, 1)

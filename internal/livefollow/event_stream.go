@@ -40,9 +40,9 @@ func (k kCandleFollowEventStream) send(update KCandleFollowUpdateDto) error {
 	// The publisher encoded the update once for every viewer; only updates built elsewhere still need encoding here.
 	body := update.EncodedJson
 	if len(body) == 0 {
-		encoded, encodeError := json.Marshal(update)
-		if encodeError != nil {
-			return encodeError
+		encoded, err := json.Marshal(update)
+		if err != nil {
+			return err
 		}
 		body = encoded
 	}
@@ -52,8 +52,8 @@ func (k kCandleFollowEventStream) send(update KCandleFollowUpdateDto) error {
 
 func (k kCandleFollowEventStream) write(pieces ...[]byte) error {
 	for _, piece := range pieces {
-		if _, writeError := k.writer.Write(piece); writeError != nil {
-			return writeError
+		if _, err := k.writer.Write(piece); err != nil {
+			return err
 		}
 	}
 	k.writer.Flush()

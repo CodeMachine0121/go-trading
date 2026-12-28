@@ -43,38 +43,38 @@ func (h *KCandleHistorySyncHandler) StartSymbolHistorySync(
 	ginContext *gin.Context,
 ) {
 	var historySyncRequest KCandleHistorySyncRequest
-	if bindError := ginContext.ShouldBindJSON(&historySyncRequest); bindError != nil {
+	if err := ginContext.ShouldBindJSON(&historySyncRequest); err != nil {
 		ginContext.JSON(http.StatusBadRequest,
 			gin.H{"message": "請指定交易標的與回溯天數"})
 
 		return
 	}
 
-	syncRun, syncError := h.kCandleIngestionUseCase.StartSymbolHistorySync(
+	syncRun, err := h.kCandleIngestionUseCase.StartSymbolHistorySync(
 		ginContext.Request.Context(),
 		historySyncRequest.ToSyncDto(),
 		h.lookbackCeilingDays)
 	// Each case calls for a different caller action: shorten, register or retype, wait for the running sync, wait for a free place, or retry later.
 	switch {
-	case errors.Is(syncError, ErrKCandleHistoryLookback),
-		errors.Is(syncError, tradingsymbol.ErrTradingSymbolNamed):
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": syncError.Error()})
+	case errors.Is(err, ErrKCandleHistoryLookback),
+		errors.Is(err, tradingsymbol.ErrTradingSymbolNamed):
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 
 		return
-	case errors.Is(syncError, tradingsymbol.ErrTradingSymbolNotRegistered):
-		ginContext.JSON(http.StatusNotFound, gin.H{"message": syncError.Error()})
+	case errors.Is(err, tradingsymbol.ErrTradingSymbolNotRegistered):
+		ginContext.JSON(http.StatusNotFound, gin.H{"message": err.Error()})
 
 		return
-	case errors.Is(syncError, ErrKCandleHistorySyncCapacityReached):
-		ginContext.JSON(http.StatusTooManyRequests, gin.H{"message": syncError.Error()})
+	case errors.Is(err, ErrKCandleHistorySyncCapacityReached):
+		ginContext.JSON(http.StatusTooManyRequests, gin.H{"message": err.Error()})
 
 		return
-	case errors.Is(syncError, ErrKCandleHistorySyncInProgress):
-		ginContext.JSON(http.StatusConflict, gin.H{"message": syncError.Error()})
+	case errors.Is(err, ErrKCandleHistorySyncInProgress):
+		ginContext.JSON(http.StatusConflict, gin.H{"message": err.Error()})
 
 		return
-	case syncError != nil:
-		ginContext.JSON(http.StatusBadGateway, gin.H{"message": syncError.Error()})
+	case err != nil:
+		ginContext.JSON(http.StatusBadGateway, gin.H{"message": err.Error()})
 
 		return
 	}
@@ -86,22 +86,22 @@ func (h *KCandleHistorySyncHandler) StartSymbolHistorySync(
 func (h *KCandleHistorySyncHandler) GetSymbolHistorySync(
 	ginContext *gin.Context,
 ) {
-	id, idError := strconv.ParseUint(ginContext.Param("id"), 10, 64)
-	if idError != nil {
+	id, err := strconv.ParseUint(ginContext.Param("id"), 10, 64)
+	if err != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "請指定同步輪次的編號"})
 
 		return
 	}
 
-	syncRun, findError := h.kCandleIngestionUseCase.GetSymbolHistorySync(
+	syncRun, err := h.kCandleIngestionUseCase.GetSymbolHistorySync(
 		ginContext.Request.Context(), uint(id))
-	if errors.Is(findError, ErrKCandleHistorySyncRunNotFound) {
-		ginContext.JSON(http.StatusNotFound, gin.H{"message": findError.Error()})
+	if errors.Is(err, ErrKCandleHistorySyncRunNotFound) {
+		ginContext.JSON(http.StatusNotFound, gin.H{"message": err.Error()})
 
 		return
 	}
-	if findError != nil {
-		ginContext.JSON(http.StatusBadGateway, gin.H{"message": findError.Error()})
+	if err != nil {
+		ginContext.JSON(http.StatusBadGateway, gin.H{"message": err.Error()})
 
 		return
 	}

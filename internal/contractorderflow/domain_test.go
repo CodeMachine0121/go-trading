@@ -18,8 +18,8 @@ var orderFlowMorning = time.Date(2026, 10, 13, 9, 0, 0, 0, time.UTC)
 func orderFlowStep(t *testing.T, width float64) OrderFlowPriceStepDomain {
 	t.Helper()
 
-	priceStep, stepError := NewOrderFlowPriceStepDomain(width)
-	require.NoError(t, stepError)
+	priceStep, err := NewOrderFlowPriceStepDomain(width)
+	require.NoError(t, err)
 
 	return priceStep
 }
@@ -84,10 +84,10 @@ func footprintsOf(
 ) []contractkcandle.OrderFlowFootprintVo {
 	t.Helper()
 
-	reach, reachError := held.reach(priceStep)
-	require.NoError(t, reachError)
-	bars, footprintError := reach.Footprinting(held.bars, days)
-	require.NoError(t, footprintError)
+	reach, err := held.reach(priceStep)
+	require.NoError(t, err)
+	bars, err := reach.Footprinting(held.bars, days)
+	require.NoError(t, err)
 
 	footprints := make([]contractkcandle.OrderFlowFootprintVo, 0, len(bars))
 	for _, bar := range bars {
@@ -203,8 +203,8 @@ func tradesAtLevels(minute time.Time, levelCount int) []orderFlowTrade {
 func TestABarMayHoldAThousandLevelsButNoMore(t *testing.T) {
 	priceStep := orderFlowStep(t, 1)
 	held := orderFlowBarsHolding("1m", orderFlowMorning, orderFlowMorning)
-	reach, reachError := held.reach(priceStep)
-	require.NoError(t, reachError)
+	reach, err := held.reach(priceStep)
+	require.NoError(t, err)
 
 	_, thousandError := reach.Footprinting(held.bars,
 		[]ContractOrderFlowDayDomain{gatheredDay(t, priceStep, orderFlowMorning, tradesAtLevels(orderFlowMorning, 1000)...)})
@@ -282,9 +282,9 @@ func TestAReachSpansTheDaysItsBarsTouch(t *testing.T) {
 	lateNight := time.Date(2026, 10, 12, 23, 30, 0, 0, time.UTC)
 	held := orderFlowBarsHolding("1h", lateNight.Add(-30*time.Minute), lateNight.Add(89*time.Minute))
 
-	reach, reachError := held.reach(orderFlowStep(t, 10))
+	reach, err := held.reach(orderFlowStep(t, 10))
 
-	require.NoError(t, reachError)
+	require.NoError(t, err)
 	assert.Equal(t, []time.Time{
 		time.Date(2026, 10, 12, 0, 0, 0, 0, time.UTC),
 		time.Date(2026, 10, 13, 0, 0, 0, 0, time.UTC),
@@ -365,8 +365,8 @@ func TestOrderFlowPriceLevels(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			priceStep, stepError := NewOrderFlowPriceStepDomain(testCase.priceStep)
-			require.NoError(t, stepError)
+			priceStep, err := NewOrderFlowPriceStepDomain(testCase.priceStep)
+			require.NoError(t, err)
 
 			level := priceStep.LevelOf(decimal.RequireFromString(testCase.price))
 

@@ -26,9 +26,9 @@ func (m MarketKCandleVo) OpenedAt() time.Time {
 
 // ToStoredCandle applies the ordinary K candle rules, so a fetched candle is held to what a hand-saved one is.
 func (m MarketKCandleVo) ToStoredCandle(currentTime time.Time) (KCandle, error) {
-	kCandleDomain, validationError := NewKCandleDomain(m.ToWriteDto(), currentTime)
-	if validationError != nil {
-		return KCandle{}, validationError
+	kCandleDomain, err := NewKCandleDomain(m.ToWriteDto(), currentTime)
+	if err != nil {
+		return KCandle{}, err
 	}
 
 	return kCandleDomain.ToEntity(), nil
