@@ -5,13 +5,13 @@ import "context"
 // ITelegramDeliveryRepository keys every method by user, enforcing at most one setting per person.
 type ITelegramDeliveryRepository interface {
 	// FindByUser returns ErrTelegramDeliveryNotConfigured when none is set.
-	FindByUser(executionContext context.Context, userID uint) (TelegramDelivery, error)
+	FindByUser(ctx context.Context, userID uint) (TelegramDelivery, error)
 	// Upsert replaces any existing setting atomically so concurrent writes rely on the unique index rather than a read-then-write.
 	Upsert(
-		executionContext context.Context, delivery TelegramDelivery,
+		ctx context.Context, delivery TelegramDelivery,
 	) (TelegramDelivery, error)
 	// DeleteByUser is a no-op when nothing is set.
-	DeleteByUser(executionContext context.Context, userID uint) error
+	DeleteByUser(ctx context.Context, userID uint) error
 }
 
 // ISecretSealProxy keeps the bot token of a delivery setting unreadable while it is stored.
@@ -27,7 +27,7 @@ type ISecretSealProxy interface {
 type IMessageDeliveryProxy interface {
 	// Deliver returns a destination's refusal as a reason with a nil error, with how long the destination asked to wait when it said; only local failures (unbuildable request, unreadable answer) are errors.
 	Deliver(
-		executionContext context.Context,
+		ctx context.Context,
 		credential MessageDeliveryCredentialVo,
 		message string,
 	) (DeliveryResultVo, error)

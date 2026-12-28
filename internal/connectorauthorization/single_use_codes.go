@@ -15,9 +15,9 @@ type singleUseCodes struct {
 
 // unredeemed answers an unknown code and a replayed one with the same refusal.
 func (s singleUseCodes) unredeemed(
-	executionContext context.Context, codeDigest string,
+	ctx context.Context, codeDigest string,
 ) (ConnectorAuthorizationCodeDomain, error) {
-	storedCode, findError := s.connectorAuthorizationCodeRepository.FindByDigest(executionContext, codeDigest)
+	storedCode, findError := s.connectorAuthorizationCodeRepository.FindByDigest(ctx, codeDigest)
 	if errors.Is(findError, ErrConnectorAuthorizationCodeNotFound) {
 		return ConnectorAuthorizationCodeDomain{}, ErrConnectorGrantInvalid
 	}
@@ -27,7 +27,7 @@ func (s singleUseCodes) unredeemed(
 
 	authorizationCode := storedCode.ToDomain()
 	if authorizationCode.IsRedeemed() {
-		return ConnectorAuthorizationCodeDomain{}, s.revokedReplay(executionContext, authorizationCode)
+		return ConnectorAuthorizationCodeDomain{}, s.revokedReplay(ctx, authorizationCode)
 	}
 
 	return authorizationCode, nil
@@ -35,29 +35,29 @@ func (s singleUseCodes) unredeemed(
 
 // redeem stores the session the code opens, unless a concurrent exchange of the same code was faster.
 func (s singleUseCodes) redeem(
-	executionContext context.Context, codeDigest string, codeID uint, session user.Session,
+	ctx context.Context, codeDigest string, codeID uint, session user.Session,
 ) (user.Session, error) {
-	savedSession, redeemError := s.connectorAuthorizationCodeRepository.Redeem(executionContext, codeID, session)
+	savedSession, redeemError := s.connectorAuthorizationCodeRepository.Redeem(ctx, codeID, session)
 	if !errors.Is(redeemError, ErrConnectorAuthorizationCodeAlreadyRedeemed) {
 		return savedSession, redeemError
 	}
 
 	// The winner's chain is only known after it committed.
-	redeemedCode, rereadError := s.connectorAuthorizationCodeRepository.FindByDigest(executionContext, codeDigest)
+	redeemedCode, rereadError := s.connectorAuthorizationCodeRepository.FindByDigest(ctx, codeDigest)
 	if rereadError != nil {
 		return user.Session{}, rereadError
 	}
 
-	return user.Session{}, s.revokedReplay(executionContext, redeemedCode.ToDomain())
+	return user.Session{}, s.revokedReplay(ctx, redeemedCode.ToDomain())
 }
 
 // revokedReplay tears down the chain a replayed code produced; failing to revoke fails the request.
 func (s singleUseCodes) revokedReplay(
-	executionContext context.Context, authorizationCode ConnectorAuthorizationCodeDomain,
+	ctx context.Context, authorizationCode ConnectorAuthorizationCodeDomain,
 ) error {
 	if authorizationCode.IsRedeemed() {
 		if revokeError := s.sessionChainRevoker.RevokeChain(
-			executionContext, authorizationCode.SessionChainID()); revokeError != nil {
+			ctx, authorizationCode.SessionChainID()); revokeError != nil {
 			return revokeError
 		}
 	}

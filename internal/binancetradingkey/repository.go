@@ -5,15 +5,15 @@ import "context"
 // IBinanceTradingKeyRepository keys every method by user; both writes also switch auto order off in the same transaction, so no bot is ever left on without a key covering it.
 type IBinanceTradingKeyRepository interface {
 	// FindByUser returns ErrBinanceTradingKeyNotConfigured when none is stored.
-	FindByUser(executionContext context.Context, userID uint) (BinanceTradingKey, error)
+	FindByUser(ctx context.Context, userID uint) (BinanceTradingKey, error)
 	// Replace upserts the key on the unique user index and switches auto order off on the owner's bots of the given kinds.
 	Replace(
-		executionContext context.Context,
+		ctx context.Context,
 		binanceTradingKey BinanceTradingKey,
 		uncoveredBotMarketDataKinds []string,
 	) (BinanceTradingKey, error)
 	// DeleteByUser switches auto order off on every bot of the user and is a no-op for the key when none is stored.
-	DeleteByUser(executionContext context.Context, userID uint) error
+	DeleteByUser(ctx context.Context, userID uint) error
 }
 
 // ISecretSealProxy reversibly encrypts the trading key, unlike the one-way hashing of a password.
@@ -29,6 +29,6 @@ type ISecretSealProxy interface {
 type ITradingKeyVerificationProxy interface {
 	// VerifyTradingKey returns the exchange's refusal as a reason with a nil error; only local failures are errors, and none may carry either key string.
 	VerifyTradingKey(
-		executionContext context.Context, credential TradingKeyCredentialVo,
+		ctx context.Context, credential TradingKeyCredentialVo,
 	) (TradingKeyVerificationVo, error)
 }

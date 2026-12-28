@@ -160,21 +160,21 @@ func TestUserIdentityMemoryCoalescesConcurrentMissesAndIsolatesCancellation(t *t
 		releaseFetch := make(chan struct{})
 		var fetchCount atomic.Int32
 
-		fetch := func(fetchContext context.Context) (User, error) {
+		fetch := func(ctx context.Context) (User, error) {
 			fetchCount.Add(1)
 			close(leaderStarted)
 			select {
 			case <-releaseFetch:
 				return User{ID: 7, Email: "alice@example.com", IsEnabled: true}, nil
-			case <-fetchContext.Done():
-				return User{}, fetchContext.Err()
+			case <-ctx.Done():
+				return User{}, ctx.Err()
 			}
 		}
 
-		leaderContext, cancelLeader := context.WithCancel(t.Context())
+		ctx, cancelLeader := context.WithCancel(t.Context())
 		leaderDone := make(chan error, 1)
 		go func() {
-			_, err := memory.RecallOrFetch(leaderContext, 7, fetch)
+			_, err := memory.RecallOrFetch(ctx, 7, fetch)
 			leaderDone <- err
 		}()
 		<-leaderStarted
@@ -254,10 +254,10 @@ func TestUserIdentityMemoryStaysWithinItsCapacity(t *testing.T) {
 
 func TestUserIdentityMemoryLooksNothingUpForACallerWhoHasLeft(t *testing.T) {
 	memory := NewUserIdentityMemory(time.Now, 30*time.Second, 100)
-	executionContext, leave := context.WithCancel(t.Context())
+	ctx, leave := context.WithCancel(t.Context())
 	leave()
 
-	_, recallError := memory.RecallOrFetch(executionContext, 7, func(context.Context) (User, error) {
+	_, recallError := memory.RecallOrFetch(ctx, 7, func(context.Context) (User, error) {
 		t.Error("nobody is waiting for this lookup")
 
 		return User{}, nil

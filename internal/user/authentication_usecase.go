@@ -29,7 +29,7 @@ func NewAuthenticationUseCase(
 
 // IdentifyUser resolves a token's user even if not yet activated, so a waiting user can check their status.
 func (u *AuthenticationUseCase) IdentifyUser(
-	executionContext context.Context, accessToken string,
+	ctx context.Context, accessToken string,
 ) (UserDto, error) {
 	if accessToken == "" {
 		return UserDto{}, ErrAuthenticationRequired
@@ -40,7 +40,7 @@ func (u *AuthenticationUseCase) IdentifyUser(
 		return UserDto{}, identifyError
 	}
 
-	user, findError := u.identifiedUserByID(executionContext, userID)
+	user, findError := u.identifiedUserByID(ctx, userID)
 	if findError != nil {
 		return UserDto{}, findError
 	}
@@ -50,7 +50,7 @@ func (u *AuthenticationUseCase) IdentifyUser(
 
 // IdentifyActivatedUser is the single activation check every endpoint uses; identification happens first so a broken token is not reported as "not activated".
 func (u *AuthenticationUseCase) IdentifyActivatedUser(
-	executionContext context.Context, accessToken string,
+	ctx context.Context, accessToken string,
 ) (UserDto, error) {
 	if accessToken == "" {
 		return UserDto{}, ErrAuthenticationRequired
@@ -61,12 +61,12 @@ func (u *AuthenticationUseCase) IdentifyActivatedUser(
 		return UserDto{}, identifyError
 	}
 
-	return u.activatedUserByID(executionContext, userID)
+	return u.activatedUserByID(ctx, userID)
 }
 
 // IdentifyActivatedWebUser refuses connector tokens, so a connector cannot act where only the user in the browser may.
 func (u *AuthenticationUseCase) IdentifyActivatedWebUser(
-	executionContext context.Context, accessToken string,
+	ctx context.Context, accessToken string,
 ) (UserDto, error) {
 	if accessToken == "" {
 		return UserDto{}, ErrAuthenticationRequired
@@ -80,14 +80,14 @@ func (u *AuthenticationUseCase) IdentifyActivatedWebUser(
 		return UserDto{}, ErrAuthenticationRequired
 	}
 
-	return u.activatedUserByID(executionContext, claims.UserID)
+	return u.activatedUserByID(ctx, claims.UserID)
 }
 
 // IdentifyActivatedAdministrator checks activation first, so a pending administrator gets the activation instruction rather than a refusal.
 func (u *AuthenticationUseCase) IdentifyActivatedAdministrator(
-	executionContext context.Context, accessToken string,
+	ctx context.Context, accessToken string,
 ) (UserDto, error) {
-	userDto, identifyError := u.IdentifyActivatedUser(executionContext, accessToken)
+	userDto, identifyError := u.IdentifyActivatedUser(ctx, accessToken)
 	if identifyError != nil {
 		return UserDto{}, identifyError
 	}
@@ -99,9 +99,9 @@ func (u *AuthenticationUseCase) IdentifyActivatedAdministrator(
 }
 
 func (u *AuthenticationUseCase) activatedUserByID(
-	executionContext context.Context, userID uint,
+	ctx context.Context, userID uint,
 ) (UserDto, error) {
-	user, identifyError := u.identifiedUserByID(executionContext, userID)
+	user, identifyError := u.identifiedUserByID(ctx, userID)
 	if identifyError != nil {
 		return UserDto{}, identifyError
 	}
@@ -116,10 +116,10 @@ func (u *AuthenticationUseCase) activatedUserByID(
 
 // identifiedUserByID reads the user through userIdentityMemory when enabled so activated lookups avoid repeating DB reads while pending and missing accounts are never cached.
 func (u *AuthenticationUseCase) identifiedUserByID(
-	executionContext context.Context, userID uint,
+	ctx context.Context, userID uint,
 ) (User, error) {
 	user, findError := u.userIdentityMemory.RecallOrFetch(
-		executionContext,
+		ctx,
 		userID,
 		func(fetchContext context.Context) (User, error) {
 			return u.userRepository.FindByID(fetchContext, userID)

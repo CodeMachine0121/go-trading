@@ -47,8 +47,8 @@ func (_m *MockBinanceTradingKeyRepository) EXPECT() *MockBinanceTradingKeyReposi
 }
 
 // DeleteByUser provides a mock function for the type MockBinanceTradingKeyRepository
-func (_mock *MockBinanceTradingKeyRepository) DeleteByUser(executionContext context.Context, userID uint) error {
-	ret := _mock.Called(executionContext, userID)
+func (_mock *MockBinanceTradingKeyRepository) DeleteByUser(ctx context.Context, userID uint) error {
+	ret := _mock.Called(ctx, userID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for DeleteByUser")
@@ -56,7 +56,7 @@ func (_mock *MockBinanceTradingKeyRepository) DeleteByUser(executionContext cont
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) error); ok {
-		r0 = returnFunc(executionContext, userID)
+		r0 = returnFunc(ctx, userID)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -69,13 +69,13 @@ type MockBinanceTradingKeyRepository_DeleteByUser_Call struct {
 }
 
 // DeleteByUser is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - userID uint
-func (_e *MockBinanceTradingKeyRepository_Expecter) DeleteByUser(executionContext any, userID any) *MockBinanceTradingKeyRepository_DeleteByUser_Call {
-	return &MockBinanceTradingKeyRepository_DeleteByUser_Call{Call: _e.mock.On("DeleteByUser", executionContext, userID)}
+func (_e *MockBinanceTradingKeyRepository_Expecter) DeleteByUser(ctx any, userID any) *MockBinanceTradingKeyRepository_DeleteByUser_Call {
+	return &MockBinanceTradingKeyRepository_DeleteByUser_Call{Call: _e.mock.On("DeleteByUser", ctx, userID)}
 }
 
-func (_c *MockBinanceTradingKeyRepository_DeleteByUser_Call) Run(run func(executionContext context.Context, userID uint)) *MockBinanceTradingKeyRepository_DeleteByUser_Call {
+func (_c *MockBinanceTradingKeyRepository_DeleteByUser_Call) Run(run func(ctx context.Context, userID uint)) *MockBinanceTradingKeyRepository_DeleteByUser_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -98,14 +98,14 @@ func (_c *MockBinanceTradingKeyRepository_DeleteByUser_Call) Return(err error) *
 	return _c
 }
 
-func (_c *MockBinanceTradingKeyRepository_DeleteByUser_Call) RunAndReturn(run func(executionContext context.Context, userID uint) error) *MockBinanceTradingKeyRepository_DeleteByUser_Call {
+func (_c *MockBinanceTradingKeyRepository_DeleteByUser_Call) RunAndReturn(run func(ctx context.Context, userID uint) error) *MockBinanceTradingKeyRepository_DeleteByUser_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // FindByUser provides a mock function for the type MockBinanceTradingKeyRepository
-func (_mock *MockBinanceTradingKeyRepository) FindByUser(executionContext context.Context, userID uint) (BinanceTradingKey, error) {
-	ret := _mock.Called(executionContext, userID)
+func (_mock *MockBinanceTradingKeyRepository) FindByUser(ctx context.Context, userID uint) (BinanceTradingKey, error) {
+	ret := _mock.Called(ctx, userID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindByUser")
@@ -114,15 +114,15 @@ func (_mock *MockBinanceTradingKeyRepository) FindByUser(executionContext contex
 	var r0 BinanceTradingKey
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) (BinanceTradingKey, error)); ok {
-		return returnFunc(executionContext, userID)
+		return returnFunc(ctx, userID)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) BinanceTradingKey); ok {
-		r0 = returnFunc(executionContext, userID)
+		r0 = returnFunc(ctx, userID)
 	} else {
 		r0 = ret.Get(0).(BinanceTradingKey)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
-		r1 = returnFunc(executionContext, userID)
+		r1 = returnFunc(ctx, userID)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -135,13 +135,13 @@ type MockBinanceTradingKeyRepository_FindByUser_Call struct {
 }
 
 // FindByUser is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - userID uint
-func (_e *MockBinanceTradingKeyRepository_Expecter) FindByUser(executionContext any, userID any) *MockBinanceTradingKeyRepository_FindByUser_Call {
-	return &MockBinanceTradingKeyRepository_FindByUser_Call{Call: _e.mock.On("FindByUser", executionContext, userID)}
+func (_e *MockBinanceTradingKeyRepository_Expecter) FindByUser(ctx any, userID any) *MockBinanceTradingKeyRepository_FindByUser_Call {
+	return &MockBinanceTradingKeyRepository_FindByUser_Call{Call: _e.mock.On("FindByUser", ctx, userID)}
 }
 
-func (_c *MockBinanceTradingKeyRepository_FindByUser_Call) Run(run func(executionContext context.Context, userID uint)) *MockBinanceTradingKeyRepository_FindByUser_Call {
+func (_c *MockBinanceTradingKeyRepository_FindByUser_Call) Run(run func(ctx context.Context, userID uint)) *MockBinanceTradingKeyRepository_FindByUser_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -164,14 +164,14 @@ func (_c *MockBinanceTradingKeyRepository_FindByUser_Call) Return(binanceTrading
 	return _c
 }
 
-func (_c *MockBinanceTradingKeyRepository_FindByUser_Call) RunAndReturn(run func(executionContext context.Context, userID uint) (BinanceTradingKey, error)) *MockBinanceTradingKeyRepository_FindByUser_Call {
+func (_c *MockBinanceTradingKeyRepository_FindByUser_Call) RunAndReturn(run func(ctx context.Context, userID uint) (BinanceTradingKey, error)) *MockBinanceTradingKeyRepository_FindByUser_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Replace provides a mock function for the type MockBinanceTradingKeyRepository
-func (_mock *MockBinanceTradingKeyRepository) Replace(executionContext context.Context, binanceTradingKey BinanceTradingKey, uncoveredBotMarketDataKinds []string) (BinanceTradingKey, error) {
-	ret := _mock.Called(executionContext, binanceTradingKey, uncoveredBotMarketDataKinds)
+func (_mock *MockBinanceTradingKeyRepository) Replace(ctx context.Context, binanceTradingKey BinanceTradingKey, uncoveredBotMarketDataKinds []string) (BinanceTradingKey, error) {
+	ret := _mock.Called(ctx, binanceTradingKey, uncoveredBotMarketDataKinds)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Replace")
@@ -180,15 +180,15 @@ func (_mock *MockBinanceTradingKeyRepository) Replace(executionContext context.C
 	var r0 BinanceTradingKey
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, BinanceTradingKey, []string) (BinanceTradingKey, error)); ok {
-		return returnFunc(executionContext, binanceTradingKey, uncoveredBotMarketDataKinds)
+		return returnFunc(ctx, binanceTradingKey, uncoveredBotMarketDataKinds)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, BinanceTradingKey, []string) BinanceTradingKey); ok {
-		r0 = returnFunc(executionContext, binanceTradingKey, uncoveredBotMarketDataKinds)
+		r0 = returnFunc(ctx, binanceTradingKey, uncoveredBotMarketDataKinds)
 	} else {
 		r0 = ret.Get(0).(BinanceTradingKey)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, BinanceTradingKey, []string) error); ok {
-		r1 = returnFunc(executionContext, binanceTradingKey, uncoveredBotMarketDataKinds)
+		r1 = returnFunc(ctx, binanceTradingKey, uncoveredBotMarketDataKinds)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -201,14 +201,14 @@ type MockBinanceTradingKeyRepository_Replace_Call struct {
 }
 
 // Replace is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - binanceTradingKey BinanceTradingKey
 //   - uncoveredBotMarketDataKinds []string
-func (_e *MockBinanceTradingKeyRepository_Expecter) Replace(executionContext any, binanceTradingKey any, uncoveredBotMarketDataKinds any) *MockBinanceTradingKeyRepository_Replace_Call {
-	return &MockBinanceTradingKeyRepository_Replace_Call{Call: _e.mock.On("Replace", executionContext, binanceTradingKey, uncoveredBotMarketDataKinds)}
+func (_e *MockBinanceTradingKeyRepository_Expecter) Replace(ctx any, binanceTradingKey any, uncoveredBotMarketDataKinds any) *MockBinanceTradingKeyRepository_Replace_Call {
+	return &MockBinanceTradingKeyRepository_Replace_Call{Call: _e.mock.On("Replace", ctx, binanceTradingKey, uncoveredBotMarketDataKinds)}
 }
 
-func (_c *MockBinanceTradingKeyRepository_Replace_Call) Run(run func(executionContext context.Context, binanceTradingKey BinanceTradingKey, uncoveredBotMarketDataKinds []string)) *MockBinanceTradingKeyRepository_Replace_Call {
+func (_c *MockBinanceTradingKeyRepository_Replace_Call) Run(run func(ctx context.Context, binanceTradingKey BinanceTradingKey, uncoveredBotMarketDataKinds []string)) *MockBinanceTradingKeyRepository_Replace_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -236,7 +236,7 @@ func (_c *MockBinanceTradingKeyRepository_Replace_Call) Return(binanceTradingKey
 	return _c
 }
 
-func (_c *MockBinanceTradingKeyRepository_Replace_Call) RunAndReturn(run func(executionContext context.Context, binanceTradingKey BinanceTradingKey, uncoveredBotMarketDataKinds []string) (BinanceTradingKey, error)) *MockBinanceTradingKeyRepository_Replace_Call {
+func (_c *MockBinanceTradingKeyRepository_Replace_Call) RunAndReturn(run func(ctx context.Context, binanceTradingKey BinanceTradingKey, uncoveredBotMarketDataKinds []string) (BinanceTradingKey, error)) *MockBinanceTradingKeyRepository_Replace_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -434,8 +434,8 @@ func (_m *MockTradingKeyVerificationProxy) EXPECT() *MockTradingKeyVerificationP
 }
 
 // VerifyTradingKey provides a mock function for the type MockTradingKeyVerificationProxy
-func (_mock *MockTradingKeyVerificationProxy) VerifyTradingKey(executionContext context.Context, credential TradingKeyCredentialVo) (TradingKeyVerificationVo, error) {
-	ret := _mock.Called(executionContext, credential)
+func (_mock *MockTradingKeyVerificationProxy) VerifyTradingKey(ctx context.Context, credential TradingKeyCredentialVo) (TradingKeyVerificationVo, error) {
+	ret := _mock.Called(ctx, credential)
 
 	if len(ret) == 0 {
 		panic("no return value specified for VerifyTradingKey")
@@ -444,15 +444,15 @@ func (_mock *MockTradingKeyVerificationProxy) VerifyTradingKey(executionContext 
 	var r0 TradingKeyVerificationVo
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, TradingKeyCredentialVo) (TradingKeyVerificationVo, error)); ok {
-		return returnFunc(executionContext, credential)
+		return returnFunc(ctx, credential)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, TradingKeyCredentialVo) TradingKeyVerificationVo); ok {
-		r0 = returnFunc(executionContext, credential)
+		r0 = returnFunc(ctx, credential)
 	} else {
 		r0 = ret.Get(0).(TradingKeyVerificationVo)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, TradingKeyCredentialVo) error); ok {
-		r1 = returnFunc(executionContext, credential)
+		r1 = returnFunc(ctx, credential)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -465,13 +465,13 @@ type MockTradingKeyVerificationProxy_VerifyTradingKey_Call struct {
 }
 
 // VerifyTradingKey is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - credential TradingKeyCredentialVo
-func (_e *MockTradingKeyVerificationProxy_Expecter) VerifyTradingKey(executionContext any, credential any) *MockTradingKeyVerificationProxy_VerifyTradingKey_Call {
-	return &MockTradingKeyVerificationProxy_VerifyTradingKey_Call{Call: _e.mock.On("VerifyTradingKey", executionContext, credential)}
+func (_e *MockTradingKeyVerificationProxy_Expecter) VerifyTradingKey(ctx any, credential any) *MockTradingKeyVerificationProxy_VerifyTradingKey_Call {
+	return &MockTradingKeyVerificationProxy_VerifyTradingKey_Call{Call: _e.mock.On("VerifyTradingKey", ctx, credential)}
 }
 
-func (_c *MockTradingKeyVerificationProxy_VerifyTradingKey_Call) Run(run func(executionContext context.Context, credential TradingKeyCredentialVo)) *MockTradingKeyVerificationProxy_VerifyTradingKey_Call {
+func (_c *MockTradingKeyVerificationProxy_VerifyTradingKey_Call) Run(run func(ctx context.Context, credential TradingKeyCredentialVo)) *MockTradingKeyVerificationProxy_VerifyTradingKey_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -494,7 +494,7 @@ func (_c *MockTradingKeyVerificationProxy_VerifyTradingKey_Call) Return(tradingK
 	return _c
 }
 
-func (_c *MockTradingKeyVerificationProxy_VerifyTradingKey_Call) RunAndReturn(run func(executionContext context.Context, credential TradingKeyCredentialVo) (TradingKeyVerificationVo, error)) *MockTradingKeyVerificationProxy_VerifyTradingKey_Call {
+func (_c *MockTradingKeyVerificationProxy_VerifyTradingKey_Call) RunAndReturn(run func(ctx context.Context, credential TradingKeyCredentialVo) (TradingKeyVerificationVo, error)) *MockTradingKeyVerificationProxy_VerifyTradingKey_Call {
 	_c.Call.Return(run)
 	return _c
 }

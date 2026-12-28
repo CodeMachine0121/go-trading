@@ -23,12 +23,12 @@ func (s signInLockouts) refusalAt(user User, moment time.Time) error {
 }
 
 // recordSuccess ends the streak the user was read with.
-func (s signInLockouts) recordSuccess(executionContext context.Context, user User, moment time.Time) error {
-	return s.record(executionContext, user, NewSignInLockoutDomain(user, s.policy, moment).AfterSuccess())
+func (s signInLockouts) recordSuccess(ctx context.Context, user User, moment time.Time) error {
+	return s.record(ctx, user, NewSignInLockoutDomain(user, s.policy, moment).AfterSuccess())
 }
 
 // recordFailure retries on write conflicts so parallel guesses cannot collapse into one increment; running out of retries is an error, not forgiven.
-func (s signInLockouts) recordFailure(executionContext context.Context, user User) error {
+func (s signInLockouts) recordFailure(ctx context.Context, user User) error {
 	for range signInFailureCountingAttempts {
 		lockout := NewSignInLockoutDomain(user, s.policy, s.now())
 
@@ -39,7 +39,7 @@ func (s signInLockouts) recordFailure(executionContext context.Context, user Use
 
 		nextStanding := lockout.AfterFailure()
 
-		recordError := s.record(executionContext, user, nextStanding)
+		recordError := s.record(ctx, user, nextStanding)
 		if !errors.Is(recordError, ErrSignInLockoutStateStale) {
 			if recordError == nil && nextStanding.LockedUntil != nil {
 				// Log only when the account locks, not every failure.
@@ -51,7 +51,7 @@ func (s signInLockouts) recordFailure(executionContext context.Context, user Use
 			return recordError
 		}
 
-		freshUser, findError := s.userRepository.FindByID(executionContext, user.ID)
+		freshUser, findError := s.userRepository.FindByID(ctx, user.ID)
 		if findError != nil {
 			return findError
 		}
@@ -68,12 +68,12 @@ func (s signInLockouts) recordFailure(executionContext context.Context, user Use
 
 // record is a no-op for an unregistered address (user ID zero), so it leaves no trace and reads like any other wrong pair.
 func (s signInLockouts) record(
-	executionContext context.Context, user User, state SignInLockoutStateVo,
+	ctx context.Context, user User, state SignInLockoutStateVo,
 ) error {
 	if user.ID == 0 {
 		return nil
 	}
 
 	return s.userRepository.SaveSignInLockoutState(
-		executionContext, user.ID, user.FailedSignInCount, state)
+		ctx, user.ID, user.FailedSignInCount, state)
 }

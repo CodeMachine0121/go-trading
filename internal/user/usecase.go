@@ -48,7 +48,7 @@ func NewUserUseCase(
 
 // Register validates before hashing or writing, and returns the user awaiting activation along with what to do about it.
 func (u *UserUseCase) Register(
-	executionContext context.Context, registrationDto UserRegistrationDto,
+	ctx context.Context, registrationDto UserRegistrationDto,
 ) (UserDto, error) {
 	registration, validationError := NewUserRegistrationDomain(registrationDto)
 	if validationError != nil {
@@ -62,7 +62,7 @@ func (u *UserUseCase) Register(
 
 	// Uniqueness is enforced by the write, not a prior lookup, so concurrent registrations cannot both pass.
 	savedUser, saveError := u.userRepository.Save(
-		executionContext, registration.ToEntity(passwordProof))
+		ctx, registration.ToEntity(passwordProof))
 	if saveError != nil {
 		return UserDto{}, saveError
 	}
@@ -72,7 +72,7 @@ func (u *UserUseCase) Register(
 
 // SignIn verifies credentials and stores a new session, returning its access and renewal tokens.
 func (u *UserUseCase) SignIn(
-	executionContext context.Context, signInDto SignInDto,
+	ctx context.Context, signInDto SignInDto,
 ) (SessionTokensDto, error) {
 	signIn, credentialsError := NewSignInDomain(signInDto)
 	if credentialsError != nil {
@@ -80,7 +80,7 @@ func (u *UserUseCase) SignIn(
 	}
 
 	// A missing account is not returned early so the password check still runs (no timing leak on unregistered addresses), whereas a storage error is surfaced.
-	user, findError := u.userRepository.FindByEmail(executionContext, signIn.Email())
+	user, findError := u.userRepository.FindByEmail(ctx, signIn.Email())
 	if findError != nil && !errors.Is(findError, ErrUserNotFound) {
 		return SessionTokensDto{}, findError
 	}
@@ -93,7 +93,7 @@ func (u *UserUseCase) SignIn(
 	}
 
 	if !u.passwordProofProxy.Matches(signIn.Password(), user.PasswordProof) {
-		if recordError := u.signInLockouts.recordFailure(executionContext, user); recordError != nil {
+		if recordError := u.signInLockouts.recordFailure(ctx, user); recordError != nil {
 			return SessionTokensDto{}, recordError
 		}
 
@@ -101,7 +101,7 @@ func (u *UserUseCase) SignIn(
 	}
 
 	// A failure to record the outcome fails the sign-in; swallowing it would silently disable the lockout.
-	if recordError := u.signInLockouts.recordSuccess(executionContext, user, now); recordError != nil {
+	if recordError := u.signInLockouts.recordSuccess(ctx, user, now); recordError != nil {
 		return SessionTokensDto{}, recordError
 	}
 
@@ -114,7 +114,7 @@ func (u *UserUseCase) SignIn(
 	}
 
 	// A new chain is identified by the renewal-token digest, which is already unique and random.
-	savedSession, saveError := u.sessionRepository.Save(executionContext, Session{
+	savedSession, saveError := u.sessionRepository.Save(ctx, Session{
 		UserID:             user.ID,
 		ChainID:            refreshToken.Digest,
 		RefreshTokenDigest: refreshToken.Digest,
@@ -133,9 +133,9 @@ func (u *UserUseCase) SignIn(
 
 // RenewSession rotates a web renewal token; reuse of an already-rotated token signals theft, so the whole chain is revoked.
 func (u *UserUseCase) RenewSession(
-	executionContext context.Context, renewalDto SessionRenewalDto,
+	ctx context.Context, renewalDto SessionRenewalDto,
 ) (SessionTokensDto, error) {
-	sessionTokens, _, renewError := u.RotateSession(executionContext, SessionRenewalDto{
+	sessionTokens, _, renewError := u.RotateSession(ctx, SessionRenewalDto{
 		RefreshToken: renewalDto.RefreshToken,
 	})
 	if renewError != nil {
@@ -147,10 +147,10 @@ func (u *UserUseCase) RenewSession(
 
 // RotateSession renews a session only through the channel that opened it, and also returns the moment it did, so a caller counts the new lifetime from the same reading of the clock.
 func (u *UserUseCase) RotateSession(
-	executionContext context.Context, renewalDto SessionRenewalDto,
+	ctx context.Context, renewalDto SessionRenewalDto,
 ) (SessionTokensVo, time.Time, error) {
 	storedSession, sessionExists, findError := u.sessionHolding(
-		executionContext, renewalDto.RefreshToken)
+		ctx, renewalDto.RefreshToken)
 	if findError != nil {
 		return SessionTokensVo{}, time.Time{}, findError
 	}
@@ -162,7 +162,7 @@ func (u *UserUseCase) RotateSession(
 	now := u.now()
 
 	if session.IsRevoked() {
-		return SessionTokensVo{}, time.Time{}, u.tornDownChain(executionContext, session.ChainID())
+		return SessionTokensVo{}, time.Time{}, u.tornDownChain(ctx, session.ChainID())
 	}
 
 	if renewalError := session.CheckRenewalBy(renewalDto.ConnectorClientIdentifier, now); renewalError != nil {
@@ -170,7 +170,7 @@ func (u *UserUseCase) RotateSession(
 	}
 
 	if _, userError := u.userRepository.FindByID(
-		executionContext, session.UserID()); userError != nil {
+		ctx, session.UserID()); userError != nil {
 		if errors.Is(userError, ErrUserNotFound) {
 			return SessionTokensVo{}, time.Time{}, ErrAuthenticationRequired
 		}
@@ -185,13 +185,13 @@ func (u *UserUseCase) RotateSession(
 	}
 
 	rotatedSession, rotateError := u.sessionRepository.Rotate(
-		executionContext,
+		ctx,
 		session.ID(),
 		session.Renewed(refreshToken.Digest, now, u.sessionLifetimes.RefreshToken),
 	)
 	// A rotation refused by the store means a concurrent renewal or sign-out used this token, so treat it as reuse and revoke the chain.
 	if errors.Is(rotateError, ErrSessionAlreadyRotated) {
-		return SessionTokensVo{}, time.Time{}, u.tornDownChain(executionContext, session.ChainID())
+		return SessionTokensVo{}, time.Time{}, u.tornDownChain(ctx, session.ChainID())
 	}
 	if rotateError != nil {
 		return SessionTokensVo{}, time.Time{}, rotateError
@@ -206,10 +206,10 @@ func (u *UserUseCase) RotateSession(
 
 // RevokeSession ends the sign-in a renewal token belongs to; an unknown token is success, and the stateless access token stays valid until it expires.
 func (u *UserUseCase) RevokeSession(
-	executionContext context.Context, renewalDto SessionRenewalDto,
+	ctx context.Context, renewalDto SessionRenewalDto,
 ) error {
 	storedSession, sessionExists, findError := u.sessionHolding(
-		executionContext, renewalDto.RefreshToken)
+		ctx, renewalDto.RefreshToken)
 	if findError != nil {
 		return findError
 	}
@@ -218,15 +218,15 @@ func (u *UserUseCase) RevokeSession(
 	}
 
 	// Revoke the whole chain, i.e. the device's sign-in, not just this session.
-	return u.sessionRepository.RevokeChain(executionContext, storedSession.ChainID)
+	return u.sessionRepository.RevokeChain(ctx, storedSession.ChainID)
 }
 
 // tornDownChain revokes a chain after detected token reuse; failing to revoke fails the request.
 func (u *UserUseCase) tornDownChain(
-	executionContext context.Context, chainID string,
+	ctx context.Context, chainID string,
 ) error {
 	if revokeError := u.sessionRepository.RevokeChain(
-		executionContext, chainID); revokeError != nil {
+		ctx, chainID); revokeError != nil {
 		return revokeError
 	}
 
@@ -235,14 +235,14 @@ func (u *UserUseCase) tornDownChain(
 
 // sessionHolding looks up the session for a renewal token, reporting "not found" separately because callers react to it differently; an empty token skips storage.
 func (u *UserUseCase) sessionHolding(
-	executionContext context.Context, refreshToken string,
+	ctx context.Context, refreshToken string,
 ) (Session, bool, error) {
 	if refreshToken == "" {
 		return Session{}, false, nil
 	}
 
 	storedSession, findError := u.sessionRepository.FindByDigest(
-		executionContext, u.refreshTokenProxy.DigestOf(refreshToken))
+		ctx, u.refreshTokenProxy.DigestOf(refreshToken))
 	if errors.Is(findError, ErrSessionNotFound) {
 		return Session{}, false, nil
 	}
@@ -272,14 +272,14 @@ func (u *UserUseCase) newSessionMaterial(
 
 // ChangePassword runs cheap validation before the slow bcrypt check and revokes every open session; the user ID comes from the token, never the request.
 func (u *UserUseCase) ChangePassword(
-	executionContext context.Context, userID uint, passwordChangeDto PasswordChangeDto,
+	ctx context.Context, userID uint, passwordChangeDto PasswordChangeDto,
 ) error {
 	passwordChange, validationError := NewPasswordChangeDomain(passwordChangeDto)
 	if validationError != nil {
 		return validationError
 	}
 
-	user, findError := u.userRepository.FindByID(executionContext, userID)
+	user, findError := u.userRepository.FindByID(ctx, userID)
 	if errors.Is(findError, ErrUserNotFound) {
 		return ErrAuthenticationRequired
 	}
@@ -300,7 +300,7 @@ func (u *UserUseCase) ChangePassword(
 	}
 
 	if changeError := u.userRepository.ChangePasswordProof(
-		executionContext, userID, newPasswordProof); changeError != nil {
+		ctx, userID, newPasswordProof); changeError != nil {
 		return changeError
 	}
 	u.userIdentityMemory.Forget(userID)

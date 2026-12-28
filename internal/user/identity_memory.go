@@ -41,14 +41,14 @@ func NewUserIdentityMemory(
 
 // RecallOrFetch returns a remembered activated identity when fresh, or coalesces concurrent misses onto a single detached lookup bounded by userLookupTimeout while still honoring each caller's own context cancellation.
 func (u *UserIdentityMemory) RecallOrFetch(
-	executionContext context.Context,
+	ctx context.Context,
 	userID uint,
 	fetch func(context.Context) (User, error),
 ) (User, error) {
 	if u == nil || u.ttl <= 0 {
-		return fetch(executionContext)
+		return fetch(ctx)
 	}
-	if contextError := executionContext.Err(); contextError != nil {
+	if contextError := ctx.Err(); contextError != nil {
 		return User{}, contextError
 	}
 
@@ -59,7 +59,7 @@ func (u *UserIdentityMemory) RecallOrFetch(
 
 	if isLeader {
 		fetchContext, releaseFetch := context.WithTimeout(
-			context.WithoutCancel(executionContext), userLookupTimeout)
+			context.WithoutCancel(ctx), userLookupTimeout)
 		go func() {
 			defer releaseFetch()
 			flight.lookUp(fetchContext, fetch)
@@ -74,8 +74,8 @@ func (u *UserIdentityMemory) RecallOrFetch(
 		}
 
 		return flight.user, flight.err
-	case <-executionContext.Done():
-		return User{}, executionContext.Err()
+	case <-ctx.Done():
+		return User{}, ctx.Err()
 	}
 }
 

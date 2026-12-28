@@ -28,10 +28,10 @@ func NewBinanceTradingKeyUseCase(
 
 // Get returns the owner's view with the API key tail, or Configured=false when none is stored.
 func (u *BinanceTradingKeyUseCase) Get(
-	executionContext context.Context, userID uint,
+	ctx context.Context, userID uint,
 ) (BinanceTradingKeyDto, error) {
 	binanceTradingKey, findError := u.binanceTradingKeyRepository.FindByUser(
-		executionContext, userID)
+		ctx, userID)
 	if errors.Is(findError, ErrBinanceTradingKeyNotConfigured) {
 		return BinanceTradingKeyDto{Configured: false, TradableMarkets: []string{}}, nil
 	}
@@ -44,10 +44,10 @@ func (u *BinanceTradingKeyUseCase) Get(
 
 // GetStatus returns only whether a key is stored and what it may trade, for readers such as connectors that must see no part of the key.
 func (u *BinanceTradingKeyUseCase) GetStatus(
-	executionContext context.Context, userID uint,
+	ctx context.Context, userID uint,
 ) (BinanceTradingKeyStatusDto, error) {
 	binanceTradingKey, findError := u.binanceTradingKeyRepository.FindByUser(
-		executionContext, userID)
+		ctx, userID)
 	if errors.Is(findError, ErrBinanceTradingKeyNotConfigured) {
 		return BinanceTradingKeyStatusDto{Configured: false, TradableMarkets: []string{}}, nil
 	}
@@ -60,7 +60,7 @@ func (u *BinanceTradingKeyUseCase) GetStatus(
 
 // Save seals before asking Binance so a system that cannot store safely refuses without a network round trip; any refusal leaves the stored key and every switch untouched.
 func (u *BinanceTradingKeyUseCase) Save(
-	executionContext context.Context, userID uint, writeDto BinanceTradingKeyWriteDto,
+	ctx context.Context, userID uint, writeDto BinanceTradingKeyWriteDto,
 ) (BinanceTradingKeyDto, error) {
 	tradingKey, validationError := NewBinanceTradingKeyDomain(writeDto)
 	if validationError != nil {
@@ -81,7 +81,7 @@ func (u *BinanceTradingKeyUseCase) Save(
 	}
 
 	verification, verifyError := u.tradingKeyVerificationProxy.VerifyTradingKey(
-		executionContext, credential)
+		ctx, credential)
 	if verifyError != nil {
 		return BinanceTradingKeyDto{}, verifyError
 	}
@@ -92,7 +92,7 @@ func (u *BinanceTradingKeyUseCase) Save(
 	}
 
 	savedTradingKey, saveError := u.binanceTradingKeyRepository.Replace(
-		executionContext,
+		ctx,
 		tradingKey.ToEntity(userID, sealedApiKey, sealedSecretKey, tradableMarkets),
 		tradableMarkets.UncoveredBotMarketDataKinds())
 	if saveError != nil {
@@ -104,7 +104,7 @@ func (u *BinanceTradingKeyUseCase) Save(
 
 // Remove also switches every one of the user's bots' auto order off; removing nothing is not a failure.
 func (u *BinanceTradingKeyUseCase) Remove(
-	executionContext context.Context, userID uint,
+	ctx context.Context, userID uint,
 ) error {
-	return u.binanceTradingKeyRepository.DeleteByUser(executionContext, userID)
+	return u.binanceTradingKeyRepository.DeleteByUser(ctx, userID)
 }

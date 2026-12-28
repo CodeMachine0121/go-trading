@@ -8,42 +8,42 @@ import (
 )
 
 type IConnectorClientRepository interface {
-	Save(executionContext context.Context, connectorClient ConnectorClient) (ConnectorClient, error)
+	Save(ctx context.Context, connectorClient ConnectorClient) (ConnectorClient, error)
 	// FindByClientIdentifier returns ErrConnectorClientNotFound when absent.
-	FindByClientIdentifier(executionContext context.Context, clientIdentifier string) (ConnectorClient, error)
+	FindByClientIdentifier(ctx context.Context, clientIdentifier string) (ConnectorClient, error)
 }
 
 // IConnectorAuthorizationRequestRepository decides a request at write time, so two concurrent decisions cannot both succeed.
 type IConnectorAuthorizationRequestRepository interface {
 	Save(
-		executionContext context.Context, authorizationRequest ConnectorAuthorizationRequest,
+		ctx context.Context, authorizationRequest ConnectorAuthorizationRequest,
 	) (ConnectorAuthorizationRequest, error)
 	// FindByRequestIdentifier returns decided and expired requests too; ErrConnectorAuthorizationRequestNotFound when absent.
 	FindByRequestIdentifier(
-		executionContext context.Context, requestIdentifier string,
+		ctx context.Context, requestIdentifier string,
 	) (ConnectorAuthorizationRequest, error)
 	// Approve marks the request decided at decidedAt and stores the code in one transaction, only if still undecided; otherwise ErrConnectorAuthorizationRequestNotFound.
 	Approve(
-		executionContext context.Context, requestID uint, decidedAt time.Time,
+		ctx context.Context, requestID uint, decidedAt time.Time,
 		authorizationCode ConnectorAuthorizationCode,
 	) error
 	// Deny marks the request decided at decidedAt only if still undecided; otherwise ErrConnectorAuthorizationRequestNotFound.
-	Deny(executionContext context.Context, requestID uint, decidedAt time.Time) error
+	Deny(ctx context.Context, requestID uint, decidedAt time.Time) error
 }
 
 type IConnectorAuthorizationCodeRepository interface {
 	// FindByDigest returns redeemed codes too, because presenting one is the signal of a leaked code; ErrConnectorAuthorizationCodeNotFound when absent.
-	FindByDigest(executionContext context.Context, codeDigest string) (ConnectorAuthorizationCode, error)
+	FindByDigest(ctx context.Context, codeDigest string) (ConnectorAuthorizationCode, error)
 	// Redeem records the new session's chain on the code and stores the session in one transaction, only if not yet redeemed; otherwise ErrConnectorAuthorizationCodeAlreadyRedeemed.
 	Redeem(
-		executionContext context.Context, codeID uint, session user.Session,
+		ctx context.Context, codeID uint, session user.Session,
 	) (user.Session, error)
 }
 
 // IUserReader looks up the user a code or a token names.
 type IUserReader interface {
 	// FindByID returns user.ErrUserNotFound when absent.
-	FindByID(executionContext context.Context, id uint) (user.User, error)
+	FindByID(ctx context.Context, id uint) (user.User, error)
 }
 
 // IUserIdentityRecaller shares what the sign-in guard remembers about a user, so an introspection and the request after it read the user once.
@@ -57,13 +57,13 @@ type IUserIdentityRecaller interface {
 type ISessionRotator interface {
 	// RotateSession also returns the moment the new tokens were issued at.
 	RotateSession(
-		executionContext context.Context, renewalDto user.SessionRenewalDto,
+		ctx context.Context, renewalDto user.SessionRenewalDto,
 	) (user.SessionTokensVo, time.Time, error)
 }
 
 type ISessionChainRevoker interface {
 	// RevokeChain ends every session of one sign-in; an ended or unknown chain is a no-op.
-	RevokeChain(executionContext context.Context, chainID string) error
+	RevokeChain(ctx context.Context, chainID string) error
 }
 
 type IAccessTokenProxy interface {

@@ -47,8 +47,8 @@ func (_m *MockTelegramDeliveryRepository) EXPECT() *MockTelegramDeliveryReposito
 }
 
 // DeleteByUser provides a mock function for the type MockTelegramDeliveryRepository
-func (_mock *MockTelegramDeliveryRepository) DeleteByUser(executionContext context.Context, userID uint) error {
-	ret := _mock.Called(executionContext, userID)
+func (_mock *MockTelegramDeliveryRepository) DeleteByUser(ctx context.Context, userID uint) error {
+	ret := _mock.Called(ctx, userID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for DeleteByUser")
@@ -56,7 +56,7 @@ func (_mock *MockTelegramDeliveryRepository) DeleteByUser(executionContext conte
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) error); ok {
-		r0 = returnFunc(executionContext, userID)
+		r0 = returnFunc(ctx, userID)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -69,13 +69,13 @@ type MockTelegramDeliveryRepository_DeleteByUser_Call struct {
 }
 
 // DeleteByUser is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - userID uint
-func (_e *MockTelegramDeliveryRepository_Expecter) DeleteByUser(executionContext any, userID any) *MockTelegramDeliveryRepository_DeleteByUser_Call {
-	return &MockTelegramDeliveryRepository_DeleteByUser_Call{Call: _e.mock.On("DeleteByUser", executionContext, userID)}
+func (_e *MockTelegramDeliveryRepository_Expecter) DeleteByUser(ctx any, userID any) *MockTelegramDeliveryRepository_DeleteByUser_Call {
+	return &MockTelegramDeliveryRepository_DeleteByUser_Call{Call: _e.mock.On("DeleteByUser", ctx, userID)}
 }
 
-func (_c *MockTelegramDeliveryRepository_DeleteByUser_Call) Run(run func(executionContext context.Context, userID uint)) *MockTelegramDeliveryRepository_DeleteByUser_Call {
+func (_c *MockTelegramDeliveryRepository_DeleteByUser_Call) Run(run func(ctx context.Context, userID uint)) *MockTelegramDeliveryRepository_DeleteByUser_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -98,14 +98,14 @@ func (_c *MockTelegramDeliveryRepository_DeleteByUser_Call) Return(err error) *M
 	return _c
 }
 
-func (_c *MockTelegramDeliveryRepository_DeleteByUser_Call) RunAndReturn(run func(executionContext context.Context, userID uint) error) *MockTelegramDeliveryRepository_DeleteByUser_Call {
+func (_c *MockTelegramDeliveryRepository_DeleteByUser_Call) RunAndReturn(run func(ctx context.Context, userID uint) error) *MockTelegramDeliveryRepository_DeleteByUser_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // FindByUser provides a mock function for the type MockTelegramDeliveryRepository
-func (_mock *MockTelegramDeliveryRepository) FindByUser(executionContext context.Context, userID uint) (TelegramDelivery, error) {
-	ret := _mock.Called(executionContext, userID)
+func (_mock *MockTelegramDeliveryRepository) FindByUser(ctx context.Context, userID uint) (TelegramDelivery, error) {
+	ret := _mock.Called(ctx, userID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindByUser")
@@ -114,15 +114,15 @@ func (_mock *MockTelegramDeliveryRepository) FindByUser(executionContext context
 	var r0 TelegramDelivery
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) (TelegramDelivery, error)); ok {
-		return returnFunc(executionContext, userID)
+		return returnFunc(ctx, userID)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) TelegramDelivery); ok {
-		r0 = returnFunc(executionContext, userID)
+		r0 = returnFunc(ctx, userID)
 	} else {
 		r0 = ret.Get(0).(TelegramDelivery)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
-		r1 = returnFunc(executionContext, userID)
+		r1 = returnFunc(ctx, userID)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -135,13 +135,13 @@ type MockTelegramDeliveryRepository_FindByUser_Call struct {
 }
 
 // FindByUser is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - userID uint
-func (_e *MockTelegramDeliveryRepository_Expecter) FindByUser(executionContext any, userID any) *MockTelegramDeliveryRepository_FindByUser_Call {
-	return &MockTelegramDeliveryRepository_FindByUser_Call{Call: _e.mock.On("FindByUser", executionContext, userID)}
+func (_e *MockTelegramDeliveryRepository_Expecter) FindByUser(ctx any, userID any) *MockTelegramDeliveryRepository_FindByUser_Call {
+	return &MockTelegramDeliveryRepository_FindByUser_Call{Call: _e.mock.On("FindByUser", ctx, userID)}
 }
 
-func (_c *MockTelegramDeliveryRepository_FindByUser_Call) Run(run func(executionContext context.Context, userID uint)) *MockTelegramDeliveryRepository_FindByUser_Call {
+func (_c *MockTelegramDeliveryRepository_FindByUser_Call) Run(run func(ctx context.Context, userID uint)) *MockTelegramDeliveryRepository_FindByUser_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -164,14 +164,14 @@ func (_c *MockTelegramDeliveryRepository_FindByUser_Call) Return(telegramDeliver
 	return _c
 }
 
-func (_c *MockTelegramDeliveryRepository_FindByUser_Call) RunAndReturn(run func(executionContext context.Context, userID uint) (TelegramDelivery, error)) *MockTelegramDeliveryRepository_FindByUser_Call {
+func (_c *MockTelegramDeliveryRepository_FindByUser_Call) RunAndReturn(run func(ctx context.Context, userID uint) (TelegramDelivery, error)) *MockTelegramDeliveryRepository_FindByUser_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Upsert provides a mock function for the type MockTelegramDeliveryRepository
-func (_mock *MockTelegramDeliveryRepository) Upsert(executionContext context.Context, delivery TelegramDelivery) (TelegramDelivery, error) {
-	ret := _mock.Called(executionContext, delivery)
+func (_mock *MockTelegramDeliveryRepository) Upsert(ctx context.Context, delivery TelegramDelivery) (TelegramDelivery, error) {
+	ret := _mock.Called(ctx, delivery)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Upsert")
@@ -180,15 +180,15 @@ func (_mock *MockTelegramDeliveryRepository) Upsert(executionContext context.Con
 	var r0 TelegramDelivery
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, TelegramDelivery) (TelegramDelivery, error)); ok {
-		return returnFunc(executionContext, delivery)
+		return returnFunc(ctx, delivery)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, TelegramDelivery) TelegramDelivery); ok {
-		r0 = returnFunc(executionContext, delivery)
+		r0 = returnFunc(ctx, delivery)
 	} else {
 		r0 = ret.Get(0).(TelegramDelivery)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, TelegramDelivery) error); ok {
-		r1 = returnFunc(executionContext, delivery)
+		r1 = returnFunc(ctx, delivery)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -201,13 +201,13 @@ type MockTelegramDeliveryRepository_Upsert_Call struct {
 }
 
 // Upsert is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - delivery TelegramDelivery
-func (_e *MockTelegramDeliveryRepository_Expecter) Upsert(executionContext any, delivery any) *MockTelegramDeliveryRepository_Upsert_Call {
-	return &MockTelegramDeliveryRepository_Upsert_Call{Call: _e.mock.On("Upsert", executionContext, delivery)}
+func (_e *MockTelegramDeliveryRepository_Expecter) Upsert(ctx any, delivery any) *MockTelegramDeliveryRepository_Upsert_Call {
+	return &MockTelegramDeliveryRepository_Upsert_Call{Call: _e.mock.On("Upsert", ctx, delivery)}
 }
 
-func (_c *MockTelegramDeliveryRepository_Upsert_Call) Run(run func(executionContext context.Context, delivery TelegramDelivery)) *MockTelegramDeliveryRepository_Upsert_Call {
+func (_c *MockTelegramDeliveryRepository_Upsert_Call) Run(run func(ctx context.Context, delivery TelegramDelivery)) *MockTelegramDeliveryRepository_Upsert_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -230,7 +230,7 @@ func (_c *MockTelegramDeliveryRepository_Upsert_Call) Return(telegramDelivery Te
 	return _c
 }
 
-func (_c *MockTelegramDeliveryRepository_Upsert_Call) RunAndReturn(run func(executionContext context.Context, delivery TelegramDelivery) (TelegramDelivery, error)) *MockTelegramDeliveryRepository_Upsert_Call {
+func (_c *MockTelegramDeliveryRepository_Upsert_Call) RunAndReturn(run func(ctx context.Context, delivery TelegramDelivery) (TelegramDelivery, error)) *MockTelegramDeliveryRepository_Upsert_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -428,8 +428,8 @@ func (_m *MockMessageDeliveryProxy) EXPECT() *MockMessageDeliveryProxy_Expecter 
 }
 
 // Deliver provides a mock function for the type MockMessageDeliveryProxy
-func (_mock *MockMessageDeliveryProxy) Deliver(executionContext context.Context, credential MessageDeliveryCredentialVo, message string) (DeliveryResultVo, error) {
-	ret := _mock.Called(executionContext, credential, message)
+func (_mock *MockMessageDeliveryProxy) Deliver(ctx context.Context, credential MessageDeliveryCredentialVo, message string) (DeliveryResultVo, error) {
+	ret := _mock.Called(ctx, credential, message)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Deliver")
@@ -438,15 +438,15 @@ func (_mock *MockMessageDeliveryProxy) Deliver(executionContext context.Context,
 	var r0 DeliveryResultVo
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, MessageDeliveryCredentialVo, string) (DeliveryResultVo, error)); ok {
-		return returnFunc(executionContext, credential, message)
+		return returnFunc(ctx, credential, message)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, MessageDeliveryCredentialVo, string) DeliveryResultVo); ok {
-		r0 = returnFunc(executionContext, credential, message)
+		r0 = returnFunc(ctx, credential, message)
 	} else {
 		r0 = ret.Get(0).(DeliveryResultVo)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, MessageDeliveryCredentialVo, string) error); ok {
-		r1 = returnFunc(executionContext, credential, message)
+		r1 = returnFunc(ctx, credential, message)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -459,14 +459,14 @@ type MockMessageDeliveryProxy_Deliver_Call struct {
 }
 
 // Deliver is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - credential MessageDeliveryCredentialVo
 //   - message string
-func (_e *MockMessageDeliveryProxy_Expecter) Deliver(executionContext any, credential any, message any) *MockMessageDeliveryProxy_Deliver_Call {
-	return &MockMessageDeliveryProxy_Deliver_Call{Call: _e.mock.On("Deliver", executionContext, credential, message)}
+func (_e *MockMessageDeliveryProxy_Expecter) Deliver(ctx any, credential any, message any) *MockMessageDeliveryProxy_Deliver_Call {
+	return &MockMessageDeliveryProxy_Deliver_Call{Call: _e.mock.On("Deliver", ctx, credential, message)}
 }
 
-func (_c *MockMessageDeliveryProxy_Deliver_Call) Run(run func(executionContext context.Context, credential MessageDeliveryCredentialVo, message string)) *MockMessageDeliveryProxy_Deliver_Call {
+func (_c *MockMessageDeliveryProxy_Deliver_Call) Run(run func(ctx context.Context, credential MessageDeliveryCredentialVo, message string)) *MockMessageDeliveryProxy_Deliver_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -494,7 +494,7 @@ func (_c *MockMessageDeliveryProxy_Deliver_Call) Return(deliveryResultVo Deliver
 	return _c
 }
 
-func (_c *MockMessageDeliveryProxy_Deliver_Call) RunAndReturn(run func(executionContext context.Context, credential MessageDeliveryCredentialVo, message string) (DeliveryResultVo, error)) *MockMessageDeliveryProxy_Deliver_Call {
+func (_c *MockMessageDeliveryProxy_Deliver_Call) RunAndReturn(run func(ctx context.Context, credential MessageDeliveryCredentialVo, message string) (DeliveryResultVo, error)) *MockMessageDeliveryProxy_Deliver_Call {
 	_c.Call.Return(run)
 	return _c
 }

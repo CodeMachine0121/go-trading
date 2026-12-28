@@ -5,17 +5,17 @@ import "context"
 // IUserRepository enforces email uniqueness at write time so concurrent registrations cannot create duplicates.
 type IUserRepository interface {
 	// Save returns ErrEmailAlreadyRegistered when the address is taken.
-	Save(executionContext context.Context, user User) (User, error)
+	Save(ctx context.Context, user User) (User, error)
 	// FindByEmail expects an already-normalised address and returns ErrUserNotFound when absent.
-	FindByEmail(executionContext context.Context, email string) (User, error)
+	FindByEmail(ctx context.Context, email string) (User, error)
 	// FindByID returns ErrUserNotFound when absent.
-	FindByID(executionContext context.Context, id uint) (User, error)
+	FindByID(ctx context.Context, id uint) (User, error)
 	// ChangePasswordProof replaces the proof, ends all open sessions and clears any sign-in lock in one transaction, so old sessions never outlive a password change; ErrUserNotFound when absent.
-	ChangePasswordProof(executionContext context.Context, userID uint, newPasswordProof string) error
+	ChangePasswordProof(ctx context.Context, userID uint, newPasswordProof string) error
 	// SaveSignInLockoutState writes the whole lockout standing only while the row's streak still equals observedFailedSignInCount, else ErrSignInLockoutStateStale, so parallel guesses cannot share one count.
 	// ErrUserNotFound when the user does not exist.
 	SaveSignInLockoutState(
-		executionContext context.Context,
+		ctx context.Context,
 		userID uint,
 		observedFailedSignInCount int,
 		state SignInLockoutStateVo,
@@ -24,15 +24,15 @@ type IUserRepository interface {
 
 // ISessionRepository exposes each business action as one method so operations that must happen together cannot be mis-sequenced.
 type ISessionRepository interface {
-	Save(executionContext context.Context, session Session) (Session, error)
+	Save(ctx context.Context, session Session) (Session, error)
 	// FindByDigest returns ErrSessionNotFound when no session matches the refresh token digest.
-	FindByDigest(executionContext context.Context, refreshTokenDigest string) (Session, error)
+	FindByDigest(ctx context.Context, refreshTokenDigest string) (Session, error)
 	// Rotate atomically ends a session and opens its successor, only if it had not already ended; otherwise ErrSessionAlreadyRotated, which is what makes a refresh token single-use under races.
 	Rotate(
-		executionContext context.Context, previousSessionID uint, next Session,
+		ctx context.Context, previousSessionID uint, next Session,
 	) (Session, error)
 	// RevokeChain ends every session of one sign-in; revoking an ended or unknown chain is a no-op.
-	RevokeChain(executionContext context.Context, chainID string) error
+	RevokeChain(ctx context.Context, chainID string) error
 }
 
 // IPasswordProofProxy derives storable password proofs and checks passwords against them; length rules live in the domain.

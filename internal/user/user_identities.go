@@ -32,7 +32,7 @@ type userLookupFlight struct {
 }
 
 // lookUp keeps what fetch answers, less everything that must not be remembered.
-func (u *userLookupFlight) lookUp(fetchContext context.Context, fetch func(context.Context) (User, error)) {
+func (u *userLookupFlight) lookUp(ctx context.Context, fetch func(context.Context) (User, error)) {
 	defer func() {
 		if recovered := recover(); recovered != nil {
 			u.panicMessage = fmt.Sprint(recovered)
@@ -40,7 +40,7 @@ func (u *userLookupFlight) lookUp(fetchContext context.Context, fetch func(conte
 		}
 	}()
 
-	fetchedUser, fetchError := fetch(fetchContext)
+	fetchedUser, fetchError := fetch(ctx)
 	if fetchError != nil {
 		u.err = fetchError
 

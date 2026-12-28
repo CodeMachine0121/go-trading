@@ -47,8 +47,8 @@ func (_m *MockUserRepository) EXPECT() *MockUserRepository_Expecter {
 }
 
 // ChangePasswordProof provides a mock function for the type MockUserRepository
-func (_mock *MockUserRepository) ChangePasswordProof(executionContext context.Context, userID uint, newPasswordProof string) error {
-	ret := _mock.Called(executionContext, userID, newPasswordProof)
+func (_mock *MockUserRepository) ChangePasswordProof(ctx context.Context, userID uint, newPasswordProof string) error {
+	ret := _mock.Called(ctx, userID, newPasswordProof)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ChangePasswordProof")
@@ -56,7 +56,7 @@ func (_mock *MockUserRepository) ChangePasswordProof(executionContext context.Co
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string) error); ok {
-		r0 = returnFunc(executionContext, userID, newPasswordProof)
+		r0 = returnFunc(ctx, userID, newPasswordProof)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -69,14 +69,14 @@ type MockUserRepository_ChangePasswordProof_Call struct {
 }
 
 // ChangePasswordProof is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - userID uint
 //   - newPasswordProof string
-func (_e *MockUserRepository_Expecter) ChangePasswordProof(executionContext any, userID any, newPasswordProof any) *MockUserRepository_ChangePasswordProof_Call {
-	return &MockUserRepository_ChangePasswordProof_Call{Call: _e.mock.On("ChangePasswordProof", executionContext, userID, newPasswordProof)}
+func (_e *MockUserRepository_Expecter) ChangePasswordProof(ctx any, userID any, newPasswordProof any) *MockUserRepository_ChangePasswordProof_Call {
+	return &MockUserRepository_ChangePasswordProof_Call{Call: _e.mock.On("ChangePasswordProof", ctx, userID, newPasswordProof)}
 }
 
-func (_c *MockUserRepository_ChangePasswordProof_Call) Run(run func(executionContext context.Context, userID uint, newPasswordProof string)) *MockUserRepository_ChangePasswordProof_Call {
+func (_c *MockUserRepository_ChangePasswordProof_Call) Run(run func(ctx context.Context, userID uint, newPasswordProof string)) *MockUserRepository_ChangePasswordProof_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -104,14 +104,14 @@ func (_c *MockUserRepository_ChangePasswordProof_Call) Return(err error) *MockUs
 	return _c
 }
 
-func (_c *MockUserRepository_ChangePasswordProof_Call) RunAndReturn(run func(executionContext context.Context, userID uint, newPasswordProof string) error) *MockUserRepository_ChangePasswordProof_Call {
+func (_c *MockUserRepository_ChangePasswordProof_Call) RunAndReturn(run func(ctx context.Context, userID uint, newPasswordProof string) error) *MockUserRepository_ChangePasswordProof_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // FindByEmail provides a mock function for the type MockUserRepository
-func (_mock *MockUserRepository) FindByEmail(executionContext context.Context, email string) (User, error) {
-	ret := _mock.Called(executionContext, email)
+func (_mock *MockUserRepository) FindByEmail(ctx context.Context, email string) (User, error) {
+	ret := _mock.Called(ctx, email)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindByEmail")
@@ -120,15 +120,15 @@ func (_mock *MockUserRepository) FindByEmail(executionContext context.Context, e
 	var r0 User
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (User, error)); ok {
-		return returnFunc(executionContext, email)
+		return returnFunc(ctx, email)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string) User); ok {
-		r0 = returnFunc(executionContext, email)
+		r0 = returnFunc(ctx, email)
 	} else {
 		r0 = ret.Get(0).(User)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
-		r1 = returnFunc(executionContext, email)
+		r1 = returnFunc(ctx, email)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -141,13 +141,13 @@ type MockUserRepository_FindByEmail_Call struct {
 }
 
 // FindByEmail is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - email string
-func (_e *MockUserRepository_Expecter) FindByEmail(executionContext any, email any) *MockUserRepository_FindByEmail_Call {
-	return &MockUserRepository_FindByEmail_Call{Call: _e.mock.On("FindByEmail", executionContext, email)}
+func (_e *MockUserRepository_Expecter) FindByEmail(ctx any, email any) *MockUserRepository_FindByEmail_Call {
+	return &MockUserRepository_FindByEmail_Call{Call: _e.mock.On("FindByEmail", ctx, email)}
 }
 
-func (_c *MockUserRepository_FindByEmail_Call) Run(run func(executionContext context.Context, email string)) *MockUserRepository_FindByEmail_Call {
+func (_c *MockUserRepository_FindByEmail_Call) Run(run func(ctx context.Context, email string)) *MockUserRepository_FindByEmail_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -170,14 +170,14 @@ func (_c *MockUserRepository_FindByEmail_Call) Return(user User, err error) *Moc
 	return _c
 }
 
-func (_c *MockUserRepository_FindByEmail_Call) RunAndReturn(run func(executionContext context.Context, email string) (User, error)) *MockUserRepository_FindByEmail_Call {
+func (_c *MockUserRepository_FindByEmail_Call) RunAndReturn(run func(ctx context.Context, email string) (User, error)) *MockUserRepository_FindByEmail_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // FindByID provides a mock function for the type MockUserRepository
-func (_mock *MockUserRepository) FindByID(executionContext context.Context, id uint) (User, error) {
-	ret := _mock.Called(executionContext, id)
+func (_mock *MockUserRepository) FindByID(ctx context.Context, id uint) (User, error) {
+	ret := _mock.Called(ctx, id)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindByID")
@@ -186,15 +186,15 @@ func (_mock *MockUserRepository) FindByID(executionContext context.Context, id u
 	var r0 User
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) (User, error)); ok {
-		return returnFunc(executionContext, id)
+		return returnFunc(ctx, id)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) User); ok {
-		r0 = returnFunc(executionContext, id)
+		r0 = returnFunc(ctx, id)
 	} else {
 		r0 = ret.Get(0).(User)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
-		r1 = returnFunc(executionContext, id)
+		r1 = returnFunc(ctx, id)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -207,13 +207,13 @@ type MockUserRepository_FindByID_Call struct {
 }
 
 // FindByID is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - id uint
-func (_e *MockUserRepository_Expecter) FindByID(executionContext any, id any) *MockUserRepository_FindByID_Call {
-	return &MockUserRepository_FindByID_Call{Call: _e.mock.On("FindByID", executionContext, id)}
+func (_e *MockUserRepository_Expecter) FindByID(ctx any, id any) *MockUserRepository_FindByID_Call {
+	return &MockUserRepository_FindByID_Call{Call: _e.mock.On("FindByID", ctx, id)}
 }
 
-func (_c *MockUserRepository_FindByID_Call) Run(run func(executionContext context.Context, id uint)) *MockUserRepository_FindByID_Call {
+func (_c *MockUserRepository_FindByID_Call) Run(run func(ctx context.Context, id uint)) *MockUserRepository_FindByID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -236,14 +236,14 @@ func (_c *MockUserRepository_FindByID_Call) Return(user User, err error) *MockUs
 	return _c
 }
 
-func (_c *MockUserRepository_FindByID_Call) RunAndReturn(run func(executionContext context.Context, id uint) (User, error)) *MockUserRepository_FindByID_Call {
+func (_c *MockUserRepository_FindByID_Call) RunAndReturn(run func(ctx context.Context, id uint) (User, error)) *MockUserRepository_FindByID_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Save provides a mock function for the type MockUserRepository
-func (_mock *MockUserRepository) Save(executionContext context.Context, user User) (User, error) {
-	ret := _mock.Called(executionContext, user)
+func (_mock *MockUserRepository) Save(ctx context.Context, user User) (User, error) {
+	ret := _mock.Called(ctx, user)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Save")
@@ -252,15 +252,15 @@ func (_mock *MockUserRepository) Save(executionContext context.Context, user Use
 	var r0 User
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, User) (User, error)); ok {
-		return returnFunc(executionContext, user)
+		return returnFunc(ctx, user)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, User) User); ok {
-		r0 = returnFunc(executionContext, user)
+		r0 = returnFunc(ctx, user)
 	} else {
 		r0 = ret.Get(0).(User)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, User) error); ok {
-		r1 = returnFunc(executionContext, user)
+		r1 = returnFunc(ctx, user)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -273,13 +273,13 @@ type MockUserRepository_Save_Call struct {
 }
 
 // Save is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - user User
-func (_e *MockUserRepository_Expecter) Save(executionContext any, user any) *MockUserRepository_Save_Call {
-	return &MockUserRepository_Save_Call{Call: _e.mock.On("Save", executionContext, user)}
+func (_e *MockUserRepository_Expecter) Save(ctx any, user any) *MockUserRepository_Save_Call {
+	return &MockUserRepository_Save_Call{Call: _e.mock.On("Save", ctx, user)}
 }
 
-func (_c *MockUserRepository_Save_Call) Run(run func(executionContext context.Context, user User)) *MockUserRepository_Save_Call {
+func (_c *MockUserRepository_Save_Call) Run(run func(ctx context.Context, user User)) *MockUserRepository_Save_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -302,14 +302,14 @@ func (_c *MockUserRepository_Save_Call) Return(user1 User, err error) *MockUserR
 	return _c
 }
 
-func (_c *MockUserRepository_Save_Call) RunAndReturn(run func(executionContext context.Context, user User) (User, error)) *MockUserRepository_Save_Call {
+func (_c *MockUserRepository_Save_Call) RunAndReturn(run func(ctx context.Context, user User) (User, error)) *MockUserRepository_Save_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SaveSignInLockoutState provides a mock function for the type MockUserRepository
-func (_mock *MockUserRepository) SaveSignInLockoutState(executionContext context.Context, userID uint, observedFailedSignInCount int, state SignInLockoutStateVo) error {
-	ret := _mock.Called(executionContext, userID, observedFailedSignInCount, state)
+func (_mock *MockUserRepository) SaveSignInLockoutState(ctx context.Context, userID uint, observedFailedSignInCount int, state SignInLockoutStateVo) error {
+	ret := _mock.Called(ctx, userID, observedFailedSignInCount, state)
 
 	if len(ret) == 0 {
 		panic("no return value specified for SaveSignInLockoutState")
@@ -317,7 +317,7 @@ func (_mock *MockUserRepository) SaveSignInLockoutState(executionContext context
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, int, SignInLockoutStateVo) error); ok {
-		r0 = returnFunc(executionContext, userID, observedFailedSignInCount, state)
+		r0 = returnFunc(ctx, userID, observedFailedSignInCount, state)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -330,15 +330,15 @@ type MockUserRepository_SaveSignInLockoutState_Call struct {
 }
 
 // SaveSignInLockoutState is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - userID uint
 //   - observedFailedSignInCount int
 //   - state SignInLockoutStateVo
-func (_e *MockUserRepository_Expecter) SaveSignInLockoutState(executionContext any, userID any, observedFailedSignInCount any, state any) *MockUserRepository_SaveSignInLockoutState_Call {
-	return &MockUserRepository_SaveSignInLockoutState_Call{Call: _e.mock.On("SaveSignInLockoutState", executionContext, userID, observedFailedSignInCount, state)}
+func (_e *MockUserRepository_Expecter) SaveSignInLockoutState(ctx any, userID any, observedFailedSignInCount any, state any) *MockUserRepository_SaveSignInLockoutState_Call {
+	return &MockUserRepository_SaveSignInLockoutState_Call{Call: _e.mock.On("SaveSignInLockoutState", ctx, userID, observedFailedSignInCount, state)}
 }
 
-func (_c *MockUserRepository_SaveSignInLockoutState_Call) Run(run func(executionContext context.Context, userID uint, observedFailedSignInCount int, state SignInLockoutStateVo)) *MockUserRepository_SaveSignInLockoutState_Call {
+func (_c *MockUserRepository_SaveSignInLockoutState_Call) Run(run func(ctx context.Context, userID uint, observedFailedSignInCount int, state SignInLockoutStateVo)) *MockUserRepository_SaveSignInLockoutState_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -371,7 +371,7 @@ func (_c *MockUserRepository_SaveSignInLockoutState_Call) Return(err error) *Moc
 	return _c
 }
 
-func (_c *MockUserRepository_SaveSignInLockoutState_Call) RunAndReturn(run func(executionContext context.Context, userID uint, observedFailedSignInCount int, state SignInLockoutStateVo) error) *MockUserRepository_SaveSignInLockoutState_Call {
+func (_c *MockUserRepository_SaveSignInLockoutState_Call) RunAndReturn(run func(ctx context.Context, userID uint, observedFailedSignInCount int, state SignInLockoutStateVo) error) *MockUserRepository_SaveSignInLockoutState_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -413,8 +413,8 @@ func (_m *MockSessionRepository) EXPECT() *MockSessionRepository_Expecter {
 }
 
 // FindByDigest provides a mock function for the type MockSessionRepository
-func (_mock *MockSessionRepository) FindByDigest(executionContext context.Context, refreshTokenDigest string) (Session, error) {
-	ret := _mock.Called(executionContext, refreshTokenDigest)
+func (_mock *MockSessionRepository) FindByDigest(ctx context.Context, refreshTokenDigest string) (Session, error) {
+	ret := _mock.Called(ctx, refreshTokenDigest)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindByDigest")
@@ -423,15 +423,15 @@ func (_mock *MockSessionRepository) FindByDigest(executionContext context.Contex
 	var r0 Session
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (Session, error)); ok {
-		return returnFunc(executionContext, refreshTokenDigest)
+		return returnFunc(ctx, refreshTokenDigest)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string) Session); ok {
-		r0 = returnFunc(executionContext, refreshTokenDigest)
+		r0 = returnFunc(ctx, refreshTokenDigest)
 	} else {
 		r0 = ret.Get(0).(Session)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
-		r1 = returnFunc(executionContext, refreshTokenDigest)
+		r1 = returnFunc(ctx, refreshTokenDigest)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -444,13 +444,13 @@ type MockSessionRepository_FindByDigest_Call struct {
 }
 
 // FindByDigest is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - refreshTokenDigest string
-func (_e *MockSessionRepository_Expecter) FindByDigest(executionContext any, refreshTokenDigest any) *MockSessionRepository_FindByDigest_Call {
-	return &MockSessionRepository_FindByDigest_Call{Call: _e.mock.On("FindByDigest", executionContext, refreshTokenDigest)}
+func (_e *MockSessionRepository_Expecter) FindByDigest(ctx any, refreshTokenDigest any) *MockSessionRepository_FindByDigest_Call {
+	return &MockSessionRepository_FindByDigest_Call{Call: _e.mock.On("FindByDigest", ctx, refreshTokenDigest)}
 }
 
-func (_c *MockSessionRepository_FindByDigest_Call) Run(run func(executionContext context.Context, refreshTokenDigest string)) *MockSessionRepository_FindByDigest_Call {
+func (_c *MockSessionRepository_FindByDigest_Call) Run(run func(ctx context.Context, refreshTokenDigest string)) *MockSessionRepository_FindByDigest_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -473,14 +473,14 @@ func (_c *MockSessionRepository_FindByDigest_Call) Return(session Session, err e
 	return _c
 }
 
-func (_c *MockSessionRepository_FindByDigest_Call) RunAndReturn(run func(executionContext context.Context, refreshTokenDigest string) (Session, error)) *MockSessionRepository_FindByDigest_Call {
+func (_c *MockSessionRepository_FindByDigest_Call) RunAndReturn(run func(ctx context.Context, refreshTokenDigest string) (Session, error)) *MockSessionRepository_FindByDigest_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // RevokeChain provides a mock function for the type MockSessionRepository
-func (_mock *MockSessionRepository) RevokeChain(executionContext context.Context, chainID string) error {
-	ret := _mock.Called(executionContext, chainID)
+func (_mock *MockSessionRepository) RevokeChain(ctx context.Context, chainID string) error {
+	ret := _mock.Called(ctx, chainID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for RevokeChain")
@@ -488,7 +488,7 @@ func (_mock *MockSessionRepository) RevokeChain(executionContext context.Context
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string) error); ok {
-		r0 = returnFunc(executionContext, chainID)
+		r0 = returnFunc(ctx, chainID)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -501,13 +501,13 @@ type MockSessionRepository_RevokeChain_Call struct {
 }
 
 // RevokeChain is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - chainID string
-func (_e *MockSessionRepository_Expecter) RevokeChain(executionContext any, chainID any) *MockSessionRepository_RevokeChain_Call {
-	return &MockSessionRepository_RevokeChain_Call{Call: _e.mock.On("RevokeChain", executionContext, chainID)}
+func (_e *MockSessionRepository_Expecter) RevokeChain(ctx any, chainID any) *MockSessionRepository_RevokeChain_Call {
+	return &MockSessionRepository_RevokeChain_Call{Call: _e.mock.On("RevokeChain", ctx, chainID)}
 }
 
-func (_c *MockSessionRepository_RevokeChain_Call) Run(run func(executionContext context.Context, chainID string)) *MockSessionRepository_RevokeChain_Call {
+func (_c *MockSessionRepository_RevokeChain_Call) Run(run func(ctx context.Context, chainID string)) *MockSessionRepository_RevokeChain_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -530,14 +530,14 @@ func (_c *MockSessionRepository_RevokeChain_Call) Return(err error) *MockSession
 	return _c
 }
 
-func (_c *MockSessionRepository_RevokeChain_Call) RunAndReturn(run func(executionContext context.Context, chainID string) error) *MockSessionRepository_RevokeChain_Call {
+func (_c *MockSessionRepository_RevokeChain_Call) RunAndReturn(run func(ctx context.Context, chainID string) error) *MockSessionRepository_RevokeChain_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Rotate provides a mock function for the type MockSessionRepository
-func (_mock *MockSessionRepository) Rotate(executionContext context.Context, previousSessionID uint, next Session) (Session, error) {
-	ret := _mock.Called(executionContext, previousSessionID, next)
+func (_mock *MockSessionRepository) Rotate(ctx context.Context, previousSessionID uint, next Session) (Session, error) {
+	ret := _mock.Called(ctx, previousSessionID, next)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Rotate")
@@ -546,15 +546,15 @@ func (_mock *MockSessionRepository) Rotate(executionContext context.Context, pre
 	var r0 Session
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, Session) (Session, error)); ok {
-		return returnFunc(executionContext, previousSessionID, next)
+		return returnFunc(ctx, previousSessionID, next)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, Session) Session); ok {
-		r0 = returnFunc(executionContext, previousSessionID, next)
+		r0 = returnFunc(ctx, previousSessionID, next)
 	} else {
 		r0 = ret.Get(0).(Session)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint, Session) error); ok {
-		r1 = returnFunc(executionContext, previousSessionID, next)
+		r1 = returnFunc(ctx, previousSessionID, next)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -567,14 +567,14 @@ type MockSessionRepository_Rotate_Call struct {
 }
 
 // Rotate is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - previousSessionID uint
 //   - next Session
-func (_e *MockSessionRepository_Expecter) Rotate(executionContext any, previousSessionID any, next any) *MockSessionRepository_Rotate_Call {
-	return &MockSessionRepository_Rotate_Call{Call: _e.mock.On("Rotate", executionContext, previousSessionID, next)}
+func (_e *MockSessionRepository_Expecter) Rotate(ctx any, previousSessionID any, next any) *MockSessionRepository_Rotate_Call {
+	return &MockSessionRepository_Rotate_Call{Call: _e.mock.On("Rotate", ctx, previousSessionID, next)}
 }
 
-func (_c *MockSessionRepository_Rotate_Call) Run(run func(executionContext context.Context, previousSessionID uint, next Session)) *MockSessionRepository_Rotate_Call {
+func (_c *MockSessionRepository_Rotate_Call) Run(run func(ctx context.Context, previousSessionID uint, next Session)) *MockSessionRepository_Rotate_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -602,14 +602,14 @@ func (_c *MockSessionRepository_Rotate_Call) Return(session Session, err error) 
 	return _c
 }
 
-func (_c *MockSessionRepository_Rotate_Call) RunAndReturn(run func(executionContext context.Context, previousSessionID uint, next Session) (Session, error)) *MockSessionRepository_Rotate_Call {
+func (_c *MockSessionRepository_Rotate_Call) RunAndReturn(run func(ctx context.Context, previousSessionID uint, next Session) (Session, error)) *MockSessionRepository_Rotate_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Save provides a mock function for the type MockSessionRepository
-func (_mock *MockSessionRepository) Save(executionContext context.Context, session Session) (Session, error) {
-	ret := _mock.Called(executionContext, session)
+func (_mock *MockSessionRepository) Save(ctx context.Context, session Session) (Session, error) {
+	ret := _mock.Called(ctx, session)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Save")
@@ -618,15 +618,15 @@ func (_mock *MockSessionRepository) Save(executionContext context.Context, sessi
 	var r0 Session
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, Session) (Session, error)); ok {
-		return returnFunc(executionContext, session)
+		return returnFunc(ctx, session)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, Session) Session); ok {
-		r0 = returnFunc(executionContext, session)
+		r0 = returnFunc(ctx, session)
 	} else {
 		r0 = ret.Get(0).(Session)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, Session) error); ok {
-		r1 = returnFunc(executionContext, session)
+		r1 = returnFunc(ctx, session)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -639,13 +639,13 @@ type MockSessionRepository_Save_Call struct {
 }
 
 // Save is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - session Session
-func (_e *MockSessionRepository_Expecter) Save(executionContext any, session any) *MockSessionRepository_Save_Call {
-	return &MockSessionRepository_Save_Call{Call: _e.mock.On("Save", executionContext, session)}
+func (_e *MockSessionRepository_Expecter) Save(ctx any, session any) *MockSessionRepository_Save_Call {
+	return &MockSessionRepository_Save_Call{Call: _e.mock.On("Save", ctx, session)}
 }
 
-func (_c *MockSessionRepository_Save_Call) Run(run func(executionContext context.Context, session Session)) *MockSessionRepository_Save_Call {
+func (_c *MockSessionRepository_Save_Call) Run(run func(ctx context.Context, session Session)) *MockSessionRepository_Save_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -668,7 +668,7 @@ func (_c *MockSessionRepository_Save_Call) Return(session1 Session, err error) *
 	return _c
 }
 
-func (_c *MockSessionRepository_Save_Call) RunAndReturn(run func(executionContext context.Context, session Session) (Session, error)) *MockSessionRepository_Save_Call {
+func (_c *MockSessionRepository_Save_Call) RunAndReturn(run func(ctx context.Context, session Session) (Session, error)) *MockSessionRepository_Save_Call {
 	_c.Call.Return(run)
 	return _c
 }
