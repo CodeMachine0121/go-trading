@@ -270,7 +270,6 @@ func TestLiveRoutesHoldALiveStreamPlace(t *testing.T) {
 	}
 }
 
-// The acceptance suite holds what the program then prints and how it ends.
 func TestInvalidTrustedProxiesStopStartup(t *testing.T) {
 	t.Setenv("TRUSTED_PROXY_CIDRS", "not-a-range")
 	gin.SetMode(gin.TestMode)

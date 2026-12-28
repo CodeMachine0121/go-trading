@@ -3,7 +3,6 @@ version: "2"
 run:
   # Some tests live behind a build tag; lint them too.
   build-tags:
-    - acceptance
     - livecheck
 
 linters:
