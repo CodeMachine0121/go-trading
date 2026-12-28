@@ -69,7 +69,7 @@ func registerFeatures(
 	stored := newRepositories(database)
 	markets := market.NewMarketCatalogDomain(settings.MarketRules)
 	accessTokens := security.NewCachingAccessTokenProxy(
-		security.NewJwtAccessTokenProxy(settings.Authentication.AccessTokenSigningKey),
+		security.NewAccessTokenProxy(settings.Authentication.AccessTokenSigningKey),
 		currentTime,
 		accessTokenCacheTtl,
 		accessTokenCacheCapacity,

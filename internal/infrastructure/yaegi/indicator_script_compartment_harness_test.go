@@ -52,10 +52,10 @@ func isolationWith(executionTimeout time.Duration) IndicatorScriptIsolation {
 	}
 }
 
-func spotIndicatorScriptProxy(executionTimeout time.Duration) *YaegiIndicatorScriptProxy {
-	return NewYaegiIndicatorScriptProxy(isolationWith(executionTimeout))
+func spotIndicatorScriptProxy(executionTimeout time.Duration) *IndicatorScriptProxy {
+	return NewIndicatorScriptProxy(isolationWith(executionTimeout))
 }
 
-func contractIndicatorScriptProxy(executionTimeout time.Duration) *YaegiContractIndicatorScriptProxy {
-	return NewYaegiContractIndicatorScriptProxy(isolationWith(executionTimeout))
+func contractIndicatorScriptProxy(executionTimeout time.Duration) *ContractIndicatorScriptProxy {
+	return NewContractIndicatorScriptProxy(isolationWith(executionTimeout))
 }

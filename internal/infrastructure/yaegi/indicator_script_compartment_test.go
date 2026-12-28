@@ -241,7 +241,7 @@ func TestCompartmentReportsAnyCompartmentThatGoesDownAsTheScriptFailing(t *testi
 			// Set explicitly because the harness leaves the cap off under the race detector.
 			isolation.MemoryLimitBytes = testMemoryLimitBytes
 
-			indicatorValues, err := NewYaegiIndicatorScriptProxy(isolation).Execute(
+			indicatorValues, err := NewIndicatorScriptProxy(isolation).Execute(
 				t.Context(), lastClosePriceScript, resultTypeOf(t, "float"),
 				candlesWithClosePrices(100), noStrategyScriptParameters(t))
 
@@ -258,7 +258,7 @@ func TestCompartmentStopsWaitingForACompartmentThatNeverAnswers(t *testing.T) {
 	isolation.WorkerCommand = []string{"/bin/sh", "-c", "sleep 60"}
 
 	startedAt := time.Now()
-	_, err := NewYaegiIndicatorScriptProxy(isolation).Execute(
+	_, err := NewIndicatorScriptProxy(isolation).Execute(
 		t.Context(), lastClosePriceScript, resultTypeOf(t, "float"),
 		candlesWithClosePrices(100), noStrategyScriptParameters(t))
 	elapsed := time.Since(startedAt)

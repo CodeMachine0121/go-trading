@@ -22,10 +22,10 @@ import (
 // proxies holds one proxy per outside resource, so every feature that uses a venue spends the same allowance.
 type proxies struct {
 	accessToken      *security.CachingAccessTokenProxy
-	passwordProof    *security.BcryptPasswordProofProxy
-	refreshToken     *security.RandomRefreshTokenProxy
-	opaqueIdentifier *security.RandomOpaqueIdentifierProxy
-	secretSeal       *security.AesSecretSealProxy
+	passwordProof    *security.PasswordProofProxy
+	refreshToken     *security.RefreshTokenProxy
+	opaqueIdentifier *security.OpaqueIdentifierProxy
+	secretSeal       *security.SecretSealProxy
 
 	marketData     *marketrouting.MarketRoutedMarketDataProxy
 	symbolLookup   *marketrouting.MarketRoutedSymbolLookupProxy
@@ -57,8 +57,8 @@ type proxies struct {
 
 // indicatorScriptProxies runs the scripts of one workload, over spot and over contract candles.
 type indicatorScriptProxies struct {
-	spot     *yaegi.YaegiIndicatorScriptProxy
-	contract *yaegi.YaegiContractIndicatorScriptProxy
+	spot     *yaegi.IndicatorScriptProxy
+	contract *yaegi.ContractIndicatorScriptProxy
 }
 
 // newIndicatorScriptProxies takes the isolation by value: only the copy gets the workload.
@@ -68,8 +68,8 @@ func newIndicatorScriptProxies(
 	isolation.Workload = workload
 
 	return indicatorScriptProxies{
-		spot:     yaegi.NewYaegiIndicatorScriptProxy(isolation),
-		contract: yaegi.NewYaegiContractIndicatorScriptProxy(isolation),
+		spot:     yaegi.NewIndicatorScriptProxy(isolation),
+		contract: yaegi.NewContractIndicatorScriptProxy(isolation),
 	}
 }
 
@@ -102,10 +102,10 @@ func newProxies(
 
 	return proxies{
 		accessToken:      accessTokens,
-		passwordProof:    security.NewBcryptPasswordProofProxy(),
-		refreshToken:     security.NewRandomRefreshTokenProxy(),
-		opaqueIdentifier: security.NewRandomOpaqueIdentifierProxy(),
-		secretSeal:       security.NewAesSecretSealProxy(applicationConfig.Secrets.SealKey),
+		passwordProof:    security.NewPasswordProofProxy(),
+		refreshToken:     security.NewRefreshTokenProxy(),
+		opaqueIdentifier: security.NewOpaqueIdentifierProxy(),
+		secretSeal:       security.NewSecretSealProxy(applicationConfig.Secrets.SealKey),
 
 		marketData: marketrouting.NewMarketRoutedMarketDataProxy(
 			map[market.MarketVo]kcandle.IMarketDataProxy{

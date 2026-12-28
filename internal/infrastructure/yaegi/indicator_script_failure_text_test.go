@@ -112,7 +112,7 @@ func TestCompartmentThatCannotStartNamesTheCause(t *testing.T) {
 	missingWorker := filepath.Join(t.TempDir(), "missing-worker")
 	isolation.WorkerCommand = []string{missingWorker}
 
-	_, err := NewYaegiIndicatorScriptProxy(isolation).Execute(
+	_, err := NewIndicatorScriptProxy(isolation).Execute(
 		t.Context(), lastClosePriceScript, resultTypeOf(t, "float"),
 		candlesWithClosePrices(100), noStrategyScriptParameters(t))
 
@@ -138,7 +138,7 @@ func TestCompartmentThatCannotSetItsLimitsNamesTheCause(t *testing.T) {
 			isolation := isolationWith(2 * time.Second)
 			isolation.WorkerCommand = []string{"/bin/sh", "-c", testCase.lowerLimit + ` && exec "$0"`, os.Args[0]}
 
-			_, err := NewYaegiIndicatorScriptProxy(isolation).Execute(
+			_, err := NewIndicatorScriptProxy(isolation).Execute(
 				t.Context(), lastClosePriceScript, resultTypeOf(t, "float"),
 				candlesWithClosePrices(100), noStrategyScriptParameters(t))
 

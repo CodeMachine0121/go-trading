@@ -8,21 +8,21 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
-// RandomRefreshTokenProxy uses unsalted SHA-256 because tokens are 256 random bits (nothing to brute-force) and the digest must be deterministic to look the session up.
-type RandomRefreshTokenProxy struct{}
+// RefreshTokenProxy uses unsalted SHA-256 because tokens are 256 random bits (nothing to brute-force) and the digest must be deterministic to look the session up.
+type RefreshTokenProxy struct{}
 
-func NewRandomRefreshTokenProxy() *RandomRefreshTokenProxy {
-	return &RandomRefreshTokenProxy{}
+func NewRefreshTokenProxy() *RefreshTokenProxy {
+	return &RefreshTokenProxy{}
 }
 
 // Mint's error is for future implementations; rand.Text never fails.
-func (randomRefreshTokenProxy *RandomRefreshTokenProxy) Mint() (user.RefreshTokenVo, error) {
+func (refreshTokenProxy *RefreshTokenProxy) Mint() (user.RefreshTokenVo, error) {
 	value := rand.Text()
 
 	return user.RefreshTokenVo{Value: value, Digest: digestOf(value)}, nil
 }
 
-func (randomRefreshTokenProxy *RandomRefreshTokenProxy) DigestOf(refreshToken string) string {
+func (refreshTokenProxy *RefreshTokenProxy) DigestOf(refreshToken string) string {
 	return digestOf(refreshToken)
 }
 

@@ -167,7 +167,7 @@ func TestIntrospectionIsolatesUsersAndInvalidTokensBehindOneAddress(t *testing.T
 	engine.Use(gin.RecoveryWithWriter(io.Discard))
 	mountProgram(t, engine)
 
-	tokenIssuer := security.NewJwtAccessTokenProxy(signingKey)
+	tokenIssuer := security.NewAccessTokenProxy(signingKey)
 	user1Token, err := tokenIssuer.Issue(user.AccessTokenClaimsVo{
 		UserID:                    1,
 		Audience:                  "https://mcp.example.com",

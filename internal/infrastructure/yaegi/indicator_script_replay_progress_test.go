@@ -47,13 +47,13 @@ func TestReplayAnsweredForFewerBarsThanItWasGivenFails(t *testing.T) {
 		replay func() (int, error)
 	}{
 		{name: "a spot replay", replay: func() (int, error) {
-			perCandleIndicatorValues, err := NewYaegiIndicatorScriptProxy(isolation).ExecuteForEachCandle(
+			perCandleIndicatorValues, err := NewIndicatorScriptProxy(isolation).ExecuteForEachCandle(
 				t.Context(), candleCountScript, resultTypeOf(t, "float"),
 				candlesWithClosePrices(100, 110, 120), noStrategyScriptParameters(t), nil)
 			return len(perCandleIndicatorValues), err
 		}},
 		{name: "a contract replay", replay: func() (int, error) {
-			perCandleIndicatorValues, err := NewYaegiContractIndicatorScriptProxy(isolation).ExecuteForEachCandle(
+			perCandleIndicatorValues, err := NewContractIndicatorScriptProxy(isolation).ExecuteForEachCandle(
 				t.Context(), averageCloseOfContractBarsScript, resultTypeOf(t, "float"),
 				contractBarsWithClosePrices(100, 110, 120), noStrategyScriptParameters(t), nil)
 			return len(perCandleIndicatorValues), err

@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestBcryptPasswordProofProxyProveNeverHandsBackThePassword(t *testing.T) {
-	passwordProofProxy := NewBcryptPasswordProofProxy()
+func TestPasswordProofProxyProveNeverHandsBackThePassword(t *testing.T) {
+	passwordProofProxy := NewPasswordProofProxy()
 
 	passwordProof, err := passwordProofProxy.Prove("correct horse")
 
@@ -19,8 +19,8 @@ func TestBcryptPasswordProofProxyProveNeverHandsBackThePassword(t *testing.T) {
 	assert.NotContains(t, passwordProof, "correct horse")
 }
 
-func TestBcryptPasswordProofProxyProveGivesADifferentProofEveryTime(t *testing.T) {
-	passwordProofProxy := NewBcryptPasswordProofProxy()
+func TestPasswordProofProxyProveGivesADifferentProofEveryTime(t *testing.T) {
+	passwordProofProxy := NewPasswordProofProxy()
 
 	firstProof, firstError := passwordProofProxy.Prove("correct horse")
 	secondProof, secondError := passwordProofProxy.Prove("correct horse")
@@ -33,8 +33,8 @@ func TestBcryptPasswordProofProxyProveGivesADifferentProofEveryTime(t *testing.T
 	assert.True(t, passwordProofProxy.Matches("correct horse", secondProof))
 }
 
-func TestBcryptPasswordProofProxyMatches(t *testing.T) {
-	passwordProofProxy := NewBcryptPasswordProofProxy()
+func TestPasswordProofProxyMatches(t *testing.T) {
+	passwordProofProxy := NewPasswordProofProxy()
 	passwordProof, err := passwordProofProxy.Prove("correct horse")
 	require.NoError(t, err)
 
@@ -78,8 +78,8 @@ func TestBcryptPasswordProofProxyMatches(t *testing.T) {
 	}
 }
 
-func TestBcryptPasswordProofProxyProveRefusesAPasswordItCouldOnlyReadTheFrontOf(t *testing.T) {
-	passwordProofProxy := NewBcryptPasswordProofProxy()
+func TestPasswordProofProxyProveRefusesAPasswordItCouldOnlyReadTheFrontOf(t *testing.T) {
+	passwordProofProxy := NewPasswordProofProxy()
 
 	_, err := passwordProofProxy.Prove(strings.Repeat("a", 73))
 
@@ -89,9 +89,9 @@ func TestBcryptPasswordProofProxyProveRefusesAPasswordItCouldOnlyReadTheFrontOf(
 // minimumRefusalEffort is far below one derivation yet far above an early return, so the test is machine-independent.
 const minimumRefusalEffort = 10 * time.Millisecond
 
-func TestBcryptPasswordProofProxyRefusingNoProofCostsWhatRefusingAWrongOneCosts(t *testing.T) {
+func TestPasswordProofProxyRefusingNoProofCostsWhatRefusingAWrongOneCosts(t *testing.T) {
 	// Without the decoy, an unknown address would be refused instantly, leaking "not registered" through timing.
-	passwordProofProxy := NewBcryptPasswordProofProxy()
+	passwordProofProxy := NewPasswordProofProxy()
 
 	startedAt := time.Now()
 	matches := passwordProofProxy.Matches("correct horse", "")

@@ -21,20 +21,20 @@ type accessTokenWireClaims struct {
 	ClientIdentifier string `json:"client_id,omitempty"`
 }
 
-// JwtAccessTokenProxy issues stateless signed tokens, so they cannot be revoked before expiry.
-type JwtAccessTokenProxy struct {
+// AccessTokenProxy issues stateless signed tokens, so they cannot be revoked before expiry.
+type AccessTokenProxy struct {
 	signingKey []byte
 }
 
-func NewJwtAccessTokenProxy(signingKey string) *JwtAccessTokenProxy {
-	return &JwtAccessTokenProxy{signingKey: []byte(signingKey)}
+func NewAccessTokenProxy(signingKey string) *AccessTokenProxy {
+	return &AccessTokenProxy{signingKey: []byte(signingKey)}
 }
 
 // Issue refuses to sign without a key rather than producing forgeable tokens.
-func (jwtAccessTokenProxy *JwtAccessTokenProxy) Issue(
+func (accessTokenProxy *AccessTokenProxy) Issue(
 	claims user.AccessTokenClaimsVo,
 ) (user.AccessTokenVo, error) {
-	if len(jwtAccessTokenProxy.signingKey) == 0 {
+	if len(accessTokenProxy.signingKey) == 0 {
 		return user.AccessTokenVo{}, fmt.Errorf(
 			"%w: 尚未設定憑證簽章鑰匙", user.ErrAccessTokenUnavailable)
 	}
@@ -51,7 +51,7 @@ func (jwtAccessTokenProxy *JwtAccessTokenProxy) Issue(
 	}
 
 	signedToken, signError := jwt.NewWithClaims(accessTokenSigningMethod, wireClaims).
-		SignedString(jwtAccessTokenProxy.signingKey)
+		SignedString(accessTokenProxy.signingKey)
 	if signError != nil {
 		return user.AccessTokenVo{}, fmt.Errorf(
 			"%w: %w", user.ErrAccessTokenUnavailable, signError)
@@ -61,8 +61,8 @@ func (jwtAccessTokenProxy *JwtAccessTokenProxy) Issue(
 }
 
 // ClaimsOf returns one refusal for every invalid token so nothing about the token is revealed; the audience is not checked here because the service accepts tokens with or without one.
-func (jwtAccessTokenProxy *JwtAccessTokenProxy) ClaimsOf(accessToken string) (user.AccessTokenClaimsVo, error) {
-	if len(jwtAccessTokenProxy.signingKey) == 0 {
+func (accessTokenProxy *AccessTokenProxy) ClaimsOf(accessToken string) (user.AccessTokenClaimsVo, error) {
+	if len(accessTokenProxy.signingKey) == 0 {
 		return user.AccessTokenClaimsVo{}, user.ErrAuthenticationRequired
 	}
 
@@ -71,7 +71,7 @@ func (jwtAccessTokenProxy *JwtAccessTokenProxy) ClaimsOf(accessToken string) (us
 	_, parseError := jwt.ParseWithClaims(
 		accessToken,
 		&wireClaims,
-		func(*jwt.Token) (any, error) { return jwtAccessTokenProxy.signingKey, nil },
+		func(*jwt.Token) (any, error) { return accessTokenProxy.signingKey, nil },
 		jwt.WithValidMethods(acceptedSigningMethods),
 		jwt.WithExpirationRequired(),
 	)
@@ -97,8 +97,8 @@ func (jwtAccessTokenProxy *JwtAccessTokenProxy) ClaimsOf(accessToken string) (us
 	}, nil
 }
 
-func (jwtAccessTokenProxy *JwtAccessTokenProxy) UserIdentifiedBy(accessToken string) (uint, error) {
-	claims, claimsError := jwtAccessTokenProxy.ClaimsOf(accessToken)
+func (accessTokenProxy *AccessTokenProxy) UserIdentifiedBy(accessToken string) (uint, error) {
+	claims, claimsError := accessTokenProxy.ClaimsOf(accessToken)
 	if claimsError != nil {
 		return 0, claimsError
 	}

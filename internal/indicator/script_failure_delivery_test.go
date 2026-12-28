@@ -41,7 +41,7 @@ func TestCalculateIndicatorAnswersAScriptThatCouldNotRunAsUnprocessable(t *testi
 				strategyscript.NewMockPublishedStrategyScriptRepository(t)),
 			indicator.NewSpotIndicatorCalculationUseCase(
 				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(t), tradingSymbolReader,
-				yaegi.NewYaegiIndicatorScriptProxy(yaegi.IndicatorScriptIsolation{
+				yaegi.NewIndicatorScriptProxy(yaegi.IndicatorScriptIsolation{
 					WorkerCommand:    []string{missingWorker},
 					ExecutionTimeout: time.Second,
 					CompartmentSlots: yaegi.NewIndicatorScriptCompartmentSlots(1, 0),

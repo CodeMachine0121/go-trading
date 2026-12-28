@@ -20,8 +20,8 @@ const signingKey = "test-signing-key"
 
 var tokenExpiry = time.Date(2099, 9, 6, 8, 0, 0, 0, time.UTC)
 
-func TestJwtAccessTokenProxyIssuesAProofItCanReadBack(t *testing.T) {
-	accessTokenProxy := NewJwtAccessTokenProxy(signingKey)
+func TestAccessTokenProxyIssuesAProofItCanReadBack(t *testing.T) {
+	accessTokenProxy := NewAccessTokenProxy(signingKey)
 
 	accessTokenVo, issueError := accessTokenProxy.Issue(user.AccessTokenClaimsVo{UserID: 7, ExpiresAt: tokenExpiry})
 	require.NoError(t, issueError)
@@ -35,8 +35,8 @@ func TestJwtAccessTokenProxyIssuesAProofItCanReadBack(t *testing.T) {
 	assert.Equal(t, uint(7), userID)
 }
 
-func TestJwtAccessTokenProxyRefusesEveryProofThatIsNotOne(t *testing.T) {
-	accessTokenProxy := NewJwtAccessTokenProxy(signingKey)
+func TestAccessTokenProxyRefusesEveryProofThatIsNotOne(t *testing.T) {
+	accessTokenProxy := NewAccessTokenProxy(signingKey)
 	issuedToken, issueError := accessTokenProxy.Issue(user.AccessTokenClaimsVo{UserID: 7, ExpiresAt: tokenExpiry})
 	require.NoError(t, issueError)
 
@@ -44,7 +44,7 @@ func TestJwtAccessTokenProxyRefusesEveryProofThatIsNotOne(t *testing.T) {
 		user.AccessTokenClaimsVo{UserID: 7, ExpiresAt: time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)})
 	require.NoError(t, expiredError)
 
-	otherKeyProxy := NewJwtAccessTokenProxy("another-signing-key")
+	otherKeyProxy := NewAccessTokenProxy("another-signing-key")
 	otherKeyToken, otherKeyError := otherKeyProxy.Issue(user.AccessTokenClaimsVo{UserID: 7, ExpiresAt: tokenExpiry})
 	require.NoError(t, otherKeyError)
 
@@ -91,8 +91,8 @@ func TestJwtAccessTokenProxyRefusesEveryProofThatIsNotOne(t *testing.T) {
 	}
 }
 
-func TestJwtAccessTokenProxyWithNoKeyRefusesToSignAnything(t *testing.T) {
-	accessTokenProxy := NewJwtAccessTokenProxy("")
+func TestAccessTokenProxyWithNoKeyRefusesToSignAnything(t *testing.T) {
+	accessTokenProxy := NewAccessTokenProxy("")
 
 	_, err := accessTokenProxy.Issue(user.AccessTokenClaimsVo{UserID: 7, ExpiresAt: tokenExpiry})
 
@@ -100,11 +100,11 @@ func TestJwtAccessTokenProxyWithNoKeyRefusesToSignAnything(t *testing.T) {
 		"沒有鑰匙時簽出一份沒簽章的憑證，等於任何人都能自己寫一份")
 }
 
-func TestJwtAccessTokenProxyWithNoKeyRecognisesNobody(t *testing.T) {
-	signedElsewhere, issueError := NewJwtAccessTokenProxy(signingKey).Issue(user.AccessTokenClaimsVo{UserID: 7, ExpiresAt: tokenExpiry})
+func TestAccessTokenProxyWithNoKeyRecognisesNobody(t *testing.T) {
+	signedElsewhere, issueError := NewAccessTokenProxy(signingKey).Issue(user.AccessTokenClaimsVo{UserID: 7, ExpiresAt: tokenExpiry})
 	require.NoError(t, issueError)
 
-	_, err := NewJwtAccessTokenProxy("").UserIdentifiedBy(signedElsewhere.AccessToken)
+	_, err := NewAccessTokenProxy("").UserIdentifiedBy(signedElsewhere.AccessToken)
 
 	require.ErrorIs(t, err, user.ErrAuthenticationRequired)
 }
@@ -168,7 +168,7 @@ func hmacSha256(key []byte, message string) []byte {
 	return mac.Sum(nil)
 }
 
-func TestJwtAccessTokenProxyWritesTheAudienceOnlyWhenThereIsOne(t *testing.T) {
+func TestAccessTokenProxyWritesTheAudienceOnlyWhenThereIsOne(t *testing.T) {
 	testCases := []struct {
 		name     string
 		audience string
@@ -179,7 +179,7 @@ func TestJwtAccessTokenProxyWritesTheAudienceOnlyWhenThereIsOne(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			accessTokenProxy := NewJwtAccessTokenProxy(signingKey)
+			accessTokenProxy := NewAccessTokenProxy(signingKey)
 			accessTokenVo, issueError := accessTokenProxy.Issue(
 				user.AccessTokenClaimsVo{UserID: 7, Audience: testCase.audience, ExpiresAt: tokenExpiry})
 			require.NoError(t, issueError)
@@ -193,7 +193,7 @@ func TestJwtAccessTokenProxyWritesTheAudienceOnlyWhenThereIsOne(t *testing.T) {
 	}
 }
 
-func TestJwtAccessTokenProxyWritesTheConnectorOnlyWhenThereIsOne(t *testing.T) {
+func TestAccessTokenProxyWritesTheConnectorOnlyWhenThereIsOne(t *testing.T) {
 	testCases := []struct {
 		name                      string
 		connectorClientIdentifier string
@@ -204,7 +204,7 @@ func TestJwtAccessTokenProxyWritesTheConnectorOnlyWhenThereIsOne(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			accessTokenProxy := NewJwtAccessTokenProxy(signingKey)
+			accessTokenProxy := NewAccessTokenProxy(signingKey)
 			issuedClaims := user.AccessTokenClaimsVo{
 				UserID: 7, Audience: "https://mcp.example.com/mcp",
 				ConnectorClientIdentifier: testCase.connectorClientIdentifier, ExpiresAt: tokenExpiry,
@@ -222,8 +222,8 @@ func TestJwtAccessTokenProxyWritesTheConnectorOnlyWhenThereIsOne(t *testing.T) {
 	}
 }
 
-func TestJwtAccessTokenProxyAcceptsAConnectorTokenForTheServiceItself(t *testing.T) {
-	accessTokenProxy := NewJwtAccessTokenProxy(signingKey)
+func TestAccessTokenProxyAcceptsAConnectorTokenForTheServiceItself(t *testing.T) {
+	accessTokenProxy := NewAccessTokenProxy(signingKey)
 	accessTokenVo, issueError := accessTokenProxy.Issue(
 		user.AccessTokenClaimsVo{UserID: 7, Audience: "https://mcp.example.com/mcp", ExpiresAt: tokenExpiry})
 	require.NoError(t, issueError)
@@ -234,8 +234,8 @@ func TestJwtAccessTokenProxyAcceptsAConnectorTokenForTheServiceItself(t *testing
 	assert.Equal(t, uint(7), userID)
 }
 
-func TestJwtAccessTokenProxyReadsNoClaimsFromAnInvalidToken(t *testing.T) {
-	expired, issueError := NewJwtAccessTokenProxy(signingKey).Issue(
+func TestAccessTokenProxyReadsNoClaimsFromAnInvalidToken(t *testing.T) {
+	expired, issueError := NewAccessTokenProxy(signingKey).Issue(
 		user.AccessTokenClaimsVo{UserID: 7, ExpiresAt: time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)})
 	require.NoError(t, issueError)
 	noSubject, signError := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.RegisteredClaims{
@@ -249,13 +249,13 @@ func TestJwtAccessTokenProxyReadsNoClaimsFromAnInvalidToken(t *testing.T) {
 
 	testCases := []struct {
 		name             string
-		accessTokenProxy *JwtAccessTokenProxy
+		accessTokenProxy *AccessTokenProxy
 		accessToken      string
 	}{
-		{name: "expired", accessTokenProxy: NewJwtAccessTokenProxy(signingKey), accessToken: expired.AccessToken},
-		{name: "no subject", accessTokenProxy: NewJwtAccessTokenProxy(signingKey), accessToken: noSubject},
-		{name: "no expiry", accessTokenProxy: NewJwtAccessTokenProxy(signingKey), accessToken: noExpiry},
-		{name: "no key configured", accessTokenProxy: NewJwtAccessTokenProxy(""), accessToken: expired.AccessToken},
+		{name: "expired", accessTokenProxy: NewAccessTokenProxy(signingKey), accessToken: expired.AccessToken},
+		{name: "no subject", accessTokenProxy: NewAccessTokenProxy(signingKey), accessToken: noSubject},
+		{name: "no expiry", accessTokenProxy: NewAccessTokenProxy(signingKey), accessToken: noExpiry},
+		{name: "no key configured", accessTokenProxy: NewAccessTokenProxy(""), accessToken: expired.AccessToken},
 	}
 
 	for _, testCase := range testCases {

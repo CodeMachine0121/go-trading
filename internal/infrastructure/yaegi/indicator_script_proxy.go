@@ -8,13 +8,13 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
-// YaegiIndicatorScriptProxy runs spot indicator scripts, fed K candles, each in its own compartment.
-type YaegiIndicatorScriptProxy struct {
+// IndicatorScriptProxy runs spot indicator scripts, fed K candles, each in its own compartment.
+type IndicatorScriptProxy struct {
 	compartment indicatorScriptCompartment[kcandle.KCandleVo]
 }
 
-func NewYaegiIndicatorScriptProxy(isolation IndicatorScriptIsolation) *YaegiIndicatorScriptProxy {
-	return &YaegiIndicatorScriptProxy{
+func NewIndicatorScriptProxy(isolation IndicatorScriptIsolation) *IndicatorScriptProxy {
+	return &IndicatorScriptProxy{
 		compartment: indicatorScriptCompartment[kcandle.KCandleVo]{
 			isolation: isolation,
 			input:     spotIndicatorScriptInput,
@@ -22,18 +22,18 @@ func NewYaegiIndicatorScriptProxy(isolation IndicatorScriptIsolation) *YaegiIndi
 	}
 }
 
-func (yaegiIndicatorScriptProxy *YaegiIndicatorScriptProxy) Execute(
+func (indicatorScriptProxy *IndicatorScriptProxy) Execute(
 	executionContext context.Context,
 	script string,
 	resultType strategyscript.IndicatorResultTypeDomain,
 	kCandles []kcandle.KCandleVo,
 	parameters strategyscript.StrategyScriptParametersDomain,
 ) (map[string]indicator.IndicatorValueVo, error) {
-	return yaegiIndicatorScriptProxy.compartment.execute(executionContext, script, resultType, kCandles, parameters)
+	return indicatorScriptProxy.compartment.execute(executionContext, script, resultType, kCandles, parameters)
 }
 
 // ExecuteForEachCandle replays the script once per K candle over the candles up to it, no more than the declared look-back, reading it once.
-func (yaegiIndicatorScriptProxy *YaegiIndicatorScriptProxy) ExecuteForEachCandle(
+func (indicatorScriptProxy *IndicatorScriptProxy) ExecuteForEachCandle(
 	executionContext context.Context,
 	script string,
 	resultType strategyscript.IndicatorResultTypeDomain,
@@ -41,6 +41,6 @@ func (yaegiIndicatorScriptProxy *YaegiIndicatorScriptProxy) ExecuteForEachCandle
 	parameters strategyscript.StrategyScriptParametersDomain,
 	progress indicator.IReplayProgressSink,
 ) ([]map[string]indicator.IndicatorValueVo, error) {
-	return yaegiIndicatorScriptProxy.compartment.executeForEachElement(
+	return indicatorScriptProxy.compartment.executeForEachElement(
 		executionContext, script, resultType, kCandles, parameters, progress)
 }

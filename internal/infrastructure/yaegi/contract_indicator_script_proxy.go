@@ -8,13 +8,13 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
-// YaegiContractIndicatorScriptProxy runs indicator scripts fed perpetual contract bars.
-type YaegiContractIndicatorScriptProxy struct {
+// ContractIndicatorScriptProxy runs indicator scripts fed perpetual contract bars.
+type ContractIndicatorScriptProxy struct {
 	compartment indicatorScriptCompartment[contractkcandle.ContractKCandleVo]
 }
 
-func NewYaegiContractIndicatorScriptProxy(isolation IndicatorScriptIsolation) *YaegiContractIndicatorScriptProxy {
-	return &YaegiContractIndicatorScriptProxy{
+func NewContractIndicatorScriptProxy(isolation IndicatorScriptIsolation) *ContractIndicatorScriptProxy {
+	return &ContractIndicatorScriptProxy{
 		compartment: indicatorScriptCompartment[contractkcandle.ContractKCandleVo]{
 			isolation: isolation,
 			input:     contractIndicatorScriptInput,
@@ -22,19 +22,19 @@ func NewYaegiContractIndicatorScriptProxy(isolation IndicatorScriptIsolation) *Y
 	}
 }
 
-func (yaegiContractIndicatorScriptProxy *YaegiContractIndicatorScriptProxy) Execute(
+func (contractIndicatorScriptProxy *ContractIndicatorScriptProxy) Execute(
 	executionContext context.Context,
 	script string,
 	resultType strategyscript.IndicatorResultTypeDomain,
 	contractKCandles []contractkcandle.ContractKCandleVo,
 	parameters strategyscript.StrategyScriptParametersDomain,
 ) (map[string]indicator.IndicatorValueVo, error) {
-	return yaegiContractIndicatorScriptProxy.compartment.execute(
+	return contractIndicatorScriptProxy.compartment.execute(
 		executionContext, script, resultType, contractKCandles, parameters)
 }
 
 // ExecuteForEachCandle replays the script once per contract bar over the bars up to it, no more than the declared look-back, reading it once.
-func (yaegiContractIndicatorScriptProxy *YaegiContractIndicatorScriptProxy) ExecuteForEachCandle(
+func (contractIndicatorScriptProxy *ContractIndicatorScriptProxy) ExecuteForEachCandle(
 	executionContext context.Context,
 	script string,
 	resultType strategyscript.IndicatorResultTypeDomain,
@@ -42,6 +42,6 @@ func (yaegiContractIndicatorScriptProxy *YaegiContractIndicatorScriptProxy) Exec
 	parameters strategyscript.StrategyScriptParametersDomain,
 	progress indicator.IReplayProgressSink,
 ) ([]map[string]indicator.IndicatorValueVo, error) {
-	return yaegiContractIndicatorScriptProxy.compartment.executeForEachElement(
+	return contractIndicatorScriptProxy.compartment.executeForEachElement(
 		executionContext, script, resultType, contractKCandles, parameters, progress)
 }

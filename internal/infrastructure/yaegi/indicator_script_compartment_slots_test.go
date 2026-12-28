@@ -58,7 +58,7 @@ func isolationWithWorkload(
 func calculateLastClosePrice(
 	executionContext context.Context, t *testing.T, isolation IndicatorScriptIsolation,
 ) (float64, error) {
-	indicatorValues, err := NewYaegiIndicatorScriptProxy(isolation).Execute(
+	indicatorValues, err := NewIndicatorScriptProxy(isolation).Execute(
 		executionContext, lastClosePriceScript, resultTypeOf(t, "float"),
 		candlesWithClosePrices(100, 110, 120), noStrategyScriptParameters(t))
 	if err != nil {
@@ -82,7 +82,7 @@ func occupyWorkloads(
 		holderEnded := make(chan struct{})
 		go func(holderWorkload IndicatorScriptWorkload) {
 			defer close(holderEnded)
-			_, _ = NewYaegiIndicatorScriptProxy(isolationWithWorkload(time.Minute, slots, holderWorkload)).Execute(
+			_, _ = NewIndicatorScriptProxy(isolationWithWorkload(time.Minute, slots, holderWorkload)).Execute(
 				holderContext, spinsForeverScript, resultTypeOf(t, "float"),
 				candlesWithClosePrices(100), noStrategyScriptParameters(t))
 		}(workload)
@@ -187,7 +187,7 @@ func TestCompartmentSlotsAreReturnedHoweverACalculationEnds(t *testing.T) {
 		{
 			name: "the script failed on purpose",
 			endPrevious: func(t *testing.T, slots *IndicatorScriptCompartmentSlots) error {
-				_, err := NewYaegiIndicatorScriptProxy(isolationWithSlots(time.Minute, slots)).Execute(
+				_, err := NewIndicatorScriptProxy(isolationWithSlots(time.Minute, slots)).Execute(
 					t.Context(), panicsOnPurposeScript, resultTypeOf(t, "float"),
 					candlesWithClosePrices(100), noStrategyScriptParameters(t))
 				return err
@@ -197,7 +197,7 @@ func TestCompartmentSlotsAreReturnedHoweverACalculationEnds(t *testing.T) {
 		{
 			name: "the script ran out of time",
 			endPrevious: func(t *testing.T, slots *IndicatorScriptCompartmentSlots) error {
-				_, err := NewYaegiIndicatorScriptProxy(isolationWithSlots(300*time.Millisecond, slots)).Execute(
+				_, err := NewIndicatorScriptProxy(isolationWithSlots(300*time.Millisecond, slots)).Execute(
 					t.Context(), spinsForeverScript, resultTypeOf(t, "float"),
 					candlesWithClosePrices(100), noStrategyScriptParameters(t))
 				return err
@@ -209,7 +209,7 @@ func TestCompartmentSlotsAreReturnedHoweverACalculationEnds(t *testing.T) {
 			endPrevious: func(t *testing.T, slots *IndicatorScriptCompartmentSlots) error {
 				callerContext, leave := context.WithTimeout(t.Context(), 300*time.Millisecond)
 				defer leave()
-				_, err := NewYaegiIndicatorScriptProxy(isolationWithSlots(time.Minute, slots)).Execute(
+				_, err := NewIndicatorScriptProxy(isolationWithSlots(time.Minute, slots)).Execute(
 					callerContext, spinsForeverScript, resultTypeOf(t, "float"),
 					candlesWithClosePrices(100), noStrategyScriptParameters(t))
 				return err

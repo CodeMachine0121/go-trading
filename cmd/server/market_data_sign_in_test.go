@@ -31,7 +31,7 @@ func newMountedEngine(t *testing.T) *gin.Engine {
 }
 
 func expiredAccessToken(t *testing.T) string {
-	accessToken, issueError := security.NewJwtAccessTokenProxy(testSigningKey).
+	accessToken, issueError := security.NewAccessTokenProxy(testSigningKey).
 		Issue(user.AccessTokenClaimsVo{UserID: 1, ExpiresAt: time.Now().Add(-time.Minute)})
 	require.NoError(t, issueError)
 
@@ -39,7 +39,7 @@ func expiredAccessToken(t *testing.T) string {
 }
 
 func connectorAccessToken(t *testing.T) string {
-	accessToken, issueError := security.NewJwtAccessTokenProxy(testSigningKey).Issue(user.AccessTokenClaimsVo{
+	accessToken, issueError := security.NewAccessTokenProxy(testSigningKey).Issue(user.AccessTokenClaimsVo{
 		UserID: 1, Audience: "https://mcp.example.com", ExpiresAt: time.Now().Add(time.Minute),
 	})
 	require.NoError(t, issueError)
@@ -48,7 +48,7 @@ func connectorAccessToken(t *testing.T) string {
 }
 
 func audiencelessConnectorAccessToken(t *testing.T) string {
-	accessToken, issueError := security.NewJwtAccessTokenProxy(testSigningKey).Issue(user.AccessTokenClaimsVo{
+	accessToken, issueError := security.NewAccessTokenProxy(testSigningKey).Issue(user.AccessTokenClaimsVo{
 		UserID: 1, ConnectorClientIdentifier: "client-A", ExpiresAt: time.Now().Add(time.Minute),
 	})
 	require.NoError(t, issueError)
