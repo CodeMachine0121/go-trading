@@ -1,6 +1,4 @@
-# `make mock` writes one repository_mock.go beside every repository.go of a package that says `all: true`.
-# The others still get theirs from mockgen, by the go:generate line in their repository.go. A package has one kind only:
-# the commit that converts one turns `all` on here and drops that line there.
+# `make mock` writes one repository_mock.go beside the repository.go of every package listed here.
 template: testify
 dir: "{{.InterfaceDir}}"
 filename: repository_mock.go
