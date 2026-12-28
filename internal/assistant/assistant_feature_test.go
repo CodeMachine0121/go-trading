@@ -66,12 +66,12 @@ type assistantDesk struct {
 	completed     chan struct{}
 }
 
-func (desk *assistantDesk) keep(what string, kept any) {
+func (a *assistantDesk) keep(what string, kept any) {
 	written, marshalError := json.Marshal(kept)
 	if marshalError != nil {
 		panic(marshalError)
 	}
-	desk.lines = append(desk.lines, "  "+what+" "+string(written))
+	a.lines = append(a.lines, "  "+what+" "+string(written))
 }
 
 func newAssistantDesk(t *testing.T) *assistantDesk {
@@ -258,7 +258,7 @@ func newAssistantDesk(t *testing.T) *assistantDesk {
 
 // conversations keeps one conversation of the viewer's, with an answered, a failed and a proposing exchange, one still
 // being answered and one of a stranger's.
-func (desk *assistantDesk) conversations(t *testing.T) *MockConversationRepository {
+func (a *assistantDesk) conversations(t *testing.T) *MockConversationRepository {
 	turns := []AssistantTurn{
 		{ID: 31, Ask: "first question", Answer: "first answer", Status: "answered", Usage: 5, QueryCount: 1, CreatedAt: deskNow.Add(-3 * time.Hour)},
 		{ID: 32, Ask: "second question", Status: "failed", FailureReason: "broke", CreatedAt: deskNow.Add(-2 * time.Hour)},
@@ -285,22 +285,22 @@ func (desk *assistantDesk) conversations(t *testing.T) *MockConversationReposito
 		Return([]Conversation{{ID: deskViewersID, OwnerID: assistantViewerID, LastActiveAt: deskNow, Turns: turns}}, nil).Maybe()
 	conversations.EXPECT().Save(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, conversation Conversation) (Conversation, error) {
-			desk.keep("saves conversation", conversation)
+			a.keep("saves conversation", conversation)
 			conversation.ID, conversation.Turns[0].ID = 5, 50
 
 			return conversation, nil
 		}).Maybe()
 	conversations.EXPECT().AppendTurn(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, conversationID uint, turn AssistantTurn) (AssistantTurn, error) {
-			desk.keep(fmt.Sprintf("appends to conversation %d", conversationID), turn)
+			a.keep(fmt.Sprintf("appends to conversation %d", conversationID), turn)
 			turn.ID = 51
 
 			return turn, nil
 		}).Maybe()
 	conversations.EXPECT().CompleteTurn(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, turn AssistantTurn) error {
-			desk.keep("completes turn", turn)
-			desk.completed <- struct{}{}
+			a.keep("completes turn", turn)
+			a.completed <- struct{}{}
 
 			return nil
 		}).Maybe()
@@ -308,18 +308,18 @@ func (desk *assistantDesk) conversations(t *testing.T) *MockConversationReposito
 	return conversations
 }
 
-func (desk *assistantDesk) pendingRevisions(t *testing.T) *MockAssistantPendingRevisionRepository {
+func (a *assistantDesk) pendingRevisions(t *testing.T) *MockAssistantPendingRevisionRepository {
 	revisions := NewMockAssistantPendingRevisionRepository(t)
 	revisions.EXPECT().Save(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, revision AssistantPendingRevision) (AssistantPendingRevision, error) {
-			desk.keep("saves revision", revision)
+			a.keep("saves revision", revision)
 			revision.ID = 70
 
 			return revision, nil
 		}).Maybe()
 	revisions.EXPECT().FindByID(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, id uint) (AssistantPendingRevision, error) {
-			if revision, found := desk.revisions[id]; found {
+			if revision, found := a.revisions[id]; found {
 				return revision, nil
 			}
 
@@ -327,13 +327,13 @@ func (desk *assistantDesk) pendingRevisions(t *testing.T) *MockAssistantPendingR
 		}).Maybe()
 	revisions.EXPECT().TransitionStatus(mock.Anything, mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, id uint, from string, to string) (bool, error) {
-			desk.lines = append(desk.lines, fmt.Sprintf("  revision %d goes from %s to %s", id, from, to))
-			revision := desk.revisions[id]
+			a.lines = append(a.lines, fmt.Sprintf("  revision %d goes from %s to %s", id, from, to))
+			revision := a.revisions[id]
 			if revision.Status != from {
 				return false, nil
 			}
 			revision.Status = to
-			desk.revisions[id] = revision
+			a.revisions[id] = revision
 
 			return true, nil
 		}).Maybe()
@@ -341,13 +341,13 @@ func (desk *assistantDesk) pendingRevisions(t *testing.T) *MockAssistantPendingR
 	return revisions
 }
 
-func (desk *assistantDesk) createdSubjects(t *testing.T) *MockAssistantCreatedSubjectRepository {
+func (a *assistantDesk) createdSubjects(t *testing.T) *MockAssistantCreatedSubjectRepository {
 	subjects := NewMockAssistantCreatedSubjectRepository(t)
 	subjects.EXPECT().Exists(mock.Anything, mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
-		func(context.Context, uint, string, uint) (bool, error) { return desk.createdHere, nil }).Maybe()
+		func(context.Context, uint, string, uint) (bool, error) { return a.createdHere, nil }).Maybe()
 	subjects.EXPECT().Save(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, subject AssistantCreatedSubject) error {
-			desk.keep("remembers creation", subject)
+			a.keep("remembers creation", subject)
 
 			return nil
 		}).Maybe()
@@ -355,16 +355,16 @@ func (desk *assistantDesk) createdSubjects(t *testing.T) *MockAssistantCreatedSu
 	return subjects
 }
 
-func (desk *assistantDesk) assistant(t *testing.T) *MockAssistantProxy {
+func (a *assistantDesk) assistant(t *testing.T) *MockAssistantProxy {
 	assistant := NewMockAssistantProxy(t)
 	assistant.EXPECT().Reply(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, request AssistantTurnRequestVo) (AssistantReplyVo, error) {
-			if len(request.Rounds) == 0 && len(desk.calls) > 0 {
-				desk.firstRequest = request
+			if len(request.Rounds) == 0 && len(a.calls) > 0 {
+				a.firstRequest = request
 
-				return AssistantReplyVo{Answer: "let me look", QueryCalls: desk.calls, Usage: 10}, nil
+				return AssistantReplyVo{Answer: "let me look", QueryCalls: a.calls, Usage: 10}, nil
 			}
-			desk.secondRequest = request
+			a.secondRequest = request
 
 			return AssistantReplyVo{Answer: "the answer", Usage: 7}, nil
 		}).Maybe()
@@ -373,32 +373,32 @@ func (desk *assistantDesk) assistant(t *testing.T) *MockAssistantProxy {
 }
 
 // send returns the status and the body of the answer to one request.
-func (desk *assistantDesk) send(method string, target string, body string) string {
+func (a *assistantDesk) send(method string, target string, body string) string {
 	request := httptest.NewRequest(method, target, strings.NewReader(body))
 	request.Header.Set("Authorization", testsupport.SignedInProof)
 	recorder := httptest.NewRecorder()
-	desk.router.ServeHTTP(recorder, request)
+	a.router.ServeHTTP(recorder, request)
 
 	return fmt.Sprintf("%d %s", recorder.Code, recorder.Body.String())
 }
 
 // ask has the assistant call one tool, and returns what was written down and what the tool answered.
-func (desk *assistantDesk) ask(tool string, arguments string) string {
-	desk.calls, desk.lines = []AssistantQueryCallVo{{CallID: "call", Name: tool, Arguments: arguments}}, nil
-	accepted := desk.send(http.MethodPost, "/chat", `{"question":" what now? "}`)
+func (a *assistantDesk) ask(tool string, arguments string) string {
+	a.calls, a.lines = []AssistantQueryCallVo{{CallID: "call", Name: tool, Arguments: arguments}}, nil
+	accepted := a.send(http.MethodPost, "/chat", `{"question":" what now? "}`)
 	if !strings.HasPrefix(accepted, "202") {
 		return accepted
 	}
-	<-desk.completed
+	<-a.completed
 
-	kept := make([]string, 0, len(desk.lines))
-	for _, line := range desk.lines {
+	kept := make([]string, 0, len(a.lines))
+	for _, line := range a.lines {
 		// The conversation around the call is the same every time, and recorded once.
 		if !strings.HasPrefix(line, "  saves conversation") && !strings.HasPrefix(line, "  completes turn") {
 			kept = append(kept, line)
 		}
 	}
-	outcome := desk.secondRequest.Rounds[0].Exchanges[0]
+	outcome := a.secondRequest.Rounds[0].Exchanges[0]
 
 	return strings.Join(append(kept, fmt.Sprintf("  rejected=%t %s", outcome.Rejected, outcome.Outcome)), "\n")
 }
@@ -600,7 +600,7 @@ func TestTheAssistantFeatureAsWrittenDown(t *testing.T) {
 }
 
 // recordDecisions confirms and rejects every kind of proposal there can be.
-func (desk *assistantDesk) recordDecisions(record func(format string, values ...any)) {
+func (a *assistantDesk) recordDecisions(record func(format string, values ...any)) {
 	scriptContent := func(id uint) string { return fmt.Sprintf(`{"strategyScriptId":%d,%s}`, id, deskScriptFields) }
 	strategyContent := func(id uint) string { return fmt.Sprintf(`{"tradingStrategyId":%d,%s}`, id, deskStrategyFields) }
 	strategyChangedAt := time.Date(2026, 9, 17, 8, 0, 0, 0, time.UTC)
@@ -627,14 +627,14 @@ func (desk *assistantDesk) recordDecisions(record func(format string, values ...
 			if proposal.Status == "" {
 				proposal.Status = "pending"
 			}
-			desk.revisions[70], desk.lines = proposal, nil
-			answer := desk.send(http.MethodPost, "/chat/pending-revisions/70/"+decision, "")
-			record("%s proposal %d: %s\n%s", decision, index+1, answer, strings.Join(desk.lines, "\n"))
-			desk.lines = nil
-			record("and again: %s", desk.send(http.MethodPost, "/chat/pending-revisions/70/"+decision, ""))
+			a.revisions[70], a.lines = proposal, nil
+			answer := a.send(http.MethodPost, "/chat/pending-revisions/70/"+decision, "")
+			record("%s proposal %d: %s\n%s", decision, index+1, answer, strings.Join(a.lines, "\n"))
+			a.lines = nil
+			record("and again: %s", a.send(http.MethodPost, "/chat/pending-revisions/70/"+decision, ""))
 		}
 	}
 	for _, id := range []string{"0", "-1", "x", "71", "9223372036854775808"} {
-		record("confirm %s: %s", id, desk.send(http.MethodPost, "/chat/pending-revisions/"+id+"/confirm", ""))
+		record("confirm %s: %s", id, a.send(http.MethodPost, "/chat/pending-revisions/"+id+"/confirm", ""))
 	}
 }

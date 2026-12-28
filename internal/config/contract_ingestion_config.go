@@ -114,6 +114,6 @@ func newContractIngestionConfig() ContractIngestionConfig {
 }
 
 // HasAccountCredentials gates fetching the maintenance margin ladder.
-func (contractIngestionConfig ContractIngestionConfig) HasAccountCredentials() bool {
-	return contractIngestionConfig.AccountApiKey != "" && contractIngestionConfig.AccountApiSecret != ""
+func (c ContractIngestionConfig) HasAccountCredentials() bool {
+	return c.AccountApiKey != "" && c.AccountApiSecret != ""
 }

@@ -15,8 +15,8 @@ type baselineCount struct {
 }
 
 // Run writes the count and returns the exit code: 0, or 2 when the file could not be read.
-func (c baselineCount) Run(stdout, stderr io.Writer) int {
-	file, err := parser.ParseFile(token.NewFileSet(), c.path, nil, parser.SkipObjectResolution)
+func (b baselineCount) Run(stdout, stderr io.Writer) int {
+	file, err := parser.ParseFile(token.NewFileSet(), b.path, nil, parser.SkipObjectResolution)
 	if err != nil {
 		_, _ = fmt.Fprintf(stderr, "singleuse: %v\n", err)
 		return 2

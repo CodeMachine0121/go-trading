@@ -403,13 +403,13 @@ func newIndicatorCalculationAssistantQueryUnderTest(t *testing.T) indicatorCalcu
 }
 
 // expectMarketRead returns candles newest first, as an as-of read does; the default is generous to cover a script's declared lookback.
-func (fixture indicatorCalculationAssistantQueryUnderTest) expectMarketRead(candleCount int) {
+func (i indicatorCalculationAssistantQueryUnderTest) expectMarketRead(candleCount int) {
 	kCandles := make([]kcandle.KCandle, 0, candleCount)
 	for candleNumber := range candleCount {
 		kCandles = append(kCandles, kCandleAt(at(9, 10-candleNumber*5), "100"))
 	}
 
-	fixture.kCandleRepository.EXPECT().
+	i.kCandleRepository.EXPECT().
 		ListLatestBefore(mock.Anything, "BTCUSDT", mock.Anything, mock.Anything).
 		Return(kCandles, nil).Once()
 }

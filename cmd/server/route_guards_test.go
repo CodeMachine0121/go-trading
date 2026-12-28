@@ -46,12 +46,12 @@ func functionName(handlerName string) string {
 }
 
 // guards turns the middleware names into labels; an unknown middleware fails the test instead of being skipped.
-func (route mountedRoute) guards(t *testing.T, middlewareNames []string) []string {
+func (m mountedRoute) guards(t *testing.T, middlewareNames []string) []string {
 	t.Helper()
 	labels := make([]string, 0, len(middlewareNames))
 	for _, middlewareName := range middlewareNames {
 		label, isKnown := guardLabels[functionName(middlewareName)]
-		require.True(t, isKnown, "unknown middleware %s on %s %s", middlewareName, route.method, route.path)
+		require.True(t, isKnown, "unknown middleware %s on %s %s", middlewareName, m.method, m.path)
 		labels = append(labels, label)
 	}
 

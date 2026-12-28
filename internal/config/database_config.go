@@ -34,22 +34,22 @@ func newDatabaseConfig() DatabaseConfig {
 }
 
 // consistent caps idle connections at the open limit so the pool never tries to keep more idle connections than it may open.
-func (databaseConfig DatabaseConfig) consistent() DatabaseConfig {
-	if databaseConfig.MaxIdleConns > databaseConfig.MaxOpenConns {
-		databaseConfig.MaxIdleConns = databaseConfig.MaxOpenConns
+func (d DatabaseConfig) consistent() DatabaseConfig {
+	if d.MaxIdleConns > d.MaxOpenConns {
+		d.MaxIdleConns = d.MaxOpenConns
 	}
 
-	return databaseConfig
+	return d
 }
 
-func (databaseConfig DatabaseConfig) DataSourceName() string {
+func (d DatabaseConfig) DataSourceName() string {
 	return fmt.Sprintf(
 		"host=%s port=%s user=%s password=%s dbname=%s sslmode=%s",
-		databaseConfig.Host,
-		databaseConfig.Port,
-		databaseConfig.User,
-		databaseConfig.Password,
-		databaseConfig.Database,
-		databaseConfig.SslMode,
+		d.Host,
+		d.Port,
+		d.User,
+		d.Password,
+		d.Database,
+		d.SslMode,
 	)
 }

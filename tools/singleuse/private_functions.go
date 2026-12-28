@@ -23,11 +23,11 @@ type functionNameVo struct {
 }
 
 // String is the name as the list of exceptions writes it.
-func (n functionNameVo) String() string {
-	if n.receiver == "" {
-		return n.folder + "." + n.name
+func (f functionNameVo) String() string {
+	if f.receiver == "" {
+		return f.folder + "." + f.name
 	}
-	return n.folder + "." + n.receiver + "." + n.name
+	return f.folder + "." + f.receiver + "." + f.name
 }
 
 // privateFunctionDomain is an unexported function or method and the places that use it.
@@ -42,13 +42,13 @@ type privateFunctionDomain struct {
 
 // BreaksRule says whether the function should not stand by itself: it has fewer than two uses, and is neither a
 // constructor, nor a method an interface needs, nor a method that something else than its own type calls.
-func (f privateFunctionDomain) BreaksRule() bool {
-	isConstructor := f.name.receiver == "" && constructorName.MatchString(f.name.name)
-	if len(f.callers) > 1 || isConstructor || f.isNeededByInterface {
+func (p privateFunctionDomain) BreaksRule() bool {
+	isConstructor := p.name.receiver == "" && constructorName.MatchString(p.name.name)
+	if len(p.callers) > 1 || isConstructor || p.isNeededByInterface {
 		return false
 	}
-	for _, caller := range f.callers {
-		if f.name.receiver != "" && caller.receiver != f.name.receiver {
+	for _, caller := range p.callers {
+		if p.name.receiver != "" && caller.receiver != p.name.receiver {
 			return false
 		}
 	}
@@ -56,11 +56,11 @@ func (f privateFunctionDomain) BreaksRule() bool {
 }
 
 // Problem says what is wrong with a function that breaks the rule.
-func (f privateFunctionDomain) Problem() string {
-	for position, caller := range f.callers {
-		return fmt.Sprintf("%s: %s is used in one place only: %s (%s)", f.position, f.name, caller, position)
+func (p privateFunctionDomain) Problem() string {
+	for position, caller := range p.callers {
+		return fmt.Sprintf("%s: %s is used in one place only: %s (%s)", p.position, p.name, caller, position)
 	}
-	return fmt.Sprintf("%s: %s is not used", f.position, f.name)
+	return fmt.Sprintf("%s: %s is not used", p.position, p.name)
 }
 
 // privateFunctions are the unexported functions and methods of the module, by their names.

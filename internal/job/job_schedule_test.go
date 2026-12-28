@@ -42,70 +42,70 @@ type jobDiary struct {
 	onDuty  func(elapsed time.Duration) bool
 }
 
-func (diary *jobDiary) note(format string, values ...any) {
-	diary.lines = append(diary.lines, fmt.Sprintf("  %7s %s", time.Since(diary.startedAt), fmt.Sprintf(format, values...)))
+func (j *jobDiary) note(format string, values ...any) {
+	j.lines = append(j.lines, fmt.Sprintf("  %7s %s", time.Since(j.startedAt), fmt.Sprintf(format, values...)))
 }
 
 // call is one call the job makes; a done context cuts it off, a stop does not.
-func (diary *jobDiary) call(executionContext context.Context, name string) error {
-	diary.callCount++
-	call, takes := diary.callCount, diary.roundsTake[min(diary.callCount, len(diary.roundsTake))-1]
-	diary.note("%s begins", name)
+func (j *jobDiary) call(executionContext context.Context, name string) error {
+	j.callCount++
+	call, takes := j.callCount, j.roundsTake[min(j.callCount, len(j.roundsTake))-1]
+	j.note("%s begins", name)
 	if takes > 0 {
 		select {
 		case <-time.After(takes):
-			diary.note("%s ends", name)
+			j.note("%s ends", name)
 		case <-executionContext.Done():
-			diary.note("%s is cut off", name)
+			j.note("%s is cut off", name)
 
 			return executionContext.Err()
 		}
 	}
-	if diary.failing(call) {
+	if j.failing(call) {
 		return errSourceDown
 	}
 
 	return nil
 }
 
-func (diary *jobDiary) Write(line []byte) (int, error) {
-	diary.note("logs %q", strings.TrimSpace(string(line)))
+func (j *jobDiary) Write(line []byte) (int, error) {
+	j.note("logs %q", strings.TrimSpace(string(line)))
 
 	return len(line), nil
 }
 
-func (diary *jobDiary) duty(t *testing.T) *MockJobLeadershipReader {
+func (j *jobDiary) duty(t *testing.T) *MockJobLeadershipReader {
 	duty := NewMockJobLeadershipReader(t)
 	duty.EXPECT().IsLeader().RunAndReturn(func() bool {
-		return diary.onDuty(time.Since(diary.startedAt))
+		return j.onDuty(time.Since(j.startedAt))
 	}).Maybe()
 
 	return duty
 }
 
-func (diary *jobDiary) ingestion(t *testing.T) *MockKCandleIngestionRunner {
+func (j *jobDiary) ingestion(t *testing.T) *MockKCandleIngestionRunner {
 	report := kcandle.KCandleIngestionReportDto{SymbolReports: []kcandle.KCandleSymbolIngestionReportDto{{
 		Symbol: "BTCUSDT", FetchFailureReason: "no answer",
 		SkippedKCandles: []kcandle.SkippedKCandleDto{{OpenTime: time.Date(2026, 9, 7, 2, 0, 0, 0, time.UTC), Reason: "broken"}},
 	}}}
 	runner := NewMockKCandleIngestionRunner(t)
 	runner.EXPECT().RunBackfill(mock.Anything).RunAndReturn(func(executionContext context.Context) (kcandle.KCandleIngestionReportDto, error) {
-		return report, diary.call(executionContext, "backfill")
+		return report, j.call(executionContext, "backfill")
 	}).Maybe()
 	runner.EXPECT().RunScheduledRound(mock.Anything).RunAndReturn(func(executionContext context.Context) (kcandle.KCandleIngestionReportDto, error) {
-		return report, diary.call(executionContext, "scheduled round")
+		return report, j.call(executionContext, "scheduled round")
 	}).Maybe()
 
 	return runner
 }
 
-func (diary *jobDiary) series(t *testing.T) *MockContractSeriesIngestionRunner {
+func (j *jobDiary) series(t *testing.T) *MockContractSeriesIngestionRunner {
 	report := contractmarketdata.ContractSeriesIngestionReportDto{SymbolReports: []contractmarketdata.ContractSeriesSymbolReportDto{{
 		Symbol: "BTCUSDT", FetchFailureReason: "no answer",
 	}}}
 	runner := NewMockContractSeriesIngestionRunner(t)
 	runner.EXPECT().RunRound(mock.Anything).RunAndReturn(func(executionContext context.Context) (contractmarketdata.ContractSeriesIngestionReportDto, error) {
-		return report, diary.call(executionContext, "round")
+		return report, j.call(executionContext, "round")
 	}).Maybe()
 
 	return runner

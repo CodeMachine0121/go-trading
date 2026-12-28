@@ -57,10 +57,10 @@ type listedPackageDto struct {
 }
 
 // Parse reads the files of the package.
-func (d listedPackageDto) Parse(positions *token.FileSet) ([]*ast.File, error) {
-	files := make([]*ast.File, 0, len(d.GoFiles))
-	for _, name := range d.GoFiles {
-		file, err := parser.ParseFile(positions, filepath.Join(d.Dir, name), nil, parser.ParseComments|parser.SkipObjectResolution)
+func (l listedPackageDto) Parse(positions *token.FileSet) ([]*ast.File, error) {
+	files := make([]*ast.File, 0, len(l.GoFiles))
+	for _, name := range l.GoFiles {
+		file, err := parser.ParseFile(positions, filepath.Join(l.Dir, name), nil, parser.ParseComments|parser.SkipObjectResolution)
 		if err != nil {
 			return nil, err
 		}
@@ -94,8 +94,8 @@ func newSourceLoader(root string, target targetVo) *sourceLoader {
 
 // Load returns the packages the patterns name. Of a package that is only imported the function bodies are skipped, and
 // what is wrong with it is not this check's business.
-func (l *sourceLoader) Load(patterns []string) ([]loadedPackageVo, error) {
-	packages, err := l.target.List(l.root, patterns)
+func (s *sourceLoader) Load(patterns []string) ([]loadedPackageVo, error) {
+	packages, err := s.target.List(s.root, patterns)
 	if err != nil {
 		return nil, err
 	}
@@ -107,27 +107,27 @@ func (l *sourceLoader) Load(patterns []string) ([]loadedPackageVo, error) {
 		if listed.Error != nil && !listed.DepOnly {
 			return nil, errors.New(listed.Error.Err)
 		}
-		files, err := listed.Parse(l.positions)
+		files, err := listed.Parse(s.positions)
 		if err != nil {
 			return nil, err
 		}
 		info := &types.Info{Defs: map[*ast.Ident]types.Object{}, Uses: map[*ast.Ident]types.Object{}, Types: map[ast.Expr]types.TypeAndValue{}}
 		config := types.Config{
-			Importer: importsOfPackage{imported: l.imported, renamed: listed.ImportMap}, IgnoreFuncBodies: listed.DepOnly,
-			Sizes: types.SizesFor("gc", l.target.architecture),
+			Importer: importsOfPackage{imported: s.imported, renamed: listed.ImportMap}, IgnoreFuncBodies: listed.DepOnly,
+			Sizes: types.SizesFor("gc", s.target.architecture),
 		}
 		if listed.DepOnly {
 			config.Error = func(error) {}
 		}
-		checked, err := config.Check(listed.ImportPath, l.positions, files, info)
-		l.imported[listed.ImportPath] = checked
+		checked, err := config.Check(listed.ImportPath, s.positions, files, info)
+		s.imported[listed.ImportPath] = checked
 		if listed.DepOnly {
 			continue
 		}
 		if err != nil {
 			return nil, err
 		}
-		loaded = append(loaded, loadedPackageVo{types: checked, info: info, files: files, positions: l.positions, root: l.root})
+		loaded = append(loaded, loadedPackageVo{types: checked, info: info, files: files, positions: s.positions, root: s.root})
 	}
 	if len(loaded) == 0 {
 		return nil, fmt.Errorf("no package matches %v", patterns)

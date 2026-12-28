@@ -53,8 +53,8 @@ func aPendingRevisionOwnedBy(ownerID uint) AssistantPendingRevision {
 	}
 }
 
-func (fixture assistantRevisionUseCaseUnderTest) expectAnUnchangedSubject() {
-	fixture.applier.EXPECT().Inspect(mock.Anything, mock.Anything, mock.Anything).
+func (a assistantRevisionUseCaseUnderTest) expectAnUnchangedSubject() {
+	a.applier.EXPECT().Inspect(mock.Anything, mock.Anything, mock.Anything).
 		Return(strategyscript.RewriteTargetDto{ID: 1, UpdatedAt: revisedSubjectChangedAt}, nil).Once()
 }
 
@@ -198,20 +198,20 @@ func aProposedStrategyScriptRewrite(status AssistantPendingRevisionStatusVo) Ass
 	}
 }
 
-func (fixture strategyScriptAssistantQueriesUnderTest) expectTheStoredScript() {
-	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(1)).
+func (s strategyScriptAssistantQueriesUnderTest) expectTheStoredScript() {
+	s.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(1)).
 		Return(aStoredStrategyScriptWithKnobs(1, "二十根均線"), nil).Maybe()
 }
 
-func (fixture strategyScriptAssistantQueriesUnderTest) expectTheProposal(
+func (s strategyScriptAssistantQueriesUnderTest) expectTheProposal(
 	pendingRevision AssistantPendingRevision,
 ) {
-	fixture.revision.pendingRevisionRepository.EXPECT().FindByID(mock.Anything, pendingRevision.ID).
+	s.revision.pendingRevisionRepository.EXPECT().FindByID(mock.Anything, pendingRevision.ID).
 		Return(pendingRevision, nil).Maybe()
 }
 
-func (fixture strategyScriptAssistantQueriesUnderTest) expectStatusMove(from string, to string, moved bool) {
-	fixture.revision.pendingRevisionRepository.EXPECT().
+func (s strategyScriptAssistantQueriesUnderTest) expectStatusMove(from string, to string, moved bool) {
+	s.revision.pendingRevisionRepository.EXPECT().
 		TransitionStatus(mock.Anything, proposedPendingRevisionID, from, to).Return(moved, nil).Once()
 }
 

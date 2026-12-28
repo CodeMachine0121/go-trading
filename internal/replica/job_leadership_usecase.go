@@ -33,33 +33,33 @@ func NewJobLeadershipUseCase(
 
 // Renew takes or extends the duty; the time is read before the write so a slow write only shortens how long this replica trusts it.
 // A failed write counts as not renewed: the duty is kept only until the last successful renewal runs out, never extended.
-func (jobLeadershipUseCase *JobLeadershipUseCase) Renew(
+func (u *JobLeadershipUseCase) Renew(
 	executionContext context.Context,
 ) (JobLeadershipChangeDto, error) {
-	acquiredAt := jobLeadershipUseCase.now()
+	acquiredAt := u.now()
 
-	acquired, acquireError := jobLeadershipUseCase.jobLeadershipLeaseRepository.Acquire(
-		executionContext, jobLeadershipLeaseName, jobLeadershipUseCase.replicaName,
-		acquiredAt, jobLeadershipUseCase.term.ExpiresAt(acquiredAt))
+	acquired, acquireError := u.jobLeadershipLeaseRepository.Acquire(
+		executionContext, jobLeadershipLeaseName, u.replicaName,
+		acquiredAt, u.term.ExpiresAt(acquiredAt))
 
 	if acquireError != nil {
-		return jobLeadershipUseCase.duty.EndIfRunOut(acquiredAt), acquireError
+		return u.duty.EndIfRunOut(acquiredAt), acquireError
 	}
 
-	return jobLeadershipUseCase.duty.Renew(acquired, jobLeadershipUseCase.term.HeldUntil(acquiredAt)), nil
+	return u.duty.Renew(acquired, u.term.HeldUntil(acquiredAt)), nil
 }
 
 // IsLeader reads the clock on every question, held or not, so each question is a moment the answer can be checked against.
-func (jobLeadershipUseCase *JobLeadershipUseCase) IsLeader() bool {
-	return jobLeadershipUseCase.duty.IsHeldAt(jobLeadershipUseCase.now())
+func (u *JobLeadershipUseCase) IsLeader() bool {
+	return u.duty.IsHeldAt(u.now())
 }
 
 // Release gives the duty back so the next replica need not wait out the lease, and reports whether there was one to give.
-func (jobLeadershipUseCase *JobLeadershipUseCase) Release(executionContext context.Context) (bool, error) {
-	if !jobLeadershipUseCase.duty.End() {
+func (u *JobLeadershipUseCase) Release(executionContext context.Context) (bool, error) {
+	if !u.duty.End() {
 		return false, nil
 	}
 
-	return true, jobLeadershipUseCase.jobLeadershipLeaseRepository.Release(
-		executionContext, jobLeadershipLeaseName, jobLeadershipUseCase.replicaName)
+	return true, u.jobLeadershipLeaseRepository.Release(
+		executionContext, jobLeadershipLeaseName, u.replicaName)
 }

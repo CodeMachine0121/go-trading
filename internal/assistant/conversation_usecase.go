@@ -46,7 +46,7 @@ func NewAssistantConversationUseCase(
 }
 
 // Ask validates the question, reserves the answer's place, and writes the answer in the background, returning where it will appear; checks run cheapest first and nothing is stored until all pass.
-func (assistantConversationUseCase *AssistantConversationUseCase) Ask(
+func (u *AssistantConversationUseCase) Ask(
 	executionContext context.Context, askDto AssistantAskDto,
 ) (AssistantAnswerStartedDto, error) {
 	ask, askError := NewAssistantAskDomain(askDto.Question)
@@ -54,9 +54,9 @@ func (assistantConversationUseCase *AssistantConversationUseCase) Ask(
 		return AssistantAnswerStartedDto{}, askError
 	}
 
-	now := assistantConversationUseCase.now()
-	allowance := NewDailyUsageAllowanceDomain(assistantConversationUseCase.dailyUsageAllowance, now)
-	usageToday, sumError := assistantConversationUseCase.conversationRepository.SumUsageBetween(
+	now := u.now()
+	allowance := NewDailyUsageAllowanceDomain(u.dailyUsageAllowance, now)
+	usageToday, sumError := u.conversationRepository.SumUsageBetween(
 		executionContext, allowance.StartOfDay(), allowance.ResetsAt())
 	if sumError != nil {
 		return AssistantAnswerStartedDto{}, sumError
@@ -65,7 +65,7 @@ func (assistantConversationUseCase *AssistantConversationUseCase) Ask(
 		return AssistantAnswerStartedDto{}, exhaustedError
 	}
 
-	conversation, openError := assistantConversationUseCase.ownedConversations.Open(
+	conversation, openError := u.ownedConversations.Open(
 		executionContext, askDto.ViewerID, askDto.ConversationID)
 	if openError != nil {
 		return AssistantAnswerStartedDto{}, openError
@@ -73,22 +73,22 @@ func (assistantConversationUseCase *AssistantConversationUseCase) Ask(
 
 	exchange := NewAssistantExchangeDomain(
 		ask.Question(),
-		conversation.RecentMessages(assistantConversationUseCase.recentMessageLimit),
-		assistantConversationUseCase.capabilities.declarations,
-		assistantConversationUseCase.queryLimit,
-		assistantConversationUseCase.answerLengthLimit,
+		conversation.RecentMessages(u.recentMessageLimit),
+		u.capabilities.declarations,
+		u.queryLimit,
+		u.answerLengthLimit,
 	)
 
-	conversationID, turnID, reserveError := assistantConversationUseCase.ownedConversations.Reserve(
-		executionContext, conversation, exchange.ToStartedTurn(now, assistantConversationUseCase.replicaName))
+	conversationID, turnID, reserveError := u.ownedConversations.Reserve(
+		executionContext, conversation, exchange.ToStartedTurn(now, u.replicaName))
 	if reserveError != nil {
 		return AssistantAnswerStartedDto{}, reserveError
 	}
 
 	go assistantAnswerWriter{
-		conversationRepository: assistantConversationUseCase.conversationRepository,
-		assistantProxy:         assistantConversationUseCase.assistantProxy,
-		capabilities:           assistantConversationUseCase.capabilities,
+		conversationRepository: u.conversationRepository,
+		assistantProxy:         u.assistantProxy,
+		capabilities:           u.capabilities,
 		origin: AssistantQueryOriginVo{
 			ViewerID: askDto.ViewerID, ConversationID: conversationID, TurnID: turnID,
 		},
@@ -103,10 +103,10 @@ func (assistantConversationUseCase *AssistantConversationUseCase) Ask(
 }
 
 // List returns this person's conversations, most recently active first; ownership is filtered by the store.
-func (assistantConversationUseCase *AssistantConversationUseCase) List(
+func (u *AssistantConversationUseCase) List(
 	executionContext context.Context, viewerID uint,
 ) ([]ConversationSummaryDto, error) {
-	conversations, findError := assistantConversationUseCase.conversationRepository.ListByOwner(
+	conversations, findError := u.conversationRepository.ListByOwner(
 		executionContext, viewerID)
 	if findError != nil {
 		return nil, findError
@@ -121,10 +121,10 @@ func (assistantConversationUseCase *AssistantConversationUseCase) List(
 }
 
 // Get returns one of this person's conversations with every message.
-func (assistantConversationUseCase *AssistantConversationUseCase) Get(
+func (u *AssistantConversationUseCase) Get(
 	executionContext context.Context, viewerID uint, id uint,
 ) (ConversationDto, error) {
-	conversation, findError := assistantConversationUseCase.ownedConversations.Get(executionContext, viewerID, id)
+	conversation, findError := u.ownedConversations.Get(executionContext, viewerID, id)
 	if findError != nil {
 		return ConversationDto{}, findError
 	}
@@ -133,9 +133,9 @@ func (assistantConversationUseCase *AssistantConversationUseCase) Get(
 }
 
 // FailInterruptedWork marks answers left running by replicas no longer alive as failed and returns how many.
-func (assistantConversationUseCase *AssistantConversationUseCase) FailInterruptedWork(
+func (u *AssistantConversationUseCase) FailInterruptedWork(
 	executionContext context.Context, liveReplicaNames []string,
 ) (int, error) {
-	return assistantConversationUseCase.conversationRepository.FailRunningTurnsOutside(
+	return u.conversationRepository.FailRunningTurnsOutside(
 		executionContext, liveReplicaNames, AssistantAnswerInterruptedByRestart())
 }

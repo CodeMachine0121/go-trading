@@ -31,13 +31,13 @@ func NewAssistantCandleLimitDomain(limit int, requestedCount int) (AssistantCand
 	return AssistantCandleLimitDomain{count: requestedCount, truncated: false}, nil
 }
 
-func (assistantCandleLimitDomain AssistantCandleLimitDomain) Count() int {
-	return assistantCandleLimitDomain.count
+func (a AssistantCandleLimitDomain) Count() int {
+	return a.count
 }
 
 // IsTruncated means the assistant must be told it was shown less than it asked for.
-func (assistantCandleLimitDomain AssistantCandleLimitDomain) IsTruncated() bool {
-	return assistantCandleLimitDomain.truncated
+func (a AssistantCandleLimitDomain) IsTruncated() bool {
+	return a.truncated
 }
 
 // AssistantCandleStretchDomain is the stretch of market the assistant asked to see, and how much of it it is shown.
@@ -64,22 +64,22 @@ func NewAssistantCandleStretchDomain(
 	return AssistantCandleStretchDomain{candleLimit: candleLimit, startTime: startsAt, endTime: endsAt}, nil
 }
 
-func (stretch AssistantCandleStretchDomain) StartTime() time.Time {
-	return stretch.startTime
+func (a AssistantCandleStretchDomain) StartTime() time.Time {
+	return a.startTime
 }
 
-func (stretch AssistantCandleStretchDomain) EndTime() time.Time {
-	return stretch.endTime
+func (a AssistantCandleStretchDomain) EndTime() time.Time {
+	return a.endTime
 }
 
 // Shown keeps the newest candles up to the limit, because the assistant is asked about where the market is now. The note
 // says when the stretch was empty or cut, so the assistant never reads a slice as the whole; otherwise it is empty.
-func (stretch AssistantCandleStretchDomain) Shown(kCandleDtos []kcandle.KCandleDto) ([]kcandle.KCandleDto, string) {
+func (a AssistantCandleStretchDomain) Shown(kCandleDtos []kcandle.KCandleDto) ([]kcandle.KCandleDto, string) {
 	if len(kCandleDtos) == 0 {
 		return kCandleDtos, "這段時間內沒有任何 K 線資料。"
 	}
 
-	shownCount := stretch.candleLimit.Count()
+	shownCount := a.candleLimit.Count()
 	if len(kCandleDtos) <= shownCount {
 		return kCandleDtos, ""
 	}

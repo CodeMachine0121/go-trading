@@ -58,21 +58,21 @@ func onDuty(t *testing.T) *replica.JobLeadershipUseCase {
 	return newDuty(t, true).application
 }
 
-func (switchableDuty switchableDuty) set(t *testing.T, onDuty bool) {
+func (s switchableDuty) set(t *testing.T, onDuty bool) {
 	t.Helper()
 
-	switchableDuty.held.Store(onDuty)
-	_, renewError := switchableDuty.application.Renew(t.Context())
+	s.held.Store(onDuty)
+	_, renewError := s.application.Renew(t.Context())
 	require.NoError(t, renewError)
 }
 
 // waitForChecks waits until the job has asked about its duty count more times from now on.
-func (switchableDuty switchableDuty) waitForChecks(t *testing.T, count int) {
+func (s switchableDuty) waitForChecks(t *testing.T, count int) {
 	t.Helper()
 
 	for {
 		select {
-		case <-switchableDuty.clockReads:
+		case <-s.clockReads:
 			continue
 		default:
 		}
@@ -81,7 +81,7 @@ func (switchableDuty switchableDuty) waitForChecks(t *testing.T, count int) {
 	}
 	for range count {
 		select {
-		case <-switchableDuty.clockReads:
+		case <-s.clockReads:
 		case <-time.After(2 * time.Second):
 			t.Fatal("the job stopped asking about its duty")
 		}

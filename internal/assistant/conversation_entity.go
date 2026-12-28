@@ -15,12 +15,12 @@ type Conversation struct {
 	Turns []AssistantTurn `gorm:"foreignKey:ConversationID;constraint:fk_Conversations_turns,OnDelete:CASCADE"`
 }
 
-func (conversation Conversation) TableName() string {
+func (c Conversation) TableName() string {
 	return "Conversations"
 }
 
-func (conversation Conversation) ToDomain() ConversationDomain {
-	return ConversationDomain{conversation: conversation}
+func (c Conversation) ToDomain() ConversationDomain {
+	return ConversationDomain{conversation: c}
 }
 
 // AssistantTurn is written when the question is accepted, so the row itself is the
@@ -51,6 +51,6 @@ type AssistantTurn struct {
 	PendingRevisions []AssistantPendingRevision `gorm:"foreignKey:AssistantTurnID;constraint:fk_AssistantTurns_pending_revisions,OnDelete:CASCADE"`
 }
 
-func (assistantTurn AssistantTurn) TableName() string {
+func (a AssistantTurn) TableName() string {
 	return "AssistantTurns"
 }

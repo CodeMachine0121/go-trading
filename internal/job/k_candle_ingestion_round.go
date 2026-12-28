@@ -30,32 +30,32 @@ func newKCandleIngestionRound(
 }
 
 // run backfills on the first round on duty and keeps up afterwards; off duty it only remembers to backfill.
-func (ingestionRound *kCandleIngestionRound) run(executionContext context.Context) {
-	if !ingestionRound.jobLeadershipUseCase.IsLeader() {
-		ingestionRound.needsBackfill = true
+func (k *kCandleIngestionRound) run(executionContext context.Context) {
+	if !k.jobLeadershipUseCase.IsLeader() {
+		k.needsBackfill = true
 
 		return
 	}
 
-	if ingestionRound.needsBackfill {
-		backfillReport, backfillError := ingestionRound.kCandleIngestionUseCase.RunBackfill(executionContext)
-		ingestionRound.report("backfill", backfillReport, backfillError)
+	if k.needsBackfill {
+		backfillReport, backfillError := k.kCandleIngestionUseCase.RunBackfill(executionContext)
+		k.report("backfill", backfillReport, backfillError)
 		// Kept when the backfill could not run, so the next round tries again instead of leaving the gap.
-		ingestionRound.needsBackfill = backfillError != nil
+		k.needsBackfill = backfillError != nil
 
 		return
 	}
 
-	roundReport, roundError := ingestionRound.kCandleIngestionUseCase.RunScheduledRound(executionContext)
-	ingestionRound.report("scheduled round", roundReport, roundError)
+	roundReport, roundError := k.kCandleIngestionUseCase.RunScheduledRound(executionContext)
+	k.report("scheduled round", roundReport, roundError)
 }
 
 // report logs only failures.
-func (ingestionRound *kCandleIngestionRound) report(
+func (k *kCandleIngestionRound) report(
 	stage string, ingestionReport kcandle.KCandleIngestionReportDto, runError error,
 ) {
 	if runError != nil {
-		log.Printf("%s %s did not run: %v", ingestionRound.seriesName, stage, runError)
+		log.Printf("%s %s did not run: %v", k.seriesName, stage, runError)
 
 		return
 	}
@@ -63,12 +63,12 @@ func (ingestionRound *kCandleIngestionRound) report(
 	for _, symbolReport := range ingestionReport.SymbolReports {
 		if symbolReport.FetchFailureReason != "" {
 			log.Printf("%s %s got no answer for %s: %s",
-				ingestionRound.seriesName, stage, symbolReport.Symbol, symbolReport.FetchFailureReason)
+				k.seriesName, stage, symbolReport.Symbol, symbolReport.FetchFailureReason)
 		}
 
 		for _, skippedKCandle := range symbolReport.SkippedKCandles {
 			log.Printf("%s %s skipped %s at %s: %s",
-				ingestionRound.seriesName, stage, symbolReport.Symbol,
+				k.seriesName, stage, symbolReport.Symbol,
 				skippedKCandle.OpenTime.Format(time.RFC3339), skippedKCandle.Reason)
 		}
 	}

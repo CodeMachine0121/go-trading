@@ -69,11 +69,11 @@ func newChatRouterUnderTest(t *testing.T) chatRouterUnderTest {
 }
 
 // awaitCompletedTurn waits for the answer, which is written back off the request.
-func (fixture chatRouterUnderTest) awaitCompletedTurn(t *testing.T) AssistantTurn {
+func (c chatRouterUnderTest) awaitCompletedTurn(t *testing.T) AssistantTurn {
 	t.Helper()
 
 	select {
-	case completedTurn := <-fixture.completedTurns:
+	case completedTurn := <-c.completedTurns:
 		return completedTurn
 	case <-time.After(2 * time.Second):
 		t.Fatal("答案沒有被寫回那一列——它應該在請求結束之後才補上")
@@ -82,20 +82,20 @@ func (fixture chatRouterUnderTest) awaitCompletedTurn(t *testing.T) AssistantTur
 	}
 }
 
-func (fixture chatRouterUnderTest) send(
+func (c chatRouterUnderTest) send(
 	method string, target string, body string,
 ) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(method, target, strings.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("Authorization", testsupport.SignedInProof)
 	recorder := httptest.NewRecorder()
-	fixture.engine.ServeHTTP(recorder, request)
+	c.engine.ServeHTTP(recorder, request)
 
 	return recorder
 }
 
-func (fixture chatRouterUnderTest) expectUsageToday(usageToday int) {
-	fixture.conversationRepository.EXPECT().
+func (c chatRouterUnderTest) expectUsageToday(usageToday int) {
+	c.conversationRepository.EXPECT().
 		SumUsageBetween(mock.Anything, mock.Anything, mock.Anything).
 		Return(usageToday, nil).Once()
 }

@@ -31,7 +31,7 @@ func NewAssistantConversationHandler(
 }
 
 // Ask handles POST /chat, answering 202 because the answer is only reserved, not yet written.
-func (assistantConversationHandler *AssistantConversationHandler) Ask(ginContext *gin.Context) {
+func (h *AssistantConversationHandler) Ask(ginContext *gin.Context) {
 	var assistantAskRequest AssistantAskRequest
 
 	if bindError := ginContext.ShouldBindJSON(&assistantAskRequest); bindError != nil {
@@ -39,7 +39,7 @@ func (assistantConversationHandler *AssistantConversationHandler) Ask(ginContext
 		return
 	}
 
-	answerStartedDto, err := assistantConversationHandler.assistantConversationUseCase.Ask(
+	answerStartedDto, err := h.assistantConversationUseCase.Ask(
 		ginContext.Request.Context(), assistantAskRequest.ToAskDto(user.CurrentUserID(ginContext)))
 	if err != nil {
 		conversationRefusals.respond(ginContext, err)
@@ -50,8 +50,8 @@ func (assistantConversationHandler *AssistantConversationHandler) Ask(ginContext
 }
 
 // List handles GET /chat/conversations.
-func (assistantConversationHandler *AssistantConversationHandler) List(ginContext *gin.Context) {
-	summaryDtos, err := assistantConversationHandler.assistantConversationUseCase.List(
+func (h *AssistantConversationHandler) List(ginContext *gin.Context) {
+	summaryDtos, err := h.assistantConversationUseCase.List(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext))
 	if err != nil {
 		conversationRefusals.respond(ginContext, err)
@@ -62,14 +62,14 @@ func (assistantConversationHandler *AssistantConversationHandler) List(ginContex
 }
 
 // Get handles GET /chat/conversations/:id.
-func (assistantConversationHandler *AssistantConversationHandler) Get(ginContext *gin.Context) {
+func (h *AssistantConversationHandler) Get(ginContext *gin.Context) {
 	id, idIsReadable := pathIDOf(ginContext)
 	if !idIsReadable {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "對話識別碼必須是正整數"})
 		return
 	}
 
-	conversationDto, err := assistantConversationHandler.assistantConversationUseCase.Get(
+	conversationDto, err := h.assistantConversationUseCase.Get(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
 		conversationRefusals.respond(ginContext, err)

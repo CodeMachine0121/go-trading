@@ -24,23 +24,23 @@ func NewTradingStrategyCreateAssistantQuery(
 	}
 }
 
-func (tradingStrategyCreateAssistantQuery *TradingStrategyCreateAssistantQuery) Name() string {
+func (t *TradingStrategyCreateAssistantQuery) Name() string {
 	return "create_trading_strategy"
 }
 
-func (tradingStrategyCreateAssistantQuery *TradingStrategyCreateAssistantQuery) Description() string {
+func (t *TradingStrategyCreateAssistantQuery) Description() string {
 	return "把幾支策略腳本組成一份交易策略並存下來：名稱、幾個信號來源，加上買入條件與賣出條件兩棵條件樹。" +
 		"名稱不得與使用者自己既有的交易策略重複。" +
 		"每個信號來源的彙總刻度必須相同，否則存得下去但回測與上線都會被拒絕。" +
 		"存起來不代表它賺錢——想知道賺不賺錢請接著用 run_trading_strategy_backtest 拿歷史重演它。"
 }
 
-func (tradingStrategyCreateAssistantQuery *TradingStrategyCreateAssistantQuery) ArgumentSchema() string {
+func (t *TradingStrategyCreateAssistantQuery) ArgumentSchema() string {
 	return `{"type":"object","properties":{` + tradingStrategyWriteArgumentSchema +
 		`},"required":["name","signalSources","buyCondition","sellCondition"],"additionalProperties":false}`
 }
 
-func (tradingStrategyCreateAssistantQuery *TradingStrategyCreateAssistantQuery) Run(
+func (t *TradingStrategyCreateAssistantQuery) Run(
 	executionContext context.Context, origin AssistantQueryOriginVo, arguments string,
 ) (string, error) {
 	writeArguments, argumentsError := decodedArguments[tradingStrategyWriteAssistantArguments](arguments)
@@ -48,13 +48,13 @@ func (tradingStrategyCreateAssistantQuery *TradingStrategyCreateAssistantQuery) 
 		return "", argumentsError
 	}
 
-	tradingStrategyDto, createError := tradingStrategyCreateAssistantQuery.tradingStrategyUseCase.
+	tradingStrategyDto, createError := t.tradingStrategyUseCase.
 		Create(executionContext, origin.ViewerID, writeArguments.ToWriteDto(0))
 	if createError != nil {
 		return "", createError
 	}
 
-	tradingStrategyCreateAssistantQuery.assistantRevisionUseCase.RecordCreation(
+	t.assistantRevisionUseCase.RecordCreation(
 		executionContext, origin, AssistantRevisionSubjectTradingStrategy, tradingStrategyDto.ID)
 
 	return renderedOutcome("trading strategy", tradingStrategyDto)
@@ -72,11 +72,11 @@ func NewTradingStrategyUpdateAssistantQuery(
 	return &TradingStrategyUpdateAssistantQuery{assistantRevisionUseCase: assistantRevisionUseCase}
 }
 
-func (tradingStrategyUpdateAssistantQuery *TradingStrategyUpdateAssistantQuery) Name() string {
+func (t *TradingStrategyUpdateAssistantQuery) Name() string {
 	return "update_trading_strategy"
 }
 
-func (tradingStrategyUpdateAssistantQuery *TradingStrategyUpdateAssistantQuery) Description() string {
+func (t *TradingStrategyUpdateAssistantQuery) Description() string {
 	return "改寫一份既有的交易策略：名稱、信號來源、買入與賣出條件全部整包覆蓋。" +
 		"改之前一定要先用 get_trading_strategy 讀它，只送要改的那一部分會把其餘的洗掉。" +
 		"**這段對話裡你自己剛建立、而且沒有任何機器人用到的**交易策略會直接改好；" +
@@ -86,7 +86,7 @@ func (tradingStrategyUpdateAssistantQuery *TradingStrategyUpdateAssistantQuery) 
 		"確認時如果有機器人正在跑這份交易策略，確認會被擋下，使用者得先停掉它們。"
 }
 
-func (tradingStrategyUpdateAssistantQuery *TradingStrategyUpdateAssistantQuery) ArgumentSchema() string {
+func (t *TradingStrategyUpdateAssistantQuery) ArgumentSchema() string {
 	return `{"type":"object","properties":` +
 		`{"tradingStrategyId":{"type":"integer","description":"要改哪一份交易策略"},` +
 		tradingStrategyWriteArgumentSchema +
@@ -94,10 +94,10 @@ func (tradingStrategyUpdateAssistantQuery *TradingStrategyUpdateAssistantQuery) 
 		`"additionalProperties":false}`
 }
 
-func (tradingStrategyUpdateAssistantQuery *TradingStrategyUpdateAssistantQuery) Run(
+func (t *TradingStrategyUpdateAssistantQuery) Run(
 	executionContext context.Context, origin AssistantQueryOriginVo, arguments string,
 ) (string, error) {
-	return tradingStrategyUpdateAssistantQuery.assistantRevisionUseCase.Revise(
+	return t.assistantRevisionUseCase.Revise(
 		executionContext, origin, AssistantRevisionSubjectTradingStrategy, arguments)
 }
 
@@ -113,31 +113,31 @@ func NewTradingStrategyRevisionApplier(
 	return &TradingStrategyRevisionApplier{tradingStrategyUseCase: tradingStrategyUseCase}
 }
 
-func (tradingStrategyRevisionApplier *TradingStrategyRevisionApplier) SubjectKind() AssistantRevisionSubjectKindVo {
+func (t *TradingStrategyRevisionApplier) SubjectKind() AssistantRevisionSubjectKindVo {
 	return AssistantRevisionSubjectTradingStrategy
 }
 
-func (tradingStrategyRevisionApplier *TradingStrategyRevisionApplier) Inspect(
+func (t *TradingStrategyRevisionApplier) Inspect(
 	executionContext context.Context, viewerID uint, content string,
 ) (strategyscript.RewriteTargetDto, error) {
-	writeDto, readError := tradingStrategyRevisionApplier.writeDtoOf(content)
+	writeDto, readError := t.writeDtoOf(content)
 	if readError != nil {
 		return strategyscript.RewriteTargetDto{}, readError
 	}
 
-	return tradingStrategyRevisionApplier.tradingStrategyUseCase.InspectRewrite(
+	return t.tradingStrategyUseCase.InspectRewrite(
 		executionContext, viewerID, writeDto)
 }
 
-func (tradingStrategyRevisionApplier *TradingStrategyRevisionApplier) Apply(
+func (t *TradingStrategyRevisionApplier) Apply(
 	executionContext context.Context, viewerID uint, content string,
 ) (string, error) {
-	writeDto, readError := tradingStrategyRevisionApplier.writeDtoOf(content)
+	writeDto, readError := t.writeDtoOf(content)
 	if readError != nil {
 		return "", readError
 	}
 
-	tradingStrategyDto, updateError := tradingStrategyRevisionApplier.tradingStrategyUseCase.
+	tradingStrategyDto, updateError := t.tradingStrategyUseCase.
 		Update(executionContext, viewerID, writeDto)
 	if updateError != nil {
 		return "", updateError
@@ -146,7 +146,7 @@ func (tradingStrategyRevisionApplier *TradingStrategyRevisionApplier) Apply(
 	return renderedOutcome("trading strategy", tradingStrategyDto)
 }
 
-func (tradingStrategyRevisionApplier *TradingStrategyRevisionApplier) writeDtoOf(
+func (t *TradingStrategyRevisionApplier) writeDtoOf(
 	content string,
 ) (tradingstrategy.TradingStrategyWriteDto, error) {
 	writeArguments, argumentsError := strictlyDecodedArguments[tradingStrategyWriteAssistantArguments](content)
@@ -166,18 +166,18 @@ type tradingStrategyConditionAssistantArgument struct {
 	Signal      string                                      `json:"signal"`
 }
 
-func (tradingStrategyConditionAssistantArgument tradingStrategyConditionAssistantArgument) ToDto() tradingstrategy.TradingStrategyConditionDto {
+func (t tradingStrategyConditionAssistantArgument) ToDto() tradingstrategy.TradingStrategyConditionDto {
 	conditionDtos := make(
-		[]tradingstrategy.TradingStrategyConditionDto, 0, len(tradingStrategyConditionAssistantArgument.Conditions))
-	for _, condition := range tradingStrategyConditionAssistantArgument.Conditions {
+		[]tradingstrategy.TradingStrategyConditionDto, 0, len(t.Conditions))
+	for _, condition := range t.Conditions {
 		conditionDtos = append(conditionDtos, condition.ToDto())
 	}
 
 	return tradingstrategy.TradingStrategyConditionDto{
-		Operator:    tradingStrategyConditionAssistantArgument.Operator,
+		Operator:    t.Operator,
 		Conditions:  conditionDtos,
-		SourceLabel: tradingStrategyConditionAssistantArgument.SourceLabel,
-		Signal:      tradingStrategyConditionAssistantArgument.Signal,
+		SourceLabel: t.SourceLabel,
+		Signal:      t.Signal,
 	}
 }
 
@@ -205,11 +205,11 @@ type tradingStrategyWriteAssistantArguments struct {
 
 // ToWriteDto takes the identity from the calling capability and has no owner field at all, so the
 // application always sets the owner from whoever the assistant acts for.
-func (tradingStrategyWriteAssistantArguments tradingStrategyWriteAssistantArguments) ToWriteDto(id uint) tradingstrategy.TradingStrategyWriteDto {
+func (t tradingStrategyWriteAssistantArguments) ToWriteDto(id uint) tradingstrategy.TradingStrategyWriteDto {
 	signalSourceWriteDtos := make(
-		[]tradingstrategy.TradingStrategySignalSourceWriteDto, 0, len(tradingStrategyWriteAssistantArguments.SignalSources))
+		[]tradingstrategy.TradingStrategySignalSourceWriteDto, 0, len(t.SignalSources))
 
-	for _, signalSource := range tradingStrategyWriteAssistantArguments.SignalSources {
+	for _, signalSource := range t.SignalSources {
 		parameterValues := make(
 			[]strategyscript.StrategyScriptParameterValueDto, 0, len(signalSource.ParameterValues))
 		for _, parameterValue := range signalSource.ParameterValues {
@@ -229,10 +229,10 @@ func (tradingStrategyWriteAssistantArguments tradingStrategyWriteAssistantArgume
 
 	return tradingstrategy.TradingStrategyWriteDto{
 		ID:            id,
-		Name:          tradingStrategyWriteAssistantArguments.Name,
+		Name:          t.Name,
 		SignalSources: signalSourceWriteDtos,
-		BuyCondition:  tradingStrategyWriteAssistantArguments.BuyCondition.ToDto(),
-		SellCondition: tradingStrategyWriteAssistantArguments.SellCondition.ToDto(),
+		BuyCondition:  t.BuyCondition.ToDto(),
+		SellCondition: t.SellCondition.ToDto(),
 	}
 }
 

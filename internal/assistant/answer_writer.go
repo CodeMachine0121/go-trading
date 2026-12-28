@@ -17,7 +17,7 @@ type assistantAnswerWriter struct {
 
 // write loops round trips until an answer, and records how the exchange ended. It deliberately ignores the caller's
 // context so a dropped connection cannot cancel the answer; per-round-trip timeouts bound it and the startup sweep cleans up after shutdowns.
-func (writer assistantAnswerWriter) write() {
+func (a assistantAnswerWriter) write() {
 	executionContext := context.Background()
 
 	// Off the request there is no HTTP recovery, so a panic here would crash the process; recover and close the exchange as failed.
@@ -27,18 +27,18 @@ func (writer assistantAnswerWriter) write() {
 			return
 		}
 
-		log.Printf("assistant answer %d panicked: %v\n%s", writer.origin.TurnID, panicValue, debug.Stack())
+		log.Printf("assistant answer %d panicked: %v\n%s", a.origin.TurnID, panicValue, debug.Stack())
 
-		writer.recordEnding(executionContext,
-			writer.exchange.ToFailedTurn(writer.origin.TurnID, AssistantBrokeDown().Error()))
+		a.recordEnding(executionContext,
+			a.exchange.ToFailedTurn(a.origin.TurnID, AssistantBrokeDown().Error()))
 	}()
 
-	exchange := writer.exchange
+	exchange := a.exchange
 	for {
-		reply, replyError := writer.assistantProxy.Reply(executionContext, exchange.Request())
+		reply, replyError := a.assistantProxy.Reply(executionContext, exchange.Request())
 		if replyError != nil {
-			writer.recordEnding(executionContext,
-				exchange.ToFailedTurn(writer.origin.TurnID, AssistantUnavailable(replyError).Error()))
+			a.recordEnding(executionContext,
+				exchange.ToFailedTurn(a.origin.TurnID, AssistantUnavailable(replyError).Error()))
 
 			return
 		}
@@ -48,18 +48,18 @@ func (writer assistantAnswerWriter) write() {
 		// Lookups come before text: the assistant often narrates alongside one, and "let me look" must not end the answer.
 		if allowedCalls := exchange.AllowedCalls(reply.QueryCalls); len(allowedCalls) > 0 {
 			exchange = exchange.RecordRound(
-				reply.Answer, writer.capabilities.answer(executionContext, writer.origin, allowedCalls))
+				reply.Answer, a.capabilities.answer(executionContext, a.origin, allowedCalls))
 
 			continue
 		}
 
-		writer.recordEnding(executionContext, exchange.ToEndedTurn(writer.origin.TurnID, reply.Answer))
+		a.recordEnding(executionContext, exchange.ToEndedTurn(a.origin.TurnID, reply.Answer))
 
 		return
 	}
 }
 
 // recordEnding swallows write failures; the startup sweep reports an exchange left running as interrupted.
-func (writer assistantAnswerWriter) recordEnding(executionContext context.Context, turn AssistantTurn) {
-	_ = writer.conversationRepository.CompleteTurn(executionContext, turn)
+func (a assistantAnswerWriter) recordEnding(executionContext context.Context, turn AssistantTurn) {
+	_ = a.conversationRepository.CompleteTurn(executionContext, turn)
 }

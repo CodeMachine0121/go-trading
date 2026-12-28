@@ -47,23 +47,23 @@ func NewAssistantPendingRevisionHandler(
 }
 
 // Confirm handles POST /chat/pending-revisions/:id/confirm.
-func (assistantPendingRevisionHandler *AssistantPendingRevisionHandler) Confirm(
+func (h *AssistantPendingRevisionHandler) Confirm(
 	ginContext *gin.Context,
 ) {
-	assistantPendingRevisionHandler.resolve(ginContext,
-		assistantPendingRevisionHandler.assistantRevisionUseCase.Confirm)
+	h.resolve(ginContext,
+		h.assistantRevisionUseCase.Confirm)
 }
 
 // Reject handles POST /chat/pending-revisions/:id/reject.
-func (assistantPendingRevisionHandler *AssistantPendingRevisionHandler) Reject(
+func (h *AssistantPendingRevisionHandler) Reject(
 	ginContext *gin.Context,
 ) {
-	assistantPendingRevisionHandler.resolve(ginContext,
-		assistantPendingRevisionHandler.assistantRevisionUseCase.Reject)
+	h.resolve(ginContext,
+		h.assistantRevisionUseCase.Reject)
 }
 
 // resolve is shared by confirming and rejecting, which differ only in the use case they call.
-func (assistantPendingRevisionHandler *AssistantPendingRevisionHandler) resolve(
+func (h *AssistantPendingRevisionHandler) resolve(
 	ginContext *gin.Context,
 	resolution func(executionContext context.Context, viewerID uint, id uint) (AssistantPendingRevisionDto, error),
 ) {

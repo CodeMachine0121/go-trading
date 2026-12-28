@@ -25,24 +25,24 @@ type AssistantPendingRevision struct {
 	ProposedAt       time.Time `gorm:"column:proposed_at;type:timestamptz;not null"`
 }
 
-func (assistantPendingRevision AssistantPendingRevision) TableName() string {
+func (a AssistantPendingRevision) TableName() string {
 	return "AssistantPendingRevisions"
 }
 
-func (assistantPendingRevision AssistantPendingRevision) ToDomain() AssistantPendingRevisionDomain {
-	return AssistantPendingRevisionDomain{assistantPendingRevision: assistantPendingRevision}
+func (a AssistantPendingRevision) ToDomain() AssistantPendingRevisionDomain {
+	return AssistantPendingRevisionDomain{assistantPendingRevision: a}
 }
 
-func (assistantPendingRevision AssistantPendingRevision) ToDto() AssistantPendingRevisionDto {
+func (a AssistantPendingRevision) ToDto() AssistantPendingRevisionDto {
 	return AssistantPendingRevisionDto{
-		ID:               assistantPendingRevision.ID,
-		SubjectKind:      assistantPendingRevision.SubjectKind,
-		SubjectID:        assistantPendingRevision.SubjectID,
-		SubjectName:      assistantPendingRevision.SubjectName,
-		Content:          json.RawMessage(assistantPendingRevision.Content),
-		Status:           assistantPendingRevision.Status,
-		ProposedAt:       assistantPendingRevision.ProposedAt.UTC(),
-		SubjectUpdatedAt: assistantPendingRevision.SubjectUpdatedAt.UTC(),
+		ID:               a.ID,
+		SubjectKind:      a.SubjectKind,
+		SubjectID:        a.SubjectID,
+		SubjectName:      a.SubjectName,
+		Content:          json.RawMessage(a.Content),
+		Status:           a.Status,
+		ProposedAt:       a.ProposedAt.UTC(),
+		SubjectUpdatedAt: a.SubjectUpdatedAt.UTC(),
 	}
 }
 
@@ -58,6 +58,6 @@ type AssistantCreatedSubject struct {
 	Conversation Conversation `gorm:"foreignKey:ConversationID;constraint:fk_AssistantCreatedSubjects_conversation,OnDelete:CASCADE"`
 }
 
-func (assistantCreatedSubject AssistantCreatedSubject) TableName() string {
+func (a AssistantCreatedSubject) TableName() string {
 	return "AssistantCreatedSubjects"
 }

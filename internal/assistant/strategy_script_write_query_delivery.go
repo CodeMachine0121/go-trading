@@ -23,21 +23,21 @@ func NewStrategyScriptCreateAssistantQuery(
 	}
 }
 
-func (strategyScriptCreateAssistantQuery *StrategyScriptCreateAssistantQuery) Name() string {
+func (s *StrategyScriptCreateAssistantQuery) Name() string {
 	return "create_strategy_script"
 }
 
-func (strategyScriptCreateAssistantQuery *StrategyScriptCreateAssistantQuery) Description() string {
+func (s *StrategyScriptCreateAssistantQuery) Description() string {
 	return "存下一支新的策略腳本（名稱＋指標算式＋指標值種類＋參數）。" +
 		"名稱不得與既有策略腳本重複。存起來不代表跑起來——算式對不對要等真的拿去算才知道。"
 }
 
-func (strategyScriptCreateAssistantQuery *StrategyScriptCreateAssistantQuery) ArgumentSchema() string {
+func (s *StrategyScriptCreateAssistantQuery) ArgumentSchema() string {
 	return `{"type":"object","properties":{` + strategyScriptWriteArgumentSchema +
 		`},"required":["name","script"],"additionalProperties":false}`
 }
 
-func (strategyScriptCreateAssistantQuery *StrategyScriptCreateAssistantQuery) Run(
+func (s *StrategyScriptCreateAssistantQuery) Run(
 	executionContext context.Context, origin AssistantQueryOriginVo, arguments string,
 ) (string, error) {
 	writeArguments, argumentsError := decodedArguments[strategyScriptWriteAssistantArguments](arguments)
@@ -45,13 +45,13 @@ func (strategyScriptCreateAssistantQuery *StrategyScriptCreateAssistantQuery) Ru
 		return "", argumentsError
 	}
 
-	strategyScriptDto, createError := strategyScriptCreateAssistantQuery.strategyScriptUseCase.Create(
+	strategyScriptDto, createError := s.strategyScriptUseCase.Create(
 		executionContext, writeArguments.ToWriteDto(0, origin.ViewerID))
 	if createError != nil {
 		return "", createError
 	}
 
-	strategyScriptCreateAssistantQuery.assistantRevisionUseCase.RecordCreation(
+	s.assistantRevisionUseCase.RecordCreation(
 		executionContext, origin, AssistantRevisionSubjectStrategyScript, strategyScriptDto.ID)
 
 	return renderedOutcome("strategy script", strategyScriptDto)
@@ -69,11 +69,11 @@ func NewStrategyScriptUpdateAssistantQuery(
 	return &StrategyScriptUpdateAssistantQuery{assistantRevisionUseCase: assistantRevisionUseCase}
 }
 
-func (strategyScriptUpdateAssistantQuery *StrategyScriptUpdateAssistantQuery) Name() string {
+func (s *StrategyScriptUpdateAssistantQuery) Name() string {
 	return "update_strategy_script"
 }
 
-func (strategyScriptUpdateAssistantQuery *StrategyScriptUpdateAssistantQuery) Description() string {
+func (s *StrategyScriptUpdateAssistantQuery) Description() string {
 	return "改寫一支既有策略腳本，包含它的參數——新增、改名、改種類、改預設值、移除某個參數都在這裡做。" +
 		"這是整包覆蓋：沒送的欄位與沒列進 parameters 的參數都會被清掉，" +
 		"所以請先用 get_strategy_script 讀回來，改你要改的，其餘（含每個要保留的參數）原樣送回。改回自己原本的名稱不算重複。" +
@@ -83,17 +83,17 @@ func (strategyScriptUpdateAssistantQuery *StrategyScriptUpdateAssistantQuery) De
 		"確認時如果有執行中的機器人在用這支腳本，確認會被擋下，使用者得先停掉它們。"
 }
 
-func (strategyScriptUpdateAssistantQuery *StrategyScriptUpdateAssistantQuery) ArgumentSchema() string {
+func (s *StrategyScriptUpdateAssistantQuery) ArgumentSchema() string {
 	return `{"type":"object","properties":{` +
 		`"strategyScriptId":{"type":"integer","description":"要改寫的策略腳本識別碼"},` +
 		strategyScriptWriteArgumentSchema +
 		`},"required":["strategyScriptId","name","script"],"additionalProperties":false}`
 }
 
-func (strategyScriptUpdateAssistantQuery *StrategyScriptUpdateAssistantQuery) Run(
+func (s *StrategyScriptUpdateAssistantQuery) Run(
 	executionContext context.Context, origin AssistantQueryOriginVo, arguments string,
 ) (string, error) {
-	return strategyScriptUpdateAssistantQuery.assistantRevisionUseCase.Revise(
+	return s.assistantRevisionUseCase.Revise(
 		executionContext, origin, AssistantRevisionSubjectStrategyScript, arguments)
 }
 
@@ -109,31 +109,31 @@ func NewStrategyScriptRevisionApplier(
 	return &StrategyScriptRevisionApplier{strategyScriptUseCase: strategyScriptUseCase}
 }
 
-func (strategyScriptRevisionApplier *StrategyScriptRevisionApplier) SubjectKind() AssistantRevisionSubjectKindVo {
+func (s *StrategyScriptRevisionApplier) SubjectKind() AssistantRevisionSubjectKindVo {
 	return AssistantRevisionSubjectStrategyScript
 }
 
-func (strategyScriptRevisionApplier *StrategyScriptRevisionApplier) Inspect(
+func (s *StrategyScriptRevisionApplier) Inspect(
 	executionContext context.Context, viewerID uint, content string,
 ) (strategyscript.RewriteTargetDto, error) {
-	writeDto, readError := strategyScriptRevisionApplier.writeDtoOf(viewerID, content)
+	writeDto, readError := s.writeDtoOf(viewerID, content)
 	if readError != nil {
 		return strategyscript.RewriteTargetDto{}, readError
 	}
 
-	return strategyScriptRevisionApplier.strategyScriptUseCase.InspectRewrite(
+	return s.strategyScriptUseCase.InspectRewrite(
 		executionContext, writeDto)
 }
 
-func (strategyScriptRevisionApplier *StrategyScriptRevisionApplier) Apply(
+func (s *StrategyScriptRevisionApplier) Apply(
 	executionContext context.Context, viewerID uint, content string,
 ) (string, error) {
-	writeDto, readError := strategyScriptRevisionApplier.writeDtoOf(viewerID, content)
+	writeDto, readError := s.writeDtoOf(viewerID, content)
 	if readError != nil {
 		return "", readError
 	}
 
-	strategyScriptDto, updateError := strategyScriptRevisionApplier.strategyScriptUseCase.Update(
+	strategyScriptDto, updateError := s.strategyScriptUseCase.Update(
 		executionContext, writeDto)
 	if updateError != nil {
 		return "", updateError
@@ -142,7 +142,7 @@ func (strategyScriptRevisionApplier *StrategyScriptRevisionApplier) Apply(
 	return renderedOutcome("strategy script", strategyScriptDto)
 }
 
-func (strategyScriptRevisionApplier *StrategyScriptRevisionApplier) writeDtoOf(
+func (s *StrategyScriptRevisionApplier) writeDtoOf(
 	viewerID uint, content string,
 ) (strategyscript.StrategyScriptWriteDto, error) {
 	writeArguments, argumentsError := strictlyDecodedArguments[strategyScriptWriteAssistantArguments](content)
@@ -172,9 +172,9 @@ type strategyScriptWriteAssistantArguments struct {
 
 // ToWriteDto takes the identity and owner from the calling capability, never from the assistant,
 // which always acts for whoever asked it.
-func (strategyScriptWriteAssistantArguments strategyScriptWriteAssistantArguments) ToWriteDto(id uint, ownerID uint) strategyscript.StrategyScriptWriteDto {
-	parameterWriteDtos := make([]strategyscript.StrategyScriptParameterWriteDto, 0, len(strategyScriptWriteAssistantArguments.Parameters))
-	for _, parameter := range strategyScriptWriteAssistantArguments.Parameters {
+func (s strategyScriptWriteAssistantArguments) ToWriteDto(id uint, ownerID uint) strategyscript.StrategyScriptWriteDto {
+	parameterWriteDtos := make([]strategyscript.StrategyScriptParameterWriteDto, 0, len(s.Parameters))
+	for _, parameter := range s.Parameters {
 		parameterWriteDtos = append(parameterWriteDtos, strategyscript.StrategyScriptParameterWriteDto{
 			Name:         parameter.Name,
 			Kind:         parameter.Kind,
@@ -185,10 +185,10 @@ func (strategyScriptWriteAssistantArguments strategyScriptWriteAssistantArgument
 	return strategyscript.StrategyScriptWriteDto{
 		ID:          id,
 		OwnerID:     ownerID,
-		Name:        strategyScriptWriteAssistantArguments.Name,
-		Description: strategyScriptWriteAssistantArguments.Description,
-		Script:      strategyScriptWriteAssistantArguments.Script,
-		ResultType:  strategyScriptWriteAssistantArguments.ResultType,
+		Name:        s.Name,
+		Description: s.Description,
+		Script:      s.Script,
+		ResultType:  s.ResultType,
 		Parameters:  parameterWriteDtos,
 	}
 }

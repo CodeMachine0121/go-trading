@@ -65,17 +65,17 @@ func assistantBoardDrawing(id uint, source string) chartdrawing.ChartDrawingDto 
 	}
 }
 
-func (fixture chartDrawingAssistantQueriesUnderTest) boardOfTheViewerIs(revision int64, drawings ...chartdrawing.ChartDrawingDto) {
-	fixture.chartDrawingBoardRepository.EXPECT().FindByOwnerAndSymbol(mock.Anything, assistantViewerID, "spot", "BTCUSDT").
+func (c chartDrawingAssistantQueriesUnderTest) boardOfTheViewerIs(revision int64, drawings ...chartdrawing.ChartDrawingDto) {
+	c.chartDrawingBoardRepository.EXPECT().FindByOwnerAndSymbol(mock.Anything, assistantViewerID, "spot", "BTCUSDT").
 		Return(chartdrawing.ChartDrawingBoard{
 			ID: 3, OwnerID: assistantViewerID, Market: "spot", Symbol: "BTCUSDT",
 			Revision: revision, LastDrawingID: uint(len(drawings)), Drawings: drawings,
 		}, revision > 0, nil).Once()
 }
 
-func (fixture chartDrawingAssistantQueriesUnderTest) savedBoard() *chartdrawing.ChartDrawingBoard {
+func (c chartDrawingAssistantQueriesUnderTest) savedBoard() *chartdrawing.ChartDrawingBoard {
 	saved := &chartdrawing.ChartDrawingBoard{}
-	fixture.chartDrawingBoardRepository.EXPECT().Save(mock.Anything, mock.Anything, mock.Anything).
+	c.chartDrawingBoardRepository.EXPECT().Save(mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, board chartdrawing.ChartDrawingBoard, _ int64) (chartdrawing.ChartDrawingBoard, error) {
 			*saved = board
 

@@ -81,19 +81,19 @@ func newScreeningJobsUnderTest(t *testing.T) screeningJobsUnderTest {
 	return underTest
 }
 
-func (underTest screeningJobsUnderTest) queueHoldsOneRun() {
-	underTest.runRepository.EXPECT().LockOldestQueued(mock.Anything).Return(symbolscreening.SymbolScreeningRun{
+func (s screeningJobsUnderTest) queueHoldsOneRun() {
+	s.runRepository.EXPECT().LockOldestQueued(mock.Anything).Return(symbolscreening.SymbolScreeningRun{
 		ID: 9, OwnerID: 7, Status: "queued", CandidateCount: 1,
 		Snapshot: symbolscreening.SymbolScreeningSnapshotDto{AggregationInterval: "1d", HistoryDays: 180, SegmentCount: 3},
 	}, true, nil).Once()
-	underTest.runRepository.EXPECT().LockOldestQueued(mock.Anything).Return(symbolscreening.SymbolScreeningRun{}, false, nil).Maybe()
-	underTest.runRepository.EXPECT().SaveClaim(mock.Anything, mock.Anything).Return(nil).Once()
+	s.runRepository.EXPECT().LockOldestQueued(mock.Anything).Return(symbolscreening.SymbolScreeningRun{}, false, nil).Maybe()
+	s.runRepository.EXPECT().SaveClaim(mock.Anything, mock.Anything).Return(nil).Once()
 }
 
-func (underTest screeningJobsUnderTest) lastEnding(t *testing.T) symbolscreening.SymbolScreeningRun {
+func (s screeningJobsUnderTest) lastEnding(t *testing.T) symbolscreening.SymbolScreeningRun {
 	t.Helper()
 	select {
-	case ending := <-underTest.endings:
+	case ending := <-s.endings:
 		return ending
 	case <-time.After(2 * time.Second):
 		t.Fatal("the run never ended")

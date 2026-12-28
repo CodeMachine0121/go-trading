@@ -111,12 +111,12 @@ type malformedBodies struct {
 
 // Add notes one body for each place a type of ours can be named in the refusal, and one that names the struct itself.
 // place puts a value where the type stands in the whole body.
-func (b *malformedBodies) Add(requestType reflect.Type, place func(value string) string, above []reflect.Type) {
-	b.seen[requestType.Name()] = true
+func (m *malformedBodies) Add(requestType reflect.Type, place func(value string) string, above []reflect.Type) {
+	m.seen[requestType.Name()] = true
 	hasNamedItself := false
 	for field := range requestType.Fields() {
 		if field.Anonymous {
-			b.Add(field.Type, place, append(above, requestType))
+			m.Add(field.Type, place, append(above, requestType))
 			continue
 		}
 		key, _, _ := strings.Cut(field.Tag.Get("json"), ",")
@@ -142,21 +142,21 @@ func (b *malformedBodies) Add(requestType reflect.Type, place func(value string)
 		if !isNamedHere && !strings.Contains(fieldType.PkgPath(), "/internal/") {
 			if !isList && !hasNamedItself {
 				hasNamedItself = true
-				b.bodies = append(b.bodies, inField("{}"))
+				m.bodies = append(m.bodies, inField("{}"))
 			}
 			continue
 		}
-		b.bodies = append(b.bodies, inField("1"))
+		m.bodies = append(m.bodies, inField("1"))
 		if wordsItsOwnRefusal() {
 			continue
 		}
 		inElement := inField
 		if isList {
 			inElement = func(value string) string { return inField("[" + value + "]") }
-			b.bodies = append(b.bodies, inElement("1"))
+			m.bodies = append(m.bodies, inElement("1"))
 		}
 		if fieldType.Kind() == reflect.Struct && fieldType != requestType && !slices.Contains(above, fieldType) {
-			b.Add(fieldType, inElement, append(above, requestType))
+			m.Add(fieldType, inElement, append(above, requestType))
 		}
 	}
 }

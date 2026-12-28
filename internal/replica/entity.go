@@ -8,6 +8,6 @@ type ReplicaHeartbeat struct {
 	LastSeenAt time.Time `gorm:"column:last_seen_at;type:timestamptz;not null;index:idx_replica_heartbeats_last_seen_at"`
 }
 
-func (replicaHeartbeat ReplicaHeartbeat) TableName() string {
+func (r ReplicaHeartbeat) TableName() string {
 	return "ReplicaHeartbeats"
 }

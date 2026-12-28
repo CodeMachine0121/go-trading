@@ -12,11 +12,11 @@ type contractSeriesRoundReporter struct {
 	seriesName string
 }
 
-func (roundReporter contractSeriesRoundReporter) report(
+func (c contractSeriesRoundReporter) report(
 	roundReport contractmarketdata.ContractSeriesIngestionReportDto, roundError error,
 ) {
 	if roundError != nil {
-		log.Printf("contract %s round did not run: %v", roundReporter.seriesName, roundError)
+		log.Printf("contract %s round did not run: %v", c.seriesName, roundError)
 
 		return
 	}
@@ -24,12 +24,12 @@ func (roundReporter contractSeriesRoundReporter) report(
 	for _, symbolReport := range roundReport.SymbolReports {
 		if symbolReport.FetchFailureReason != "" {
 			log.Printf("contract %s round got no answer for %s: %s",
-				roundReporter.seriesName, symbolReport.Symbol, symbolReport.FetchFailureReason)
+				c.seriesName, symbolReport.Symbol, symbolReport.FetchFailureReason)
 		}
 
 		for _, skippedRecord := range symbolReport.SkippedRecords {
 			log.Printf("contract %s round skipped %s at %s: %s",
-				roundReporter.seriesName, symbolReport.Symbol,
+				c.seriesName, symbolReport.Symbol,
 				skippedRecord.RecordTime.Format(time.RFC3339Nano), skippedRecord.Reason)
 		}
 	}

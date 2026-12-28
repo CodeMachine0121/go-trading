@@ -22,11 +22,11 @@ func NewJobLeadershipTermDomain(leaseDuration time.Duration, safetyMargin time.D
 }
 
 // ExpiresAt is when the stored lease ends if it is not renewed.
-func (jobLeadershipTermDomain JobLeadershipTermDomain) ExpiresAt(acquiredAt time.Time) time.Time {
-	return acquiredAt.Add(jobLeadershipTermDomain.leaseDuration)
+func (j JobLeadershipTermDomain) ExpiresAt(acquiredAt time.Time) time.Time {
+	return acquiredAt.Add(j.leaseDuration)
 }
 
 // HeldUntil is when this replica stops acting as on duty; the moment itself already counts as not held.
-func (jobLeadershipTermDomain JobLeadershipTermDomain) HeldUntil(acquiredAt time.Time) time.Time {
-	return acquiredAt.Add(jobLeadershipTermDomain.leaseDuration - jobLeadershipTermDomain.safetyMargin)
+func (j JobLeadershipTermDomain) HeldUntil(acquiredAt time.Time) time.Time {
+	return acquiredAt.Add(j.leaseDuration - j.safetyMargin)
 }

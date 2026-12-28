@@ -24,24 +24,24 @@ type indicatorCalculationAssistantArguments struct {
 	ParameterValues []strategyScriptParameterValueAssistantArgument `json:"parameterValues"`
 }
 
-func (calculationArguments indicatorCalculationAssistantArguments) ToRunSubjectDto() strategyscript.RunSubjectDto {
+func (i indicatorCalculationAssistantArguments) ToRunSubjectDto() strategyscript.RunSubjectDto {
 	return strategyscript.RunSubjectDto{
-		StrategyScriptID: calculationArguments.StrategyScriptID,
-		Script:           calculationArguments.Script,
-		ResultType:       calculationArguments.ResultType,
+		StrategyScriptID: i.StrategyScriptID,
+		Script:           i.Script,
+		ResultType:       i.ResultType,
 	}
 }
 
 // ToRequestDto leaves an end that was not named at zero, which the calculation reads as now.
-func (calculationArguments indicatorCalculationAssistantArguments) ToRequestDto() (indicator.IndicatorCalculationRequestDto, error) {
-	startTime, startTimeError := assistantMomentOf(calculationArguments.StartTime, "startTime")
+func (i indicatorCalculationAssistantArguments) ToRequestDto() (indicator.IndicatorCalculationRequestDto, error) {
+	startTime, startTimeError := assistantMomentOf(i.StartTime, "startTime")
 	if startTimeError != nil {
 		return indicator.IndicatorCalculationRequestDto{}, startTimeError
 	}
 
 	endTime := time.Time{}
-	if calculationArguments.EndTime != "" {
-		namedEndTime, endTimeError := assistantMomentOf(calculationArguments.EndTime, "endTime")
+	if i.EndTime != "" {
+		namedEndTime, endTimeError := assistantMomentOf(i.EndTime, "endTime")
 		if endTimeError != nil {
 			return indicator.IndicatorCalculationRequestDto{}, endTimeError
 		}
@@ -49,8 +49,8 @@ func (calculationArguments indicatorCalculationAssistantArguments) ToRequestDto(
 		endTime = namedEndTime
 	}
 
-	parameterValueDtos := make([]strategyscript.StrategyScriptParameterValueDto, 0, len(calculationArguments.ParameterValues))
-	for _, parameterValue := range calculationArguments.ParameterValues {
+	parameterValueDtos := make([]strategyscript.StrategyScriptParameterValueDto, 0, len(i.ParameterValues))
+	for _, parameterValue := range i.ParameterValues {
 		parameterValueDtos = append(parameterValueDtos, strategyscript.StrategyScriptParameterValueDto{
 			Name:  parameterValue.Name,
 			Value: parameterValue.Value,
@@ -58,9 +58,9 @@ func (calculationArguments indicatorCalculationAssistantArguments) ToRequestDto(
 	}
 
 	return indicator.IndicatorCalculationRequestDto{
-		Symbol:              calculationArguments.Symbol,
+		Symbol:              i.Symbol,
 		StartTime:           startTime,
-		AggregationInterval: calculationArguments.Interval,
+		AggregationInterval: i.Interval,
 		EndTime:             endTime,
 		Parameters:          make([]strategyscript.StrategyScriptParameterWriteDto, 0),
 		ParameterValues:     parameterValueDtos,
@@ -87,11 +87,11 @@ func NewIndicatorCalculationAssistantQuery(
 	}
 }
 
-func (indicatorCalculationAssistantQuery *IndicatorCalculationAssistantQuery) Name() string {
+func (i *IndicatorCalculationAssistantQuery) Name() string {
 	return "calculate_indicator"
 }
 
-func (indicatorCalculationAssistantQuery *IndicatorCalculationAssistantQuery) Description() string {
+func (i *IndicatorCalculationAssistantQuery) Description() string {
 	return "算一次指標。可以指名一支既有策略腳本（strategyScriptId），或自己帶一段算式（script）；" +
 		"兩者都給時以 strategyScriptId 為準。彙總刻度只接受 1m、5m、15m、1h、4h、1d，未給視為 1m。" +
 		"startTime 與 endTime 是要看哪一段行情；會收盤的市場只數有交易的那些時間，" +
@@ -101,7 +101,7 @@ func (indicatorCalculationAssistantQuery *IndicatorCalculationAssistantQuery) De
 		"requiredCandleCount 已經含了回看根數，也已經扣掉收盤的時間，不要自己拿區間長度去推算它。"
 }
 
-func (indicatorCalculationAssistantQuery *IndicatorCalculationAssistantQuery) ArgumentSchema() string {
+func (i *IndicatorCalculationAssistantQuery) ArgumentSchema() string {
 	return `{"type":"object","properties":{` +
 		`"symbol":{"type":"string","description":"交易標的代號，例如 BTCUSDT"},` +
 		`"interval":{"type":"string","enum":["1m","5m","15m","1h","4h","1d"],"description":"彙總刻度"},` +
@@ -117,7 +117,7 @@ func (indicatorCalculationAssistantQuery *IndicatorCalculationAssistantQuery) Ar
 
 // Run surfaces every refusal of the calculation as a readable reason; a stretch merely shorter
 // than asked is answered, with required and used candle counts so the assistant can say so.
-func (indicatorCalculationAssistantQuery *IndicatorCalculationAssistantQuery) Run(
+func (i *IndicatorCalculationAssistantQuery) Run(
 	executionContext context.Context, origin AssistantQueryOriginVo, arguments string,
 ) (string, error) {
 	calculationArguments, argumentsError := decodedArguments[indicatorCalculationAssistantArguments](arguments)
@@ -132,7 +132,7 @@ func (indicatorCalculationAssistantQuery *IndicatorCalculationAssistantQuery) Ru
 
 	// Naming a script and carrying an algorithm are told apart by the calculation, so the assistant cannot read "one or the
 	// other" differently from everybody else.
-	resultDto, calculateError := indicatorCalculationAssistantQuery.indicatorCalculationUseCase.Calculate(
+	resultDto, calculateError := i.indicatorCalculationUseCase.Calculate(
 		executionContext, origin.ViewerID,
 		calculationArguments.ToRunSubjectDto(), requestDto)
 	if calculateError != nil {

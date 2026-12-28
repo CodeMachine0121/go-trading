@@ -36,12 +36,12 @@ type tradingStrategyBacktestAssistantArguments struct {
 // ToRequestDto reads each amount as an exact decimal and refuses one it cannot read, since a zero in its place would
 // replay without that stop, cost or slippage and never say so. It also refuses one too big to calculate with. An amount
 // left out stays zero.
-func (arguments tradingStrategyBacktestAssistantArguments) ToRequestDto() (backtest.TradingStrategyBacktestRequestDto, error) {
+func (t tradingStrategyBacktestAssistantArguments) ToRequestDto() (backtest.TradingStrategyBacktestRequestDto, error) {
 	requestDto := backtest.TradingStrategyBacktestRequestDto{
-		Symbol:             arguments.Symbol,
-		StartTime:          arguments.StartTime,
-		EndTime:            arguments.EndTime,
-		PositionSizingMode: arguments.PositionSizingMode,
+		Symbol:             t.Symbol,
+		StartTime:          t.StartTime,
+		EndTime:            t.EndTime,
+		PositionSizingMode: t.PositionSizingMode,
 	}
 
 	for _, amount := range []struct {
@@ -49,13 +49,13 @@ func (arguments tradingStrategyBacktestAssistantArguments) ToRequestDto() (backt
 		given        string
 		target       *decimal.Decimal
 	}{
-		{"initialCapital", arguments.InitialCapital, &requestDto.InitialCapital},
-		{"positionSizingValue", arguments.PositionSizingValue, &requestDto.PositionSizingValue},
-		{"stopLossPercentage", arguments.StopLossPercentage, &requestDto.StopLossPercentage},
-		{"takeProfitPercentage", arguments.TakeProfitPercentage, &requestDto.TakeProfitPercentage},
-		{"entryCostPercentage", arguments.EntryCostPercentage, &requestDto.EntryCostPercentage},
-		{"exitCostPercentage", arguments.ExitCostPercentage, &requestDto.ExitCostPercentage},
-		{"slippagePercentage", arguments.SlippagePercentage, &requestDto.SlippagePercentage},
+		{"initialCapital", t.InitialCapital, &requestDto.InitialCapital},
+		{"positionSizingValue", t.PositionSizingValue, &requestDto.PositionSizingValue},
+		{"stopLossPercentage", t.StopLossPercentage, &requestDto.StopLossPercentage},
+		{"takeProfitPercentage", t.TakeProfitPercentage, &requestDto.TakeProfitPercentage},
+		{"entryCostPercentage", t.EntryCostPercentage, &requestDto.EntryCostPercentage},
+		{"exitCostPercentage", t.ExitCostPercentage, &requestDto.ExitCostPercentage},
+		{"slippagePercentage", t.SlippagePercentage, &requestDto.SlippagePercentage},
 	} {
 		if amount.given == "" {
 			continue
@@ -131,11 +131,11 @@ func NewTradingStrategyBacktestAssistantQuery(
 	}
 }
 
-func (tradingStrategyBacktestAssistantQuery *TradingStrategyBacktestAssistantQuery) Name() string {
+func (t *TradingStrategyBacktestAssistantQuery) Name() string {
 	return "run_trading_strategy_backtest"
 }
 
-func (tradingStrategyBacktestAssistantQuery *TradingStrategyBacktestAssistantQuery) Description() string {
+func (t *TradingStrategyBacktestAssistantQuery) Description() string {
 	return "拿一段已經發生過的歷史，把一份交易策略從頭重演一遍，交回成績單與每一筆進出場。" +
 		"沒有彙總刻度可以給——那是這份交易策略的信號來源自己說的，而且每個來源必須一致，不一致會整次拒絕。" +
 		"交易明細只給最近 50 筆，超過時會明講；成績單裡的數字一律是全部交易算出來的。" +
@@ -159,7 +159,7 @@ func (tradingStrategyBacktestAssistantQuery *TradingStrategyBacktestAssistantQue
 		"重演的是過去，不是對未來的保證；結果不留存，每次問都重算一遍。"
 }
 
-func (tradingStrategyBacktestAssistantQuery *TradingStrategyBacktestAssistantQuery) ArgumentSchema() string {
+func (t *TradingStrategyBacktestAssistantQuery) ArgumentSchema() string {
 	return `{"type":"object","properties":{` +
 		`"tradingStrategyId":{"type":"integer","description":"要重演哪一份交易策略"},` +
 		`"symbol":{"type":"string","description":"交易標的代號，例如 BTCUSDT"},` +
@@ -178,7 +178,7 @@ func (tradingStrategyBacktestAssistantQuery *TradingStrategyBacktestAssistantQue
 		`"additionalProperties":false}`
 }
 
-func (tradingStrategyBacktestAssistantQuery *TradingStrategyBacktestAssistantQuery) Run(
+func (t *TradingStrategyBacktestAssistantQuery) Run(
 	executionContext context.Context, origin AssistantQueryOriginVo, arguments string,
 ) (string, error) {
 	backtestArguments, argumentsError := decodedArguments[tradingStrategyBacktestAssistantArguments](arguments)
@@ -191,7 +191,7 @@ func (tradingStrategyBacktestAssistantQuery *TradingStrategyBacktestAssistantQue
 		return "", amountError
 	}
 
-	resultDto, replayError := tradingStrategyBacktestAssistantQuery.tradingStrategyBacktestUseCase.
+	resultDto, replayError := t.tradingStrategyBacktestUseCase.
 		Run(
 			executionContext, origin.ViewerID, backtestArguments.TradingStrategyID, requestDto)
 	if replayError != nil {

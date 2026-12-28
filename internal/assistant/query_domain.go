@@ -10,18 +10,18 @@ func NewAssistantQueryRoundsDomain(limit int) AssistantQueryRoundsDomain {
 	return AssistantQueryRoundsDomain{limit: limit, used: 0}
 }
 
-func (assistantQueryRoundsDomain AssistantQueryRoundsDomain) Allows() bool {
-	return assistantQueryRoundsDomain.used < assistantQueryRoundsDomain.limit
+func (a AssistantQueryRoundsDomain) Allows() bool {
+	return a.used < a.limit
 }
 
 // ReachedLimit means the assistant must be told to answer now.
-func (assistantQueryRoundsDomain AssistantQueryRoundsDomain) ReachedLimit() bool {
-	return assistantQueryRoundsDomain.used >= assistantQueryRoundsDomain.limit
+func (a AssistantQueryRoundsDomain) ReachedLimit() bool {
+	return a.used >= a.limit
 }
 
 // Remaining lets callers allow a prefix of several requested lookups.
-func (assistantQueryRoundsDomain AssistantQueryRoundsDomain) Remaining() int {
-	remaining := assistantQueryRoundsDomain.limit - assistantQueryRoundsDomain.used
+func (a AssistantQueryRoundsDomain) Remaining() int {
+	remaining := a.limit - a.used
 	if remaining < 0 {
 		return 0
 	}
@@ -29,13 +29,13 @@ func (assistantQueryRoundsDomain AssistantQueryRoundsDomain) Remaining() int {
 	return remaining
 }
 
-func (assistantQueryRoundsDomain AssistantQueryRoundsDomain) Used() int {
-	return assistantQueryRoundsDomain.used
+func (a AssistantQueryRoundsDomain) Used() int {
+	return a.used
 }
 
-func (assistantQueryRoundsDomain AssistantQueryRoundsDomain) Record(count int) AssistantQueryRoundsDomain {
+func (a AssistantQueryRoundsDomain) Record(count int) AssistantQueryRoundsDomain {
 	return AssistantQueryRoundsDomain{
-		limit: assistantQueryRoundsDomain.limit,
-		used:  assistantQueryRoundsDomain.used + count,
+		limit: a.limit,
+		used:  a.used + count,
 	}
 }

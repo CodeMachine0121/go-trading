@@ -194,10 +194,10 @@ type forbiddenImport struct {
 }
 
 // Features are the features that have a folder.
-func (c importLevelCheck) Features() []string {
+func (i importLevelCheck) Features() []string {
 	features := []string{}
 	for feature := range featureLevels {
-		if folder, statError := fs.Stat(c.internal, feature); statError == nil && folder.IsDir() {
+		if folder, statError := fs.Stat(i.internal, feature); statError == nil && folder.IsDir() {
 			features = append(features, feature)
 		}
 	}
@@ -205,8 +205,8 @@ func (c importLevelCheck) Features() []string {
 	return features
 }
 
-func (c importLevelCheck) Findings() ([]string, error) {
-	folders, readError := fs.ReadDir(c.internal, ".")
+func (i importLevelCheck) Findings() ([]string, error) {
+	folders, readError := fs.ReadDir(i.internal, ".")
 	if readError != nil {
 		return nil, readError
 	}
@@ -226,20 +226,20 @@ func (c importLevelCheck) Findings() ([]string, error) {
 			continue
 		}
 
-		forbidden, folderError := c.forbiddenImportsIn(folder.Name(), level)
+		forbidden, folderError := i.forbiddenImportsIn(folder.Name(), level)
 		if folderError != nil {
 			return nil, folderError
 		}
 		for _, found := range forbidden {
-			if isFeature && found.isExternalTest && slices.Contains(c.externalTestImports[found.file], found.folder) {
+			if isFeature && found.isExternalTest && slices.Contains(i.externalTestImports[found.file], found.folder) {
 				needed[found.file] = append(needed[found.file], found.folder)
 				continue
 			}
 			findings = append(findings, fmt.Sprintf("%s imports %s, which %s", found.file, found.folder, found.reason))
 		}
 	}
-	for _, file := range slices.Sorted(maps.Keys(c.externalTestImports)) {
-		for _, imported := range c.externalTestImports[file] {
+	for _, file := range slices.Sorted(maps.Keys(i.externalTestImports)) {
+		for _, imported := range i.externalTestImports[file] {
 			if !slices.Contains(needed[file], imported) {
 				findings = append(findings, file+" is listed with "+imported+" and does not need it")
 			}
@@ -249,13 +249,13 @@ func (c importLevelCheck) Findings() ([]string, error) {
 	return findings, nil
 }
 
-func (c importLevelCheck) forbiddenImportsIn(folder string, level int) ([]forbiddenImport, error) {
+func (i importLevelCheck) forbiddenImportsIn(folder string, level int) ([]forbiddenImport, error) {
 	var forbidden []forbiddenImport
-	walkError := fs.WalkDir(c.internal, folder, func(file string, entry fs.DirEntry, entryError error) error {
+	walkError := fs.WalkDir(i.internal, folder, func(file string, entry fs.DirEntry, entryError error) error {
 		if entryError != nil || entry.IsDir() || path.Ext(file) != ".go" {
 			return entryError
 		}
-		source, readError := fs.ReadFile(c.internal, file)
+		source, readError := fs.ReadFile(i.internal, file)
 		if readError != nil {
 			return readError
 		}

@@ -56,10 +56,10 @@ func newStrategyBotConfig() StrategyBotConfig {
 }
 
 // outlasting keeps an order's claim longer than all the requests it may make.
-func (autoOrderConfig AutoOrderConfig) outlasting() AutoOrderConfig {
-	if floor := autoOrderRequestsPerExecution * autoOrderConfig.RequestTimeout; autoOrderConfig.ExecutionTimeout < floor {
-		autoOrderConfig.ExecutionTimeout = floor
+func (a AutoOrderConfig) outlasting() AutoOrderConfig {
+	if floor := autoOrderRequestsPerExecution * a.RequestTimeout; a.ExecutionTimeout < floor {
+		a.ExecutionTimeout = floor
 	}
 
-	return autoOrderConfig
+	return a
 }

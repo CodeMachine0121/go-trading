@@ -44,15 +44,15 @@ func newJobLeadershipConfig() JobLeadershipConfig {
 }
 
 // consistent keeps renewals well inside the time a replica trusts its duty, or the duty would lapse between renewals and pass back and forth.
-func (jobLeadershipConfig JobLeadershipConfig) consistent() JobLeadershipConfig {
-	trustedFor := jobLeadershipConfig.LeaseDuration - jobLeadershipConfig.SafetyMargin
-	if jobLeadershipConfig.SafetyMargin <= 0 || trustedFor <= 0 {
-		jobLeadershipConfig.SafetyMargin = jobLeadershipConfig.LeaseDuration / 6
-		trustedFor = jobLeadershipConfig.LeaseDuration - jobLeadershipConfig.SafetyMargin
+func (j JobLeadershipConfig) consistent() JobLeadershipConfig {
+	trustedFor := j.LeaseDuration - j.SafetyMargin
+	if j.SafetyMargin <= 0 || trustedFor <= 0 {
+		j.SafetyMargin = j.LeaseDuration / 6
+		trustedFor = j.LeaseDuration - j.SafetyMargin
 	}
-	if jobLeadershipConfig.RenewInterval*2 > trustedFor {
-		jobLeadershipConfig.RenewInterval = trustedFor / 2
+	if j.RenewInterval*2 > trustedFor {
+		j.RenewInterval = trustedFor / 2
 	}
 
-	return jobLeadershipConfig
+	return j
 }

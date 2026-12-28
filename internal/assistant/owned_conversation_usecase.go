@@ -12,10 +12,10 @@ func NewOwnedConversationUseCase(conversationRepository IConversationRepository)
 	return &OwnedConversationUseCase{conversationRepository: conversationRepository}
 }
 
-func (ownedConversationUseCase *OwnedConversationUseCase) Get(
+func (u *OwnedConversationUseCase) Get(
 	executionContext context.Context, viewerID uint, id uint,
 ) (ConversationDomain, error) {
-	conversation, findError := ownedConversationUseCase.conversationRepository.FindByID(executionContext, id)
+	conversation, findError := u.conversationRepository.FindByID(executionContext, id)
 	if findError != nil {
 		return ConversationDomain{}, findError
 	}
@@ -27,14 +27,14 @@ func (ownedConversationUseCase *OwnedConversationUseCase) Get(
 
 // Open returns the conversation a question goes into, a new one when none is named. One with an answer still being
 // written is refused after ownership, so probing a stranger's reads as not found rather than busy.
-func (ownedConversationUseCase *OwnedConversationUseCase) Open(
+func (u *OwnedConversationUseCase) Open(
 	executionContext context.Context, viewerID uint, id uint,
 ) (ConversationDomain, error) {
 	if id == 0 {
 		return NewConversationDomain(viewerID), nil
 	}
 
-	conversationDomain, findError := ownedConversationUseCase.Get(executionContext, viewerID, id)
+	conversationDomain, findError := u.Get(executionContext, viewerID, id)
 	if findError != nil {
 		return ConversationDomain{}, findError
 	}
@@ -47,17 +47,17 @@ func (ownedConversationUseCase *OwnedConversationUseCase) Open(
 
 // Reserve stores the exchange in a single statement, as a new conversation or appended to its own, and returns the
 // identifiers of both. Taking the exchange's from the store keeps questions asked at once apart.
-func (ownedConversationUseCase *OwnedConversationUseCase) Reserve(
+func (u *OwnedConversationUseCase) Reserve(
 	executionContext context.Context, conversationDomain ConversationDomain, turn AssistantTurn,
 ) (conversationID uint, turnID uint, err error) {
 	if conversationDomain.ID() != 0 {
-		appendedTurn, appendError := ownedConversationUseCase.conversationRepository.AppendTurn(
+		appendedTurn, appendError := u.conversationRepository.AppendTurn(
 			executionContext, conversationDomain.ID(), turn)
 
 		return conversationDomain.ID(), appendedTurn.ID, appendError
 	}
 
-	startedConversation, saveError := ownedConversationUseCase.conversationRepository.Save(
+	startedConversation, saveError := u.conversationRepository.Save(
 		executionContext, conversationDomain.StartedWith(turn))
 	if saveError != nil {
 		return 0, 0, saveError

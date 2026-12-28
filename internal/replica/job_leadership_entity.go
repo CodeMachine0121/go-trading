@@ -11,6 +11,6 @@ type JobLeadershipLease struct {
 	UpdatedAt  time.Time `gorm:"column:updated_at;type:timestamptz;not null"`
 }
 
-func (jobLeadershipLease JobLeadershipLease) TableName() string {
+func (j JobLeadershipLease) TableName() string {
 	return "JobLeadershipLeases"
 }

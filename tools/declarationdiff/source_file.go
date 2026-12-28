@@ -56,22 +56,22 @@ type sourceFile struct {
 }
 
 // Declarations returns what the file declares, without the names of the own packages in front of other names.
-func (f sourceFile) Declarations(ownNames map[string]bool, spelling spellingVo) []declarationVo {
-	reader := tokenReader{file: f, spelling: spelling, qualifiers: map[int]bool{}}
-	ast.Inspect(f.syntax, func(node ast.Node) bool {
+func (s sourceFile) Declarations(ownNames map[string]bool, spelling spellingVo) []declarationVo {
+	reader := tokenReader{file: s, spelling: spelling, qualifiers: map[int]bool{}}
+	ast.Inspect(s.syntax, func(node ast.Node) bool {
 		selector, isSelector := node.(*ast.SelectorExpr)
 		if !isSelector {
 			return true
 		}
 		// A name the parser found declared in this file is a variable that hides the package.
 		if qualifier, isName := selector.X.(*ast.Ident); isName && qualifier.Obj == nil && ownNames[qualifier.Name] {
-			reader.qualifiers[f.positions.Position(qualifier.Pos()).Offset] = true
+			reader.qualifiers[s.positions.Position(qualifier.Pos()).Offset] = true
 		}
 		return true
 	})
 
 	declarations := []declarationVo{}
-	for _, declaration := range f.syntax.Decls {
+	for _, declaration := range s.syntax.Decls {
 		switch declared := declaration.(type) {
 		case *ast.FuncDecl:
 			name := "func " + declared.Name.Name
@@ -80,7 +80,7 @@ func (f sourceFile) Declarations(ownNames map[string]bool, spelling spellingVo) 
 				receiver, _, _ = strings.Cut(receiver, " ")
 				name = "method " + receiver + "." + declared.Name.Name
 			}
-			declarations = append(declarations, declarationVo{name: spelling.Renamed(name), path: f.path,
+			declarations = append(declarations, declarationVo{name: spelling.Renamed(name), path: s.path,
 				text: reader.Comment(declared.Doc) + reader.Text(declared)})
 		case *ast.GenDecl:
 			declarations = append(declarations, reader.Specs(declared)...)
@@ -98,7 +98,7 @@ type tokenReader struct {
 }
 
 // Specs returns the types, constants or variables of a declaration one by one, so a group reads like single ones.
-func (r tokenReader) Specs(group *ast.GenDecl) []declarationVo {
+func (t tokenReader) Specs(group *ast.GenDecl) []declarationVo {
 	declarations := []declarationVo{}
 	repeated := ""
 	for index, spec := range group.Specs {
@@ -106,14 +106,14 @@ func (r tokenReader) Specs(group *ast.GenDecl) []declarationVo {
 		switch declared := spec.(type) {
 		case *ast.TypeSpec:
 			name = declared.Name.Name
-			text = r.Comment(declared.Doc) + r.Text(declared) + r.Comment(declared.Comment)
+			text = t.Comment(declared.Doc) + t.Text(declared) + t.Comment(declared.Comment)
 		case *ast.ValueSpec:
 			names := make([]string, 0, len(declared.Names))
 			for _, declaredName := range declared.Names {
 				names = append(names, declaredName.Name)
 			}
 			name = strings.Join(names, ", ")
-			text = r.Comment(declared.Doc) + r.Text(declared) + r.Comment(declared.Comment)
+			text = t.Comment(declared.Doc) + t.Text(declared) + t.Comment(declared.Comment)
 			if group.Tok != token.CONST {
 				break
 			}
@@ -121,10 +121,10 @@ func (r tokenReader) Specs(group *ast.GenDecl) []declarationVo {
 			if len(declared.Values) > 0 {
 				repeated = ""
 				if declared.Type != nil {
-					repeated = r.Text(declared.Type) + " "
+					repeated = t.Text(declared.Type) + " "
 				}
 				for _, value := range declared.Values {
-					repeated += r.Text(value) + " "
+					repeated += t.Text(value) + " "
 				}
 			} else {
 				text += " = " + repeated
@@ -136,27 +136,27 @@ func (r tokenReader) Specs(group *ast.GenDecl) []declarationVo {
 			continue
 		}
 		if index == 0 {
-			text = r.Comment(group.Doc) + text
+			text = t.Comment(group.Doc) + text
 		}
 		declarations = append(declarations, declarationVo{
-			name: r.spelling.Renamed(group.Tok.String() + " " + name), path: r.file.path, text: text,
+			name: t.spelling.Renamed(group.Tok.String() + " " + name), path: t.file.path, text: text,
 		})
 	}
 	return declarations
 }
 
 // Comment is the text of a comment, or nothing when there is none or comments do not count.
-func (r tokenReader) Comment(comment *ast.CommentGroup) string {
+func (t tokenReader) Comment(comment *ast.CommentGroup) string {
 	if comment == nil {
 		return ""
 	}
-	return r.Text(comment) + " "
+	return t.Text(comment) + " "
 }
 
 // Text is the source of the node as tokens with one space between them.
-func (r tokenReader) Text(node ast.Node) string {
-	start := r.file.positions.Position(node.Pos()).Offset
-	source := r.file.source[start:r.file.positions.Position(node.End()).Offset]
+func (t tokenReader) Text(node ast.Node) string {
+	start := t.file.positions.Position(node.Pos()).Offset
+	source := t.file.source[start:t.file.positions.Position(node.End()).Offset]
 	positions := token.NewFileSet()
 	scanned := positions.AddFile("", -1, len(source))
 	words := scanner.Scanner{}
@@ -167,10 +167,10 @@ func (r tokenReader) Text(node ast.Node) string {
 		position, kind, literal := words.Scan()
 		text := literal
 		switch {
-		case kind == token.COMMENT && r.spelling.ignoreComments:
+		case kind == token.COMMENT && t.spelling.ignoreComments:
 			continue
 		case kind == token.COMMENT || kind == token.IDENT:
-			text = r.spelling.Renamed(literal)
+			text = t.spelling.Renamed(literal)
 		case kind == token.SEMICOLON || kind.IsOperator():
 			text = kind.String()
 		}
@@ -182,7 +182,7 @@ func (r tokenReader) Text(node ast.Node) string {
 		if kind == token.EOF {
 			return strings.Join(texts, " ")
 		}
-		if kind == token.IDENT && r.qualifiers[start+scanned.Offset(position)] {
+		if kind == token.IDENT && t.qualifiers[start+scanned.Offset(position)] {
 			words.Scan()
 			continue
 		}

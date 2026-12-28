@@ -62,17 +62,17 @@ func newSourceTree(directory, commit string) (sourceTree, error) {
 
 // Declarations returns every top-level declaration by its kind and name. Generated files are left out: what they hold
 // follows from the code they are generated from.
-func (t sourceTree) Declarations(spelling spellingVo) (map[string][]declarationVo, error) {
+func (s sourceTree) Declarations(spelling spellingVo) (map[string][]declarationVo, error) {
 	files := []sourceFile{}
 	packageNames := map[string]string{}
-	for filePath, source := range t.sources {
+	for filePath, source := range s.sources {
 		positions := token.NewFileSet()
 		syntax, err := parser.ParseFile(positions, filePath, source, parser.ParseComments)
 		if err != nil {
 			return nil, err
 		}
 		if !strings.HasSuffix(filePath, "_test.go") {
-			packageNames[path.Join(t.module, path.Dir(filePath))] = syntax.Name.Name
+			packageNames[path.Join(s.module, path.Dir(filePath))] = syntax.Name.Name
 		}
 		if !ast.IsGenerated(syntax) {
 			files = append(files, sourceFile{path: filePath, source: source, syntax: syntax, positions: positions})

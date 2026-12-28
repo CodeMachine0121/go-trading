@@ -21,22 +21,22 @@ func NewChartDrawingCreateAssistantQuery(
 	return &ChartDrawingCreateAssistantQuery{chartDrawingUseCase: chartDrawingUseCase, limits: limits}
 }
 
-func (chartDrawingCreateAssistantQuery *ChartDrawingCreateAssistantQuery) Name() string {
+func (c *ChartDrawingCreateAssistantQuery) Name() string {
 	return "create_chart_drawings"
 }
 
-func (chartDrawingCreateAssistantQuery *ChartDrawingCreateAssistantQuery) Description() string {
+func (c *ChartDrawingCreateAssistantQuery) Description() string {
 	return fmt.Sprintf("在使用者的 K 線圖上畫一批線（一次 1 到 %d 個，整批成功或整批不畫，一份圖最多 %d 個、錨點加總最多 %d 個）。"+
 		"interval 要說出你是看哪一種彙總刻度的 K 線畫的；每個錨點的 openTime 必須正好是那個刻度上一根真的 K 線的起始時間（RFC3339），"+
 		"先用 get_k_candle_series 找出高低點再畫。每個錨點的價格二選一：price 直接給價格，或 snapTo 吸附那一根的 open／high／low／close"+
 		"（畫支撐壓力時優先吸附，不要自己編價位）。趨勢線、射線、斐波那契回撤、矩形、日期與價格範圍要 2 個錨點；水平線、水平射線、垂直線要 1 個。"+
 		"奇異筆（brush）只能由使用者手畫，你不能畫。"+
 		"樣式可以不給。你畫的線都標成助手畫的，之後可以用 remove_chart_drawings 移除；使用者手畫的你動不到。",
-		chartDrawingCreateAssistantQuery.limits.AssistantBatchCapacity, chartDrawingCreateAssistantQuery.limits.BoardCapacity,
-		chartDrawingCreateAssistantQuery.limits.BoardAnchorCapacity)
+		c.limits.AssistantBatchCapacity, c.limits.BoardCapacity,
+		c.limits.BoardAnchorCapacity)
 }
 
-func (chartDrawingCreateAssistantQuery *ChartDrawingCreateAssistantQuery) ArgumentSchema() string {
+func (c *ChartDrawingCreateAssistantQuery) ArgumentSchema() string {
 	return `{"type":"object","properties":{` + chartDrawingPlaceArgumentSchema + `,` +
 		`"interval":{"type":"string","enum":["1m","5m","15m","1h","4h","1d"],"description":"錨點對齊的彙總刻度"},` +
 		`"drawings":{"type":"array","items":{"type":"object","properties":{` +
@@ -53,7 +53,7 @@ func (chartDrawingCreateAssistantQuery *ChartDrawingCreateAssistantQuery) Argume
 		`},"required":["market","symbol","interval","drawings"],"additionalProperties":false}`
 }
 
-func (chartDrawingCreateAssistantQuery *ChartDrawingCreateAssistantQuery) Run(
+func (c *ChartDrawingCreateAssistantQuery) Run(
 	executionContext context.Context, origin AssistantQueryOriginVo, arguments string,
 ) (string, error) {
 	createArguments, argumentsError := decodedArguments[chartDrawingCreateAssistantArguments](arguments)
@@ -61,7 +61,7 @@ func (chartDrawingCreateAssistantQuery *ChartDrawingCreateAssistantQuery) Run(
 		return "", argumentsError
 	}
 
-	additionDto, addError := chartDrawingCreateAssistantQuery.chartDrawingUseCase.AddAssistantDrawings(
+	additionDto, addError := c.chartDrawingUseCase.AddAssistantDrawings(
 		executionContext, createArguments.ToBatchDto(origin.ViewerID, origin.ConversationID, origin.TurnID))
 	if addError != nil {
 		return "", addError
@@ -81,22 +81,22 @@ func NewChartDrawingListAssistantQuery(
 	return &ChartDrawingListAssistantQuery{chartDrawingUseCase: chartDrawingUseCase}
 }
 
-func (chartDrawingListAssistantQuery *ChartDrawingListAssistantQuery) Name() string {
+func (c *ChartDrawingListAssistantQuery) Name() string {
 	return "list_chart_drawings"
 }
 
-func (chartDrawingListAssistantQuery *ChartDrawingListAssistantQuery) Description() string {
+func (c *ChartDrawingListAssistantQuery) Description() string {
 	return "列出使用者某一張 K 線圖（現貨或合約的某個交易標的）上的每一個繪圖：編號、種類、錨點、樣式與來源" +
 		"（source 為 manual 是使用者手畫的、assistant 是助手畫的）。kind 為 brush 的是使用者用奇異筆隨手畫的筆跡：" +
 		"anchors 是依筆跡先後排列的一連串點，openTime 不一定是 K 線的起始時間。畫之前先看一下，不要重複畫。"
 }
 
-func (chartDrawingListAssistantQuery *ChartDrawingListAssistantQuery) ArgumentSchema() string {
+func (c *ChartDrawingListAssistantQuery) ArgumentSchema() string {
 	return `{"type":"object","properties":{` + chartDrawingPlaceArgumentSchema +
 		`},"required":["market","symbol"],"additionalProperties":false}`
 }
 
-func (chartDrawingListAssistantQuery *ChartDrawingListAssistantQuery) Run(
+func (c *ChartDrawingListAssistantQuery) Run(
 	executionContext context.Context, origin AssistantQueryOriginVo, arguments string,
 ) (string, error) {
 	placeArguments, argumentsError := decodedArguments[chartDrawingPlaceAssistantArguments](arguments)
@@ -104,7 +104,7 @@ func (chartDrawingListAssistantQuery *ChartDrawingListAssistantQuery) Run(
 		return "", argumentsError
 	}
 
-	boardDto, getError := chartDrawingListAssistantQuery.chartDrawingUseCase.GetBoard(
+	boardDto, getError := c.chartDrawingUseCase.GetBoard(
 		executionContext, placeArguments.ToPlaceDto(origin.ViewerID))
 	if getError != nil {
 		return "", getError
@@ -124,22 +124,22 @@ func NewChartDrawingRemoveAssistantQuery(
 	return &ChartDrawingRemoveAssistantQuery{chartDrawingUseCase: chartDrawingUseCase}
 }
 
-func (chartDrawingRemoveAssistantQuery *ChartDrawingRemoveAssistantQuery) Name() string {
+func (c *ChartDrawingRemoveAssistantQuery) Name() string {
 	return "remove_chart_drawings"
 }
 
-func (chartDrawingRemoveAssistantQuery *ChartDrawingRemoveAssistantQuery) Description() string {
+func (c *ChartDrawingRemoveAssistantQuery) Description() string {
 	return "移除 K 線圖上助手畫的繪圖：不給 drawingIds 就移除助手畫的全部，給了就只移除那幾個。" +
 		"只能移除助手畫的——指名裡只要有一個是使用者手畫的，整次被拒絕、一個都不刪。要改一條線就移除再畫。"
 }
 
-func (chartDrawingRemoveAssistantQuery *ChartDrawingRemoveAssistantQuery) ArgumentSchema() string {
+func (c *ChartDrawingRemoveAssistantQuery) ArgumentSchema() string {
 	return `{"type":"object","properties":{` + chartDrawingPlaceArgumentSchema + `,` +
 		`"drawingIds":{"type":"array","items":{"type":"integer"},"description":"要移除的繪圖編號；不給即移除助手畫的全部"}` +
 		`},"required":["market","symbol"],"additionalProperties":false}`
 }
 
-func (chartDrawingRemoveAssistantQuery *ChartDrawingRemoveAssistantQuery) Run(
+func (c *ChartDrawingRemoveAssistantQuery) Run(
 	executionContext context.Context, origin AssistantQueryOriginVo, arguments string,
 ) (string, error) {
 	removeArguments, argumentsError := decodedArguments[chartDrawingRemoveAssistantArguments](arguments)
@@ -147,7 +147,7 @@ func (chartDrawingRemoveAssistantQuery *ChartDrawingRemoveAssistantQuery) Run(
 		return "", argumentsError
 	}
 
-	resultDto, removeError := chartDrawingRemoveAssistantQuery.chartDrawingUseCase.RemoveAssistantDrawings(
+	resultDto, removeError := c.chartDrawingUseCase.RemoveAssistantDrawings(
 		executionContext, chartdrawing.AssistantChartDrawingRemovalDto{
 			Place:      removeArguments.ToPlaceDto(origin.ViewerID),
 			DrawingIDs: removeArguments.DrawingIDs,
@@ -165,8 +165,8 @@ type chartDrawingPlaceAssistantArguments struct {
 }
 
 // ToPlaceDto takes the owner from the calling capability, never from the assistant, which always draws for whoever asked it.
-func (placeArguments chartDrawingPlaceAssistantArguments) ToPlaceDto(ownerID uint) chartdrawing.ChartDrawingBoardPlaceDto {
-	return chartdrawing.ChartDrawingBoardPlaceDto{OwnerID: ownerID, Market: placeArguments.Market, Symbol: placeArguments.Symbol}
+func (c chartDrawingPlaceAssistantArguments) ToPlaceDto(ownerID uint) chartdrawing.ChartDrawingBoardPlaceDto {
+	return chartdrawing.ChartDrawingBoardPlaceDto{OwnerID: ownerID, Market: c.Market, Symbol: c.Symbol}
 }
 
 type chartDrawingAnchorAssistantArgument struct {
@@ -190,11 +190,11 @@ type chartDrawingCreateAssistantArguments struct {
 }
 
 // ToBatchDto ties every drawing to the answer it was drawn in.
-func (createArguments chartDrawingCreateAssistantArguments) ToBatchDto(
+func (c chartDrawingCreateAssistantArguments) ToBatchDto(
 	ownerID uint, conversationID uint, turnID uint,
 ) chartdrawing.AssistantChartDrawingBatchDto {
-	writeDtos := make([]chartdrawing.AssistantChartDrawingWriteDto, 0, len(createArguments.Drawings))
-	for _, drawingArgument := range createArguments.Drawings {
+	writeDtos := make([]chartdrawing.AssistantChartDrawingWriteDto, 0, len(c.Drawings))
+	for _, drawingArgument := range c.Drawings {
 		anchorDtos := make([]chartdrawing.AssistantChartDrawingAnchorWriteDto, 0, len(drawingArgument.Anchors))
 		for _, anchorArgument := range drawingArgument.Anchors {
 			anchorDtos = append(anchorDtos, chartdrawing.AssistantChartDrawingAnchorWriteDto{
@@ -212,8 +212,8 @@ func (createArguments chartDrawingCreateAssistantArguments) ToBatchDto(
 	}
 
 	return chartdrawing.AssistantChartDrawingBatchDto{
-		Place:          createArguments.ToPlaceDto(ownerID),
-		Interval:       createArguments.Interval,
+		Place:          c.ToPlaceDto(ownerID),
+		Interval:       c.Interval,
 		ConversationID: conversationID,
 		TurnID:         turnID,
 		Drawings:       writeDtos,

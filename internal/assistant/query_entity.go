@@ -16,6 +16,6 @@ type AssistantQueryRecord struct {
 	Rejected bool `gorm:"column:rejected;not null"`
 }
 
-func (assistantQueryRecord AssistantQueryRecord) TableName() string {
+func (a AssistantQueryRecord) TableName() string {
 	return "AssistantQueryRecords"
 }

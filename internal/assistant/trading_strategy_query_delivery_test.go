@@ -521,12 +521,12 @@ type replayReport struct {
 	} `json:"closedTrades"`
 }
 
-func (fixture tradingStrategyBacktestAssistantQueryUnderTest) replay(
+func (ts tradingStrategyBacktestAssistantQueryUnderTest) replay(
 	t *testing.T, arguments string,
 ) (replayReport, string) {
 	t.Helper()
 
-	outcome, runError := fixture.backtestAssistantQuery.Run(
+	outcome, runError := ts.backtestAssistantQuery.Run(
 		t.Context(), assistantOrigin, arguments)
 	require.NoError(t, runError)
 

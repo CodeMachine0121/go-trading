@@ -88,18 +88,18 @@ func newInterruptedWorkUnderTest(t *testing.T) interruptedWorkUnderTest {
 }
 
 // expectSweptOutside expects every kind of work swept, sparing exactly liveReplicaNames.
-func (underTest interruptedWorkUnderTest) expectSweptOutside(liveReplicaNames []string) {
-	underTest.conversationRepository.EXPECT().
+func (i interruptedWorkUnderTest) expectSweptOutside(liveReplicaNames []string) {
+	i.conversationRepository.EXPECT().
 		FailRunningTurnsOutside(mock.Anything, liveReplicaNames, mock.Anything).Return(1, nil).Once()
-	underTest.historySyncRunRepository.EXPECT().
+	i.historySyncRunRepository.EXPECT().
 		FailRunningOutside(mock.Anything, liveReplicaNames, mock.Anything, sweptAt).Return(2, nil).Once()
-	underTest.contractHistorySyncRepository.EXPECT().
+	i.contractHistorySyncRepository.EXPECT().
 		FailRunningOutside(mock.Anything, liveReplicaNames, mock.Anything, sweptAt).Return(3, nil).Once()
-	underTest.backtestRunRepository.EXPECT().
+	i.backtestRunRepository.EXPECT().
 		FailRunningOutside(mock.Anything, liveReplicaNames, "被重新啟動打斷", sweptAt).Return(4, nil).Once()
-	underTest.screeningRunRepository.EXPECT().
+	i.screeningRunRepository.EXPECT().
 		FailRunningOutside(mock.Anything, liveReplicaNames, "被重新啟動打斷", sweptAt).Return([]uint{11, 12, 13, 14, 15}, nil).Once()
-	underTest.screeningCandidateRepository.EXPECT().
+	i.screeningCandidateRepository.EXPECT().
 		CancelUnfinishedOfRuns(mock.Anything, []uint{11, 12, 13, 14, 15}).Return(nil).Once()
 }
 

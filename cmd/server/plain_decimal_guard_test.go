@@ -136,10 +136,10 @@ func newPlainDecimalSearch(t *testing.T, exports map[string]string, sources map[
 
 // submittedTypes are the structs filled from what somebody outside wrote. One without a json or form tag is not: an
 // entity can be named after a request as well.
-func (search plainDecimalSearch) submittedTypes() []*types.TypeName {
+func (p plainDecimalSearch) submittedTypes() []*types.TypeName {
 	submitted := make([]*types.TypeName, 0)
-	for _, name := range search.scope.Names() {
-		typeName, isType := search.scope.Lookup(name).(*types.TypeName)
+	for _, name := range p.scope.Names() {
+		typeName, isType := p.scope.Lookup(name).(*types.TypeName)
 		if !isType || !submittedTypeName.MatchString(name) {
 			continue
 		}
@@ -160,14 +160,14 @@ func (search plainDecimalSearch) submittedTypes() []*types.TypeName {
 
 // findings names each field that ends in a plain decimal, and each function that reads one from text in a file that
 // declares a submitted type.
-func (search plainDecimalSearch) findings() []string {
+func (p plainDecimalSearch) findings() []string {
 	found := make([]string, 0)
-	submitted := search.submittedTypes()
+	submitted := p.submittedTypes()
 	for _, typeName := range submitted {
-		found = append(found, search.plainDecimalsIn(typeName.Type(), typeName.Name(), map[types.Type]bool{})...)
+		found = append(found, p.plainDecimalsIn(typeName.Type(), typeName.Name(), map[types.Type]bool{})...)
 	}
 
-	for _, file := range search.files {
+	for _, file := range p.files {
 		if !slices.ContainsFunc(submitted, func(typeName *types.TypeName) bool {
 			return file.FileStart <= typeName.Pos() && typeName.Pos() < file.FileEnd
 		}) {
@@ -178,7 +178,7 @@ func (search plainDecimalSearch) findings() []string {
 			if !isIdentifier {
 				return true
 			}
-			function, isFunction := search.info.Uses[identifier].(*types.Func)
+			function, isFunction := p.info.Uses[identifier].(*types.Func)
 			if isFunction && function.Pkg() != nil && function.Pkg().Path() == decimalLibrary &&
 				textParameter.MatchString(function.Signature().Params().String()) {
 				found = append(found, function.Name())
@@ -191,7 +191,7 @@ func (search plainDecimalSearch) findings() []string {
 }
 
 // plainDecimalsIn follows a type through everything that can hold another, and names the fields on the way.
-func (search plainDecimalSearch) plainDecimalsIn(holder types.Type, path string, visited map[types.Type]bool) []string {
+func (p plainDecimalSearch) plainDecimalsIn(holder types.Type, path string, visited map[types.Type]bool) []string {
 	holder = types.Unalias(holder)
 	if named, isNamed := holder.(*types.Named); isNamed && named.Obj().Pkg() != nil {
 		packagePath := named.Obj().Pkg().Path()
@@ -204,7 +204,7 @@ func (search plainDecimalSearch) plainDecimalsIn(holder types.Type, path string,
 			// How a library fills its own fields is not for us to say, but what it is asked to hold is.
 			found := []string{}
 			for argument := range named.TypeArgs().Types() {
-				found = append(found, search.plainDecimalsIn(argument, path, visited)...)
+				found = append(found, p.plainDecimalsIn(argument, path, visited)...)
 			}
 			return found
 		}
@@ -217,13 +217,13 @@ func (search plainDecimalSearch) plainDecimalsIn(holder types.Type, path string,
 
 	switch held := holder.Underlying().(type) {
 	case *types.Pointer:
-		return search.plainDecimalsIn(held.Elem(), path, visited)
+		return p.plainDecimalsIn(held.Elem(), path, visited)
 	case *types.Slice:
-		return search.plainDecimalsIn(held.Elem(), path, visited)
+		return p.plainDecimalsIn(held.Elem(), path, visited)
 	case *types.Array:
-		return search.plainDecimalsIn(held.Elem(), path, visited)
+		return p.plainDecimalsIn(held.Elem(), path, visited)
 	case *types.Map:
-		return append(search.plainDecimalsIn(held.Key(), path, visited), search.plainDecimalsIn(held.Elem(), path, visited)...)
+		return append(p.plainDecimalsIn(held.Key(), path, visited), p.plainDecimalsIn(held.Elem(), path, visited)...)
 	case *types.Struct:
 		found := []string{}
 		for index := range held.NumFields() {
@@ -234,7 +234,7 @@ func (search plainDecimalSearch) plainDecimalsIn(holder types.Type, path string,
 				// A type of our own made from the decimal has the decimal's own fields.
 				return []string{path}
 			default:
-				found = append(found, search.plainDecimalsIn(field.Type(), path+"."+field.Name(), visited)...)
+				found = append(found, p.plainDecimalsIn(field.Type(), path+"."+field.Name(), visited)...)
 			}
 		}
 		return found

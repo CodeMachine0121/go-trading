@@ -13,8 +13,8 @@ func NewDailyUsageAllowanceDomain(allowance int, now time.Time) DailyUsageAllowa
 }
 
 // StartOfDay is the UTC midnight usage is summed from.
-func (dailyUsageAllowanceDomain DailyUsageAllowanceDomain) StartOfDay() time.Time {
-	universalNow := dailyUsageAllowanceDomain.now
+func (d DailyUsageAllowanceDomain) StartOfDay() time.Time {
+	universalNow := d.now
 
 	return time.Date(
 		universalNow.Year(), universalNow.Month(), universalNow.Day(),
@@ -22,23 +22,23 @@ func (dailyUsageAllowanceDomain DailyUsageAllowanceDomain) StartOfDay() time.Tim
 }
 
 // ResetsAt is when the allowance comes back.
-func (dailyUsageAllowanceDomain DailyUsageAllowanceDomain) ResetsAt() time.Time {
-	return dailyUsageAllowanceDomain.StartOfDay().AddDate(0, 0, 1)
+func (d DailyUsageAllowanceDomain) ResetsAt() time.Time {
+	return d.StartOfDay().AddDate(0, 0, 1)
 }
 
 // IsExhaustedBy treats reaching the allowance exactly as spent.
-func (dailyUsageAllowanceDomain DailyUsageAllowanceDomain) IsExhaustedBy(usageToday int) bool {
-	return usageToday >= dailyUsageAllowanceDomain.allowance
+func (d DailyUsageAllowanceDomain) IsExhaustedBy(usageToday int) bool {
+	return usageToday >= d.allowance
 }
 
-func (dailyUsageAllowanceDomain DailyUsageAllowanceDomain) Allowance() int {
-	return dailyUsageAllowanceDomain.allowance
+func (d DailyUsageAllowanceDomain) Allowance() int {
+	return d.allowance
 }
 
 // CheckRemaining refuses a question once the day's allowance is spent, naming when it comes back.
-func (dailyUsageAllowanceDomain DailyUsageAllowanceDomain) CheckRemaining(usageToday int) error {
-	if dailyUsageAllowanceDomain.IsExhaustedBy(usageToday) {
-		return DailyUsageAllowanceExhausted(dailyUsageAllowanceDomain.Allowance(), dailyUsageAllowanceDomain.ResetsAt())
+func (d DailyUsageAllowanceDomain) CheckRemaining(usageToday int) error {
+	if d.IsExhaustedBy(usageToday) {
+		return DailyUsageAllowanceExhausted(d.Allowance(), d.ResetsAt())
 	}
 
 	return nil

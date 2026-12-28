@@ -13,44 +13,44 @@ type heldDuty struct {
 }
 
 // Renew records what the store answered and reports whether that changed the duty.
-func (duty *heldDuty) Renew(acquired bool, heldUntil time.Time) JobLeadershipChangeDto {
-	duty.mutex.Lock()
-	defer duty.mutex.Unlock()
+func (h *heldDuty) Renew(acquired bool, heldUntil time.Time) JobLeadershipChangeDto {
+	h.mutex.Lock()
+	defer h.mutex.Unlock()
 
-	wasHeld := duty.held
-	duty.held = acquired
-	duty.heldUntil = heldUntil
+	wasHeld := h.held
+	h.held = acquired
+	h.heldUntil = heldUntil
 
 	return JobLeadershipChangeDto{Gained: !wasHeld && acquired, Lost: wasHeld && !acquired}
 }
 
 // EndIfRunOut reports the duty as lost only once the last successful renewal has run out by now.
-func (duty *heldDuty) EndIfRunOut(now time.Time) JobLeadershipChangeDto {
-	duty.mutex.Lock()
-	defer duty.mutex.Unlock()
+func (h *heldDuty) EndIfRunOut(now time.Time) JobLeadershipChangeDto {
+	h.mutex.Lock()
+	defer h.mutex.Unlock()
 
-	ranOut := duty.held && !now.Before(duty.heldUntil)
+	ranOut := h.held && !now.Before(h.heldUntil)
 	if ranOut {
-		duty.held = false
+		h.held = false
 	}
 
 	return JobLeadershipChangeDto{Lost: ranOut}
 }
 
-func (duty *heldDuty) IsHeldAt(now time.Time) bool {
-	duty.mutex.Lock()
-	defer duty.mutex.Unlock()
+func (h *heldDuty) IsHeldAt(now time.Time) bool {
+	h.mutex.Lock()
+	defer h.mutex.Unlock()
 
-	return duty.held && now.Before(duty.heldUntil)
+	return h.held && now.Before(h.heldUntil)
 }
 
 // End lets the duty go and reports whether it was held, run out or not.
-func (duty *heldDuty) End() bool {
-	duty.mutex.Lock()
-	defer duty.mutex.Unlock()
+func (h *heldDuty) End() bool {
+	h.mutex.Lock()
+	defer h.mutex.Unlock()
 
-	wasHeld := duty.held
-	duty.held = false
+	wasHeld := h.held
+	h.held = false
 
 	return wasHeld
 }

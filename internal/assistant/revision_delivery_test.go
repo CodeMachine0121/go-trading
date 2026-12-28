@@ -46,11 +46,11 @@ func newPendingRevisionRouterUnderTest(t *testing.T) pendingRevisionRouterUnderT
 	}
 }
 
-func (fixture pendingRevisionRouterUnderTest) send(target string) *httptest.ResponseRecorder {
+func (p pendingRevisionRouterUnderTest) send(target string) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(http.MethodPost, target, nil)
 	request.Header.Set("Authorization", testsupport.SignedInProof)
 	response := httptest.NewRecorder()
-	fixture.engine.ServeHTTP(response, request)
+	p.engine.ServeHTTP(response, request)
 
 	return response
 }
@@ -63,10 +63,10 @@ func aWaitingStrategyScriptRevision(status AssistantPendingRevisionStatusVo) Ass
 	}
 }
 
-func (fixture pendingRevisionRouterUnderTest) expectAPendingRevisionOnAnUnchangedSubject() {
-	fixture.pendingRevisionRepository.EXPECT().FindByID(mock.Anything, uint(70)).
+func (p pendingRevisionRouterUnderTest) expectAPendingRevisionOnAnUnchangedSubject() {
+	p.pendingRevisionRepository.EXPECT().FindByID(mock.Anything, uint(70)).
 		Return(aWaitingStrategyScriptRevision(AssistantPendingRevisionPending), nil).Maybe()
-	fixture.applier.EXPECT().Inspect(mock.Anything, testsupport.SignedInViewerID, `{"strategyScriptId":1}`).
+	p.applier.EXPECT().Inspect(mock.Anything, testsupport.SignedInViewerID, `{"strategyScriptId":1}`).
 		Return(strategyscript.RewriteTargetDto{ID: 1, UpdatedAt: revisedSubjectLastChangedAt}, nil).Once()
 }
 
@@ -209,13 +209,13 @@ func TestPendingRevisionRouterMapsEachRefusalToItsStatus(t *testing.T) {
 }
 
 // expectRefusedRewrite claims the revision, has the rewrite refused, and expects it handed back to pending.
-func (fixture pendingRevisionRouterUnderTest) expectRefusedRewrite(refusal error) {
-	fixture.expectAPendingRevisionOnAnUnchangedSubject()
+func (p pendingRevisionRouterUnderTest) expectRefusedRewrite(refusal error) {
+	p.expectAPendingRevisionOnAnUnchangedSubject()
 	mock.InOrder(
-		fixture.pendingRevisionRepository.EXPECT().TransitionStatus(mock.Anything, uint(70), "pending", "confirmed").
+		p.pendingRevisionRepository.EXPECT().TransitionStatus(mock.Anything, uint(70), "pending", "confirmed").
 			Return(true, nil).Once(),
-		fixture.pendingRevisionRepository.EXPECT().TransitionStatus(mock.Anything, uint(70), "confirmed", "pending").
+		p.pendingRevisionRepository.EXPECT().TransitionStatus(mock.Anything, uint(70), "confirmed", "pending").
 			Return(true, nil).Once(),
 	)
-	fixture.applier.EXPECT().Apply(mock.Anything, mock.Anything, mock.Anything).Return("", refusal).Once()
+	p.applier.EXPECT().Apply(mock.Anything, mock.Anything, mock.Anything).Return("", refusal).Once()
 }

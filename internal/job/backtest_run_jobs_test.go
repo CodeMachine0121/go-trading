@@ -88,29 +88,29 @@ func newBacktestRunJobsUnderTest(t *testing.T) backtestRunJobsUnderTest {
 	}
 }
 
-func (underTest backtestRunJobsUnderTest) queueHoldsOneRun() {
+func (b backtestRunJobsUnderTest) queueHoldsOneRun() {
 	requestDto := backtest.BacktestRequestDto{
 		Symbol: "BTCUSDT", AggregationInterval: "1h",
 		StartTime: currentTime.Add(-5 * time.Hour), EndTime: currentTime.Add(-2 * time.Hour),
 		Script: "the script", InitialCapital: decimal.NewFromInt(10000), PositionSizingMode: "allIn",
 	}
-	underTest.runRepository.EXPECT().LockOldestQueued(mock.Anything).
+	b.runRepository.EXPECT().LockOldestQueued(mock.Anything).
 		Return(backtest.BacktestRun{
 			ID: 27, Kind: string(backtest.BacktestRunSpotScript), Status: string(backtest.BacktestRunQueued),
 			Request: backtest.BacktestRunRequestDto{SpotScript: &requestDto},
 		}, true, nil).Once()
-	underTest.runRepository.EXPECT().LockOldestQueued(mock.Anything).
+	b.runRepository.EXPECT().LockOldestQueued(mock.Anything).
 		Return(backtest.BacktestRun{}, false, nil).Maybe()
-	underTest.runRepository.EXPECT().SaveClaim(mock.Anything, mock.Anything).Return(nil).Once()
+	b.runRepository.EXPECT().SaveClaim(mock.Anything, mock.Anything).Return(nil).Once()
 }
 
-func (underTest backtestRunJobsUnderTest) lastEnding(t *testing.T) backtest.BacktestRun {
+func (b backtestRunJobsUnderTest) lastEnding(t *testing.T) backtest.BacktestRun {
 	t.Helper()
-	underTest.endingsMutex.Lock()
-	defer underTest.endingsMutex.Unlock()
-	require.NotEmpty(t, *underTest.endings)
+	b.endingsMutex.Lock()
+	defer b.endingsMutex.Unlock()
+	require.NotEmpty(t, *b.endings)
 
-	return (*underTest.endings)[len(*underTest.endings)-1]
+	return (*b.endings)[len(*b.endings)-1]
 }
 
 func waitForReplaying(t *testing.T, replaying chan struct{}) {

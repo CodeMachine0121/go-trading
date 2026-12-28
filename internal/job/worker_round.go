@@ -17,16 +17,16 @@ func newWorkerRound(repeatingRound *repeatingRound, letGo func()) *workerRound {
 }
 
 // Start lets go of the work only after the rounds have ended, so none is started after the cut.
-func (workerRound *workerRound) Start(executionContext context.Context) {
-	workerRound.repeatingRound.Start(executionContext)
+func (w *workerRound) Start(executionContext context.Context) {
+	w.repeatingRound.Start(executionContext)
 
 	go func() {
-		<-workerRound.repeatingRound.Finished()
-		workerRound.letGo()
-		close(workerRound.finished)
+		<-w.repeatingRound.Finished()
+		w.letGo()
+		close(w.finished)
 	}()
 }
 
-func (workerRound *workerRound) Finished() <-chan struct{} {
-	return workerRound.finished
+func (w *workerRound) Finished() <-chan struct{} {
+	return w.finished
 }

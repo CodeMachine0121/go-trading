@@ -68,12 +68,12 @@ func newTaiwanStockConfig() TaiwanStockConfig {
 }
 
 // marketRules are the trading hours and limits of the Taiwan stock market.
-func (taiwanStockConfig TaiwanStockConfig) marketRules() market.MarketRulesVo {
+func (t TaiwanStockConfig) marketRules() market.MarketRulesVo {
 	return market.MarketRulesVo{
 		TradingSession: market.TradingSessionVo{
-			Location:   taiwanStockConfig.TimeZone,
-			DailyStart: taiwanStockConfig.SessionStart,
-			DailyEnd:   taiwanStockConfig.SessionEnd,
+			Location:   t.TimeZone,
+			DailyStart: t.SessionStart,
+			DailyEnd:   t.SessionEnd,
 			// Weekends are fixed; exchange holidays are inferred from the venue's own answers.
 			Weekdays: []time.Weekday{
 				time.Monday, time.Tuesday, time.Wednesday, time.Thursday, time.Friday,
@@ -82,7 +82,7 @@ func (taiwanStockConfig TaiwanStockConfig) marketRules() market.MarketRulesVo {
 		// Taiwan follows a fixed roster of watched stocks regardless of viewers; the
 		// per-channel cap stays zero (uncapped) because the exchange sells no subscriptions.
 		FollowsFixedRoster:    true,
-		SymbolsPerLiveChannel: taiwanStockConfig.SymbolsPerLiveChannel,
+		SymbolsPerLiveChannel: t.SymbolsPerLiveChannel,
 		TradingDaysPerYear:    252,
 		// The exchange refuses any order more than 10% away from the previous close.
 		DailyPriceLimitRate: decimal.RequireFromString("0.1"),

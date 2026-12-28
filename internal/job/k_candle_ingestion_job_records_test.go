@@ -21,8 +21,8 @@ type recordedLines struct {
 	lines chan string
 }
 
-func (recorded recordedLines) Write(line []byte) (int, error) {
-	recorded.lines <- string(line)
+func (r recordedLines) Write(line []byte) (int, error) {
+	r.lines <- string(line)
 
 	return len(line), nil
 }
@@ -38,13 +38,13 @@ func captureRecords(t *testing.T) recordedLines {
 	return recorded
 }
 
-func (recorded recordedLines) waitFor(t *testing.T, wanted string) string {
+func (r recordedLines) waitFor(t *testing.T, wanted string) string {
 	t.Helper()
 
 	deadline := time.After(2 * time.Second)
 	for {
 		select {
-		case line := <-recorded.lines:
+		case line := <-r.lines:
 			if strings.Contains(line, wanted) {
 				return line
 			}

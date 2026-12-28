@@ -12,9 +12,9 @@ type InterruptedWorkDto struct {
 }
 
 // Counts says how much of every kind was found, for the log.
-func (interrupted InterruptedWorkDto) Counts() string {
+func (i InterruptedWorkDto) Counts() string {
 	return fmt.Sprintf(
 		"%d answer(s), %d history sync(s), %d contract history sync(s), %d backtest run(s), %d symbol screening run(s)",
-		interrupted.Answers, interrupted.HistorySyncs, interrupted.ContractHistorySyncs, interrupted.BacktestRuns,
-		interrupted.SymbolScreeningRuns)
+		i.Answers, i.HistorySyncs, i.ContractHistorySyncs, i.BacktestRuns,
+		i.SymbolScreeningRuns)
 }

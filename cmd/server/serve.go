@@ -46,26 +46,26 @@ type backgroundWork struct {
 
 // start renews the duty once before the jobs start, so their first round already knows whether this replica is on it.
 // The function it returns cuts off the rounds.
-func (background backgroundWork) start() context.CancelFunc {
-	if background.jobLeadership != nil {
+func (b backgroundWork) start() context.CancelFunc {
+	if b.jobLeadership != nil {
 		renewal, endRenewal := context.WithTimeout(context.Background(), leadershipCallTimeout)
 		defer endRenewal()
-		if _, renewError := background.jobLeadership.Renew(renewal); renewError != nil {
+		if _, renewError := b.jobLeadership.Renew(renewal); renewError != nil {
 			log.Printf("job leadership could not be taken at startup: %v", renewError)
 		}
 	}
 
 	rounds, cutOffRounds := context.WithCancel(context.Background())
-	background.jobScheduler.StartAll(rounds)
+	b.jobScheduler.StartAll(rounds)
 
 	return cutOffRounds
 }
 
 // end cuts off the job rounds, waits until they have actually ended, and only then gives the duty back, so the next
 // replica on duty never overlaps this one.
-func (background backgroundWork) end(cutOffRounds context.CancelFunc) {
+func (b backgroundWork) end(cutOffRounds context.CancelFunc) {
 	cutOffRounds()
-	if background.jobLeadership == nil {
+	if b.jobLeadership == nil {
 		return
 	}
 
@@ -73,7 +73,7 @@ func (background backgroundWork) end(cutOffRounds context.CancelFunc) {
 	defer endWaiting()
 
 	// A round that will not end in time keeps the duty: the lease then runs out on its own, which is the safe way round.
-	if !background.jobScheduler.WaitAll(waiting) {
+	if !b.jobScheduler.WaitAll(waiting) {
 		log.Printf("job leadership kept: a background round did not end within %s, so the lease is left to run out",
 			backgroundRoundEndGrace)
 
@@ -83,7 +83,7 @@ func (background backgroundWork) end(cutOffRounds context.CancelFunc) {
 	release, endRelease := context.WithTimeout(context.Background(), leadershipCallTimeout)
 	defer endRelease()
 
-	released, releaseError := background.jobLeadership.Release(release)
+	released, releaseError := b.jobLeadership.Release(release)
 	if releaseError != nil {
 		log.Printf("job leadership could not be given back; the next replica waits out the lease: %v",
 			releaseError)
@@ -107,31 +107,31 @@ type servedProgram struct {
 
 // serveUntil runs the HTTP server and background jobs until shutdown is signalled: jobs stop taking rounds,
 // live follows end, requests drain, and only then are the rounds still running cut off.
-func (program servedProgram) serveUntil(shutdownSignalled context.Context) error {
-	cutOffRounds := program.background.start()
-	defer program.background.end(cutOffRounds)
+func (s servedProgram) serveUntil(shutdownSignalled context.Context) error {
+	cutOffRounds := s.background.start()
+	defer s.background.end(cutOffRounds)
 
 	// Buffered so the goroutine can exit even if shutdown won the race and nobody reads it.
 	listenFailures := make(chan error, 1)
-	go func() { listenFailures <- program.server.ListenAndServe() }()
+	go func() { listenFailures <- s.server.ListenAndServe() }()
 
 	select {
 	case listenError := <-listenFailures:
 		// The server stopping on its own is a failure, but jobs are still stopped before returning.
-		program.background.jobScheduler.StopAll()
-		program.stopLiveFollows()
+		s.background.jobScheduler.StopAll()
+		s.stopLiveFollows()
 
-		return fmt.Errorf("listen on %s: %w", program.server.Addr, listenError)
+		return fmt.Errorf("listen on %s: %w", s.server.Addr, listenError)
 	case <-shutdownSignalled.Done():
 	}
 
-	program.background.jobScheduler.StopAll()
-	program.stopLiveFollows()
+	s.background.jobScheduler.StopAll()
+	s.stopLiveFollows()
 
 	drainRequests, stopDraining := context.WithTimeout(context.Background(), shutdownGrace)
 	defer stopDraining()
 
-	if shutdownError := program.server.Shutdown(drainRequests); shutdownError != nil {
+	if shutdownError := s.server.Shutdown(drainRequests); shutdownError != nil {
 		return fmt.Errorf("shut down cleanly within %s: %w", shutdownGrace, shutdownError)
 	}
 

@@ -14,22 +14,22 @@ func NewJobScheduler(backgroundJobs []IBackgroundJob) *JobScheduler {
 }
 
 // StartAll with no jobs is how background work is switched off.
-func (jobScheduler *JobScheduler) StartAll(executionContext context.Context) {
-	for _, backgroundJob := range jobScheduler.backgroundJobs {
+func (j *JobScheduler) StartAll(executionContext context.Context) {
+	for _, backgroundJob := range j.backgroundJobs {
 		backgroundJob.Start(executionContext)
 	}
 }
 
 // StopAll stops jobs in order without waiting for in-flight work; the context owner decides how long to wait.
-func (jobScheduler *JobScheduler) StopAll() {
-	for _, backgroundJob := range jobScheduler.backgroundJobs {
+func (j *JobScheduler) StopAll() {
+	for _, backgroundJob := range j.backgroundJobs {
 		backgroundJob.Stop()
 	}
 }
 
 // WaitAll waits until every job's in-flight round has ended, or the context gives up first; it is how the caller knows nothing is still running.
-func (jobScheduler *JobScheduler) WaitAll(executionContext context.Context) bool {
-	for _, backgroundJob := range jobScheduler.backgroundJobs {
+func (j *JobScheduler) WaitAll(executionContext context.Context) bool {
+	for _, backgroundJob := range j.backgroundJobs {
 		select {
 		case <-backgroundJob.Finished():
 		case <-executionContext.Done():

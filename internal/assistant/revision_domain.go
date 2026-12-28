@@ -13,12 +13,12 @@ type AssistantPendingRevisionDomain struct {
 }
 
 // CheckActionableBy checks ownership before state, so probing someone else's proposal reads as not found rather than handled.
-func (assistantPendingRevisionDomain AssistantPendingRevisionDomain) CheckActionableBy(viewerID uint) error {
-	if viewerID == 0 || assistantPendingRevisionDomain.assistantPendingRevision.OwnerID != viewerID {
-		return AssistantPendingRevisionNotFound(assistantPendingRevisionDomain.assistantPendingRevision.ID)
+func (a AssistantPendingRevisionDomain) CheckActionableBy(viewerID uint) error {
+	if viewerID == 0 || a.assistantPendingRevision.OwnerID != viewerID {
+		return AssistantPendingRevisionNotFound(a.assistantPendingRevision.ID)
 	}
 
-	if AssistantPendingRevisionStatusVo(assistantPendingRevisionDomain.assistantPendingRevision.Status) !=
+	if AssistantPendingRevisionStatusVo(a.assistantPendingRevision.Status) !=
 		AssistantPendingRevisionPending {
 		return AssistantPendingRevisionResolved()
 	}
@@ -27,18 +27,18 @@ func (assistantPendingRevisionDomain AssistantPendingRevisionDomain) CheckAction
 }
 
 // CheckUnchangedSince compares instants, not representations, since the store may hand back another location.
-func (assistantPendingRevisionDomain AssistantPendingRevisionDomain) CheckUnchangedSince(
+func (a AssistantPendingRevisionDomain) CheckUnchangedSince(
 	subjectUpdatedAt time.Time,
 ) error {
-	if !assistantPendingRevisionDomain.assistantPendingRevision.SubjectUpdatedAt.Equal(subjectUpdatedAt) {
+	if !a.assistantPendingRevision.SubjectUpdatedAt.Equal(subjectUpdatedAt) {
 		return AssistantPendingRevisionStale()
 	}
 
 	return nil
 }
 
-func (assistantPendingRevisionDomain AssistantPendingRevisionDomain) ToDto() AssistantPendingRevisionDto {
-	return assistantPendingRevisionDomain.assistantPendingRevision.ToDto()
+func (a AssistantPendingRevisionDomain) ToDto() AssistantPendingRevisionDto {
+	return a.assistantPendingRevision.ToDto()
 }
 
 var ErrAssistantPendingRevisionNotFound = errors.New("assistant pending revision not found")
@@ -86,13 +86,13 @@ func NewAssistantRevisionProposalDomain(
 	}
 }
 
-func (assistantRevisionProposalDomain AssistantRevisionProposalDomain) AppliesDirectly() bool {
-	return assistantRevisionProposalDomain.createdInConversation &&
-		assistantRevisionProposalDomain.proposal.Target.BotReferenceCount == 0
+func (a AssistantRevisionProposalDomain) AppliesDirectly() bool {
+	return a.createdInConversation &&
+		a.proposal.Target.BotReferenceCount == 0
 }
 
-func (assistantRevisionProposalDomain AssistantRevisionProposalDomain) ToEntity() AssistantPendingRevision {
-	proposal := assistantRevisionProposalDomain.proposal
+func (a AssistantRevisionProposalDomain) ToEntity() AssistantPendingRevision {
+	proposal := a.proposal
 
 	return AssistantPendingRevision{
 		OwnerID:          proposal.ViewerID,
@@ -104,6 +104,6 @@ func (assistantRevisionProposalDomain AssistantRevisionProposalDomain) ToEntity(
 		Content:          proposal.Content,
 		SubjectUpdatedAt: proposal.Target.UpdatedAt.UTC(),
 		Status:           string(AssistantPendingRevisionPending),
-		ProposedAt:       assistantRevisionProposalDomain.proposedAt.UTC(),
+		ProposedAt:       a.proposedAt.UTC(),
 	}
 }

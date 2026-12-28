@@ -27,9 +27,9 @@ type keptNameError struct {
 	cause error
 }
 
-func (e keptNameError) Error() string { return e.text }
+func (k keptNameError) Error() string { return k.text }
 
-func (e keptNameError) Unwrap() error { return e.cause }
+func (k keptNameError) Unwrap() error { return k.cause }
 
 // Keep returns err with the package names an answer has always shown. label is the package the type stood in; a type
 // whose name ends in Vo stood in vo. An error that names none of our types is returned as it is.

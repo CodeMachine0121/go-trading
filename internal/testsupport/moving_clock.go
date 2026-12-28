@@ -16,15 +16,15 @@ func NewMovingClock(currentTime time.Time) *MovingClock {
 	return &MovingClock{currentTime: currentTime}
 }
 
-func (clock *MovingClock) Now() time.Time {
-	clock.mutex.Lock()
-	defer clock.mutex.Unlock()
+func (m *MovingClock) Now() time.Time {
+	m.mutex.Lock()
+	defer m.mutex.Unlock()
 
-	return clock.currentTime
+	return m.currentTime
 }
 
-func (clock *MovingClock) MoveTo(currentTime time.Time) {
-	clock.mutex.Lock()
-	defer clock.mutex.Unlock()
-	clock.currentTime = currentTime
+func (m *MovingClock) MoveTo(currentTime time.Time) {
+	m.mutex.Lock()
+	defer m.mutex.Unlock()
+	m.currentTime = currentTime
 }

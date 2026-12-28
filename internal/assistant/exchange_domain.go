@@ -35,28 +35,28 @@ func NewAssistantExchangeDomain(
 }
 
 // Request builds the next round trip: recent messages with this question last, allowed queries, previous rounds and whether the query limit is reached.
-func (assistantExchangeDomain AssistantExchangeDomain) Request() AssistantTurnRequestVo {
-	messages := make([]AssistantMessageVo, 0, len(assistantExchangeDomain.recentMessages)+1)
-	messages = append(messages, assistantExchangeDomain.recentMessages...)
+func (a AssistantExchangeDomain) Request() AssistantTurnRequestVo {
+	messages := make([]AssistantMessageVo, 0, len(a.recentMessages)+1)
+	messages = append(messages, a.recentMessages...)
 	messages = append(messages, AssistantMessageVo{
 		Role:    AssistantMessageRoleAsk,
-		Content: assistantExchangeDomain.ask,
+		Content: a.ask,
 	})
 
 	return AssistantTurnRequestVo{
 		Messages:          messages,
-		Declarations:      assistantExchangeDomain.declarations,
-		Rounds:            assistantExchangeDomain.rounds,
-		QueryLimitReached: assistantExchangeDomain.queryRounds.ReachedLimit(),
-		AnswerLengthLimit: assistantExchangeDomain.answerLengthLimit,
+		Declarations:      a.declarations,
+		Rounds:            a.rounds,
+		QueryLimitReached: a.queryRounds.ReachedLimit(),
+		AnswerLengthLimit: a.answerLengthLimit,
 	}
 }
 
 // AllowedCalls returns the first calls that fit the remaining allowance, since the assistant may request several at once.
-func (assistantExchangeDomain AssistantExchangeDomain) AllowedCalls(
+func (a AssistantExchangeDomain) AllowedCalls(
 	calls []AssistantQueryCallVo,
 ) []AssistantQueryCallVo {
-	remaining := assistantExchangeDomain.queryRounds.Remaining()
+	remaining := a.queryRounds.Remaining()
 	if len(calls) <= remaining {
 		return calls
 	}
@@ -65,35 +65,35 @@ func (assistantExchangeDomain AssistantExchangeDomain) AllowedCalls(
 }
 
 // RecordUsage adds every round trip's cost, including lookup-only trips, so long exchanges cannot bypass the allowance.
-func (assistantExchangeDomain AssistantExchangeDomain) RecordUsage(usage int) AssistantExchangeDomain {
-	recorded := assistantExchangeDomain
-	recorded.usage = assistantExchangeDomain.usage + usage
+func (a AssistantExchangeDomain) RecordUsage(usage int) AssistantExchangeDomain {
+	recorded := a
+	recorded.usage = a.usage + usage
 
 	return recorded
 }
 
 // RecordRound keeps the round whole (narration plus all lookups) because that is how it is replayed to the assistant; see AssistantQueryRoundVo.
-func (assistantExchangeDomain AssistantExchangeDomain) RecordRound(
+func (a AssistantExchangeDomain) RecordRound(
 	narration string, exchanges []AssistantQueryExchangeVo,
 ) AssistantExchangeDomain {
 	if len(exchanges) == 0 {
-		return assistantExchangeDomain
+		return a
 	}
 
-	recorded := assistantExchangeDomain
-	recorded.queryRounds = assistantExchangeDomain.queryRounds.Record(len(exchanges))
+	recorded := a
+	recorded.queryRounds = a.queryRounds.Record(len(exchanges))
 
 	recorded.rounds = append(
-		append(make([]AssistantQueryRoundVo, 0, len(assistantExchangeDomain.rounds)+1),
-			assistantExchangeDomain.rounds...),
+		append(make([]AssistantQueryRoundVo, 0, len(a.rounds)+1),
+			a.rounds...),
 		AssistantQueryRoundVo{Narration: narration, Exchanges: exchanges})
 
 	records := make([]AssistantQueryRecord, 0,
-		len(assistantExchangeDomain.records)+len(exchanges))
-	records = append(records, assistantExchangeDomain.records...)
+		len(a.records)+len(exchanges))
+	records = append(records, a.records...)
 
 	// Numbered on from the first lookup of the whole exchange, not afresh in every round.
-	sequence := len(assistantExchangeDomain.records)
+	sequence := len(a.records)
 	for _, exchange := range exchanges {
 		sequence++
 		records = append(records, AssistantQueryRecord{
@@ -112,11 +112,11 @@ func (assistantExchangeDomain AssistantExchangeDomain) RecordRound(
 
 // ToStartedTurn is stored before the assistant is asked, so the answer is visible while being written.
 // It names the replica writing the answer, which is the only one that can finish it.
-func (assistantExchangeDomain AssistantExchangeDomain) ToStartedTurn(
+func (a AssistantExchangeDomain) ToStartedTurn(
 	at time.Time, replicaName string,
 ) AssistantTurn {
 	return AssistantTurn{
-		Ask:         assistantExchangeDomain.ask,
+		Ask:         a.ask,
 		Status:      string(AssistantTurnRunning),
 		ReplicaName: replicaName,
 		CreatedAt:   at.UTC(),
@@ -124,37 +124,37 @@ func (assistantExchangeDomain AssistantExchangeDomain) ToStartedTurn(
 }
 
 // ToAnsweredTurn omits the question, which was fixed when the exchange began.
-func (assistantExchangeDomain AssistantExchangeDomain) ToAnsweredTurn(
+func (a AssistantExchangeDomain) ToAnsweredTurn(
 	turnID uint, answer string,
 ) AssistantTurn {
 	return AssistantTurn{
 		ID:                  turnID,
 		Answer:              answer,
 		Status:              string(AssistantTurnAnswered),
-		Usage:               assistantExchangeDomain.usage,
-		QueryCount:          assistantExchangeDomain.queryRounds.Used(),
-		StoppedAtQueryLimit: assistantExchangeDomain.queryRounds.ReachedLimit(),
-		Queries:             assistantExchangeDomain.records,
+		Usage:               a.usage,
+		QueryCount:          a.queryRounds.Used(),
+		StoppedAtQueryLimit: a.queryRounds.ReachedLimit(),
+		Queries:             a.records,
 	}
 }
 
 // ToEndedTurn closes the exchange with the assistant's last words; saying nothing counts as no answer.
-func (assistantExchangeDomain AssistantExchangeDomain) ToEndedTurn(turnID uint, answer string) AssistantTurn {
+func (a AssistantExchangeDomain) ToEndedTurn(turnID uint, answer string) AssistantTurn {
 	if answer == "" {
-		return assistantExchangeDomain.ToFailedTurn(turnID, AssistantAnsweredNothing().Error())
+		return a.ToFailedTurn(turnID, AssistantAnsweredNothing().Error())
 	}
 
-	return assistantExchangeDomain.ToAnsweredTurn(turnID, answer)
+	return a.ToAnsweredTurn(turnID, answer)
 }
 
 // ToFailedTurn deliberately records zero usage so failed attempts never consume the person's daily allowance, and drops the lookups since there is no answer to explain.
-func (assistantExchangeDomain AssistantExchangeDomain) ToFailedTurn(
+func (a AssistantExchangeDomain) ToFailedTurn(
 	turnID uint, reason string,
 ) AssistantTurn {
 	return AssistantTurn{
 		ID:            turnID,
 		Status:        string(AssistantTurnFailed),
 		FailureReason: reason,
-		QueryCount:    assistantExchangeDomain.queryRounds.Used(),
+		QueryCount:    a.queryRounds.Used(),
 	}
 }

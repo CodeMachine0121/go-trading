@@ -95,20 +95,20 @@ func reachableFrom(t *testing.T, root any) reachableObjects {
 	return objects
 }
 
-func (objects reachableObjects) follow(t *testing.T, value reflect.Value) {
+func (r reachableObjects) follow(t *testing.T, value reflect.Value) {
 	t.Helper()
 	switch value.Kind() {
 	case reflect.Pointer:
-		if value.IsNil() || objects[value.Type()][value.Pointer()] {
+		if value.IsNil() || r[value.Type()][value.Pointer()] {
 			return
 		}
-		if objects[value.Type()] == nil {
-			objects[value.Type()] = map[uintptr]bool{}
+		if r[value.Type()] == nil {
+			r[value.Type()] = map[uintptr]bool{}
 		}
-		objects[value.Type()][value.Pointer()] = true
-		objects.follow(t, value.Elem())
+		r[value.Type()][value.Pointer()] = true
+		r.follow(t, value.Elem())
 	case reflect.Interface:
-		objects.follow(t, value.Elem())
+		r.follow(t, value.Elem())
 	case reflect.Struct:
 		// What other libraries keep inside is theirs, except the routes gin keeps.
 		packagePath := value.Type().PkgPath()
@@ -116,19 +116,19 @@ func (objects reachableObjects) follow(t *testing.T, value reflect.Value) {
 			return
 		}
 		for index := range value.NumField() {
-			objects.follow(t, value.Field(index))
+			r.follow(t, value.Field(index))
 		}
 	case reflect.Slice, reflect.Array:
 		for index := range value.Len() {
-			objects.follow(t, value.Index(index))
+			r.follow(t, value.Index(index))
 		}
 	case reflect.Map:
 		for entries := value.MapRange(); entries.Next(); {
-			objects.follow(t, entries.Value())
+			r.follow(t, entries.Value())
 		}
 	case reflect.Func:
 		if value.Type() == reflect.TypeFor[gin.HandlerFunc]() && !value.IsNil() && value.CanAddr() {
-			objects.followHandler(t, value)
+			r.followHandler(t, value)
 		}
 	default:
 	}
@@ -136,7 +136,7 @@ func (objects reachableObjects) follow(t *testing.T, value reflect.Value) {
 
 // followHandler goes on at the object whose method the handler is. Go keeps such a method value as a pointer to the
 // code followed by the object, which reflection does not offer.
-func (objects reachableObjects) followHandler(t *testing.T, handler reflect.Value) {
+func (r reachableObjects) followHandler(t *testing.T, handler reflect.Value) {
 	t.Helper()
 	handlerName := functionName(runtime.FuncForPC(handler.Pointer()).Name())
 	owner, _, isMethod := strings.Cut(strings.Replace(handlerName, "(*", "", 1), ")")
@@ -150,7 +150,7 @@ func (objects reachableObjects) followHandler(t *testing.T, handler reflect.Valu
 		}
 		methodValue := *(*unsafe.Pointer)(unsafe.Pointer(handler.UnsafeAddr()))
 		receiver := *(*unsafe.Pointer)(unsafe.Add(methodValue, unsafe.Sizeof(uintptr(0))))
-		objects.follow(t, reflect.NewAt(ownerType.Elem(), receiver))
+		r.follow(t, reflect.NewAt(ownerType.Elem(), receiver))
 
 		return
 	}

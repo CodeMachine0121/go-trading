@@ -92,24 +92,24 @@ func Register(router gin.IRouter, deps Deps) Feature {
 
 // queriesOffered is the complete list of what the assistant may do; deleting scripts and strategies and bot
 // control are absent by design (removing chart drawings reaches only the assistant's own), and each query calls the same use case a person does.
-func (deps Deps) queriesOffered(assistantRevisionUseCase *AssistantRevisionUseCase) []IAssistantQuery {
+func (d Deps) queriesOffered(assistantRevisionUseCase *AssistantRevisionUseCase) []IAssistantQuery {
 	return []IAssistantQuery{
-		NewTradingSymbolListAssistantQuery(deps.TradingSymbols),
-		NewKCandleSeriesAssistantQuery(deps.KCandles, deps.CandleLimit),
-		NewKCandleRangeAssistantQuery(deps.KCandles, deps.CandleLimit),
-		NewIndicatorCalculationAssistantQuery(deps.Indicators),
-		NewStrategyScriptListAssistantQuery(deps.StrategyScripts),
-		NewStrategyScriptGetAssistantQuery(deps.StrategyScriptAccess),
-		NewStrategyScriptCreateAssistantQuery(deps.StrategyScripts, assistantRevisionUseCase),
+		NewTradingSymbolListAssistantQuery(d.TradingSymbols),
+		NewKCandleSeriesAssistantQuery(d.KCandles, d.CandleLimit),
+		NewKCandleRangeAssistantQuery(d.KCandles, d.CandleLimit),
+		NewIndicatorCalculationAssistantQuery(d.Indicators),
+		NewStrategyScriptListAssistantQuery(d.StrategyScripts),
+		NewStrategyScriptGetAssistantQuery(d.StrategyScriptAccess),
+		NewStrategyScriptCreateAssistantQuery(d.StrategyScripts, assistantRevisionUseCase),
 		NewStrategyScriptUpdateAssistantQuery(assistantRevisionUseCase),
-		NewTradingStrategyListAssistantQuery(deps.TradingStrategies),
-		NewTradingStrategyGetAssistantQuery(deps.TradingStrategies),
-		NewTradingStrategyCreateAssistantQuery(deps.TradingStrategies, assistantRevisionUseCase),
+		NewTradingStrategyListAssistantQuery(d.TradingStrategies),
+		NewTradingStrategyGetAssistantQuery(d.TradingStrategies),
+		NewTradingStrategyCreateAssistantQuery(d.TradingStrategies, assistantRevisionUseCase),
 		NewTradingStrategyUpdateAssistantQuery(assistantRevisionUseCase),
-		NewTradingStrategyBacktestAssistantQuery(deps.TradingStrategyBacktests),
-		NewChartDrawingCreateAssistantQuery(deps.ChartDrawings, deps.ChartDrawingLimits),
-		NewChartDrawingListAssistantQuery(deps.ChartDrawings),
-		NewChartDrawingRemoveAssistantQuery(deps.ChartDrawings),
+		NewTradingStrategyBacktestAssistantQuery(d.TradingStrategyBacktests),
+		NewChartDrawingCreateAssistantQuery(d.ChartDrawings, d.ChartDrawingLimits),
+		NewChartDrawingListAssistantQuery(d.ChartDrawings),
+		NewChartDrawingRemoveAssistantQuery(d.ChartDrawings),
 	}
 }
 
@@ -120,10 +120,10 @@ type AssistantAskRequest struct {
 }
 
 // ToAskDto takes the asker from the argument, never the body, so a caller cannot ask as someone else.
-func (assistantAskRequest AssistantAskRequest) ToAskDto(viewerID uint) AssistantAskDto {
+func (a AssistantAskRequest) ToAskDto(viewerID uint) AssistantAskDto {
 	return AssistantAskDto{
-		ConversationID: assistantAskRequest.ConversationID,
-		Question:       assistantAskRequest.Question,
+		ConversationID: a.ConversationID,
+		Question:       a.Question,
 		ViewerID:       viewerID,
 	}
 }

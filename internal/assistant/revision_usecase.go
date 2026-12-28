@@ -33,13 +33,13 @@ func NewAssistantRevisionUseCase(
 
 // Revise checks the rewrite first, so one that could never be carried out is refused to the assistant rather than
 // left for the owner; it then writes it now or leaves it pending, and returns what the assistant should read.
-func (assistantRevisionUseCase *AssistantRevisionUseCase) Revise(
+func (u *AssistantRevisionUseCase) Revise(
 	executionContext context.Context,
 	origin AssistantQueryOriginVo,
 	subjectKind AssistantRevisionSubjectKindVo,
 	content string,
 ) (string, error) {
-	applier, applierError := assistantRevisionUseCase.applierFor(string(subjectKind))
+	applier, applierError := u.applierFor(string(subjectKind))
 	if applierError != nil {
 		return "", applierError
 	}
@@ -49,7 +49,7 @@ func (assistantRevisionUseCase *AssistantRevisionUseCase) Revise(
 		return "", inspectError
 	}
 
-	createdInConversation, existsError := assistantRevisionUseCase.createdSubjectRepository.Exists(
+	createdInConversation, existsError := u.createdSubjectRepository.Exists(
 		executionContext, origin.ConversationID, string(subjectKind), target.ID)
 	if existsError != nil {
 		return "", existsError
@@ -62,12 +62,12 @@ func (assistantRevisionUseCase *AssistantRevisionUseCase) Revise(
 		SubjectKind:    string(subjectKind),
 		Target:         target,
 		Content:        content,
-	}, createdInConversation, assistantRevisionUseCase.now())
+	}, createdInConversation, u.now())
 	if proposalDomain.AppliesDirectly() {
 		return applier.Apply(executionContext, origin.ViewerID, content)
 	}
 
-	savedRevision, saveError := assistantRevisionUseCase.pendingRevisionRepository.Save(
+	savedRevision, saveError := u.pendingRevisionRepository.Save(
 		executionContext, proposalDomain.ToEntity())
 	if saveError != nil {
 		return "", saveError
@@ -80,29 +80,29 @@ func (assistantRevisionUseCase *AssistantRevisionUseCase) Revise(
 	})
 }
 
-func (assistantRevisionUseCase *AssistantRevisionUseCase) RecordCreatedSubject(
+func (u *AssistantRevisionUseCase) RecordCreatedSubject(
 	executionContext context.Context,
 	origin AssistantQueryOriginVo,
 	subjectKind AssistantRevisionSubjectKindVo,
 	subjectID uint,
 ) error {
-	return assistantRevisionUseCase.createdSubjectRepository.Save(executionContext, AssistantCreatedSubject{
+	return u.createdSubjectRepository.Save(executionContext, AssistantCreatedSubject{
 		ConversationID: origin.ConversationID,
 		SubjectKind:    string(subjectKind),
 		SubjectID:      subjectID,
-		CreatedAt:      assistantRevisionUseCase.now().UTC(),
+		CreatedAt:      u.now().UTC(),
 	})
 }
 
 // RecordCreation never fails the creation it follows: the thing is already stored, and reporting a failure would
 // only make the assistant create it again. Forgetting it just means rewriting it later needs confirming.
-func (assistantRevisionUseCase *AssistantRevisionUseCase) RecordCreation(
+func (u *AssistantRevisionUseCase) RecordCreation(
 	executionContext context.Context,
 	origin AssistantQueryOriginVo,
 	subjectKind AssistantRevisionSubjectKindVo,
 	subjectID uint,
 ) {
-	if recordError := assistantRevisionUseCase.RecordCreatedSubject(
+	if recordError := u.RecordCreatedSubject(
 		executionContext, origin, subjectKind, subjectID); recordError != nil {
 		log.Printf("remember %s %d created in conversation %d: %v",
 			subjectKind, subjectID, origin.ConversationID, recordError)
@@ -111,10 +111,10 @@ func (assistantRevisionUseCase *AssistantRevisionUseCase) RecordCreation(
 
 // Confirm claims the proposal before writing, so it is written at most once, and hands it back to
 // pending when the ordinary rewrite refuses it, so the owner can deal with the reason and confirm again.
-func (assistantRevisionUseCase *AssistantRevisionUseCase) Confirm(
+func (u *AssistantRevisionUseCase) Confirm(
 	executionContext context.Context, viewerID uint, id uint,
 ) (AssistantPendingRevisionDto, error) {
-	revisionDomain, findError := assistantRevisionUseCase.findActionable(executionContext, viewerID, id)
+	revisionDomain, findError := u.findActionable(executionContext, viewerID, id)
 	if findError != nil {
 		return AssistantPendingRevisionDto{}, findError
 	}
@@ -122,7 +122,7 @@ func (assistantRevisionUseCase *AssistantRevisionUseCase) Confirm(
 	pendingRevision := revisionDomain.ToDto()
 	content := string(pendingRevision.Content)
 
-	applier, applierError := assistantRevisionUseCase.applierFor(pendingRevision.SubjectKind)
+	applier, applierError := u.applierFor(pendingRevision.SubjectKind)
 	if applierError != nil {
 		return AssistantPendingRevisionDto{}, applierError
 	}
@@ -136,7 +136,7 @@ func (assistantRevisionUseCase *AssistantRevisionUseCase) Confirm(
 		return AssistantPendingRevisionDto{}, staleError
 	}
 
-	confirmedRevision, claimError := assistantRevisionUseCase.transition(
+	confirmedRevision, claimError := u.transition(
 		executionContext, pendingRevision, AssistantPendingRevisionPending, AssistantPendingRevisionConfirmed)
 	if claimError != nil {
 		return AssistantPendingRevisionDto{}, claimError
@@ -144,7 +144,7 @@ func (assistantRevisionUseCase *AssistantRevisionUseCase) Confirm(
 
 	if _, applyError := applier.Apply(executionContext, viewerID, content); applyError != nil {
 		// Detached from the request, since a press that timed out or was abandoned must still hand the revision back.
-		_, reopenError := assistantRevisionUseCase.transition(
+		_, reopenError := u.transition(
 			context.WithoutCancel(executionContext), confirmedRevision,
 			AssistantPendingRevisionConfirmed, AssistantPendingRevisionPending)
 
@@ -154,23 +154,23 @@ func (assistantRevisionUseCase *AssistantRevisionUseCase) Confirm(
 	return confirmedRevision, nil
 }
 
-func (assistantRevisionUseCase *AssistantRevisionUseCase) Reject(
+func (u *AssistantRevisionUseCase) Reject(
 	executionContext context.Context, viewerID uint, id uint,
 ) (AssistantPendingRevisionDto, error) {
-	revisionDomain, findError := assistantRevisionUseCase.findActionable(executionContext, viewerID, id)
+	revisionDomain, findError := u.findActionable(executionContext, viewerID, id)
 	if findError != nil {
 		return AssistantPendingRevisionDto{}, findError
 	}
 
-	return assistantRevisionUseCase.transition(
+	return u.transition(
 		executionContext, revisionDomain.ToDto(),
 		AssistantPendingRevisionPending, AssistantPendingRevisionRejected)
 }
 
-func (assistantRevisionUseCase *AssistantRevisionUseCase) applierFor(
+func (u *AssistantRevisionUseCase) applierFor(
 	subjectKind string,
 ) (IAssistantRevisionApplier, error) {
-	for _, applier := range assistantRevisionUseCase.appliers {
+	for _, applier := range u.appliers {
 		if string(applier.SubjectKind()) == subjectKind {
 			return applier, nil
 		}
@@ -179,10 +179,10 @@ func (assistantRevisionUseCase *AssistantRevisionUseCase) applierFor(
 	return nil, fmt.Errorf("no assistant revision applier for %q", subjectKind)
 }
 
-func (assistantRevisionUseCase *AssistantRevisionUseCase) findActionable(
+func (u *AssistantRevisionUseCase) findActionable(
 	executionContext context.Context, viewerID uint, id uint,
 ) (AssistantPendingRevisionDomain, error) {
-	assistantPendingRevision, findError := assistantRevisionUseCase.pendingRevisionRepository.FindByID(
+	assistantPendingRevision, findError := u.pendingRevisionRepository.FindByID(
 		executionContext, id)
 	if findError != nil {
 		return AssistantPendingRevisionDomain{}, findError
@@ -194,13 +194,13 @@ func (assistantRevisionUseCase *AssistantRevisionUseCase) findActionable(
 }
 
 // transition loses a race to a simultaneous press as "already handled", the same answer the press would get a moment later.
-func (assistantRevisionUseCase *AssistantRevisionUseCase) transition(
+func (u *AssistantRevisionUseCase) transition(
 	executionContext context.Context,
 	revision AssistantPendingRevisionDto,
 	from AssistantPendingRevisionStatusVo,
 	to AssistantPendingRevisionStatusVo,
 ) (AssistantPendingRevisionDto, error) {
-	transitioned, transitionError := assistantRevisionUseCase.pendingRevisionRepository.TransitionStatus(
+	transitioned, transitionError := u.pendingRevisionRepository.TransitionStatus(
 		executionContext, revision.ID, string(from), string(to))
 	if transitionError != nil {
 		return AssistantPendingRevisionDto{}, transitionError

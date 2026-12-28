@@ -76,12 +76,12 @@ func newAssistantConversationUseCaseUnderTest(
 	}
 }
 
-func (fixture assistantConversationUseCaseUnderTest) expectNewConversation(
+func (a assistantConversationUseCaseUnderTest) expectNewConversation(
 	conversationID uint,
 ) *Conversation {
 	startedConversation := &Conversation{}
 
-	fixture.conversationRepository.EXPECT().Save(mock.Anything, mock.Anything).
+	a.conversationRepository.EXPECT().Save(mock.Anything, mock.Anything).
 		RunAndReturn(func(
 			_ context.Context, conversation Conversation,
 		) (Conversation, error) {
@@ -95,12 +95,12 @@ func (fixture assistantConversationUseCaseUnderTest) expectNewConversation(
 	return startedConversation
 }
 
-func (fixture assistantConversationUseCaseUnderTest) expectAppendedTurn(
+func (a assistantConversationUseCaseUnderTest) expectAppendedTurn(
 	conversationID uint,
 ) *AssistantTurn {
 	startedTurn := &AssistantTurn{}
 
-	fixture.conversationRepository.EXPECT().AppendTurn(mock.Anything, conversationID, mock.Anything).
+	a.conversationRepository.EXPECT().AppendTurn(mock.Anything, conversationID, mock.Anything).
 		RunAndReturn(func(
 			_ context.Context, _ uint, turn AssistantTurn,
 		) (AssistantTurn, error) {
@@ -114,13 +114,13 @@ func (fixture assistantConversationUseCaseUnderTest) expectAppendedTurn(
 }
 
 // awaitCompletedTurn waits up to two seconds for the answer written by the background goroutine, failing rather than hanging.
-func (fixture assistantConversationUseCaseUnderTest) awaitCompletedTurn(
+func (a assistantConversationUseCaseUnderTest) awaitCompletedTurn(
 	t *testing.T,
 ) AssistantTurn {
 	t.Helper()
 
 	select {
-	case completedTurn := <-fixture.completedTurns:
+	case completedTurn := <-a.completedTurns:
 		return completedTurn
 	case <-time.After(2 * time.Second):
 		t.Fatal("答案沒有被寫回那一列——它應該在連線之外跑完再補上")
@@ -130,8 +130,8 @@ func (fixture assistantConversationUseCaseUnderTest) awaitCompletedTurn(
 }
 
 // expectUsageToday stubs today's spend, which every ask reads before spending anything.
-func (fixture assistantConversationUseCaseUnderTest) expectUsageToday(usageToday int) {
-	fixture.conversationRepository.EXPECT().
+func (a assistantConversationUseCaseUnderTest) expectUsageToday(usageToday int) {
+	a.conversationRepository.EXPECT().
 		SumUsageBetween(mock.Anything, dayStart, dayEnd).
 		Return(usageToday, nil).Once()
 }

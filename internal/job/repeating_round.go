@@ -66,40 +66,40 @@ func newRepeatingRoundOnDuty(
 	})
 }
 
-func (repeatingRound *repeatingRound) Start(executionContext context.Context) {
+func (r *repeatingRound) Start(executionContext context.Context) {
 	go func() {
-		defer close(repeatingRound.finished)
+		defer close(r.finished)
 
-		ticker := repeatingRound.openWith(func() { repeatingRound.runRound(executionContext) })
+		ticker := r.openWith(func() { r.runRound(executionContext) })
 		defer ticker.Stop()
 
 		for {
 			select {
-			case <-repeatingRound.done:
+			case <-r.done:
 			case <-executionContext.Done():
 			case <-ticker.C:
 			}
 
 			// Asked again, because select picks randomly when a tick is already pending.
 			select {
-			case <-repeatingRound.done:
+			case <-r.done:
 				return
 			case <-executionContext.Done():
 				return
 			default:
 			}
 
-			repeatingRound.runRound(executionContext)
+			r.runRound(executionContext)
 		}
 	}()
 }
 
 // Stop lets a running round finish and is idempotent.
-func (repeatingRound *repeatingRound) Stop() {
-	repeatingRound.stopOnce()
+func (r *repeatingRound) Stop() {
+	r.stopOnce()
 }
 
 // Finished closes once the job has stopped and its in-flight round has ended.
-func (repeatingRound *repeatingRound) Finished() <-chan struct{} {
-	return repeatingRound.finished
+func (r *repeatingRound) Finished() <-chan struct{} {
+	return r.finished
 }

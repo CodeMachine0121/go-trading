@@ -72,12 +72,12 @@ func NewSubmittedDecimalVo(text string) (SubmittedDecimalVo, error) {
 	return SubmittedDecimalVo{value: value}, nil
 }
 
-func (submittedDecimalVo SubmittedDecimalVo) ToDecimal() decimal.Decimal {
-	return submittedDecimalVo.value
+func (s SubmittedDecimalVo) ToDecimal() decimal.Decimal {
+	return s.value
 }
 
 // UnmarshalJSON reads a JSON number or a quoted one; null leaves the number at zero, as leaving it out does.
-func (submittedDecimalVo *SubmittedDecimalVo) UnmarshalJSON(data []byte) error {
+func (s *SubmittedDecimalVo) UnmarshalJSON(data []byte) error {
 	text := string(data)
 	if text == "null" {
 		return nil
@@ -93,7 +93,7 @@ func (submittedDecimalVo *SubmittedDecimalVo) UnmarshalJSON(data []byte) error {
 	if readError != nil {
 		return fmt.Errorf("error decoding string '%s': %w", text, readError)
 	}
-	*submittedDecimalVo = readDecimalVo
+	*s = readDecimalVo
 
 	return nil
 }
@@ -104,26 +104,26 @@ type OptionalSubmittedDecimalVo struct {
 	isGiven   bool
 }
 
-func (optionalDecimalVo OptionalSubmittedDecimalVo) ToNullDecimal() decimal.NullDecimal {
-	return decimal.NullDecimal{Decimal: optionalDecimalVo.submitted.ToDecimal(), Valid: optionalDecimalVo.isGiven}
+func (o OptionalSubmittedDecimalVo) ToNullDecimal() decimal.NullDecimal {
+	return decimal.NullDecimal{Decimal: o.submitted.ToDecimal(), Valid: o.isGiven}
 }
 
 // ToDecimalPointer is nil when no number was given.
-func (optionalDecimalVo OptionalSubmittedDecimalVo) ToDecimalPointer() *decimal.Decimal {
-	if !optionalDecimalVo.isGiven {
+func (o OptionalSubmittedDecimalVo) ToDecimalPointer() *decimal.Decimal {
+	if !o.isGiven {
 		return nil
 	}
 
-	return new(optionalDecimalVo.submitted.ToDecimal())
+	return new(o.submitted.ToDecimal())
 }
 
 // UnmarshalJSON accepts what SubmittedDecimalVo accepts.
-func (optionalDecimalVo *OptionalSubmittedDecimalVo) UnmarshalJSON(data []byte) error {
+func (o *OptionalSubmittedDecimalVo) UnmarshalJSON(data []byte) error {
 	readDecimalVo := OptionalSubmittedDecimalVo{isGiven: string(data) != "null"}
 	if readError := readDecimalVo.submitted.UnmarshalJSON(data); readError != nil {
 		return readError
 	}
-	*optionalDecimalVo = readDecimalVo
+	*o = readDecimalVo
 
 	return nil
 }
@@ -132,13 +132,13 @@ func (optionalDecimalVo *OptionalSubmittedDecimalVo) UnmarshalJSON(data []byte) 
 type SubmittedDecimalsVo []SubmittedDecimalVo
 
 // ToDecimals keeps a list left out (nil) apart from an empty one.
-func (submittedDecimalsVo SubmittedDecimalsVo) ToDecimals() []decimal.Decimal {
-	if submittedDecimalsVo == nil {
+func (s SubmittedDecimalsVo) ToDecimals() []decimal.Decimal {
+	if s == nil {
 		return nil
 	}
 
-	decimals := make([]decimal.Decimal, 0, len(submittedDecimalsVo))
-	for _, submittedDecimalVo := range submittedDecimalsVo {
+	decimals := make([]decimal.Decimal, 0, len(s))
+	for _, submittedDecimalVo := range s {
 		decimals = append(decimals, submittedDecimalVo.ToDecimal())
 	}
 

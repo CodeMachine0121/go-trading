@@ -13,31 +13,31 @@ func NewConversationDomain(ownerID uint) ConversationDomain {
 }
 
 // ID is zero until the conversation is stored.
-func (conversationDomain ConversationDomain) ID() uint {
-	return conversationDomain.conversation.ID
+func (c ConversationDomain) ID() uint {
+	return c.conversation.ID
 }
 
 // StartedWith is what is stored of a new conversation: its owner, and its first exchange.
-func (conversationDomain ConversationDomain) StartedWith(turn AssistantTurn) Conversation {
+func (c ConversationDomain) StartedWith(turn AssistantTurn) Conversation {
 	return Conversation{
-		OwnerID:      conversationDomain.conversation.OwnerID,
+		OwnerID:      c.conversation.OwnerID,
 		LastActiveAt: turn.CreatedAt,
 		Turns:        []AssistantTurn{turn},
 	}
 }
 
 // RequireOwnership returns the same not-found error for non-owners so identifiers cannot be probed; a zero viewer owns nothing.
-func (conversationDomain ConversationDomain) RequireOwnership(viewerID uint) error {
-	if viewerID == 0 || conversationDomain.conversation.OwnerID != viewerID {
-		return ConversationNotFound(conversationDomain.conversation.ID)
+func (c ConversationDomain) RequireOwnership(viewerID uint) error {
+	if viewerID == 0 || c.conversation.OwnerID != viewerID {
+		return ConversationNotFound(c.conversation.ID)
 	}
 
 	return nil
 }
 
 // HasAnswerInFlight reports whether an answer is still being written, which refuses a new question; failed exchanges do not block.
-func (conversationDomain ConversationDomain) HasAnswerInFlight() bool {
-	for _, turn := range conversationDomain.conversation.Turns {
+func (c ConversationDomain) HasAnswerInFlight() bool {
+	for _, turn := range c.conversation.Turns {
 		if NewAssistantTurnStatusVo(turn.Status) == AssistantTurnRunning {
 			return true
 		}
@@ -47,9 +47,9 @@ func (conversationDomain ConversationDomain) HasAnswerInFlight() bool {
 }
 
 // RecentMessages returns the last limit answered messages, earliest first, excluding tool lookups and unanswered exchanges so the assistant does not think it declined them.
-func (conversationDomain ConversationDomain) RecentMessages(limit int) []AssistantMessageVo {
-	answeredMessages := make([]conversationMessage, 0, len(conversationDomain.conversation.Turns)*2)
-	for _, message := range conversationDomain.messages() {
+func (c ConversationDomain) RecentMessages(limit int) []AssistantMessageVo {
+	answeredMessages := make([]conversationMessage, 0, len(c.conversation.Turns)*2)
+	for _, message := range c.messages() {
 		if message.Status != AssistantTurnAnswered {
 			continue
 		}
@@ -74,8 +74,8 @@ func (conversationDomain ConversationDomain) RecentMessages(limit int) []Assista
 }
 
 // ToDto includes running and failed exchanges with their status so a returning reader can tell "still going" from "broke" instead of re-asking.
-func (conversationDomain ConversationDomain) ToDto() ConversationDto {
-	messages := conversationDomain.messages()
+func (c ConversationDomain) ToDto() ConversationDto {
+	messages := c.messages()
 
 	messageDtos := make([]ConversationMessageDto, 0, len(messages))
 	for _, message := range messages {
@@ -93,18 +93,18 @@ func (conversationDomain ConversationDomain) ToDto() ConversationDto {
 	}
 
 	return ConversationDto{
-		ID:           conversationDomain.conversation.ID,
-		LastActiveAt: conversationDomain.conversation.LastActiveAt.UTC(),
+		ID:           c.conversation.ID,
+		LastActiveAt: c.conversation.LastActiveAt.UTC(),
 		Messages:     messageDtos,
 	}
 }
 
 // ToSummaryDto includes the message count, which distinguishes unnamed conversations at a glance.
-func (conversationDomain ConversationDomain) ToSummaryDto() ConversationSummaryDto {
+func (c ConversationDomain) ToSummaryDto() ConversationSummaryDto {
 	return ConversationSummaryDto{
-		ID:           conversationDomain.conversation.ID,
-		LastActiveAt: conversationDomain.conversation.LastActiveAt.UTC(),
-		MessageCount: len(conversationDomain.messages()),
+		ID:           c.conversation.ID,
+		LastActiveAt: c.conversation.LastActiveAt.UTC(),
+		MessageCount: len(c.messages()),
 	}
 }
 
@@ -124,9 +124,9 @@ type conversationMessage struct {
 }
 
 // messages unfolds exchanges earliest first; an unanswered exchange yields only its question, carrying the status instead of a blank reply.
-func (conversationDomain ConversationDomain) messages() []conversationMessage {
-	messages := make([]conversationMessage, 0, len(conversationDomain.conversation.Turns)*2)
-	for _, turn := range conversationDomain.conversation.Turns {
+func (c ConversationDomain) messages() []conversationMessage {
+	messages := make([]conversationMessage, 0, len(c.conversation.Turns)*2)
+	for _, turn := range c.conversation.Turns {
 		status := NewAssistantTurnStatusVo(turn.Status)
 		pendingRevisions := make([]AssistantPendingRevisionDto, 0, len(turn.PendingRevisions))
 		for _, pendingRevision := range turn.PendingRevisions {

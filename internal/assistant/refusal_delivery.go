@@ -19,8 +19,8 @@ type refusalStatus struct {
 // refusalStatuses are looked through in order; what none of them names is a failure behind this program.
 type refusalStatuses []refusalStatus
 
-func (statuses refusalStatuses) respond(ginContext *gin.Context, err error) {
-	for _, candidate := range statuses {
+func (r refusalStatuses) respond(ginContext *gin.Context, err error) {
+	for _, candidate := range r {
 		if slices.ContainsFunc(candidate.refusals, func(refusal error) bool { return errors.Is(err, refusal) }) {
 			ginContext.JSON(candidate.status, gin.H{"message": err.Error()})
 			return

@@ -18,11 +18,11 @@ func NewCorsMiddleware(allowedOrigins []string) *CorsMiddleware {
 }
 
 // Handle ends preflight OPTIONS requests here instead of routing them.
-func (corsMiddleware *CorsMiddleware) Handle(ginContext *gin.Context) {
+func (c *CorsMiddleware) Handle(ginContext *gin.Context) {
 	ginContext.Header("Vary", "Origin")
 
 	requestOrigin := ginContext.GetHeader("Origin")
-	if slices.Contains(corsMiddleware.allowedOrigins, requestOrigin) {
+	if slices.Contains(c.allowedOrigins, requestOrigin) {
 		ginContext.Header("Access-Control-Allow-Origin", requestOrigin)
 		ginContext.Header("Access-Control-Allow-Methods", strings.Join(allowedCorsMethods, ", "))
 		ginContext.Header("Access-Control-Allow-Headers", strings.Join(allowedCorsHeaders, ", "))

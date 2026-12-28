@@ -30,10 +30,10 @@ func newPendingMessageConfig(telegramRequestTimeout time.Duration) PendingMessag
 }
 
 // outlasting keeps a send's claim longer than one Telegram request, or a slow send would be sent again by another replica while still in flight.
-func (pendingMessageConfig PendingMessageConfig) outlasting(telegramRequestTimeout time.Duration) PendingMessageConfig {
-	if pendingMessageConfig.SendTimeout <= 2*telegramRequestTimeout {
-		pendingMessageConfig.SendTimeout = 2*telegramRequestTimeout + 10*time.Second
+func (p PendingMessageConfig) outlasting(telegramRequestTimeout time.Duration) PendingMessageConfig {
+	if p.SendTimeout <= 2*telegramRequestTimeout {
+		p.SendTimeout = 2*telegramRequestTimeout + 10*time.Second
 	}
 
-	return pendingMessageConfig
+	return p
 }

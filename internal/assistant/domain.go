@@ -24,8 +24,8 @@ func NewAssistantAskDomain(question string) (AssistantAskDomain, error) {
 	return AssistantAskDomain{question: trimmedQuestion}, nil
 }
 
-func (assistantAskDomain AssistantAskDomain) Question() string {
-	return assistantAskDomain.question
+func (a AssistantAskDomain) Question() string {
+	return a.question
 }
 
 // ErrAssistantAskEmpty marks a question that is empty or blanks only.

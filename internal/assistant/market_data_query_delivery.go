@@ -20,24 +20,24 @@ func NewTradingSymbolListAssistantQuery(
 	return &TradingSymbolListAssistantQuery{tradingSymbolUseCase: tradingSymbolUseCase}
 }
 
-func (tradingSymbolListAssistantQuery *TradingSymbolListAssistantQuery) Name() string {
+func (t *TradingSymbolListAssistantQuery) Name() string {
 	return "list_trading_symbols"
 }
 
-func (tradingSymbolListAssistantQuery *TradingSymbolListAssistantQuery) Description() string {
+func (t *TradingSymbolListAssistantQuery) Description() string {
 	return "列出系統認得的每一個交易標的（市場代號，例如 BTCUSDT）。" +
 		"任何要查行情或算指標的問題都先用這個確認代號存在，不要自己猜代號。"
 }
 
-func (tradingSymbolListAssistantQuery *TradingSymbolListAssistantQuery) ArgumentSchema() string {
+func (t *TradingSymbolListAssistantQuery) ArgumentSchema() string {
 	return `{"type":"object","properties":{},"additionalProperties":false}`
 }
 
 // Run lists every known market; holding none is an answer, since a fresh system knows of none.
-func (tradingSymbolListAssistantQuery *TradingSymbolListAssistantQuery) Run(
+func (t *TradingSymbolListAssistantQuery) Run(
 	executionContext context.Context, _ AssistantQueryOriginVo, _ string,
 ) (string, error) {
-	tradingSymbolDtos, listError := tradingSymbolListAssistantQuery.tradingSymbolUseCase.List(
+	tradingSymbolDtos, listError := t.tradingSymbolUseCase.List(
 		executionContext)
 	if listError != nil {
 		return "", listError
@@ -77,20 +77,20 @@ func NewKCandleSeriesAssistantQuery(
 	}
 }
 
-func (kCandleSeriesAssistantQuery *KCandleSeriesAssistantQuery) Name() string {
+func (k *KCandleSeriesAssistantQuery) Name() string {
 	return "get_k_candle_series"
 }
 
-func (kCandleSeriesAssistantQuery *KCandleSeriesAssistantQuery) Description() string {
+func (k *KCandleSeriesAssistantQuery) Description() string {
 	return "查一段時間內的彙總 K 線序列。彙總刻度只接受 1m、5m、15m、1h、4h、1d；" +
 		"**未給則由系統挑一種答得出來的**（那一段越長就越粗），回傳的 interval 會說出實際用的是哪一種——" +
 		"想要細的就自己指定，但區間一長指定細的會被拒絕。" +
 		"時間一律用 RFC3339（例如 2026-09-04T00:00:00Z）。" +
-		fmt.Sprintf("candleCount 是你想看幾根，上限 %d 根，未給即視為上限；", kCandleSeriesAssistantQuery.candleLimit) +
+		fmt.Sprintf("candleCount 是你想看幾根，上限 %d 根，未給即視為上限；", k.candleLimit) +
 		"回傳的是那一段裡最新的幾根。問「最近走勢」時優先用這個，不要逐根拉原始 K 線。"
 }
 
-func (kCandleSeriesAssistantQuery *KCandleSeriesAssistantQuery) ArgumentSchema() string {
+func (k *KCandleSeriesAssistantQuery) ArgumentSchema() string {
 	return `{"type":"object","properties":{` +
 		`"symbol":{"type":"string","description":"交易標的代號，例如 BTCUSDT"},` +
 		`"startTime":{"type":"string","description":"起始時間，RFC3339"},` +
@@ -102,7 +102,7 @@ func (kCandleSeriesAssistantQuery *KCandleSeriesAssistantQuery) ArgumentSchema()
 
 // Run hands over at most the ceiling's worth of the stretch, most recent last, returning every
 // refusal of the underlying query as a reason the assistant can act on.
-func (kCandleSeriesAssistantQuery *KCandleSeriesAssistantQuery) Run(
+func (k *KCandleSeriesAssistantQuery) Run(
 	executionContext context.Context, _ AssistantQueryOriginVo, arguments string,
 ) (string, error) {
 	seriesArguments, argumentsError := decodedArguments[kCandleSeriesAssistantArguments](arguments)
@@ -111,7 +111,7 @@ func (kCandleSeriesAssistantQuery *KCandleSeriesAssistantQuery) Run(
 	}
 
 	candleLimit, limitError := NewAssistantCandleLimitDomain(
-		kCandleSeriesAssistantQuery.candleLimit, seriesArguments.CandleCount)
+		k.candleLimit, seriesArguments.CandleCount)
 	if limitError != nil {
 		return "", limitError
 	}
@@ -121,7 +121,7 @@ func (kCandleSeriesAssistantQuery *KCandleSeriesAssistantQuery) Run(
 		return "", stretchError
 	}
 
-	seriesDto, seriesError := kCandleSeriesAssistantQuery.kCandleUseCase.GetSeries(
+	seriesDto, seriesError := k.kCandleUseCase.GetSeries(
 		executionContext, kcandle.KCandleSeriesQueryDto{
 			Symbol:    seriesArguments.Symbol,
 			StartTime: stretch.StartTime(),
@@ -172,17 +172,17 @@ func NewKCandleRangeAssistantQuery(
 	}
 }
 
-func (kCandleRangeAssistantQuery *KCandleRangeAssistantQuery) Name() string {
+func (k *KCandleRangeAssistantQuery) Name() string {
 	return "get_k_candles"
 }
 
-func (kCandleRangeAssistantQuery *KCandleRangeAssistantQuery) Description() string {
+func (k *KCandleRangeAssistantQuery) Description() string {
 	return "查一段時間內的原始一分鐘 K 線。時間一律用 RFC3339。" +
-		fmt.Sprintf("candleCount 上限 %d 根，未給即視為上限，回傳那一段裡最新的幾根。", kCandleRangeAssistantQuery.candleLimit) +
+		fmt.Sprintf("candleCount 上限 %d 根，未給即視為上限，回傳那一段裡最新的幾根。", k.candleLimit) +
 		"只有真的需要分鐘級細節時才用；問走勢或形狀請改用 get_k_candle_series。"
 }
 
-func (kCandleRangeAssistantQuery *KCandleRangeAssistantQuery) ArgumentSchema() string {
+func (k *KCandleRangeAssistantQuery) ArgumentSchema() string {
 	return `{"type":"object","properties":{` +
 		`"symbol":{"type":"string","description":"交易標的代號，例如 BTCUSDT"},` +
 		`"startTime":{"type":"string","description":"起始時間，RFC3339"},` +
@@ -192,7 +192,7 @@ func (kCandleRangeAssistantQuery *KCandleRangeAssistantQuery) ArgumentSchema() s
 }
 
 // Run hands over at most the ceiling's worth of the stretch, most recent last.
-func (kCandleRangeAssistantQuery *KCandleRangeAssistantQuery) Run(
+func (k *KCandleRangeAssistantQuery) Run(
 	executionContext context.Context, _ AssistantQueryOriginVo, arguments string,
 ) (string, error) {
 	rangeArguments, argumentsError := decodedArguments[kCandleRangeAssistantArguments](arguments)
@@ -201,7 +201,7 @@ func (kCandleRangeAssistantQuery *KCandleRangeAssistantQuery) Run(
 	}
 
 	candleLimit, limitError := NewAssistantCandleLimitDomain(
-		kCandleRangeAssistantQuery.candleLimit, rangeArguments.CandleCount)
+		k.candleLimit, rangeArguments.CandleCount)
 	if limitError != nil {
 		return "", limitError
 	}
@@ -211,7 +211,7 @@ func (kCandleRangeAssistantQuery *KCandleRangeAssistantQuery) Run(
 		return "", stretchError
 	}
 
-	kCandleDtos, findError := kCandleRangeAssistantQuery.kCandleUseCase.ListInRange(
+	kCandleDtos, findError := k.kCandleUseCase.ListInRange(
 		executionContext, kcandle.KCandleQueryDto{
 			Symbol:    rangeArguments.Symbol,
 			StartTime: stretch.StartTime(),
