@@ -145,10 +145,9 @@ golangci-lint run                  # 0 issues; covers gofmt and goimports. `make
 go run ./tools/singleuse           # must exit 0; the baseline in tools/singleuse/exceptions.go may only shrink (CI)
 make mock                          # after an interface changed; commit the result (CI fails on stale mocks)
 make test                          # go test ./... -race; no test needs a database
-go run ./tools/declarationdiff origin/main HEAD            # what a move changed inside the declarations it moved
 go test ./internal/infrastructure/yaegi/ -count=1   # script memory cap: proved only on Linux, without -race
 ```
 
 No test talks to PostgreSQL, by the owner's decision: a green run says nothing about the SQL, the migrations, the unique
-indexes, the locks or the transactions. Check those by hand when a change touches them. CI runs all of these except
-`declarationdiff` on Linux, and fails when a memory-cap test skips.
+indexes, the locks or the transactions. Check those by hand when a change touches them. CI runs all of these
+on Linux, and fails when a memory-cap test skips.

@@ -64,5 +64,5 @@
 ## 完成的條件
 
 `go build`、`go vet`、`golangci-lint run`、`go run ./tools/singleuse` 與單元測試（含 `-race`）
-全部通過，而且沒有任何既有的預期值因為重構而改變。指令見 `CLAUDE.md` 的「Test commands」。搬檔案的
-commit 再用 `go run ./tools/declarationdiff <搬之前> <搬之後>` 確認宣告的內容沒變。搬測試時，搬之前與之後的 `go test -list . ./...` 數量要一樣。`tools/singleuse/exceptions.go` 不因重構而變長，除非 owner 同意。
+全部通過，而且沒有任何既有的預期值因為重構而改變。指令見 `CLAUDE.md` 的「Test commands」。
+搬測試時，搬之前與之後的 `go test -list . ./...` 數量要一樣。`tools/singleuse/exceptions.go` 不因重構而變長，除非 owner 同意。

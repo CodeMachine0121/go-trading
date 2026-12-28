@@ -82,7 +82,6 @@ go-trading/
 │       ├── telegram/          # 送訊息的 Proxy
 │       └── security/          # 密碼、token、密文封存、隨機識別碼的 Proxy
 ├── tools/
-│   ├── declarationdiff/       # 比對兩個 commit：搬走的宣告，內容有沒有變
 │   └── singleuse/             # CI 檢查：只被一處使用的 private function / method
 ├── postman/                   # API 的 collection 與 environment
 ├── go.mod
