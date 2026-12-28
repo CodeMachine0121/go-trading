@@ -119,74 +119,74 @@ func newScriptedVenue(t *testing.T, answer func(request controlRequest) string) 
 	return venue
 }
 
-func (venue *scriptedVenue) url() string {
-	return "ws" + venue.server.URL[len("http"):] + "/ws"
+func (s *scriptedVenue) url() string {
+	return "ws" + s.server.URL[len("http"):] + "/ws"
 }
 
-func (venue *scriptedVenue) refuseHandshake(index int) {
-	venue.mutex.Lock()
-	defer venue.mutex.Unlock()
+func (s *scriptedVenue) refuseHandshake(index int) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
 
-	venue.refusedHandshakes[index] = true
+	s.refusedHandshakes[index] = true
 }
 
-func (venue *scriptedVenue) handshakeCount() int {
-	venue.mutex.Lock()
-	defer venue.mutex.Unlock()
+func (s *scriptedVenue) handshakeCount() int {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
 
-	return venue.handshakes
+	return s.handshakes
 }
 
-func (venue *scriptedVenue) acceptedConnections() int {
-	venue.mutex.Lock()
-	defer venue.mutex.Unlock()
+func (s *scriptedVenue) acceptedConnections() int {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
 
-	return len(venue.connections)
+	return len(s.connections)
 }
 
-func (venue *scriptedVenue) connection(t *testing.T, index int) *websocket.Conn {
+func (s *scriptedVenue) connection(t *testing.T, index int) *websocket.Conn {
 	t.Helper()
 
 	require.Eventually(t, func() bool {
-		venue.mutex.Lock()
-		defer venue.mutex.Unlock()
+		s.mutex.Lock()
+		defer s.mutex.Unlock()
 
-		return venue.connections[index] != nil
+		return s.connections[index] != nil
 	}, waitLimit, 5*time.Millisecond, "the venue never accepted connection %d", index)
 
-	venue.mutex.Lock()
-	defer venue.mutex.Unlock()
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
 
-	return venue.connections[index]
+	return s.connections[index]
 }
 
-func (venue *scriptedVenue) push(t *testing.T, index int, message string) {
+func (s *scriptedVenue) push(t *testing.T, index int, message string) {
 	t.Helper()
 
-	require.NoError(t, venue.connection(t, index).Write(t.Context(), websocket.MessageText, []byte(message)))
+	require.NoError(t, s.connection(t, index).Write(t.Context(), websocket.MessageText, []byte(message)))
 }
 
-func (venue *scriptedVenue) closeConnection(t *testing.T, index int) {
+func (s *scriptedVenue) closeConnection(t *testing.T, index int) {
 	t.Helper()
 
-	_ = venue.connection(t, index).CloseNow()
+	_ = s.connection(t, index).CloseNow()
 }
 
-func (venue *scriptedVenue) connectionClosedByClient(t *testing.T, index int) <-chan struct{} {
+func (s *scriptedVenue) connectionClosedByClient(t *testing.T, index int) <-chan struct{} {
 	t.Helper()
 
-	venue.connection(t, index)
-	venue.mutex.Lock()
-	defer venue.mutex.Unlock()
+	s.connection(t, index)
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
 
-	return venue.closedByClient[index]
+	return s.closedByClient[index]
 }
 
-func (venue *scriptedVenue) nextRequest(t *testing.T) controlRequest {
+func (s *scriptedVenue) nextRequest(t *testing.T) controlRequest {
 	t.Helper()
 
 	select {
-	case request := <-venue.requests:
+	case request := <-s.requests:
 		return request
 	case <-time.After(waitLimit):
 		require.FailNow(t, "the venue received no request")
@@ -195,11 +195,11 @@ func (venue *scriptedVenue) nextRequest(t *testing.T) controlRequest {
 	}
 }
 
-func (venue *scriptedVenue) requireNoRequest(t *testing.T, quietFor time.Duration) {
+func (s *scriptedVenue) requireNoRequest(t *testing.T, quietFor time.Duration) {
 	t.Helper()
 
 	select {
-	case request := <-venue.requests:
+	case request := <-s.requests:
 		require.FailNow(t, "the venue received an unexpected request", "%+v", request)
 	case <-time.After(quietFor):
 	}
@@ -605,11 +605,11 @@ func requireStillOpen(t *testing.T, liveKCandles <-chan livefollow.LiveKCandleVo
 	}
 }
 
-func (venue *scriptedVenue) nextRequestOn(t *testing.T, index int) controlRequest {
+func (s *scriptedVenue) nextRequestOn(t *testing.T, index int) controlRequest {
 	t.Helper()
 
 	for {
-		if request := venue.nextRequest(t); request.Connection == index {
+		if request := s.nextRequest(t); request.Connection == index {
 			return request
 		}
 	}

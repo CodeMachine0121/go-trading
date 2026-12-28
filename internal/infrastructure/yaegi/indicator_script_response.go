@@ -33,21 +33,21 @@ type indicatorScriptResponse struct {
 }
 
 // failure rebuilds the compartment's error as the service's sentinel; nil means success.
-func (response indicatorScriptResponse) failure() error {
-	if response.HasUndeclaredParameter {
-		return indicator.UndeclaredParameter(response.UndeclaredParameterName)
+func (i indicatorScriptResponse) failure() error {
+	if i.HasUndeclaredParameter {
+		return indicator.UndeclaredParameter(i.UndeclaredParameterName)
 	}
-	if !response.HasFailure {
+	if !i.HasFailure {
 		return nil
 	}
 
 	// The message already starts with the sentinel's prefix, so it is not wrapped a second time.
 	return fmt.Errorf("%w%s", strategyscript.ErrIndicatorScriptFailed,
-		strings.TrimPrefix(response.FailureMessage, strategyscript.ErrIndicatorScriptFailed.Error()))
+		strings.TrimPrefix(i.FailureMessage, strategyscript.ErrIndicatorScriptFailed.Error()))
 }
 
-func (response indicatorScriptResponse) values() map[string]indicator.IndicatorValueVo {
-	return response.Values.toIndicatorValues()
+func (i indicatorScriptResponse) values() map[string]indicator.IndicatorValueVo {
+	return i.Values.toIndicatorValues()
 }
 
 func newElementIndicatorScriptResponse(indicatorValues map[string]indicator.IndicatorValueVo) indicatorScriptResponse {

@@ -46,7 +46,7 @@ func NewBinanceContractFundingRateProxy(
 }
 
 // FetchFundingRateSettlements returns every settlement strictly after the given moment, oldest first, across as many pages as needed.
-func (binanceContractFundingRateProxy *BinanceContractFundingRateProxy) FetchFundingRateSettlements(
+func (p *BinanceContractFundingRateProxy) FetchFundingRateSettlements(
 	executionContext context.Context, symbol string, after time.Time,
 ) ([]contractmarketdata.ContractFundingRateSettlementVo, error) {
 	nextStartTime := earliestFundingRateSettlement
@@ -61,8 +61,8 @@ func (binanceContractFundingRateProxy *BinanceContractFundingRateProxy) FetchFun
 		queryValues.Set("symbol", symbol)
 		queryValues.Set("startTime", strconv.FormatInt(nextStartTime.UnixMilli(), 10))
 		queryValues.Set("limit", strconv.Itoa(fundingRatePageLimit))
-		response, openError := binanceContractFundingRateProxy.source.open(
-			executionContext, binanceContractFundingRateProxy.fundingRateUrl+"?"+queryValues.Encode(), symbol)
+		response, openError := p.source.open(
+			executionContext, p.fundingRateUrl+"?"+queryValues.Encode(), symbol)
 		if openError != nil {
 			return nil, openError
 		}
@@ -97,18 +97,18 @@ func (binanceContractFundingRateProxy *BinanceContractFundingRateProxy) FetchFun
 	}
 }
 
-func (reportedSettlement binanceFundingRateSettlement) toContractFundingRateSettlementVo(
+func (b binanceFundingRateSettlement) toContractFundingRateSettlementVo(
 	symbol string,
 ) (contractmarketdata.ContractFundingRateSettlementVo, error) {
-	fundingRate, rateError := decimal.NewFromString(reportedSettlement.FundingRate)
+	fundingRate, rateError := decimal.NewFromString(b.FundingRate)
 	if rateError != nil {
 		return contractmarketdata.ContractFundingRateSettlementVo{}, fmt.Errorf(
 			"read funding rate for %s: %w", symbol, rateError)
 	}
 
 	markPrice := decimal.NullDecimal{}
-	if reportedSettlement.MarkPrice != "" {
-		parsedMarkPrice, markPriceError := decimal.NewFromString(reportedSettlement.MarkPrice)
+	if b.MarkPrice != "" {
+		parsedMarkPrice, markPriceError := decimal.NewFromString(b.MarkPrice)
 		if markPriceError != nil {
 			return contractmarketdata.ContractFundingRateSettlementVo{}, fmt.Errorf(
 				"read settlement mark price for %s: %w", symbol, markPriceError)
@@ -118,7 +118,7 @@ func (reportedSettlement binanceFundingRateSettlement) toContractFundingRateSett
 
 	return contractmarketdata.ContractFundingRateSettlementVo{
 		Symbol:         symbol,
-		SettlementTime: time.UnixMilli(reportedSettlement.FundingTime).UTC(),
+		SettlementTime: time.UnixMilli(b.FundingTime).UTC(),
 		FundingRate:    fundingRate,
 		MarkPrice:      markPrice,
 	}, nil

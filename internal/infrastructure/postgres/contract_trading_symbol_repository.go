@@ -20,12 +20,12 @@ func NewContractTradingSymbolRepository(database *gorm.DB) *ContractTradingSymbo
 	return &ContractTradingSymbolRepository{database: database}
 }
 
-func (contractTradingSymbolRepository *ContractTradingSymbolRepository) List(
+func (r *ContractTradingSymbolRepository) List(
 	executionContext context.Context,
 ) ([]tradingsymbol.ContractTradingSymbol, error) {
 	contractTradingSymbols := make([]tradingsymbol.ContractTradingSymbol, 0)
 
-	result := contractTradingSymbolRepository.database.WithContext(executionContext).
+	result := r.database.WithContext(executionContext).
 		Order(clause.OrderByColumn{Column: clause.Column{Name: "symbol"}}).
 		Find(&contractTradingSymbols)
 	if result.Error != nil {
@@ -36,12 +36,12 @@ func (contractTradingSymbolRepository *ContractTradingSymbolRepository) List(
 }
 
 // ListWatched orders by name only, since contracts have no follow positions.
-func (contractTradingSymbolRepository *ContractTradingSymbolRepository) ListWatched(
+func (r *ContractTradingSymbolRepository) ListWatched(
 	executionContext context.Context,
 ) ([]tradingsymbol.ContractTradingSymbol, error) {
 	watchedSymbols := make([]tradingsymbol.ContractTradingSymbol, 0)
 
-	result := contractTradingSymbolRepository.database.WithContext(executionContext).
+	result := r.database.WithContext(executionContext).
 		Where(&tradingsymbol.ContractTradingSymbol{IsWatched: true}, "IsWatched").
 		Order(clause.OrderByColumn{Column: clause.Column{Name: "symbol"}}).
 		Find(&watchedSymbols)
@@ -52,12 +52,12 @@ func (contractTradingSymbolRepository *ContractTradingSymbolRepository) ListWatc
 	return watchedSymbols, nil
 }
 
-func (contractTradingSymbolRepository *ContractTradingSymbolRepository) FindBySymbol(
+func (r *ContractTradingSymbolRepository) FindBySymbol(
 	executionContext context.Context, symbol string,
 ) (tradingsymbol.ContractTradingSymbol, bool, error) {
 	contractTradingSymbol := tradingsymbol.ContractTradingSymbol{}
 
-	found := contractTradingSymbolRepository.database.WithContext(executionContext).
+	found := r.database.WithContext(executionContext).
 		Where(&tradingsymbol.ContractTradingSymbol{Symbol: symbol}).
 		First(&contractTradingSymbol)
 	if errors.Is(found.Error, gorm.ErrRecordNotFound) {
@@ -72,7 +72,7 @@ func (contractTradingSymbolRepository *ContractTradingSymbolRepository) FindBySy
 }
 
 // Save upserts by name, naming the watched column explicitly so false is written instead of skipped as a zero value.
-func (contractTradingSymbolRepository *ContractTradingSymbolRepository) Save(
+func (r *ContractTradingSymbolRepository) Save(
 	executionContext context.Context, contractTradingSymbol tradingsymbol.ContractTradingSymbol,
 ) error {
 	// A contract without a specification leaves the stored one untouched.
@@ -81,7 +81,7 @@ func (contractTradingSymbolRepository *ContractTradingSymbolRepository) Save(
 		writtenColumns = append(writtenColumns, tradingSpecificationColumns...)
 	}
 
-	result := contractTradingSymbolRepository.database.WithContext(executionContext).
+	result := r.database.WithContext(executionContext).
 		Clauses(clause.OnConflict{
 			Columns:   []clause.Column{{Name: "symbol"}},
 			DoUpdates: clause.AssignmentColumns(writtenColumns),
@@ -102,10 +102,10 @@ var tradingSpecificationColumns = []string{
 }
 
 // SaveTradingSpecifications writes all specifications in one transaction.
-func (contractTradingSymbolRepository *ContractTradingSymbolRepository) SaveTradingSpecifications(
+func (r *ContractTradingSymbolRepository) SaveTradingSpecifications(
 	executionContext context.Context, contractTradingSymbols []tradingsymbol.ContractTradingSymbol,
 ) error {
-	transactionError := contractTradingSymbolRepository.database.WithContext(executionContext).
+	transactionError := r.database.WithContext(executionContext).
 		Transaction(func(transaction *gorm.DB) error {
 			for _, contractTradingSymbol := range contractTradingSymbols {
 				result := transaction.Model(&tradingsymbol.ContractTradingSymbol{}).
@@ -127,14 +127,14 @@ func (contractTradingSymbolRepository *ContractTradingSymbolRepository) SaveTrad
 }
 
 // RegisterAll skips conflicts so manual candle saves and migration backfills never overwrite existing watch state or specifications.
-func (contractTradingSymbolRepository *ContractTradingSymbolRepository) RegisterAll(
+func (r *ContractTradingSymbolRepository) RegisterAll(
 	executionContext context.Context, contractTradingSymbols []tradingsymbol.ContractTradingSymbol,
 ) error {
 	if len(contractTradingSymbols) == 0 {
 		return nil
 	}
 
-	result := contractTradingSymbolRepository.database.WithContext(executionContext).
+	result := r.database.WithContext(executionContext).
 		Clauses(clause.OnConflict{DoNothing: true}).
 		Create(&contractTradingSymbols)
 	if result.Error != nil {
@@ -144,7 +144,7 @@ func (contractTradingSymbolRepository *ContractTradingSymbolRepository) Register
 	return nil
 }
 
-func (contractTradingSymbolRepository *ContractTradingSymbolRepository) ListBySymbols(
+func (r *ContractTradingSymbolRepository) ListBySymbols(
 	executionContext context.Context, symbols []string,
 ) ([]tradingsymbol.ContractTradingSymbol, error) {
 	contractTradingSymbols := []tradingsymbol.ContractTradingSymbol{}
@@ -157,7 +157,7 @@ func (contractTradingSymbolRepository *ContractTradingSymbolRepository) ListBySy
 		requestedSymbols = append(requestedSymbols, symbol)
 	}
 
-	found := contractTradingSymbolRepository.database.WithContext(executionContext).
+	found := r.database.WithContext(executionContext).
 		Where(clause.IN{Column: clause.Column{Name: "symbol"}, Values: requestedSymbols}).
 		Order("symbol ASC").
 		Find(&contractTradingSymbols)

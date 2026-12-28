@@ -26,14 +26,14 @@ func NewContractFundingRateSettlementRepository(database *gorm.DB) *ContractFund
 const fundingRateSettlementSaveBatchSize = 1000
 
 // SaveAllIfAbsent inserts new settlements in batches and returns the count stored; an empty input skips the store because the driver rejects empty inserts.
-func (settlementRepository *ContractFundingRateSettlementRepository) SaveAllIfAbsent(
+func (r *ContractFundingRateSettlementRepository) SaveAllIfAbsent(
 	executionContext context.Context, settlements []contractmarketdata.ContractFundingRateSettlement,
 ) (int, error) {
 	if len(settlements) == 0 {
 		return 0, nil
 	}
 
-	result := settlementRepository.database.WithContext(executionContext).
+	result := r.database.WithContext(executionContext).
 		Clauses(clause.OnConflict{
 			Columns:   []clause.Column{{Name: "symbol"}, {Name: "settlement_time"}},
 			DoNothing: true,
@@ -46,12 +46,12 @@ func (settlementRepository *ContractFundingRateSettlementRepository) SaveAllIfAb
 	return int(result.RowsAffected), nil
 }
 
-func (settlementRepository *ContractFundingRateSettlementRepository) FindLatest(
+func (r *ContractFundingRateSettlementRepository) FindLatest(
 	executionContext context.Context, symbol string,
 ) (contractmarketdata.ContractFundingRateSettlement, bool, error) {
 	latestSettlement := contractmarketdata.ContractFundingRateSettlement{}
 
-	result := settlementRepository.database.WithContext(executionContext).
+	result := r.database.WithContext(executionContext).
 		Where(&contractmarketdata.ContractFundingRateSettlement{Symbol: symbol}).
 		Order(clause.OrderByColumn{Column: clause.Column{Name: "settlement_time"}, Desc: true}).
 		First(&latestSettlement)
@@ -66,12 +66,12 @@ func (settlementRepository *ContractFundingRateSettlementRepository) FindLatest(
 	return latestSettlement, true, nil
 }
 
-func (settlementRepository *ContractFundingRateSettlementRepository) FindLatestBefore(
+func (r *ContractFundingRateSettlementRepository) FindLatestBefore(
 	executionContext context.Context, symbol string, cutoffTime time.Time,
 ) (contractmarketdata.ContractFundingRateSettlement, bool, error) {
 	latestSettlement := contractmarketdata.ContractFundingRateSettlement{}
 
-	result := settlementRepository.database.WithContext(executionContext).
+	result := r.database.WithContext(executionContext).
 		Clauses(clause.Where{Exprs: []clause.Expression{
 			clause.Eq{Column: clause.Column{Name: "symbol"}, Value: symbol},
 			clause.Lt{Column: clause.Column{Name: "settlement_time"}, Value: cutoffTime},
@@ -89,12 +89,12 @@ func (settlementRepository *ContractFundingRateSettlementRepository) FindLatestB
 	return latestSettlement, true, nil
 }
 
-func (settlementRepository *ContractFundingRateSettlementRepository) ListInRange(
+func (r *ContractFundingRateSettlementRepository) ListInRange(
 	executionContext context.Context, query kcandle.KCandleQueryDomain, limit int,
 ) ([]contractmarketdata.ContractFundingRateSettlement, error) {
 	settlements := make([]contractmarketdata.ContractFundingRateSettlement, 0, min(limit, preallocationCeiling))
 
-	result := settlementRepository.database.WithContext(executionContext).
+	result := r.database.WithContext(executionContext).
 		Clauses(clause.Where{Exprs: []clause.Expression{
 			clause.Eq{Column: clause.Column{Name: "symbol"}, Value: query.Symbol()},
 			clause.Gte{Column: clause.Column{Name: "settlement_time"}, Value: query.StartTime()},
@@ -110,7 +110,7 @@ func (settlementRepository *ContractFundingRateSettlementRepository) ListInRange
 	return settlements, nil
 }
 
-func (settlementRepository *ContractFundingRateSettlementRepository) ListInSymbolWindows(
+func (r *ContractFundingRateSettlementRepository) ListInSymbolWindows(
 	executionContext context.Context, windows []kcandle.SymbolTimeWindowVo,
 ) ([]contractmarketdata.ContractFundingRateSettlement, error) {
 	// Each window costs three parameters, so windows go fifty to a query to keep the statement small.
@@ -128,7 +128,7 @@ func (settlementRepository *ContractFundingRateSettlementRepository) ListInSymbo
 		}
 
 		chunkSettlements := []contractmarketdata.ContractFundingRateSettlement{}
-		result := settlementRepository.database.WithContext(executionContext).
+		result := r.database.WithContext(executionContext).
 			Where(clause.Or(windowConditions...)).
 			Order(clause.OrderByColumn{Column: clause.Column{Name: "symbol"}}).
 			Order(clause.OrderByColumn{Column: clause.Column{Name: "settlement_time"}}).

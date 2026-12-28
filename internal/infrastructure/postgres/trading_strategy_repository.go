@@ -20,12 +20,12 @@ func NewTradingStrategyRepository(database *gorm.DB) *TradingStrategyRepository 
 }
 
 // Save replaces the strategy and all its children in one transaction, clearing and rewriting children rather than diffing.
-func (tradingStrategyRepository *TradingStrategyRepository) Save(
+func (r *TradingStrategyRepository) Save(
 	executionContext context.Context, tradingStrategy tradingstrategy.TradingStrategy,
 ) (tradingstrategy.TradingStrategy, error) {
 	savedTradingStrategy := tradingStrategy
 
-	transactionError := tradingStrategyRepository.database.WithContext(executionContext).Transaction(
+	transactionError := r.database.WithContext(executionContext).Transaction(
 		func(transaction *gorm.DB) error {
 			// The row is written first without associations because children need its identifier.
 			tradingStrategyRow := tradingStrategy
@@ -76,7 +76,7 @@ func (tradingStrategyRepository *TradingStrategyRepository) Save(
 			}
 
 			for index := range tradingStrategy.ConditionNodes {
-				if writeError := tradingStrategyRepository.writeConditionSubtree(
+				if writeError := r.writeConditionSubtree(
 					transaction, tradingStrategyRow.ID, nil,
 					tradingStrategy.ConditionNodes[index]); writeError != nil {
 					return writeError
@@ -95,11 +95,11 @@ func (tradingStrategyRepository *TradingStrategyRepository) Save(
 		return tradingstrategy.TradingStrategy{}, fmt.Errorf("save trading strategy: %w", transactionError)
 	}
 
-	return tradingStrategyRepository.FindByID(executionContext, savedTradingStrategy.ID)
+	return r.FindByID(executionContext, savedTradingStrategy.ID)
 }
 
 // writeConditionSubtree writes nodes recursively, giving each child its parent's new identifier, rather than trusting ORM nested association writes.
-func (tradingStrategyRepository *TradingStrategyRepository) writeConditionSubtree(
+func (r *TradingStrategyRepository) writeConditionSubtree(
 	transaction *gorm.DB, tradingStrategyID uint, parentID *uint,
 	node tradingstrategy.TradingStrategyConditionNode,
 ) error {
@@ -117,7 +117,7 @@ func (tradingStrategyRepository *TradingStrategyRepository) writeConditionSubtre
 	}
 
 	for index := range children {
-		if writeError := tradingStrategyRepository.writeConditionSubtree(
+		if writeError := r.writeConditionSubtree(
 			transaction, tradingStrategyID, &nodeRow.ID, children[index]); writeError != nil {
 			return writeError
 		}
@@ -128,13 +128,13 @@ func (tradingStrategyRepository *TradingStrategyRepository) writeConditionSubtre
 
 const TradingStrategyNameIndex = "idx_trading_strategies_owner_name"
 
-func (tradingStrategyRepository *TradingStrategyRepository) FindByID(
+func (r *TradingStrategyRepository) FindByID(
 	executionContext context.Context, id uint,
 ) (tradingstrategy.TradingStrategy, error) {
 	tradingStrategy := tradingstrategy.TradingStrategy{}
 
 	// A string condition is used because GORM drops zero-valued struct fields, which would match any row.
-	result := tradingStrategyRepository.database.WithContext(executionContext).
+	result := r.database.WithContext(executionContext).
 		Preload("SignalSources.ParameterValues").
 		Preload("SignalSources").
 		Preload("ConditionNodes").
@@ -150,12 +150,12 @@ func (tradingStrategyRepository *TradingStrategyRepository) FindByID(
 	return tradingStrategy, nil
 }
 
-func (tradingStrategyRepository *TradingStrategyRepository) ListByOwner(
+func (r *TradingStrategyRepository) ListByOwner(
 	executionContext context.Context, ownerID uint,
 ) ([]tradingstrategy.TradingStrategy, error) {
 	tradingStrategies := []tradingstrategy.TradingStrategy{}
 
-	result := tradingStrategyRepository.database.WithContext(executionContext).
+	result := r.database.WithContext(executionContext).
 		Preload("SignalSources.ParameterValues").
 		Preload("SignalSources").
 		Preload("ConditionNodes").
@@ -170,10 +170,10 @@ func (tradingStrategyRepository *TradingStrategyRepository) ListByOwner(
 }
 
 // Delete removes the strategy; its sources and condition nodes cascade.
-func (tradingStrategyRepository *TradingStrategyRepository) Delete(
+func (r *TradingStrategyRepository) Delete(
 	executionContext context.Context, id uint,
 ) error {
-	result := tradingStrategyRepository.database.WithContext(executionContext).
+	result := r.database.WithContext(executionContext).
 		Where(clause.Eq{Column: "id", Value: id}).
 		Delete(&tradingstrategy.TradingStrategy{})
 	if result.Error != nil {
@@ -184,10 +184,10 @@ func (tradingStrategyRepository *TradingStrategyRepository) Delete(
 }
 
 // ListNamesByStrategyScript reaches the strategies through their signal sources, which is where a script is named.
-func (tradingStrategyRepository *TradingStrategyRepository) ListNamesByStrategyScript(
+func (r *TradingStrategyRepository) ListNamesByStrategyScript(
 	executionContext context.Context, strategyScriptID uint,
 ) ([]string, error) {
-	database := tradingStrategyRepository.database.WithContext(executionContext)
+	database := r.database.WithContext(executionContext)
 
 	tradingStrategyIDs := []uint{}
 	pluckResult := database.
@@ -222,7 +222,7 @@ func (tradingStrategyRepository *TradingStrategyRepository) ListNamesByStrategyS
 	return names, nil
 }
 
-func (tradingStrategyRepository *TradingStrategyRepository) ListSummariesByOwnerAndIDs(
+func (r *TradingStrategyRepository) ListSummariesByOwnerAndIDs(
 	executionContext context.Context, ownerID uint, ids []uint,
 ) ([]tradingstrategy.TradingStrategy, error) {
 	tradingStrategies := []tradingstrategy.TradingStrategy{}
@@ -235,7 +235,7 @@ func (tradingStrategyRepository *TradingStrategyRepository) ListSummariesByOwner
 		requestedIDs = append(requestedIDs, id)
 	}
 
-	result := tradingStrategyRepository.database.WithContext(executionContext).
+	result := r.database.WithContext(executionContext).
 		Select("id", "owner_id", "name", "market_data_kind").
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
 		Where(clause.IN{Column: clause.Column{Name: "id"}, Values: requestedIDs}).

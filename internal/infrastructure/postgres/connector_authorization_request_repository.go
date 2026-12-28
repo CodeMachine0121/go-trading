@@ -20,10 +20,10 @@ func NewConnectorAuthorizationRequestRepository(database *gorm.DB) *ConnectorAut
 	return &ConnectorAuthorizationRequestRepository{database: database}
 }
 
-func (connectorAuthorizationRequestRepository *ConnectorAuthorizationRequestRepository) Save(
+func (r *ConnectorAuthorizationRequestRepository) Save(
 	executionContext context.Context, authorizationRequest connectorauthorization.ConnectorAuthorizationRequest,
 ) (connectorauthorization.ConnectorAuthorizationRequest, error) {
-	result := connectorAuthorizationRequestRepository.database.WithContext(executionContext).
+	result := r.database.WithContext(executionContext).
 		Create(&authorizationRequest)
 	if result.Error != nil {
 		return connectorauthorization.ConnectorAuthorizationRequest{}, fmt.Errorf(
@@ -33,12 +33,12 @@ func (connectorAuthorizationRequestRepository *ConnectorAuthorizationRequestRepo
 	return authorizationRequest, nil
 }
 
-func (connectorAuthorizationRequestRepository *ConnectorAuthorizationRequestRepository) FindByRequestIdentifier(
+func (r *ConnectorAuthorizationRequestRepository) FindByRequestIdentifier(
 	executionContext context.Context, requestIdentifier string,
 ) (connectorauthorization.ConnectorAuthorizationRequest, error) {
 	authorizationRequest := connectorauthorization.ConnectorAuthorizationRequest{}
 
-	result := connectorAuthorizationRequestRepository.database.WithContext(executionContext).
+	result := r.database.WithContext(executionContext).
 		Where(clause.Eq{Column: "request_identifier", Value: requestIdentifier}).
 		First(&authorizationRequest)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
@@ -52,13 +52,13 @@ func (connectorAuthorizationRequestRepository *ConnectorAuthorizationRequestRepo
 	return authorizationRequest, nil
 }
 
-func (connectorAuthorizationRequestRepository *ConnectorAuthorizationRequestRepository) Approve(
+func (r *ConnectorAuthorizationRequestRepository) Approve(
 	executionContext context.Context, requestID uint, decidedAt time.Time,
 	authorizationCode connectorauthorization.ConnectorAuthorizationCode,
 ) error {
-	return connectorAuthorizationRequestRepository.database.WithContext(executionContext).Transaction(
+	return r.database.WithContext(executionContext).Transaction(
 		func(transaction *gorm.DB) error {
-			if decideError := connectorAuthorizationRequestRepository.decide(
+			if decideError := r.decide(
 				transaction, requestID, decidedAt); decideError != nil {
 				return decideError
 			}
@@ -71,15 +71,15 @@ func (connectorAuthorizationRequestRepository *ConnectorAuthorizationRequestRepo
 		})
 }
 
-func (connectorAuthorizationRequestRepository *ConnectorAuthorizationRequestRepository) Deny(
+func (r *ConnectorAuthorizationRequestRepository) Deny(
 	executionContext context.Context, requestID uint, decidedAt time.Time,
 ) error {
-	return connectorAuthorizationRequestRepository.decide(
-		connectorAuthorizationRequestRepository.database.WithContext(executionContext), requestID, decidedAt)
+	return r.decide(
+		r.database.WithContext(executionContext), requestID, decidedAt)
 }
 
 // decide puts the not-yet-decided condition on the update itself, so a concurrent decision makes it touch zero rows.
-func (connectorAuthorizationRequestRepository *ConnectorAuthorizationRequestRepository) decide(
+func (r *ConnectorAuthorizationRequestRepository) decide(
 	database *gorm.DB, requestID uint, decidedAt time.Time,
 ) error {
 	decided := database.

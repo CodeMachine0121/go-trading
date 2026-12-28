@@ -26,8 +26,8 @@ type fugleCandle struct {
 }
 
 // toMarketKCandleVo leaves the three figures this venue does not publish absent rather than zero, and keeps volume in shares as reported.
-func (fugleCandle fugleCandle) toMarketKCandleVo(symbol string) (kcandle.MarketKCandleVo, error) {
-	openTime, parseError := time.Parse(time.RFC3339, fugleCandle.Date)
+func (f fugleCandle) toMarketKCandleVo(symbol string) (kcandle.MarketKCandleVo, error) {
+	openTime, parseError := time.Parse(time.RFC3339, f.Date)
 	if parseError != nil {
 		return kcandle.MarketKCandleVo{}, fmt.Errorf(
 			"read open time from market source for %s: %w", symbol, parseError)
@@ -36,17 +36,17 @@ func (fugleCandle fugleCandle) toMarketKCandleVo(symbol string) (kcandle.MarketK
 	return kcandle.MarketKCandleVo{
 		Symbol:   symbol,
 		OpenTime: openTime.UTC(),
-		Open:     fugleCandle.Open,
-		High:     fugleCandle.High,
-		Low:      fugleCandle.Low,
-		Close:    fugleCandle.Close,
-		Volume:   fugleCandle.Volume,
+		Open:     f.Open,
+		High:     f.High,
+		Low:      f.Low,
+		Close:    f.Close,
+		Volume:   f.Volume,
 	}, nil
 }
 
 // toLiveKCandleVo does not decide finality (the live proxy does) and converts nothing, so live and stored candles match exactly.
-func (fugleCandle fugleCandle) toLiveKCandleVo(symbol string) (livefollow.LiveKCandleVo, error) {
-	openTime, parseError := time.Parse(time.RFC3339, fugleCandle.Date)
+func (f fugleCandle) toLiveKCandleVo(symbol string) (livefollow.LiveKCandleVo, error) {
+	openTime, parseError := time.Parse(time.RFC3339, f.Date)
 	if parseError != nil {
 		return livefollow.LiveKCandleVo{}, fmt.Errorf(
 			"read open time from market source for %s: %w", symbol, parseError)
@@ -55,10 +55,10 @@ func (fugleCandle fugleCandle) toLiveKCandleVo(symbol string) (livefollow.LiveKC
 	return livefollow.LiveKCandleVo{
 		Symbol:   symbol,
 		OpenTime: openTime.UTC(),
-		Open:     fugleCandle.Open,
-		High:     fugleCandle.High,
-		Low:      fugleCandle.Low,
-		Close:    fugleCandle.Close,
-		Volume:   fugleCandle.Volume,
+		Open:     f.Open,
+		High:     f.High,
+		Low:      f.Low,
+		Close:    f.Close,
+		Volume:   f.Volume,
 	}, nil
 }

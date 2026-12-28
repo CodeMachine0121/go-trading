@@ -16,34 +16,34 @@ type indicatorScriptShape struct {
 	inputSliceType reflect.Type
 }
 
-func (indicatorScriptShape indicatorScriptShape) entryPointType() reflect.Type {
-	if indicatorScriptShape.resultType.IsSignal() {
+func (i indicatorScriptShape) entryPointType() reflect.Type {
+	if i.resultType.IsSignal() {
 		return reflect.FuncOf(
-			[]reflect.Type{indicatorScriptShape.inputSliceType},
+			[]reflect.Type{i.inputSliceType},
 			[]reflect.Type{reflect.TypeOf(position.SignalVo(""))},
 			false)
 	}
 
 	elementType := reflect.TypeOf(false)
-	if indicatorScriptShape.resultType.HoldsNumbers() {
+	if i.resultType.HoldsNumbers() {
 		elementType = reflect.TypeOf(float64(0))
 	}
 
-	if indicatorScriptShape.resultType.IsList() {
+	if i.resultType.IsList() {
 		elementType = reflect.SliceOf(elementType)
 	}
 
 	return reflect.FuncOf(
-		[]reflect.Type{indicatorScriptShape.inputSliceType},
+		[]reflect.Type{i.inputSliceType},
 		[]reflect.Type{reflect.MapOf(reflect.TypeOf(""), elementType)},
 		false)
 }
 
 // readValues relies on the signature check for shape; an empty result is valid, and a single value is stored like a series.
-func (indicatorScriptShape indicatorScriptShape) readValues(
+func (i indicatorScriptShape) readValues(
 	calculated reflect.Value,
 ) (map[string]indicator.IndicatorValueVo, error) {
-	if indicatorScriptShape.resultType.IsSignal() {
+	if i.resultType.IsSignal() {
 		signal := position.SignalVo(reflect.ValueOf(calculated.Interface()).String())
 		switch signal {
 		case position.SignalBuy, position.SignalSell, position.SignalHold:
@@ -67,7 +67,7 @@ func (indicatorScriptShape indicatorScriptShape) readValues(
 		return indicatorValues, nil
 	}
 
-	isList := indicatorScriptShape.resultType.IsList()
+	isList := i.resultType.IsList()
 	valueIterator := calculatedValues.MapRange()
 	for valueIterator.Next() {
 		elements := []reflect.Value{valueIterator.Value()}
@@ -80,7 +80,7 @@ func (indicatorScriptShape indicatorScriptShape) readValues(
 		}
 
 		indicatorValue := indicator.IndicatorValueVo{IsList: isList}
-		if indicatorScriptShape.resultType.HoldsNumbers() {
+		if i.resultType.HoldsNumbers() {
 			indicatorValue.Numbers = make([]float64, 0, len(elements))
 			for _, element := range elements {
 				indicatorValue.Numbers = append(indicatorValue.Numbers, element.Float())

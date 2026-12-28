@@ -38,7 +38,7 @@ func NewSchemaMigrator(database *gorm.DB) *SchemaMigrator {
 }
 
 // Migrate syncs every registered entity, drops retired columns, and returns the table names; register new entities in the slice below.
-func (schemaMigrator *SchemaMigrator) Migrate() ([]string, error) {
+func (s *SchemaMigrator) Migrate() ([]string, error) {
 	migratedEntities := []any{
 		&kcandle.KCandle{},
 		&kcandle.KCandleSummaryDay{},
@@ -98,7 +98,7 @@ func (schemaMigrator *SchemaMigrator) Migrate() ([]string, error) {
 		&symbolscreening.SymbolScreeningFundingRateSettlement{},
 	}
 
-	ruleMove := tradingStrategyRuleMove{database: schemaMigrator.database}
+	ruleMove := tradingStrategyRuleMove{database: s.database}
 	// Rename before syncing, or AutoMigrate would create empty new tables beside the old ones.
 	if renameError := ruleMove.renameTables(); renameError != nil {
 		return nil, renameError
@@ -114,16 +114,16 @@ func (schemaMigrator *SchemaMigrator) Migrate() ([]string, error) {
 	}
 
 	// Clear before syncing, since a NOT NULL owner column cannot be added to a table with rows.
-	if clearError := ownerlessTables.clearIn(schemaMigrator.database); clearError != nil {
+	if clearError := ownerlessTables.clearIn(s.database); clearError != nil {
 		return nil, clearError
 	}
 
-	migrateError := schemaMigrator.database.AutoMigrate(migratedEntities...)
+	migrateError := s.database.AutoMigrate(migratedEntities...)
 	if migrateError != nil {
 		return nil, fmt.Errorf("auto migrate schema: %w", migrateError)
 	}
 
-	symbolMove := watchedSymbolMove{database: schemaMigrator.database}
+	symbolMove := watchedSymbolMove{database: s.database}
 	// After the sync, so the watched symbols table and the new symbol columns exist to move into.
 	if moveError := symbolMove.moveSymbols(); moveError != nil {
 		return nil, moveError
@@ -135,7 +135,7 @@ func (schemaMigrator *SchemaMigrator) Migrate() ([]string, error) {
 	}
 
 	// After the sync, so copies can be marked as adopted.
-	copyError := schemaMigrator.database.Transaction(func(transaction *gorm.DB) error {
+	copyError := s.database.Transaction(func(transaction *gorm.DB) error {
 		return newMarketplaceCopyMove(transaction).run()
 	})
 	if copyError != nil {
@@ -143,30 +143,30 @@ func (schemaMigrator *SchemaMigrator) Migrate() ([]string, error) {
 	}
 
 	// After the sync, so bots have the column to move into.
-	if moveError := (tradingModeMove{database: schemaMigrator.database}).run(); moveError != nil {
+	if moveError := (tradingModeMove{database: s.database}).run(); moveError != nil {
 		return nil, moveError
 	}
 
-	if dropError := retiredColumns.dropFrom(schemaMigrator.database); dropError != nil {
+	if dropError := retiredColumns.dropFrom(s.database); dropError != nil {
 		return nil, dropError
 	}
 
-	if dropError := retiredIndexes.dropFrom(schemaMigrator.database); dropError != nil {
+	if dropError := retiredIndexes.dropFrom(s.database); dropError != nil {
 		return nil, dropError
 	}
 
 	// After dropping retired indexes, so a reused name does not collide with the index it replaces.
-	if createError := partialUniqueIndexes.createIn(schemaMigrator.database); createError != nil {
+	if createError := partialUniqueIndexes.createIn(s.database); createError != nil {
 		return nil, createError
 	}
 
-	if dropError := retiredConstraints.dropFrom(schemaMigrator.database); dropError != nil {
+	if dropError := retiredConstraints.dropFrom(s.database); dropError != nil {
 		return nil, dropError
 	}
 
 	migratedTables := make([]string, 0, len(migratedEntities))
 	for _, migratedEntity := range migratedEntities {
-		statement := &gorm.Statement{DB: schemaMigrator.database}
+		statement := &gorm.Statement{DB: s.database}
 		if parseError := statement.Parse(migratedEntity); parseError != nil {
 			return nil, fmt.Errorf("resolve migrated table name: %w", parseError)
 		}
@@ -182,8 +182,8 @@ const schemaMigrationLockKey = 7_301_002
 // Exclusively runs work while holding a database-wide lock, so replicas starting together migrate one after another instead of colliding.
 // It is the one statement here written by hand: GORM has no API for advisory locks. The key is passed as a parameter, never spliced in.
 // The lock belongs to one connection, held for the whole of work, and is let go when that connection is returned.
-func (schemaMigrator *SchemaMigrator) Exclusively(executionContext context.Context, work func() error) error {
-	return schemaMigrator.database.WithContext(executionContext).Connection(func(lockHolder *gorm.DB) error {
+func (s *SchemaMigrator) Exclusively(executionContext context.Context, work func() error) error {
+	return s.database.WithContext(executionContext).Connection(func(lockHolder *gorm.DB) error {
 		if lockError := lockHolder.Exec("SELECT pg_advisory_lock(?)", schemaMigrationLockKey).Error; lockError != nil {
 			return fmt.Errorf("wait for other migrations: %w", lockError)
 		}

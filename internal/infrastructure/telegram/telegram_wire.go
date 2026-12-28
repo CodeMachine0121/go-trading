@@ -41,8 +41,8 @@ var unknownChatDescriptions = []string{
 }
 
 // BlamesTheChat returns false for unfamiliar wording, so the caller reports unreachable rather than guessing.
-func (sendMessageResponse telegramSendMessageResponse) BlamesTheChat() bool {
-	loweredDescription := strings.ToLower(sendMessageResponse.Description)
+func (t telegramSendMessageResponse) BlamesTheChat() bool {
+	loweredDescription := strings.ToLower(t.Description)
 	for _, phrase := range unknownChatDescriptions {
 		if strings.Contains(loweredDescription, phrase) {
 			return true
@@ -53,10 +53,10 @@ func (sendMessageResponse telegramSendMessageResponse) BlamesTheChat() bool {
 }
 
 // toDeliveryFailureReasonVo treats an undecodable answer as unreachable rather than an error; what could still be read of it counts.
-func (sendMessageResponse telegramSendMessageResponse) toDeliveryFailureReasonVo(
+func (t telegramSendMessageResponse) toDeliveryFailureReasonVo(
 	statusCode int, decodeError error,
 ) telegramdelivery.DeliveryFailureReasonVo {
-	if decodeError == nil && sendMessageResponse.Ok {
+	if decodeError == nil && t.Ok {
 		return telegramdelivery.DeliveryFailureNone
 	}
 	if statusCode == http.StatusOK && decodeError == nil {
@@ -70,7 +70,7 @@ func (sendMessageResponse telegramSendMessageResponse) toDeliveryFailureReasonVo
 	}
 
 	if statusCode == http.StatusBadRequest || statusCode == http.StatusForbidden {
-		if sendMessageResponse.BlamesTheChat() {
+		if t.BlamesTheChat() {
 			return telegramdelivery.DeliveryFailureDestinationNotFound
 		}
 

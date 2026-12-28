@@ -26,13 +26,13 @@ func newIndicatorValueWire(indicatorValue indicator.IndicatorValueVo) indicatorV
 	}
 }
 
-func (indicatorValueWire indicatorValueWire) toIndicatorValue() indicator.IndicatorValueVo {
-	indicatorValue := indicator.IndicatorValueVo{IsList: indicatorValueWire.IsList, Signal: indicatorValueWire.Signal}
-	if indicatorValueWire.HasNumbers {
-		indicatorValue.Numbers = append(make([]float64, 0, len(indicatorValueWire.Numbers)), indicatorValueWire.Numbers...)
+func (i indicatorValueWire) toIndicatorValue() indicator.IndicatorValueVo {
+	indicatorValue := indicator.IndicatorValueVo{IsList: i.IsList, Signal: i.Signal}
+	if i.HasNumbers {
+		indicatorValue.Numbers = append(make([]float64, 0, len(i.Numbers)), i.Numbers...)
 	}
-	if indicatorValueWire.HasBooleans {
-		indicatorValue.Booleans = append(make([]bool, 0, len(indicatorValueWire.Booleans)), indicatorValueWire.Booleans...)
+	if i.HasBooleans {
+		indicatorValue.Booleans = append(make([]bool, 0, len(i.Booleans)), i.Booleans...)
 	}
 
 	return indicatorValue

@@ -151,27 +151,27 @@ type preparedScript[Input any] struct {
 }
 
 // runOver runs the prepared script through the interpreter, which turns every failure, including panics, into an error.
-func (preparedScript *preparedScript[Input]) runOver(
+func (p *preparedScript[Input]) runOver(
 	executionContext context.Context, input []Input,
 ) (map[string]indicator.IndicatorValueVo, error) {
-	preparedScript.visibleInput = input
+	p.visibleInput = input
 
 	// Derived from the caller's context so a departed caller stops the script too.
 	allowanceContext, stopWaiting := context.WithTimeoutCause(
-		executionContext, preparedScript.executionTimeout, errScriptAllowanceSpent)
+		executionContext, p.executionTimeout, errScriptAllowanceSpent)
 	defer stopWaiting()
 
-	calculated, callError := preparedScript.interpreter.ExecuteWithContext(allowanceContext, preparedScript.call)
+	calculated, callError := p.interpreter.ExecuteWithContext(allowanceContext, p.call)
 
 	// Checked first so an undeclared parameter is reported as such rather than as whatever error it caused.
-	if missingName, isMissing := preparedScript.parameterReader.missingName(); isMissing {
+	if missingName, isMissing := p.parameterReader.missingName(); isMissing {
 		return nil, indicator.UndeclaredParameter(missingName)
 	}
 
 	if errors.Is(context.Cause(allowanceContext), errScriptAllowanceSpent) {
 		return nil, fmt.Errorf(
 			"%w: 算式在 %s 內未能算完，已中止",
-			strategyscript.ErrIndicatorScriptFailed, preparedScript.executionTimeout)
+			strategyscript.ErrIndicatorScriptFailed, p.executionTimeout)
 	}
 	if allowanceContext.Err() != nil {
 		return nil, fmt.Errorf(
@@ -182,11 +182,11 @@ func (preparedScript *preparedScript[Input]) runOver(
 			"%w: 算式執行失敗：%w", strategyscript.ErrIndicatorScriptFailed, callError)
 	}
 
-	return preparedScript.shape.readValues(calculated)
+	return p.shape.readValues(calculated)
 }
 
 // answer runs the compartment's single request and always returns a response, since only a response can cross back.
-func (runner indicatorScriptRunner[Input]) answer(
+func (i indicatorScriptRunner[Input]) answer(
 	decoder *gob.Decoder, emitElement func(indicatorScriptResponse) error,
 ) indicatorScriptResponse {
 	var request indicatorScriptRequest[Input]
@@ -210,7 +210,7 @@ func (runner indicatorScriptRunner[Input]) answer(
 	}
 
 	preparedScript, prepareError := newPreparedScript[Input](
-		runner.input, runner.executionTimeout, request.Script, resultType, parameters)
+		i.input, i.executionTimeout, request.Script, resultType, parameters)
 	if prepareError != nil {
 		return newFailedIndicatorScriptResponse(prepareError)
 	}

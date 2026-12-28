@@ -47,38 +47,38 @@ func newMarketplaceCopyMove(transaction *gorm.DB) *marketplaceCopyMove {
 }
 
 // run does nothing once there is nothing to move.
-func (copyMove *marketplaceCopyMove) run() error {
+func (m *marketplaceCopyMove) run() error {
 	// The adoptions table is the mark that this database was never moved; once dropped, nothing runs again, so a
 	// script withdrawn at the time and republished later is never copied to someone who did not adopt it.
-	migrator := copyMove.transaction.Migrator()
+	migrator := m.transaction.Migrator()
 	if !migrator.HasTable(&retiredStrategyScriptAdoptionRow{}) {
 		return nil
 	}
 
 	adoptions := []retiredStrategyScriptAdoptionRow{}
-	if read := copyMove.transaction.Find(&adoptions); read.Error != nil {
+	if read := m.transaction.Find(&adoptions); read.Error != nil {
 		return fmt.Errorf("read adoptions: %w", read.Error)
 	}
 
 	for _, adoption := range adoptions {
-		if _, _, copyError := copyMove.copyFor(marketplaceCopyKey{
+		if _, _, copyError := m.copyFor(marketplaceCopyKey{
 			ownerID: adoption.UserID, originalStrategyScriptID: adoption.StrategyScriptID,
 		}); copyError != nil {
 			return copyError
 		}
 	}
 
-	scriptOwners, scriptOwnersError := copyMove.ownersOf(&strategyscript.StrategyScript{})
+	scriptOwners, scriptOwnersError := m.ownersOf(&strategyscript.StrategyScript{})
 	if scriptOwnersError != nil {
 		return scriptOwnersError
 	}
-	strategyOwners, strategyOwnersError := copyMove.ownersOf(&tradingstrategy.TradingStrategy{})
+	strategyOwners, strategyOwnersError := m.ownersOf(&tradingstrategy.TradingStrategy{})
 	if strategyOwnersError != nil {
 		return strategyOwnersError
 	}
 
 	signalSources := []tradingstrategy.TradingStrategySignalSource{}
-	if read := copyMove.transaction.Find(&signalSources); read.Error != nil {
+	if read := m.transaction.Find(&signalSources); read.Error != nil {
 		return fmt.Errorf("read signal sources: %w", read.Error)
 	}
 
@@ -89,7 +89,7 @@ func (copyMove *marketplaceCopyMove) run() error {
 			continue
 		}
 
-		copiedStrategyScriptID, copied, copyError := copyMove.copyFor(marketplaceCopyKey{
+		copiedStrategyScriptID, copied, copyError := m.copyFor(marketplaceCopyKey{
 			ownerID: strategyOwnerID, originalStrategyScriptID: signalSource.StrategyScriptID,
 		})
 		if copyError != nil {
@@ -99,7 +99,7 @@ func (copyMove *marketplaceCopyMove) run() error {
 			continue
 		}
 
-		if repointed := copyMove.transaction.Model(&tradingstrategy.TradingStrategySignalSource{}).
+		if repointed := m.transaction.Model(&tradingstrategy.TradingStrategySignalSource{}).
 			Where(clause.Eq{Column: "id", Value: signalSource.ID}).
 			Update("strategy_id", copiedStrategyScriptID); repointed.Error != nil {
 			return fmt.Errorf("point signal source at its copy: %w", repointed.Error)
@@ -114,13 +114,13 @@ func (copyMove *marketplaceCopyMove) run() error {
 }
 
 // copyFor returns the copy this owner holds, making it the first time it is asked for; false means there is nothing to hand out.
-func (copyMove *marketplaceCopyMove) copyFor(key marketplaceCopyKey) (uint, bool, error) {
-	if copiedStrategyScriptID, alreadyCopied := copyMove.copiedStrategyScriptIDs[key]; alreadyCopied {
+func (m *marketplaceCopyMove) copyFor(key marketplaceCopyKey) (uint, bool, error) {
+	if copiedStrategyScriptID, alreadyCopied := m.copiedStrategyScriptIDs[key]; alreadyCopied {
 		return copiedStrategyScriptID, true, nil
 	}
 
 	original := strategyscript.StrategyScript{}
-	found := copyMove.transaction.Preload("Parameters").Preload("Publication").
+	found := m.transaction.Preload("Parameters").Preload("Publication").
 		First(&original, key.originalStrategyScriptID)
 	if errors.Is(found.Error, gorm.ErrRecordNotFound) {
 		return 0, false, nil
@@ -133,10 +133,10 @@ func (copyMove *marketplaceCopyMove) copyFor(key marketplaceCopyKey) (uint, bool
 		return 0, false, nil
 	}
 
-	takenNameSet, namesKnown := copyMove.takenNamesByOwner[key.ownerID]
+	takenNameSet, namesKnown := m.takenNamesByOwner[key.ownerID]
 	if !namesKnown {
 		takenNames := []string{}
-		if plucked := copyMove.transaction.Model(&strategyscript.StrategyScript{}).
+		if plucked := m.transaction.Model(&strategyscript.StrategyScript{}).
 			Where(clause.Eq{Column: "owner_id", Value: key.ownerID}).
 			Pluck("name", &takenNames); plucked.Error != nil {
 			return 0, false, fmt.Errorf("read names to avoid: %w", plucked.Error)
@@ -145,16 +145,16 @@ func (copyMove *marketplaceCopyMove) copyFor(key marketplaceCopyKey) (uint, bool
 		for _, takenName := range takenNames {
 			takenNameSet[takenName] = true
 		}
-		copyMove.takenNamesByOwner[key.ownerID] = takenNameSet
+		m.takenNamesByOwner[key.ownerID] = takenNameSet
 	}
 
 	marketplaceCopy := strategyscript.NewStrategyScriptMarketplaceCopyDomain(original, key.ownerID, time.Now()).
 		NamedAvoiding(takenNameSet).ToEntity()
-	if created := copyMove.transaction.Create(&marketplaceCopy); created.Error != nil {
+	if created := m.transaction.Create(&marketplaceCopy); created.Error != nil {
 		return 0, false, fmt.Errorf("create marketplace copy: %w", created.Error)
 	}
 
-	copyMove.copiedStrategyScriptIDs[key] = marketplaceCopy.ID
+	m.copiedStrategyScriptIDs[key] = marketplaceCopy.ID
 	takenNameSet[marketplaceCopy.Name] = true
 
 	return marketplaceCopy.ID, true, nil
@@ -167,9 +167,9 @@ type ownerRow struct {
 }
 
 // ownersOf maps every row of a table to its owner; used for both scripts and trading strategies.
-func (copyMove *marketplaceCopyMove) ownersOf(model any) (map[uint]uint, error) {
+func (m *marketplaceCopyMove) ownersOf(model any) (map[uint]uint, error) {
 	rows := []ownerRow{}
-	if read := copyMove.transaction.Model(model).Select("id", "owner_id").Find(&rows); read.Error != nil {
+	if read := m.transaction.Model(model).Select("id", "owner_id").Find(&rows); read.Error != nil {
 		return nil, fmt.Errorf("read owners: %w", read.Error)
 	}
 

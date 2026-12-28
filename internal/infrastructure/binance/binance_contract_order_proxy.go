@@ -49,10 +49,10 @@ func NewBinanceContractOrderProxy(
 	}
 }
 
-func (contractOrderProxy *BinanceContractOrderProxy) ReadPositionMode(
+func (p *BinanceContractOrderProxy) ReadPositionMode(
 	executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo,
 ) (bool, autoorder.ContractOrderCallVo) {
-	body, call := contractOrderProxy.send(executionContext, credential, http.MethodGet, positionModePath,
+	body, call := p.send(executionContext, credential, http.MethodGet, positionModePath,
 		url.Values{})
 	if call.Failure != autoorder.ContractOrderFailureNone {
 		return false, call
@@ -67,10 +67,10 @@ func (contractOrderProxy *BinanceContractOrderProxy) ReadPositionMode(
 }
 
 // ReadPosition adds up every row on each side, so a one-way net position and a hedge-mode pair read the same.
-func (contractOrderProxy *BinanceContractOrderProxy) ReadPosition(
+func (p *BinanceContractOrderProxy) ReadPosition(
 	executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string,
 ) (autoorder.ContractExchangePositionVo, autoorder.ContractOrderCallVo) {
-	body, call := contractOrderProxy.send(executionContext, credential, http.MethodGet, positionRiskPath,
+	body, call := p.send(executionContext, credential, http.MethodGet, positionRiskPath,
 		url.Values{"symbol": {symbol}})
 	if call.Failure != autoorder.ContractOrderFailureNone {
 		return autoorder.ContractExchangePositionVo{}, call
@@ -100,22 +100,22 @@ func (contractOrderProxy *BinanceContractOrderProxy) ReadPosition(
 	return position, call
 }
 
-func (contractOrderProxy *BinanceContractOrderProxy) PrepareIsolatedLeverage(
+func (p *BinanceContractOrderProxy) PrepareIsolatedLeverage(
 	executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, leverage int,
 ) autoorder.ContractOrderCallVo {
-	_, marginTypeCall := contractOrderProxy.send(executionContext, credential, http.MethodPost, marginTypePath,
+	_, marginTypeCall := p.send(executionContext, credential, http.MethodPost, marginTypePath,
 		url.Values{"symbol": {symbol}, "marginType": {"ISOLATED"}})
 	if marginTypeCall.Failure != autoorder.ContractOrderFailureNone {
 		return marginTypeCall
 	}
 
-	_, leverageCall := contractOrderProxy.send(executionContext, credential, http.MethodPost, leveragePath,
+	_, leverageCall := p.send(executionContext, credential, http.MethodPost, leveragePath,
 		url.Values{"symbol": {symbol}, "leverage": {strconv.Itoa(leverage)}})
 
 	return leverageCall
 }
 
-func (contractOrderProxy *BinanceContractOrderProxy) PlaceMarketOrder(
+func (p *BinanceContractOrderProxy) PlaceMarketOrder(
 	executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, order autoorder.ContractMarketOrderVo,
 ) (autoorder.ContractOrderFillVo, autoorder.ContractOrderCallVo) {
 	parameters := url.Values{
@@ -130,31 +130,31 @@ func (contractOrderProxy *BinanceContractOrderProxy) PlaceMarketOrder(
 		parameters.Set("reduceOnly", "true")
 	}
 
-	body, call := contractOrderProxy.send(executionContext, credential, http.MethodPost, contractOrderPath,
+	body, call := p.send(executionContext, credential, http.MethodPost, contractOrderPath,
 		parameters)
 	if call.Failure != autoorder.ContractOrderFailureNone {
 		return autoorder.ContractOrderFillVo{}, call
 	}
 
-	return contractOrderProxy.fillOf(body)
+	return p.fillOf(body)
 }
 
-func (contractOrderProxy *BinanceContractOrderProxy) FindMarketOrder(
+func (p *BinanceContractOrderProxy) FindMarketOrder(
 	executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string,
 ) (autoorder.ContractOrderFillVo, autoorder.ContractOrderCallVo) {
-	body, call := contractOrderProxy.send(executionContext, credential, http.MethodGet, contractOrderPath,
+	body, call := p.send(executionContext, credential, http.MethodGet, contractOrderPath,
 		url.Values{"symbol": {symbol}, "origClientOrderId": {clientOrderID}})
 	if call.Failure != autoorder.ContractOrderFailureNone {
 		return autoorder.ContractOrderFillVo{}, call
 	}
 
-	return contractOrderProxy.fillOf(body)
+	return p.fillOf(body)
 }
 
-func (contractOrderProxy *BinanceContractOrderProxy) PlaceLimitOrder(
+func (p *BinanceContractOrderProxy) PlaceLimitOrder(
 	executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, order autoorder.ContractLimitOrderVo,
 ) (autoorder.ContractOrderStateVo, autoorder.ContractOrderCallVo) {
-	body, call := contractOrderProxy.send(executionContext, credential, http.MethodPost, contractOrderPath, url.Values{
+	body, call := p.send(executionContext, credential, http.MethodPost, contractOrderPath, url.Values{
 		"symbol":           {order.Symbol},
 		"side":             {string(order.Side)},
 		"type":             {"LIMIT"},
@@ -168,35 +168,35 @@ func (contractOrderProxy *BinanceContractOrderProxy) PlaceLimitOrder(
 		return autoorder.ContractOrderStateVo{}, call
 	}
 
-	return contractOrderProxy.stateOf(body)
+	return p.stateOf(body)
 }
 
-func (contractOrderProxy *BinanceContractOrderProxy) FindOrder(
+func (p *BinanceContractOrderProxy) FindOrder(
 	executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string,
 ) (autoorder.ContractOrderStateVo, autoorder.ContractOrderCallVo) {
-	body, call := contractOrderProxy.send(executionContext, credential, http.MethodGet, contractOrderPath,
+	body, call := p.send(executionContext, credential, http.MethodGet, contractOrderPath,
 		url.Values{"symbol": {symbol}, "origClientOrderId": {clientOrderID}})
 	if call.Failure != autoorder.ContractOrderFailureNone {
 		return autoorder.ContractOrderStateVo{}, call
 	}
 
-	return contractOrderProxy.stateOf(body)
+	return p.stateOf(body)
 }
 
-func (contractOrderProxy *BinanceContractOrderProxy) CancelOrder(
+func (p *BinanceContractOrderProxy) CancelOrder(
 	executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string,
 ) (autoorder.ContractOrderStateVo, autoorder.ContractOrderCallVo) {
-	body, call := contractOrderProxy.send(executionContext, credential, http.MethodDelete, contractOrderPath,
+	body, call := p.send(executionContext, credential, http.MethodDelete, contractOrderPath,
 		url.Values{"symbol": {symbol}, "origClientOrderId": {clientOrderID}})
 	if call.Failure != autoorder.ContractOrderFailureNone {
 		return autoorder.ContractOrderStateVo{}, call
 	}
 
-	return contractOrderProxy.stateOf(body)
+	return p.stateOf(body)
 }
 
 // PlaceProtectiveOrder triggers on the mark price, so a momentary spike in the last trade does not close the position.
-func (contractOrderProxy *BinanceContractOrderProxy) PlaceProtectiveOrder(
+func (p *BinanceContractOrderProxy) PlaceProtectiveOrder(
 	executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, order autoorder.ContractProtectiveOrderVo,
 ) autoorder.ContractOrderCallVo {
 	orderType := "STOP_MARKET"
@@ -204,7 +204,7 @@ func (contractOrderProxy *BinanceContractOrderProxy) PlaceProtectiveOrder(
 		orderType = "TAKE_PROFIT_MARKET"
 	}
 
-	_, call := contractOrderProxy.send(executionContext, credential, http.MethodPost, algoOrderPath, url.Values{
+	_, call := p.send(executionContext, credential, http.MethodPost, algoOrderPath, url.Values{
 		"algoType":     {"CONDITIONAL"},
 		"symbol":       {order.Symbol},
 		"side":         {string(order.Side)},
@@ -219,19 +219,19 @@ func (contractOrderProxy *BinanceContractOrderProxy) PlaceProtectiveOrder(
 	return call
 }
 
-func (contractOrderProxy *BinanceContractOrderProxy) FindProtectiveOrder(
+func (p *BinanceContractOrderProxy) FindProtectiveOrder(
 	executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string,
 ) autoorder.ContractOrderCallVo {
-	_, call := contractOrderProxy.send(executionContext, credential, http.MethodGet, algoOrderPath,
+	_, call := p.send(executionContext, credential, http.MethodGet, algoOrderPath,
 		url.Values{"symbol": {symbol}, "clientAlgoId": {clientOrderID}})
 
 	return call
 }
 
-func (contractOrderProxy *BinanceContractOrderProxy) CancelProtectiveOrder(
+func (p *BinanceContractOrderProxy) CancelProtectiveOrder(
 	executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string,
 ) autoorder.ContractOrderCallVo {
-	_, call := contractOrderProxy.send(executionContext, credential, http.MethodDelete, algoOrderPath,
+	_, call := p.send(executionContext, credential, http.MethodDelete, algoOrderPath,
 		url.Values{"symbol": {symbol}, "clientAlgoId": {clientOrderID}})
 	if call.Failure == autoorder.ContractOrderFailureNotFound {
 		return autoorder.ContractOrderCallVo{}
@@ -241,7 +241,7 @@ func (contractOrderProxy *BinanceContractOrderProxy) CancelProtectiveOrder(
 }
 
 // fillOf reads an order that executed nothing as still working when it is open, and as refused when the venue let it lapse.
-func (contractOrderProxy *BinanceContractOrderProxy) fillOf(body []byte) (autoorder.ContractOrderFillVo, autoorder.ContractOrderCallVo) {
+func (p *BinanceContractOrderProxy) fillOf(body []byte) (autoorder.ContractOrderFillVo, autoorder.ContractOrderCallVo) {
 	var orderResponse binanceContractOrderResponse
 	if decodeError := json.Unmarshal(body, &orderResponse); decodeError != nil {
 		return autoorder.ContractOrderFillVo{}, unreadableAnswer
@@ -269,7 +269,7 @@ func (contractOrderProxy *BinanceContractOrderProxy) fillOf(body []byte) (autoor
 }
 
 // stateOf reads any status the venue does not describe as open or filled as ended, since nothing more will execute on it.
-func (contractOrderProxy *BinanceContractOrderProxy) stateOf(body []byte) (autoorder.ContractOrderStateVo, autoorder.ContractOrderCallVo) {
+func (p *BinanceContractOrderProxy) stateOf(body []byte) (autoorder.ContractOrderStateVo, autoorder.ContractOrderCallVo) {
 	var orderResponse binanceContractOrderResponse
 	if decodeError := json.Unmarshal(body, &orderResponse); decodeError != nil {
 		return autoorder.ContractOrderStateVo{}, unreadableAnswer
@@ -300,13 +300,13 @@ func (contractOrderProxy *BinanceContractOrderProxy) stateOf(body []byte) (autoo
 
 // send asks the venue as the account and sorts whatever comes back by what can be done about it.
 // A request that may have reached the venue without a clear answer is uncertain, never failed, since what it asked for may have happened.
-func (contractOrderProxy *BinanceContractOrderProxy) send(
+func (p *BinanceContractOrderProxy) send(
 	executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, method string, path string,
 	parameters url.Values,
 ) ([]byte, autoorder.ContractOrderCallVo) {
 	response, sendError := binanceSignedRequest{
-		method: method, address: contractOrderProxy.apiBaseUrl + path, parameters: parameters, credential: credential,
-	}.sendThrough(executionContext, contractOrderProxy.httpClient, contractOrderProxy.now())
+		method: method, address: p.apiBaseUrl + path, parameters: parameters, credential: credential,
+	}.sendThrough(executionContext, p.httpClient, p.now())
 	if _, neverLeft := errors.AsType[binanceUnbuildableRequestError](sendError); neverLeft {
 		return nil, autoorder.ContractOrderCallVo{Failure: autoorder.ContractOrderFailureOtherRefusal, ExchangeMessage: "無法組出這個請求"}
 	}

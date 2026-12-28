@@ -17,26 +17,26 @@ type binanceLiveStreamSubscription struct {
 }
 
 // acknowledge records the venue's yes; a stream already answered keeps its first answer.
-func (subscription *binanceLiveStreamSubscription) acknowledge() {
-	if subscription.isAnswered {
+func (b *binanceLiveStreamSubscription) acknowledge() {
+	if b.isAnswered {
 		return
 	}
-	subscription.isAnswered = true
-	close(subscription.acknowledged)
+	b.isAnswered = true
+	close(b.acknowledged)
 }
 
 // refuse records the venue's no, which every waiting follow then returns.
-func (subscription *binanceLiveStreamSubscription) refuse(refusal error) {
-	if subscription.isAnswered {
+func (b *binanceLiveStreamSubscription) refuse(refusal error) {
+	if b.isAnswered {
 		return
 	}
-	subscription.isAnswered = true
-	subscription.isRefused = true
-	subscription.refusal = refusal
-	close(subscription.acknowledged)
+	b.isAnswered = true
+	b.isRefused = true
+	b.refusal = refusal
+	close(b.acknowledged)
 }
 
 // isUnused means nobody follows the stream and nobody is waiting to.
-func (subscription *binanceLiveStreamSubscription) isUnused() bool {
-	return subscription.waiters == 0 && len(subscription.subscribers) == 0
+func (b *binanceLiveStreamSubscription) isUnused() bool {
+	return b.waiters == 0 && len(b.subscribers) == 0
 }

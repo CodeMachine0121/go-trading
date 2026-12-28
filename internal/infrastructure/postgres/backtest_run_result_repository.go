@@ -19,10 +19,10 @@ func NewBacktestRunResultRepository(database *gorm.DB) *BacktestRunResultReposit
 	return &BacktestRunResultRepository{database: ambientTransactionDatabase{root: database}}
 }
 
-func (backtestRunResultRepository *BacktestRunResultRepository) Save(
+func (r *BacktestRunResultRepository) Save(
 	executionContext context.Context, result backtest.BacktestRunResult,
 ) error {
-	saved := backtestRunResultRepository.database.within(executionContext).
+	saved := r.database.within(executionContext).
 		Clauses(clause.OnConflict{UpdateAll: true}).
 		Create(&result)
 	if saved.Error != nil {
@@ -32,11 +32,11 @@ func (backtestRunResultRepository *BacktestRunResultRepository) Save(
 	return nil
 }
 
-func (backtestRunResultRepository *BacktestRunResultRepository) FindByRun(
+func (r *BacktestRunResultRepository) FindByRun(
 	executionContext context.Context, backtestRunID uint,
 ) (backtest.BacktestRunResult, bool, error) {
 	result := backtest.BacktestRunResult{}
-	found := backtestRunResultRepository.database.within(executionContext).
+	found := r.database.within(executionContext).
 		Where(clause.Eq{Column: "backtest_run_id", Value: backtestRunID}).
 		First(&result)
 	if errors.Is(found.Error, gorm.ErrRecordNotFound) {

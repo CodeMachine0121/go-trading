@@ -34,10 +34,10 @@ var retiredColumns = retiredColumnList{
 }
 
 // dropFrom is idempotent, skipping columns already gone.
-func (columns retiredColumnList) dropFrom(database *gorm.DB) error {
+func (r retiredColumnList) dropFrom(database *gorm.DB) error {
 	migrator := database.Migrator()
 
-	for _, column := range columns {
+	for _, column := range r {
 		if !migrator.HasColumn(column.entity, column.name) {
 			continue
 		}
@@ -78,10 +78,10 @@ var retiredIndexes = retiredIndexList{
 }
 
 // dropFrom is idempotent, skipping indexes already gone.
-func (indexes retiredIndexList) dropFrom(database *gorm.DB) error {
+func (r retiredIndexList) dropFrom(database *gorm.DB) error {
 	migrator := database.Migrator()
 
-	for _, index := range indexes {
+	for _, index := range r {
 		if !migrator.HasIndex(index.entity, index.name) {
 			continue
 		}
@@ -122,10 +122,10 @@ var retiredConstraints = retiredConstraintList{
 }
 
 // dropFrom is idempotent, skipping constraints already gone.
-func (constraints retiredConstraintList) dropFrom(database *gorm.DB) error {
+func (r retiredConstraintList) dropFrom(database *gorm.DB) error {
 	migrator := database.Migrator()
 
-	for _, constraint := range constraints {
+	for _, constraint := range r {
 		if !migrator.HasTable(constraint.entity) || !migrator.HasConstraint(constraint.entity, constraint.name) {
 			continue
 		}
@@ -155,10 +155,10 @@ var ownerlessTables = ownerlessTableList{
 }
 
 // clearIn deletes rows (cascading) from tables that still lack their owner column, a condition that is true exactly once; assigning an owner instead would be a guess.
-func (tables ownerlessTableList) clearIn(database *gorm.DB) error {
+func (o ownerlessTableList) clearIn(database *gorm.DB) error {
 	migrator := database.Migrator()
 
-	for _, table := range tables {
+	for _, table := range o {
 		if !migrator.HasTable(table.entity) {
 			continue
 		}

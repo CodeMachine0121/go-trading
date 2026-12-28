@@ -54,11 +54,11 @@ func servedByFundingRateVenue(t *testing.T, pages ...string) fundingRateVenue {
 	return venue
 }
 
-func (venue fundingRateVenue) askedFrom() []int64 {
-	venue.lock.Lock()
-	defer venue.lock.Unlock()
+func (f fundingRateVenue) askedFrom() []int64 {
+	f.lock.Lock()
+	defer f.lock.Unlock()
 
-	return append([]int64{}, *venue.startTimes...)
+	return append([]int64{}, *f.startTimes...)
 }
 
 func settlementAt(hour int, millisecond int) time.Time {

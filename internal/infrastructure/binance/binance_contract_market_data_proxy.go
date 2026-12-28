@@ -51,15 +51,15 @@ func NewBinanceContractMarketDataProxy(
 }
 
 // FetchKCandles returns candles oldest first with mark, index and premium readings where available; an empty window is not an error, but any failed request fails the whole call.
-func (binanceContractMarketDataProxy *BinanceContractMarketDataProxy) FetchKCandles(
+func (p *BinanceContractMarketDataProxy) FetchKCandles(
 	executionContext context.Context, window market.KCandleFetchWindowVo,
 ) ([]contractkcandle.ContractMarketKCandleVo, error) {
 	minuteWindow := kcandle.AggregatedKCandleFetchWindowVo{
 		Symbol: window.Symbol, Interval: kCandleInterval, Step: intervalStep,
 		StartTime: window.StartTime, EndTime: window.EndTime,
 	}
-	tradedRows, tradedError := binanceContractMarketDataProxy.fetchRows(
-		executionContext, binanceContractMarketDataProxy.baseUrl, symbolParameter, minuteWindow)
+	tradedRows, tradedError := p.fetchRows(
+		executionContext, p.baseUrl, symbolParameter, minuteWindow)
 	if tradedError != nil {
 		return nil, tradedError
 	}
@@ -78,20 +78,20 @@ func (binanceContractMarketDataProxy *BinanceContractMarketDataProxy) FetchKCand
 		return contractKCandles, nil
 	}
 
-	markPrices, markError := binanceContractMarketDataProxy.fetchPriceLine(
-		executionContext, binanceContractMarketDataProxy.markPriceUrl, symbolParameter, minuteWindow)
+	markPrices, markError := p.fetchPriceLine(
+		executionContext, p.markPriceUrl, symbolParameter, minuteWindow)
 	if markError != nil {
 		return nil, markError
 	}
 
-	indexPrices, indexError := binanceContractMarketDataProxy.fetchPriceLine(
-		executionContext, binanceContractMarketDataProxy.indexPriceUrl, pairParameter, minuteWindow)
+	indexPrices, indexError := p.fetchPriceLine(
+		executionContext, p.indexPriceUrl, pairParameter, minuteWindow)
 	if indexError != nil {
 		return nil, indexError
 	}
 
-	premiumIndexes, premiumIndexError := binanceContractMarketDataProxy.fetchPriceLine(
-		executionContext, binanceContractMarketDataProxy.premiumIndexUrl, symbolParameter, minuteWindow)
+	premiumIndexes, premiumIndexError := p.fetchPriceLine(
+		executionContext, p.premiumIndexUrl, symbolParameter, minuteWindow)
 	if premiumIndexError != nil {
 		return nil, premiumIndexError
 	}
@@ -123,11 +123,11 @@ func (binanceContractMarketDataProxy *BinanceContractMarketDataProxy) FetchKCand
 }
 
 // FetchAggregatedKCandles returns the venue's own coarse candles with their mark price, oldest first; index and premium lines are left absent.
-func (binanceContractMarketDataProxy *BinanceContractMarketDataProxy) FetchAggregatedKCandles(
+func (p *BinanceContractMarketDataProxy) FetchAggregatedKCandles(
 	executionContext context.Context, window kcandle.AggregatedKCandleFetchWindowVo,
 ) ([]contractkcandle.ContractMarketKCandleVo, error) {
-	tradedRows, tradedError := binanceContractMarketDataProxy.fetchRows(
-		executionContext, binanceContractMarketDataProxy.baseUrl, symbolParameter, window)
+	tradedRows, tradedError := p.fetchRows(
+		executionContext, p.baseUrl, symbolParameter, window)
 	if tradedError != nil {
 		return nil, tradedError
 	}
@@ -135,8 +135,8 @@ func (binanceContractMarketDataProxy *BinanceContractMarketDataProxy) FetchAggre
 		return []contractkcandle.ContractMarketKCandleVo{}, nil
 	}
 
-	markPrices, markError := binanceContractMarketDataProxy.fetchPriceLine(
-		executionContext, binanceContractMarketDataProxy.markPriceUrl, symbolParameter, window)
+	markPrices, markError := p.fetchPriceLine(
+		executionContext, p.markPriceUrl, symbolParameter, window)
 	if markError != nil {
 		return nil, markError
 	}
@@ -158,13 +158,13 @@ func (binanceContractMarketDataProxy *BinanceContractMarketDataProxy) FetchAggre
 }
 
 // fetchPriceLine fetches a price-only series and keys it by open time.
-func (binanceContractMarketDataProxy *BinanceContractMarketDataProxy) fetchPriceLine(
+func (p *BinanceContractMarketDataProxy) fetchPriceLine(
 	executionContext context.Context,
 	address string,
 	contractParameter string,
 	window kcandle.AggregatedKCandleFetchWindowVo,
 ) (map[int64]priceLineFigures, error) {
-	rows, fetchError := binanceContractMarketDataProxy.fetchRows(
+	rows, fetchError := p.fetchRows(
 		executionContext, address, contractParameter, window)
 	if fetchError != nil {
 		return nil, fetchError
@@ -183,7 +183,7 @@ func (binanceContractMarketDataProxy *BinanceContractMarketDataProxy) fetchPrice
 }
 
 // fetchRows pages until the source stops returning rows inside the window, so out-of-window rows cannot loop forever.
-func (binanceContractMarketDataProxy *BinanceContractMarketDataProxy) fetchRows(
+func (p *BinanceContractMarketDataProxy) fetchRows(
 	executionContext context.Context,
 	address string,
 	contractParameter string,
@@ -196,7 +196,7 @@ func (binanceContractMarketDataProxy *BinanceContractMarketDataProxy) fetchRows(
 			address: address, symbolParameter: contractParameter,
 			symbol: window.Symbol, interval: window.Interval, startTime: nextStartTime, endTime: window.EndTime,
 		}
-		kLines, readError := binanceContractMarketDataProxy.source.readKLines(executionContext, page)
+		kLines, readError := p.source.readKLines(executionContext, page)
 		if readError != nil {
 			return nil, readError
 		}

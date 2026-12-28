@@ -21,11 +21,11 @@ func NewSymbolScreeningFundingRateSettlementRepository(
 	return &SymbolScreeningFundingRateSettlementRepository{database: database}
 }
 
-func (settlementRepository *SymbolScreeningFundingRateSettlementRepository) ListInRange(
+func (r *SymbolScreeningFundingRateSettlementRepository) ListInRange(
 	executionContext context.Context, symbol string, startTime time.Time, endTime time.Time,
 ) ([]symbolscreening.SymbolScreeningFundingRateSettlement, error) {
 	settlements := []symbolscreening.SymbolScreeningFundingRateSettlement{}
-	found := settlementRepository.database.WithContext(executionContext).
+	found := r.database.WithContext(executionContext).
 		Where(clause.Eq{Column: "symbol", Value: symbol}).
 		Where(clause.Gte{Column: "settlement_time", Value: startTime.UTC()}).
 		Where(clause.Lt{Column: "settlement_time", Value: endTime.UTC()}).
@@ -38,13 +38,13 @@ func (settlementRepository *SymbolScreeningFundingRateSettlementRepository) List
 	return settlements, nil
 }
 
-func (settlementRepository *SymbolScreeningFundingRateSettlementRepository) SaveAll(
+func (r *SymbolScreeningFundingRateSettlementRepository) SaveAll(
 	executionContext context.Context, settlements []symbolscreening.SymbolScreeningFundingRateSettlement,
 ) error {
 	if len(settlements) == 0 {
 		return nil
 	}
-	saved := settlementRepository.database.WithContext(executionContext).
+	saved := r.database.WithContext(executionContext).
 		Clauses(clause.OnConflict{
 			Columns:   []clause.Column{{Name: "symbol"}, {Name: "settlement_time"}},
 			DoUpdates: clause.AssignmentColumns([]string{"funding_rate", "mark_price", "fetched_at"}),
@@ -57,10 +57,10 @@ func (settlementRepository *SymbolScreeningFundingRateSettlementRepository) Save
 	return nil
 }
 
-func (settlementRepository *SymbolScreeningFundingRateSettlementRepository) DeleteFetchedBefore(
+func (r *SymbolScreeningFundingRateSettlementRepository) DeleteFetchedBefore(
 	executionContext context.Context, cutoff time.Time,
 ) (int, error) {
-	deleted := settlementRepository.database.WithContext(executionContext).
+	deleted := r.database.WithContext(executionContext).
 		Where(clause.Lt{Column: "fetched_at", Value: cutoff.UTC()}).
 		Delete(&symbolscreening.SymbolScreeningFundingRateSettlement{})
 	if deleted.Error != nil {

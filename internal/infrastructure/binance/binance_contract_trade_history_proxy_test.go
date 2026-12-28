@@ -66,11 +66,11 @@ type tradeHost struct {
 	requests *[]*http.Request
 }
 
-func (host tradeHost) asked() []*http.Request {
-	host.lock.Lock()
-	defer host.lock.Unlock()
+func (t tradeHost) asked() []*http.Request {
+	t.lock.Lock()
+	defer t.lock.Unlock()
 
-	return append([]*http.Request(nil), *host.requests...)
+	return append([]*http.Request(nil), *t.requests...)
 }
 
 // servedTrades answers each request with the next of the given handlers, recording what was asked.

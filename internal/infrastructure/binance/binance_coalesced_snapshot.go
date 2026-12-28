@@ -23,38 +23,38 @@ type binanceCoalescedSnapshot[Snapshot any] struct {
 }
 
 // recall scopes the read lock, so nobody holds it across network I/O.
-func (coalescedSnapshot *binanceCoalescedSnapshot[Snapshot]) recall() (Snapshot, bool) {
+func (b *binanceCoalescedSnapshot[Snapshot]) recall() (Snapshot, bool) {
 	var nothing Snapshot
-	if coalescedSnapshot.keptFor <= 0 || coalescedSnapshot.now == nil {
+	if b.keptFor <= 0 || b.now == nil {
 		return nothing, false
 	}
 
-	coalescedSnapshot.mutex.RLock()
-	defer coalescedSnapshot.mutex.RUnlock()
+	b.mutex.RLock()
+	defer b.mutex.RUnlock()
 
-	if coalescedSnapshot.snapshot == nil || !coalescedSnapshot.now().Before(coalescedSnapshot.expiresAt) {
+	if b.snapshot == nil || !b.now().Before(b.expiresAt) {
 		return nothing, false
 	}
 
-	return *coalescedSnapshot.snapshot, true
+	return *b.snapshot, true
 }
 
 // read serves an unexpired snapshot or joins the fetch under way; a caller that goes away leaves the fetch to the others.
-func (coalescedSnapshot *binanceCoalescedSnapshot[Snapshot]) read(
+func (b *binanceCoalescedSnapshot[Snapshot]) read(
 	executionContext context.Context, fetch func(context.Context) (Snapshot, error),
 ) (Snapshot, error) {
-	if cached, isFresh := coalescedSnapshot.recall(); isFresh {
+	if cached, isFresh := b.recall(); isFresh {
 		return cached, nil
 	}
 
-	resultChannel := coalescedSnapshot.flight.DoChan("snapshot", func() (any, error) {
-		if cached, isFresh := coalescedSnapshot.recall(); isFresh {
+	resultChannel := b.flight.DoChan("snapshot", func() (any, error) {
+		if cached, isFresh := b.recall(); isFresh {
 			return cached, nil
 		}
 
 		fetchContext := context.WithoutCancel(executionContext)
-		if coalescedSnapshot.fetchTimeout > 0 {
-			boundedContext, stopFetching := context.WithTimeout(fetchContext, coalescedSnapshot.fetchTimeout)
+		if b.fetchTimeout > 0 {
+			boundedContext, stopFetching := context.WithTimeout(fetchContext, b.fetchTimeout)
 			defer stopFetching()
 			fetchContext = boundedContext
 		}
@@ -64,11 +64,11 @@ func (coalescedSnapshot *binanceCoalescedSnapshot[Snapshot]) read(
 			return nil, fetchError
 		}
 
-		if coalescedSnapshot.keptFor > 0 && coalescedSnapshot.now != nil {
-			expiresAt := coalescedSnapshot.now().Add(coalescedSnapshot.keptFor)
-			coalescedSnapshot.mutex.Lock()
-			defer coalescedSnapshot.mutex.Unlock()
-			coalescedSnapshot.snapshot, coalescedSnapshot.expiresAt = &fetched, expiresAt
+		if b.keptFor > 0 && b.now != nil {
+			expiresAt := b.now().Add(b.keptFor)
+			b.mutex.Lock()
+			defer b.mutex.Unlock()
+			b.snapshot, b.expiresAt = &fetched, expiresAt
 		}
 
 		return fetched, nil

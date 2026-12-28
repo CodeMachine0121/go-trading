@@ -45,17 +45,17 @@ func NewFugleMarketDataProxy(
 }
 
 // FetchKCandles returns candles oldest first; an empty window is not an error.
-func (fugleMarketDataProxy *FugleMarketDataProxy) FetchKCandles(
+func (p *FugleMarketDataProxy) FetchKCandles(
 	executionContext context.Context, window market.KCandleFetchWindowVo,
 ) ([]kcandle.MarketKCandleVo, error) {
 	marketKCandles := make([]kcandle.MarketKCandleVo, 0)
 
-	today := fugleMarketDataProxy.localDayOf(fugleMarketDataProxy.now())
-	lastLocalDay := fugleMarketDataProxy.localDayOf(window.EndTime)
+	today := p.localDayOf(p.now())
+	lastLocalDay := p.localDayOf(window.EndTime)
 
-	for localDay := fugleMarketDataProxy.localDayOf(window.StartTime); !localDay.After(lastLocalDay); localDay = localDay.AddDate(0, 0, 1) {
+	for localDay := p.localDayOf(window.StartTime); !localDay.After(lastLocalDay); localDay = localDay.AddDate(0, 0, 1) {
 		// Skip days with no trading, since each empty answer still costs a request.
-		if !fugleMarketDataProxy.marketDomain.HoldsTrading(localDay, localDay.AddDate(0, 0, 1)) {
+		if !p.marketDomain.HoldsTrading(localDay, localDay.AddDate(0, 0, 1)) {
 			continue
 		}
 
@@ -64,16 +64,16 @@ func (fugleMarketDataProxy *FugleMarketDataProxy) FetchKCandles(
 		// The historical address defaults to newest first.
 		queryValues.Set("sort", "asc")
 		requestedDate := localDay.Format(time.DateOnly)
-		baseUrl := fugleMarketDataProxy.historicalBaseUrl
-		if fugleMarketDataProxy.localDayOf(localDay).Equal(today) {
+		baseUrl := p.historicalBaseUrl
+		if p.localDayOf(localDay).Equal(today) {
 			// Today must use the intraday address; the historical one can return empty for today long after trading.
-			baseUrl = fugleMarketDataProxy.intradayBaseUrl
+			baseUrl = p.intradayBaseUrl
 		} else {
 			queryValues.Set("from", requestedDate)
 			queryValues.Set("to", requestedDate)
 		}
 
-		reportedCandles, readError := fugleMarketDataProxy.source.readCandles(
+		reportedCandles, readError := p.source.readCandles(
 			executionContext, baseUrl, queryValues, window.Symbol)
 		// The source answers a day it holds nothing for (a holiday the calendar does not know) with not found; only that answer is marked, so every other failure stays a refusal. The day is named, since a run of them is read day by day.
 		if refusal, isRefused := errors.AsType[fugleRefusalError](readError); isRefused &&
@@ -99,10 +99,10 @@ func (fugleMarketDataProxy *FugleMarketDataProxy) FetchKCandles(
 	return marketKCandles, nil
 }
 
-func (fugleMarketDataProxy *FugleMarketDataProxy) localDayOf(moment time.Time) time.Time {
-	localMoment := moment.In(fugleMarketDataProxy.marketDomain.Zone())
+func (p *FugleMarketDataProxy) localDayOf(moment time.Time) time.Time {
+	localMoment := moment.In(p.marketDomain.Zone())
 
 	return time.Date(
 		localMoment.Year(), localMoment.Month(), localMoment.Day(),
-		0, 0, 0, 0, fugleMarketDataProxy.marketDomain.Zone())
+		0, 0, 0, 0, p.marketDomain.Zone())
 }

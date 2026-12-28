@@ -22,7 +22,7 @@ func NewContractKCandleSummaryDayRepository(database *gorm.DB) *ContractKCandleS
 	return &ContractKCandleSummaryDayRepository{database: database}
 }
 
-func (contractKCandleSummaryDayRepository *ContractKCandleSummaryDayRepository) ListDaysInRange(
+func (r *ContractKCandleSummaryDayRepository) ListDaysInRange(
 	executionContext context.Context,
 	symbol string,
 	interval market.AggregationIntervalVo,
@@ -33,7 +33,7 @@ func (contractKCandleSummaryDayRepository *ContractKCandleSummaryDayRepository) 
 	summaries := make([]contractkcandle.ContractKCandleSummary, 0)
 
 	// One snapshot for both reads, or an invalidation landing between them would show a summarized day with its summaries already gone.
-	transactionError := contractKCandleSummaryDayRepository.database.WithContext(executionContext).Transaction(
+	transactionError := r.database.WithContext(executionContext).Transaction(
 		func(transaction *gorm.DB) error {
 			dayResult := transaction.
 				Where(clause.Eq{Column: "symbol", Value: symbol}).
@@ -77,12 +77,12 @@ func (contractKCandleSummaryDayRepository *ContractKCandleSummaryDayRepository) 
 	return summaryDays, nil
 }
 
-func (contractKCandleSummaryDayRepository *ContractKCandleSummaryDayRepository) SaveSummarized(
+func (r *ContractKCandleSummaryDayRepository) SaveSummarized(
 	executionContext context.Context, summaryDay contractkcandle.ContractKCandleSummaryDay,
 ) (bool, error) {
 	isStored := false
 
-	transactionError := contractKCandleSummaryDayRepository.database.WithContext(executionContext).Transaction(
+	transactionError := r.database.WithContext(executionContext).Transaction(
 		func(transaction *gorm.DB) error {
 			// One statement claims the day both when it has no state row yet and when its row is still at the revision the merge read.
 			stateResult := transaction.

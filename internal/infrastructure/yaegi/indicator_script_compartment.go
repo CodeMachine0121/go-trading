@@ -26,14 +26,14 @@ type indicatorScriptCompartment[Input any] struct {
 	input     indicatorScriptInput
 }
 
-func (indicatorScriptCompartment indicatorScriptCompartment[Input]) execute(
+func (i indicatorScriptCompartment[Input]) execute(
 	executionContext context.Context,
 	script string,
 	resultType strategyscript.IndicatorResultTypeDomain,
 	input []Input,
 	parameters strategyscript.StrategyScriptParametersDomain,
 ) (map[string]indicator.IndicatorValueVo, error) {
-	outcome, runError := indicatorScriptCompartment.run(executionContext, indicatorScriptRequest[Input]{
+	outcome, runError := i.run(executionContext, indicatorScriptRequest[Input]{
 		Script:     script,
 		ResultType: string(resultType.Value()),
 		Parameters: parameters.ToDtos(),
@@ -47,7 +47,7 @@ func (indicatorScriptCompartment indicatorScriptCompartment[Input]) execute(
 }
 
 // executeForEachElement runs the whole replay in one compartment so the script is read only once; each bar's values arrive as they are computed, so progress is reported as it happens.
-func (indicatorScriptCompartment indicatorScriptCompartment[Input]) executeForEachElement(
+func (i indicatorScriptCompartment[Input]) executeForEachElement(
 	executionContext context.Context,
 	script string,
 	resultType strategyscript.IndicatorResultTypeDomain,
@@ -55,7 +55,7 @@ func (indicatorScriptCompartment indicatorScriptCompartment[Input]) executeForEa
 	parameters strategyscript.StrategyScriptParametersDomain,
 	progress indicator.IReplayProgressSink,
 ) ([]map[string]indicator.IndicatorValueVo, error) {
-	outcome, runError := indicatorScriptCompartment.run(executionContext, indicatorScriptRequest[Input]{
+	outcome, runError := i.run(executionContext, indicatorScriptRequest[Input]{
 		Script:         script,
 		ResultType:     string(resultType.Value()),
 		Parameters:     parameters.ToDtos(),
@@ -81,7 +81,7 @@ type compartmentOutcome struct {
 }
 
 // run starts one compartment; runCount scales the outermost time limit and is the total every element message is measured against.
-func (indicatorScriptCompartment indicatorScriptCompartment[Input]) run(
+func (i indicatorScriptCompartment[Input]) run(
 	executionContext context.Context,
 	request indicatorScriptRequest[Input],
 	runCount int,
@@ -92,7 +92,7 @@ func (indicatorScriptCompartment indicatorScriptCompartment[Input]) run(
 			"%w: 算式已中止，因為發動它的請求已經結束", strategyscript.ErrIndicatorScriptFailed)
 	}
 
-	isolation := indicatorScriptCompartment.isolation
+	isolation := i.isolation
 
 	if takeError := isolation.CompartmentSlots.take(
 		executionContext, isolation.Workload); takeError != nil {
@@ -128,7 +128,7 @@ func (indicatorScriptCompartment indicatorScriptCompartment[Input]) run(
 		defer func() { _ = requestPipe.Close() }()
 		encoder := gob.NewEncoder(requestPipe)
 		_ = encoder.Encode(indicatorScriptRequestHeader{
-			MarketKind:         indicatorScriptCompartment.input.marketKind,
+			MarketKind:         i.input.marketKind,
 			MemoryLimitBytes:   isolation.MemoryLimitBytes,
 			ExecutionTimeout:   isolation.ExecutionTimeout,
 			ProcessorTimeLimit: allowance,

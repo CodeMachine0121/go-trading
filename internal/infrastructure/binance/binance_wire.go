@@ -28,18 +28,18 @@ const (
 type binanceKLine []json.RawMessage
 
 // toMarketKCandleVo converts without validation; K candle rules are applied later.
-func (kLine binanceKLine) toMarketKCandleVo(symbol string) (kcandle.MarketKCandleVo, error) {
-	if len(kLine) < kLineFieldCount {
+func (b binanceKLine) toMarketKCandleVo(symbol string) (kcandle.MarketKCandleVo, error) {
+	if len(b) < kLineFieldCount {
 		return kcandle.MarketKCandleVo{}, fmt.Errorf(
-			"k candle from market source has %d fields, expected at least %d", len(kLine), kLineFieldCount)
+			"k candle from market source has %d fields, expected at least %d", len(b), kLineFieldCount)
 	}
 
-	openTime, openTimeError := kLine.openTime()
+	openTime, openTimeError := b.openTime()
 	if openTimeError != nil {
 		return kcandle.MarketKCandleVo{}, openTimeError
 	}
 
-	figures, figureError := kLine.figures()
+	figures, figureError := b.figures()
 	if figureError != nil {
 		return kcandle.MarketKCandleVo{}, figureError
 	}
@@ -59,23 +59,23 @@ func (kLine binanceKLine) toMarketKCandleVo(symbol string) (kcandle.MarketKCandl
 }
 
 // openTime reads the open time, given in milliseconds.
-func (kLine binanceKLine) openTime() (time.Time, error) {
+func (b binanceKLine) openTime() (time.Time, error) {
 	var openTimeMilliseconds int64
-	if decodeError := json.Unmarshal(kLine[openTimeIndex], &openTimeMilliseconds); decodeError != nil {
+	if decodeError := json.Unmarshal(b[openTimeIndex], &openTimeMilliseconds); decodeError != nil {
 		return time.Time{}, fmt.Errorf("read open time from market source: %w", decodeError)
 	}
 
 	return time.UnixMilli(openTimeMilliseconds).UTC(), nil
 }
 
-func (kLine binanceKLine) figures() (map[int]decimal.Decimal, error) {
+func (b binanceKLine) figures() (map[int]decimal.Decimal, error) {
 	figures := make(map[int]decimal.Decimal, 8)
 	for _, index := range []int{
 		openIndex, highIndex, lowIndex, closeIndex,
 		volumeIndex, quoteVolumeIndex, takerBuyBaseVolumeIndex, takerBuyQuoteVolumeIndex,
 	} {
 		var quotedFigure string
-		if decodeError := json.Unmarshal(kLine[index], &quotedFigure); decodeError != nil {
+		if decodeError := json.Unmarshal(b[index], &quotedFigure); decodeError != nil {
 			return nil, fmt.Errorf("read figure at position %d from market source: %w", index, decodeError)
 		}
 

@@ -21,11 +21,11 @@ func NewBacktestRunRepository(database *gorm.DB) *BacktestRunRepository {
 	return &BacktestRunRepository{database: ambientTransactionDatabase{root: database}}
 }
 
-func (backtestRunRepository *BacktestRunRepository) Save(
+func (r *BacktestRunRepository) Save(
 	executionContext context.Context, backtestRun backtest.BacktestRun,
 ) (backtest.BacktestRun, error) {
 	// Select("*") writes every column, zero values included, rather than leaving defaulted ones to the database.
-	saved := backtestRunRepository.database.within(executionContext).
+	saved := r.database.within(executionContext).
 		Omit("Owner", "Result").Select("*").Omit("ID").Save(&backtestRun)
 	if saved.Error != nil {
 		return backtest.BacktestRun{}, fmt.Errorf("save backtest run: %w", saved.Error)
@@ -34,11 +34,11 @@ func (backtestRunRepository *BacktestRunRepository) Save(
 	return backtestRun, nil
 }
 
-func (backtestRunRepository *BacktestRunRepository) FindByOwnerAndID(
+func (r *BacktestRunRepository) FindByOwnerAndID(
 	executionContext context.Context, ownerID uint, id uint,
 ) (backtest.BacktestRun, bool, error) {
 	backtestRun := backtest.BacktestRun{}
-	found := backtestRunRepository.database.within(executionContext).
+	found := r.database.within(executionContext).
 		Where(clause.Eq{Column: "id", Value: id}).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
 		First(&backtestRun)
@@ -52,10 +52,10 @@ func (backtestRunRepository *BacktestRunRepository) FindByOwnerAndID(
 	return backtestRun, true, nil
 }
 
-func (backtestRunRepository *BacktestRunRepository) ListPageByOwner(
+func (r *BacktestRunRepository) ListPageByOwner(
 	executionContext context.Context, ownerID uint, query backtest.BacktestRunListQueryDto,
 ) ([]backtest.BacktestRun, int64, error) {
-	matching := backtestRunRepository.database.within(executionContext).
+	matching := r.database.within(executionContext).
 		Model(&backtest.BacktestRun{}).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID})
 	if query.Status != "" {
@@ -85,11 +85,11 @@ func (backtestRunRepository *BacktestRunRepository) ListPageByOwner(
 	return backtestRuns, totalCount, nil
 }
 
-func (backtestRunRepository *BacktestRunRepository) CountActiveByOwner(
+func (r *BacktestRunRepository) CountActiveByOwner(
 	executionContext context.Context, ownerID uint,
 ) (int, error) {
 	activeCount := int64(0)
-	counted := backtestRunRepository.database.within(executionContext).
+	counted := r.database.within(executionContext).
 		Model(&backtest.BacktestRun{}).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
 		Where(clause.IN{Column: "status", Values: []any{
@@ -104,11 +104,11 @@ func (backtestRunRepository *BacktestRunRepository) CountActiveByOwner(
 }
 
 // LockOldestQueued must run inside a transaction, which holds the row lock until the claim is saved.
-func (backtestRunRepository *BacktestRunRepository) LockOldestQueued(
+func (r *BacktestRunRepository) LockOldestQueued(
 	executionContext context.Context,
 ) (backtest.BacktestRun, bool, error) {
 	queued := backtest.BacktestRun{}
-	picked := backtestRunRepository.database.within(executionContext).
+	picked := r.database.within(executionContext).
 		Clauses(clause.Locking{Strength: clause.LockingStrengthUpdate, Options: clause.LockingOptionsSkipLocked}).
 		Where(clause.Eq{Column: "status", Value: string(backtest.BacktestRunQueued)}).
 		Order("id ASC").
@@ -123,10 +123,10 @@ func (backtestRunRepository *BacktestRunRepository) LockOldestQueued(
 	return queued, true, nil
 }
 
-func (backtestRunRepository *BacktestRunRepository) SaveClaim(
+func (r *BacktestRunRepository) SaveClaim(
 	executionContext context.Context, backtestRun backtest.BacktestRun,
 ) error {
-	claimed := backtestRunRepository.database.within(executionContext).
+	claimed := r.database.within(executionContext).
 		Model(&backtest.BacktestRun{}).
 		Where(clause.Eq{Column: "id", Value: backtestRun.ID}).
 		Select("status", "replica_name", "started_at").
@@ -141,10 +141,10 @@ func (backtestRunRepository *BacktestRunRepository) SaveClaim(
 }
 
 // UpdateIfRunning only touches a row still running under the same replica, so a cancel or a sweep is never overwritten by a late write.
-func (backtestRunRepository *BacktestRunRepository) UpdateIfRunning(
+func (r *BacktestRunRepository) UpdateIfRunning(
 	executionContext context.Context, backtestRun backtest.BacktestRun,
 ) (bool, error) {
-	updated := backtestRunRepository.database.within(executionContext).
+	updated := r.database.within(executionContext).
 		Model(&backtest.BacktestRun{}).
 		Where(clause.Eq{Column: "id", Value: backtestRun.ID}).
 		Where(clause.Eq{Column: "status", Value: string(backtest.BacktestRunRunning)}).
@@ -171,10 +171,10 @@ func (backtestRunRepository *BacktestRunRepository) UpdateIfRunning(
 	return updated.RowsAffected == 1, nil
 }
 
-func (backtestRunRepository *BacktestRunRepository) CancelIfActive(
+func (r *BacktestRunRepository) CancelIfActive(
 	executionContext context.Context, backtestRun backtest.BacktestRun,
 ) (bool, error) {
-	cancelled := backtestRunRepository.database.within(executionContext).
+	cancelled := r.database.within(executionContext).
 		Model(&backtest.BacktestRun{}).
 		Where(clause.Eq{Column: "id", Value: backtestRun.ID}).
 		Where(clause.Eq{Column: "owner_id", Value: backtestRun.OwnerID}).
@@ -191,7 +191,7 @@ func (backtestRunRepository *BacktestRunRepository) CancelIfActive(
 }
 
 // FailRunningOutside fails, in one statement, every running run left by a replica no longer alive; queued runs are left for the living.
-func (backtestRunRepository *BacktestRunRepository) FailRunningOutside(
+func (r *BacktestRunRepository) FailRunningOutside(
 	executionContext context.Context, liveReplicaNames []string, reason string, finishedAt time.Time,
 ) (int, error) {
 	liveReplicaValues := make([]any, 0, len(liveReplicaNames))
@@ -200,7 +200,7 @@ func (backtestRunRepository *BacktestRunRepository) FailRunningOutside(
 	}
 	finishedAtUtc := finishedAt.UTC()
 
-	swept := backtestRunRepository.database.within(executionContext).
+	swept := r.database.within(executionContext).
 		Model(&backtest.BacktestRun{}).
 		Where(clause.Eq{Column: "status", Value: string(backtest.BacktestRunRunning)}).
 		Where(clause.Not(clause.IN{Column: "replica_name", Values: liveReplicaValues})).
@@ -216,10 +216,10 @@ func (backtestRunRepository *BacktestRunRepository) FailRunningOutside(
 }
 
 // DeleteFinishedBefore removes ended runs with their reports; the report row goes with the run by cascade.
-func (backtestRunRepository *BacktestRunRepository) DeleteFinishedBefore(
+func (r *BacktestRunRepository) DeleteFinishedBefore(
 	executionContext context.Context, cutoff time.Time,
 ) (int, error) {
-	deleted := backtestRunRepository.database.within(executionContext).
+	deleted := r.database.within(executionContext).
 		Where(clause.Lt{Column: "finished_at", Value: cutoff.UTC()}).
 		Delete(&backtest.BacktestRun{})
 	if deleted.Error != nil {

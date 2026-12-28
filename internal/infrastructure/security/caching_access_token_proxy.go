@@ -38,35 +38,35 @@ func NewCachingAccessTokenProxy(
 	}
 }
 
-func (proxy *CachingAccessTokenProxy) Issue(claims user.AccessTokenClaimsVo) (user.AccessTokenVo, error) {
-	return proxy.inner.Issue(claims)
+func (p *CachingAccessTokenProxy) Issue(claims user.AccessTokenClaimsVo) (user.AccessTokenVo, error) {
+	return p.inner.Issue(claims)
 }
 
 // ClaimsOf checks the bounded claims cache before falling back to inner verification; invalid or expired tokens are never cached.
-func (proxy *CachingAccessTokenProxy) ClaimsOf(accessToken string) (user.AccessTokenClaimsVo, error) {
-	if accessToken == "" || proxy.memory.ttl <= 0 {
-		return proxy.inner.ClaimsOf(accessToken)
+func (p *CachingAccessTokenProxy) ClaimsOf(accessToken string) (user.AccessTokenClaimsVo, error) {
+	if accessToken == "" || p.memory.ttl <= 0 {
+		return p.inner.ClaimsOf(accessToken)
 	}
 
 	tokenDigest := sha256.Sum256([]byte(accessToken))
-	now := proxy.now()
-	if claims, found := proxy.memory.recall(tokenDigest, now); found {
+	now := p.now()
+	if claims, found := p.memory.recall(tokenDigest, now); found {
 		return claims, nil
 	}
 
-	claims, claimsError := proxy.inner.ClaimsOf(accessToken)
+	claims, claimsError := p.inner.ClaimsOf(accessToken)
 	if claimsError != nil {
 		return user.AccessTokenClaimsVo{}, claimsError
 	}
 
-	proxy.memory.remember(tokenDigest, claims, proxy.now())
+	p.memory.remember(tokenDigest, claims, p.now())
 
 	return claims, nil
 }
 
 // UserIdentifiedBy delegates to ClaimsOf so verification in rate-limit middleware warms the cache for downstream authentication and introspection.
-func (proxy *CachingAccessTokenProxy) UserIdentifiedBy(accessToken string) (uint, error) {
-	claims, claimsError := proxy.ClaimsOf(accessToken)
+func (p *CachingAccessTokenProxy) UserIdentifiedBy(accessToken string) (uint, error) {
+	claims, claimsError := p.ClaimsOf(accessToken)
 	if claimsError != nil {
 		return 0, claimsError
 	}

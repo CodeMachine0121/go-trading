@@ -18,19 +18,19 @@ type binanceLiveStreamSubscriber struct {
 }
 
 // deliver drops a forming candle when the follow is behind, since the next tick supersedes it, but waits to hand over a closed one until the follow or the connection ends.
-func (subscriber *binanceLiveStreamSubscriber) deliver(
+func (b *binanceLiveStreamSubscriber) deliver(
 	liveKCandle livefollow.LiveKCandleVo, connectionEnded <-chan struct{},
 ) {
-	subscriber.mutex.Lock()
-	defer subscriber.mutex.Unlock()
+	b.mutex.Lock()
+	defer b.mutex.Unlock()
 
-	if subscriber.isEnded {
+	if b.isEnded {
 		return
 	}
 
 	if !liveKCandle.Closed {
 		select {
-		case subscriber.liveKCandles <- liveKCandle:
+		case b.liveKCandles <- liveKCandle:
 		default:
 		}
 
@@ -38,20 +38,20 @@ func (subscriber *binanceLiveStreamSubscriber) deliver(
 	}
 
 	select {
-	case subscriber.liveKCandles <- liveKCandle:
-	case <-subscriber.followContext.Done():
+	case b.liveKCandles <- liveKCandle:
+	case <-b.followContext.Done():
 	case <-connectionEnded:
 	}
 }
 
 // end closes the follow's channel, telling the domain the feed ended; later calls do nothing.
-func (subscriber *binanceLiveStreamSubscriber) end() {
-	subscriber.mutex.Lock()
-	defer subscriber.mutex.Unlock()
+func (b *binanceLiveStreamSubscriber) end() {
+	b.mutex.Lock()
+	defer b.mutex.Unlock()
 
-	if subscriber.isEnded {
+	if b.isEnded {
 		return
 	}
-	subscriber.isEnded = true
-	close(subscriber.liveKCandles)
+	b.isEnded = true
+	close(b.liveKCandles)
 }

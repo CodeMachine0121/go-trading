@@ -19,10 +19,10 @@ func NewContractMaintenanceMarginTierRepository(database *gorm.DB) *ContractMain
 }
 
 // ReplaceLadders deletes and rewrites each contract's ladder in one transaction, so dropped tiers disappear.
-func (tierRepository *ContractMaintenanceMarginTierRepository) ReplaceLadders(
+func (r *ContractMaintenanceMarginTierRepository) ReplaceLadders(
 	executionContext context.Context, laddersBySymbol map[string][]contractmarketdata.ContractMaintenanceMarginTier,
 ) error {
-	transactionError := tierRepository.database.WithContext(executionContext).
+	transactionError := r.database.WithContext(executionContext).
 		Transaction(func(transaction *gorm.DB) error {
 			for symbol, tiers := range laddersBySymbol {
 				if deleteError := transaction.
@@ -55,12 +55,12 @@ func (tierRepository *ContractMaintenanceMarginTierRepository) ReplaceLadders(
 }
 
 // ListBySymbol returns one contract's ladder, first tier first.
-func (tierRepository *ContractMaintenanceMarginTierRepository) ListBySymbol(
+func (r *ContractMaintenanceMarginTierRepository) ListBySymbol(
 	executionContext context.Context, symbol string,
 ) ([]contractmarketdata.ContractMaintenanceMarginTier, error) {
 	tiers := make([]contractmarketdata.ContractMaintenanceMarginTier, 0)
 
-	result := tierRepository.database.WithContext(executionContext).
+	result := r.database.WithContext(executionContext).
 		Where(&contractmarketdata.ContractMaintenanceMarginTier{Symbol: symbol}).
 		Order(clause.OrderByColumn{Column: clause.Column{Name: "tier"}}).
 		Find(&tiers)

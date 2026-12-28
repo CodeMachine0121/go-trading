@@ -9,10 +9,10 @@ const (
 	BackgroundBatchIndicatorScriptWorkload IndicatorScriptWorkload = "background_batch"
 )
 
-func (workload IndicatorScriptWorkload) normalized() IndicatorScriptWorkload {
-	switch workload {
+func (i IndicatorScriptWorkload) normalized() IndicatorScriptWorkload {
+	switch i {
 	case StrategyBotIndicatorScriptWorkload, BackgroundBatchIndicatorScriptWorkload:
-		return workload
+		return i
 	default:
 		return InteractiveIndicatorScriptWorkload
 	}

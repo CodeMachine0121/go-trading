@@ -20,10 +20,10 @@ func NewMarketRoutedSymbolLookupProxy(
 }
 
 // LookUpSymbol fails for an unwired market rather than reporting "no such symbol", since the two mean very different things to the caller.
-func (marketRoutedSymbolLookupProxy *MarketRoutedSymbolLookupProxy) LookUpSymbol(
+func (p *MarketRoutedSymbolLookupProxy) LookUpSymbol(
 	executionContext context.Context, market market.MarketVo, symbol string,
 ) (tradingsymbol.SymbolListingVo, error) {
-	symbolLookupProxy, isServed := marketRoutedSymbolLookupProxy.symbolLookupProxies[market]
+	symbolLookupProxy, isServed := p.symbolLookupProxies[market]
 	if !isServed {
 		return tradingsymbol.SymbolListingVo{}, fmt.Errorf(
 			"no market data source is wired up for %s", market)

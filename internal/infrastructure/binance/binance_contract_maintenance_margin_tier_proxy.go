@@ -56,22 +56,22 @@ func NewBinanceContractMaintenanceMarginTierProxy(
 	}
 }
 
-func (tierProxy *BinanceContractMaintenanceMarginTierProxy) FetchMaintenanceMarginLadders(
+func (p *BinanceContractMaintenanceMarginTierProxy) FetchMaintenanceMarginLadders(
 	executionContext context.Context,
 ) ([]contractmarketdata.ContractMaintenanceMarginLadderVo, error) {
-	if tierProxy.apiKey == "" || tierProxy.apiSecret == "" {
+	if p.apiKey == "" || p.apiSecret == "" {
 		return nil, contractmarketdata.ErrContractAccountCredentialsMissing
 	}
 
-	if waitError := tierProxy.pacer.WaitForTurn(executionContext); waitError != nil {
+	if waitError := p.pacer.WaitForTurn(executionContext); waitError != nil {
 		return nil, waitError
 	}
 
 	response, requestError := binanceSignedRequest{
 		method:     http.MethodGet,
-		address:    tierProxy.leverageBracketUrl,
-		credential: binancetradingkey.TradingKeyCredentialVo{ApiKey: tierProxy.apiKey, SecretKey: tierProxy.apiSecret},
-	}.sendThrough(executionContext, tierProxy.httpClient, tierProxy.now())
+		address:    p.leverageBracketUrl,
+		credential: binancetradingkey.TradingKeyCredentialVo{ApiKey: p.apiKey, SecretKey: p.apiSecret},
+	}.sendThrough(executionContext, p.httpClient, p.now())
 	if requestError != nil {
 		return nil, fmt.Errorf("reach contract account source: %w", requestError)
 	}
@@ -104,11 +104,11 @@ func (tierProxy *BinanceContractMaintenanceMarginTierProxy) FetchMaintenanceMarg
 }
 
 // toContractMaintenanceMarginLadderVo maps the venue's "cum" to the tier's fixed deduction and "initialLeverage" to its maximum leverage.
-func (reportedBracket binanceLeverageBracket) toContractMaintenanceMarginLadderVo() (
+func (b binanceLeverageBracket) toContractMaintenanceMarginLadderVo() (
 	contractmarketdata.ContractMaintenanceMarginLadderVo, error,
 ) {
-	tiers := make([]contractmarketdata.ContractMaintenanceMarginTierVo, 0, len(reportedBracket.Brackets))
-	for _, bracket := range reportedBracket.Brackets {
+	tiers := make([]contractmarketdata.ContractMaintenanceMarginTierVo, 0, len(b.Brackets))
+	for _, bracket := range b.Brackets {
 		tier := contractmarketdata.ContractMaintenanceMarginTierVo{
 			Tier: bracket.Bracket, MaximumLeverage: bracket.InitialLeverage,
 		}
@@ -126,12 +126,12 @@ func (reportedBracket binanceLeverageBracket) toContractMaintenanceMarginLadderV
 			if parseError != nil {
 				return contractmarketdata.ContractMaintenanceMarginLadderVo{}, fmt.Errorf(
 					"read %s of %s from contract account source: %w",
-					figure.name, reportedBracket.Symbol, parseError)
+					figure.name, b.Symbol, parseError)
 			}
 			*figure.target = value
 		}
 		tiers = append(tiers, tier)
 	}
 
-	return contractmarketdata.ContractMaintenanceMarginLadderVo{Symbol: reportedBracket.Symbol, Tiers: tiers}, nil
+	return contractmarketdata.ContractMaintenanceMarginLadderVo{Symbol: b.Symbol, Tiers: tiers}, nil
 }

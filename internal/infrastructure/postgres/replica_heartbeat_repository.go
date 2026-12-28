@@ -19,10 +19,10 @@ func NewReplicaHeartbeatRepository(database *gorm.DB) *ReplicaHeartbeatRepositor
 	return &ReplicaHeartbeatRepository{database: database}
 }
 
-func (replicaHeartbeatRepository *ReplicaHeartbeatRepository) Beat(
+func (r *ReplicaHeartbeatRepository) Beat(
 	executionContext context.Context, replicaName string, seenAt time.Time,
 ) error {
-	result := replicaHeartbeatRepository.database.WithContext(executionContext).
+	result := r.database.WithContext(executionContext).
 		Clauses(clause.OnConflict{
 			Columns:   []clause.Column{{Name: "name"}},
 			DoUpdates: clause.AssignmentColumns([]string{"last_seen_at"}),
@@ -35,12 +35,12 @@ func (replicaHeartbeatRepository *ReplicaHeartbeatRepository) Beat(
 	return nil
 }
 
-func (replicaHeartbeatRepository *ReplicaHeartbeatRepository) ListSeenSince(
+func (r *ReplicaHeartbeatRepository) ListSeenSince(
 	executionContext context.Context, since time.Time,
 ) ([]string, error) {
 	replicaNames := []string{}
 
-	result := replicaHeartbeatRepository.database.WithContext(executionContext).
+	result := r.database.WithContext(executionContext).
 		Model(&replica.ReplicaHeartbeat{}).
 		Where(clause.Gte{Column: "last_seen_at", Value: since.UTC()}).
 		Pluck("name", &replicaNames)

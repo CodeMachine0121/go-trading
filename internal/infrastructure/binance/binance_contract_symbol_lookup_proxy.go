@@ -93,14 +93,14 @@ func NewBinanceContractSymbolLookupProxy(
 }
 
 // LookUpSymbol accepts only trading perpetuals, since delisted contracts and dated futures stay in the catalogue but stop producing candles; it never sets a display name.
-func (binanceContractSymbolLookupProxy *BinanceContractSymbolLookupProxy) LookUpSymbol(
+func (p *BinanceContractSymbolLookupProxy) LookUpSymbol(
 	executionContext context.Context, symbol string,
 ) (tradingsymbol.ContractSymbolListingVo, error) {
 	if contextError := executionContext.Err(); contextError != nil {
 		return tradingsymbol.ContractSymbolListingVo{}, contextError
 	}
 
-	catalogue, catalogueError := binanceContractSymbolLookupProxy.fetchCatalogue(executionContext, symbol)
+	catalogue, catalogueError := p.fetchCatalogue(executionContext, symbol)
 	if catalogueError != nil {
 		return tradingsymbol.ContractSymbolListingVo{}, catalogueError
 	}
@@ -115,7 +115,7 @@ func (binanceContractSymbolLookupProxy *BinanceContractSymbolLookupProxy) LookUp
 	}
 
 	// If the funding interval list fails the contract is still followable, but no specification is returned rather than guessing the interval.
-	fundingIntervals, intervalError := binanceContractSymbolLookupProxy.fetchFundingIntervals(
+	fundingIntervals, intervalError := p.fetchFundingIntervals(
 		executionContext, symbol)
 	if intervalError != nil {
 		return tradingsymbol.ContractSymbolListingVo{IsListed: true, IsKnownToVenue: true}, nil
@@ -131,7 +131,7 @@ func (binanceContractSymbolLookupProxy *BinanceContractSymbolLookupProxy) LookUp
 }
 
 // FetchTradingSpecifications returns specifications for trading perpetuals; unreadable or no-longer-listed contracts are absent.
-func (binanceContractSymbolLookupProxy *BinanceContractSymbolLookupProxy) FetchTradingSpecifications(
+func (p *BinanceContractSymbolLookupProxy) FetchTradingSpecifications(
 	executionContext context.Context,
 ) ([]tradingsymbol.ContractTradingSpecificationVo, error) {
 	if contextError := executionContext.Err(); contextError != nil {
@@ -140,13 +140,13 @@ func (binanceContractSymbolLookupProxy *BinanceContractSymbolLookupProxy) FetchT
 
 	const everyContract = "every contract"
 
-	catalogue, catalogueError := binanceContractSymbolLookupProxy.fetchCatalogue(
+	catalogue, catalogueError := p.fetchCatalogue(
 		executionContext, everyContract)
 	if catalogueError != nil {
 		return nil, catalogueError
 	}
 
-	fundingIntervals, intervalError := binanceContractSymbolLookupProxy.fetchFundingIntervals(
+	fundingIntervals, intervalError := p.fetchFundingIntervals(
 		executionContext, everyContract)
 	if intervalError != nil {
 		return nil, intervalError
@@ -170,14 +170,14 @@ func (binanceContractSymbolLookupProxy *BinanceContractSymbolLookupProxy) FetchT
 }
 
 // fetchCatalogue returns every contract the venue knows; subject only labels the error.
-func (binanceContractSymbolLookupProxy *BinanceContractSymbolLookupProxy) fetchCatalogue(
+func (p *BinanceContractSymbolLookupProxy) fetchCatalogue(
 	executionContext context.Context, subject string,
 ) (binanceContractCatalogueSnapshot, error) {
-	return binanceContractSymbolLookupProxy.catalogue.read(executionContext, func(fetchContext context.Context) (
+	return p.catalogue.read(executionContext, func(fetchContext context.Context) (
 		binanceContractCatalogueSnapshot, error,
 	) {
-		answer, askError := binanceContractSymbolLookupProxy.ask(
-			fetchContext, binanceContractSymbolLookupProxy.baseUrl, subject)
+		answer, askError := p.ask(
+			fetchContext, p.baseUrl, subject)
 		if askError != nil {
 			return binanceContractCatalogueSnapshot{}, askError
 		}
@@ -200,14 +200,14 @@ func (binanceContractSymbolLookupProxy *BinanceContractSymbolLookupProxy) fetchC
 }
 
 // fetchFundingIntervals returns the hours between settlements of each contract that departs from the default; subject only labels the error.
-func (binanceContractSymbolLookupProxy *BinanceContractSymbolLookupProxy) fetchFundingIntervals(
+func (p *BinanceContractSymbolLookupProxy) fetchFundingIntervals(
 	executionContext context.Context, subject string,
 ) (map[string]int, error) {
-	return binanceContractSymbolLookupProxy.fundingIntervals.read(executionContext, func(fetchContext context.Context) (
+	return p.fundingIntervals.read(executionContext, func(fetchContext context.Context) (
 		map[string]int, error,
 	) {
-		answer, askError := binanceContractSymbolLookupProxy.ask(
-			fetchContext, binanceContractSymbolLookupProxy.fundingInfoUrl, subject)
+		answer, askError := p.ask(
+			fetchContext, p.fundingInfoUrl, subject)
 		if askError != nil {
 			return nil, askError
 		}
@@ -228,10 +228,10 @@ func (binanceContractSymbolLookupProxy *BinanceContractSymbolLookupProxy) fetchF
 }
 
 // ask reads the whole answer, which for the catalogue is about a megabyte, and closes it promptly.
-func (binanceContractSymbolLookupProxy *BinanceContractSymbolLookupProxy) ask(
+func (p *BinanceContractSymbolLookupProxy) ask(
 	executionContext context.Context, address string, subject string,
 ) ([]byte, error) {
-	response, openError := binanceContractSymbolLookupProxy.source.open(executionContext, address, subject)
+	response, openError := p.source.open(executionContext, address, subject)
 	if openError != nil {
 		return nil, openError
 	}
@@ -245,17 +245,17 @@ func (binanceContractSymbolLookupProxy *BinanceContractSymbolLookupProxy) ask(
 	return answer, nil
 }
 
-func (listing binanceContractListing) isFollowable() bool {
-	return listing.Status == tradingStatus && perpetualContractTypes[listing.ContractType]
+func (b binanceContractListing) isFollowable() bool {
+	return b.Status == tradingStatus && perpetualContractTypes[b.ContractType]
 }
 
 // toContractTradingSpecificationVo leaves the interval absent for contracts not in the funding interval list; the domain decides what that means.
-func (listing binanceContractListing) toContractTradingSpecificationVo(
+func (b binanceContractListing) toContractTradingSpecificationVo(
 	fundingIntervals map[string]int,
 ) (tradingsymbol.ContractTradingSpecificationVo, error) {
 	// A missing filter leaves its figures empty so parsing fails rather than reading as zero.
 	quotedTickSize, quotedStepSize, quotedMinimumQuantity, quotedMinimumNotional := "", "", "", ""
-	for _, filter := range listing.Filters {
+	for _, filter := range b.Filters {
 		switch filter.FilterType {
 		case "PRICE_FILTER":
 			quotedTickSize = filter.TickSize
@@ -266,7 +266,7 @@ func (listing binanceContractListing) toContractTradingSpecificationVo(
 		}
 	}
 
-	specification := tradingsymbol.ContractTradingSpecificationVo{Symbol: listing.Symbol}
+	specification := tradingsymbol.ContractTradingSpecificationVo{Symbol: b.Symbol}
 	maintenanceMarginPercent := decimal.Zero
 	for _, quotedFigure := range []struct {
 		name   string
@@ -277,19 +277,19 @@ func (listing binanceContractListing) toContractTradingSpecificationVo(
 		{"stepSize", quotedStepSize, &specification.QuantityStep},
 		{"minQty", quotedMinimumQuantity, &specification.MinimumQuantity},
 		{"notional", quotedMinimumNotional, &specification.MinimumNotional},
-		{"maintMarginPercent", listing.MaintMarginPercent, &maintenanceMarginPercent},
-		{"liquidationFee", listing.LiquidationFee, &specification.LiquidationFeeRate},
+		{"maintMarginPercent", b.MaintMarginPercent, &maintenanceMarginPercent},
+		{"liquidationFee", b.LiquidationFee, &specification.LiquidationFeeRate},
 	} {
 		figure, parseError := decimal.NewFromString(quotedFigure.quoted)
 		if parseError != nil {
 			return tradingsymbol.ContractTradingSpecificationVo{}, fmt.Errorf(
-				"read %s of %s from contract market source: %w", quotedFigure.name, listing.Symbol, parseError)
+				"read %s of %s from contract market source: %w", quotedFigure.name, b.Symbol, parseError)
 		}
 		*quotedFigure.target = figure
 	}
 	specification.MaintenanceMarginRate = maintenanceMarginPercent.Div(maintenanceMarginPercentScale)
 
-	if fundingIntervalHours, isListed := fundingIntervals[listing.Symbol]; isListed {
+	if fundingIntervalHours, isListed := fundingIntervals[b.Symbol]; isListed {
 		specification.FundingIntervalHours = &fundingIntervalHours
 	}
 

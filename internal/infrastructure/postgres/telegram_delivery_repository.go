@@ -19,13 +19,13 @@ func NewTelegramDeliveryRepository(database *gorm.DB) *TelegramDeliveryRepositor
 	return &TelegramDeliveryRepository{database: database}
 }
 
-func (telegramDeliveryRepository *TelegramDeliveryRepository) FindByUser(
+func (r *TelegramDeliveryRepository) FindByUser(
 	executionContext context.Context, userID uint,
 ) (telegramdelivery.TelegramDelivery, error) {
 	delivery := telegramdelivery.TelegramDelivery{}
 
 	// A string condition is used because GORM drops zero-valued struct fields, which would match any row.
-	result := telegramDeliveryRepository.database.WithContext(executionContext).
+	result := r.database.WithContext(executionContext).
 		Where(clause.Eq{Column: "user_id", Value: userID}).
 		First(&delivery)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
@@ -39,10 +39,10 @@ func (telegramDeliveryRepository *TelegramDeliveryRepository) FindByUser(
 }
 
 // Upsert relies on the unique user index (named in the conflict clause) so concurrent writes cannot create two rows and other constraint violations still surface.
-func (telegramDeliveryRepository *TelegramDeliveryRepository) Upsert(
+func (r *TelegramDeliveryRepository) Upsert(
 	executionContext context.Context, delivery telegramdelivery.TelegramDelivery,
 ) (telegramdelivery.TelegramDelivery, error) {
-	result := telegramDeliveryRepository.database.WithContext(executionContext).
+	result := r.database.WithContext(executionContext).
 		Clauses(clause.OnConflict{
 			Columns: []clause.Column{{Name: "user_id"}},
 			DoUpdates: clause.AssignmentColumns(
@@ -57,10 +57,10 @@ func (telegramDeliveryRepository *TelegramDeliveryRepository) Upsert(
 }
 
 // DeleteByUser treats deleting nothing as success.
-func (telegramDeliveryRepository *TelegramDeliveryRepository) DeleteByUser(
+func (r *TelegramDeliveryRepository) DeleteByUser(
 	executionContext context.Context, userID uint,
 ) error {
-	result := telegramDeliveryRepository.database.WithContext(executionContext).
+	result := r.database.WithContext(executionContext).
 		Where(clause.Eq{Column: "user_id", Value: userID}).
 		Delete(&telegramdelivery.TelegramDelivery{})
 	if result.Error != nil {

@@ -67,7 +67,7 @@ func NewBinanceContractPositionStatisticProxy(
 }
 
 // FetchPositionStatistics returns statistics oldest first; open interest decides which moments exist, and any failed request fails the whole call.
-func (positionStatisticProxy *BinanceContractPositionStatisticProxy) FetchPositionStatistics(
+func (p *BinanceContractPositionStatisticProxy) FetchPositionStatistics(
 	executionContext context.Context, symbol string, startTime time.Time, endTime time.Time,
 ) ([]contractmarketdata.ContractPositionStatisticVo, error) {
 	statistics := make([]contractmarketdata.ContractPositionStatisticVo, 0)
@@ -79,7 +79,7 @@ func (positionStatisticProxy *BinanceContractPositionStatisticProxy) FetchPositi
 		}
 		nextChunkStart := chunkEnd.Add(positionStatisticStep)
 
-		openInterestAnswer, askError := positionStatisticProxy.ask(
+		openInterestAnswer, askError := p.ask(
 			executionContext, openInterestPath, symbol, chunkStart, chunkEnd)
 		if askError != nil {
 			return nil, askError
@@ -97,13 +97,13 @@ func (positionStatisticProxy *BinanceContractPositionStatisticProxy) FetchPositi
 			continue
 		}
 
-		accountSplits, accountError := positionStatisticProxy.askForSplits(
+		accountSplits, accountError := p.askForSplits(
 			executionContext, accountLongShortPath, symbol, chunkStart, chunkEnd)
 		if accountError != nil {
 			return nil, accountError
 		}
 
-		topTraderSplits, topTraderError := positionStatisticProxy.askForSplits(
+		topTraderSplits, topTraderError := p.askForSplits(
 			executionContext, topTraderPositionRatioPath, symbol, chunkStart, chunkEnd)
 		if topTraderError != nil {
 			return nil, topTraderError
@@ -130,30 +130,30 @@ func (positionStatisticProxy *BinanceContractPositionStatisticProxy) FetchPositi
 }
 
 // toContractPositionStatisticVo joins the ratios for the same moment, leaving a missing one absent for the domain to judge.
-func (openInterest binanceOpenInterest) toContractPositionStatisticVo(
+func (b binanceOpenInterest) toContractPositionStatisticVo(
 	symbol string, accountSplits map[int64]longShortSplitFigures, topTraderSplits map[int64]longShortSplitFigures,
 ) (contractmarketdata.ContractPositionStatisticVo, error) {
-	openInterestAmount, amountError := decimal.NewFromString(openInterest.SumOpenInterest)
+	openInterestAmount, amountError := decimal.NewFromString(b.SumOpenInterest)
 	if amountError != nil {
 		return contractmarketdata.ContractPositionStatisticVo{}, fmt.Errorf("read open interest for %s: %w", symbol, amountError)
 	}
-	openInterestValue, valueError := decimal.NewFromString(openInterest.SumOpenInterestValue)
+	openInterestValue, valueError := decimal.NewFromString(b.SumOpenInterestValue)
 	if valueError != nil {
 		return contractmarketdata.ContractPositionStatisticVo{}, fmt.Errorf("read open interest value for %s: %w", symbol, valueError)
 	}
 
 	statistic := contractmarketdata.ContractPositionStatisticVo{
 		Symbol:            symbol,
-		StatisticTime:     time.UnixMilli(openInterest.Timestamp).UTC(),
+		StatisticTime:     time.UnixMilli(b.Timestamp).UTC(),
 		OpenInterest:      openInterestAmount,
 		OpenInterestValue: openInterestValue,
 	}
-	if accountSplit, hasAccountSplit := accountSplits[openInterest.Timestamp]; hasAccountSplit {
+	if accountSplit, hasAccountSplit := accountSplits[b.Timestamp]; hasAccountSplit {
 		statistic.AccountLongShare = decimal.NewNullDecimal(accountSplit.longShare)
 		statistic.AccountShortShare = decimal.NewNullDecimal(accountSplit.shortShare)
 		statistic.AccountLongShortRatio = decimal.NewNullDecimal(accountSplit.longShortRatio)
 	}
-	if topTraderSplit, hasTopTraderSplit := topTraderSplits[openInterest.Timestamp]; hasTopTraderSplit {
+	if topTraderSplit, hasTopTraderSplit := topTraderSplits[b.Timestamp]; hasTopTraderSplit {
 		statistic.TopTraderPositionLongShare = decimal.NewNullDecimal(topTraderSplit.longShare)
 		statistic.TopTraderPositionShortShare = decimal.NewNullDecimal(topTraderSplit.shortShare)
 		statistic.TopTraderPositionLongShortRatio = decimal.NewNullDecimal(topTraderSplit.longShortRatio)
@@ -162,10 +162,10 @@ func (openInterest binanceOpenInterest) toContractPositionStatisticVo(
 	return statistic, nil
 }
 
-func (positionStatisticProxy *BinanceContractPositionStatisticProxy) askForSplits(
+func (p *BinanceContractPositionStatisticProxy) askForSplits(
 	executionContext context.Context, path string, symbol string, startTime time.Time, endTime time.Time,
 ) (map[int64]longShortSplitFigures, error) {
-	splitAnswer, askError := positionStatisticProxy.ask(executionContext, path, symbol, startTime, endTime)
+	splitAnswer, askError := p.ask(executionContext, path, symbol, startTime, endTime)
 	if askError != nil {
 		return nil, askError
 	}
@@ -198,14 +198,14 @@ func (positionStatisticProxy *BinanceContractPositionStatisticProxy) askForSplit
 }
 
 // ask returns the raw body for the caller to decode, and is separate so each response body is closed promptly.
-func (positionStatisticProxy *BinanceContractPositionStatisticProxy) ask(
+func (p *BinanceContractPositionStatisticProxy) ask(
 	executionContext context.Context,
 	path string,
 	symbol string,
 	startTime time.Time,
 	endTime time.Time,
 ) ([]byte, error) {
-	if waitError := positionStatisticProxy.pacer.WaitForTurn(executionContext); waitError != nil {
+	if waitError := p.pacer.WaitForTurn(executionContext); waitError != nil {
 		return nil, waitError
 	}
 
@@ -217,12 +217,12 @@ func (positionStatisticProxy *BinanceContractPositionStatisticProxy) ask(
 	queryValues.Set("endTime", strconv.FormatInt(endTime.UnixMilli(), 10))
 
 	request, buildError := http.NewRequestWithContext(executionContext, http.MethodGet,
-		positionStatisticProxy.statisticsBaseUrl+path+"?"+queryValues.Encode(), nil)
+		p.statisticsBaseUrl+path+"?"+queryValues.Encode(), nil)
 	if buildError != nil {
 		return nil, fmt.Errorf("reach contract position statistic source for %s: %w", symbol, buildError)
 	}
 
-	response, requestError := positionStatisticProxy.httpClient.Do(request)
+	response, requestError := p.httpClient.Do(request)
 	if requestError != nil {
 		return nil, fmt.Errorf("reach contract position statistic source for %s: %w", symbol, requestError)
 	}

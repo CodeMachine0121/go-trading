@@ -14,12 +14,12 @@ func NewOpaqueIdentifierProxy() *OpaqueIdentifierProxy {
 }
 
 // Mint's error is for future implementations; rand.Text never fails.
-func (opaqueIdentifierProxy *OpaqueIdentifierProxy) Mint() (user.OpaqueIdentifierVo, error) {
+func (p *OpaqueIdentifierProxy) Mint() (user.OpaqueIdentifierVo, error) {
 	value := rand.Text()
 
 	return user.OpaqueIdentifierVo{Value: value, Digest: digestOf(value)}, nil
 }
 
-func (opaqueIdentifierProxy *OpaqueIdentifierProxy) DigestOf(identifier string) string {
+func (p *OpaqueIdentifierProxy) DigestOf(identifier string) string {
 	return digestOf(identifier)
 }

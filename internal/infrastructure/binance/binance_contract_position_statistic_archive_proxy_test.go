@@ -81,9 +81,9 @@ func servedByArchive(t *testing.T, status int, body []byte) archiveHost {
 	return host
 }
 
-func (host archiveHost) proxy() *BinanceContractPositionStatisticArchiveProxy {
+func (a archiveHost) proxy() *BinanceContractPositionStatisticArchiveProxy {
 	return NewBinanceContractPositionStatisticArchiveProxy(
-		host.baseUrl, 5*time.Second, venuehttp.NewRequestPacer(0))
+		a.baseUrl, 5*time.Second, venuehttp.NewRequestPacer(0))
 }
 
 func TestArchiveProxyReadsEveryStatisticOfTheDayOldestFirst(t *testing.T) {

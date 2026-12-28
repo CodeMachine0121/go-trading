@@ -19,10 +19,10 @@ func NewAssistantPendingRevisionRepository(database *gorm.DB) *AssistantPendingR
 	return &AssistantPendingRevisionRepository{database: database}
 }
 
-func (assistantPendingRevisionRepository *AssistantPendingRevisionRepository) Save(
+func (r *AssistantPendingRevisionRepository) Save(
 	executionContext context.Context, assistantPendingRevision assistant.AssistantPendingRevision,
 ) (assistant.AssistantPendingRevision, error) {
-	result := assistantPendingRevisionRepository.database.WithContext(executionContext).
+	result := r.database.WithContext(executionContext).
 		Create(&assistantPendingRevision)
 	if result.Error != nil {
 		return assistant.AssistantPendingRevision{}, fmt.Errorf("save assistant pending revision: %w", result.Error)
@@ -31,12 +31,12 @@ func (assistantPendingRevisionRepository *AssistantPendingRevisionRepository) Sa
 	return assistantPendingRevision, nil
 }
 
-func (assistantPendingRevisionRepository *AssistantPendingRevisionRepository) FindByID(
+func (r *AssistantPendingRevisionRepository) FindByID(
 	executionContext context.Context, id uint,
 ) (assistant.AssistantPendingRevision, error) {
 	assistantPendingRevision := assistant.AssistantPendingRevision{}
 
-	result := assistantPendingRevisionRepository.database.WithContext(executionContext).
+	result := r.database.WithContext(executionContext).
 		First(&assistantPendingRevision, id)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
 		return assistant.AssistantPendingRevision{}, assistant.AssistantPendingRevisionNotFound(id)
@@ -49,10 +49,10 @@ func (assistantPendingRevisionRepository *AssistantPendingRevisionRepository) Fi
 }
 
 // TransitionStatus is a single conditional update, so only one of two simultaneous presses can win it.
-func (assistantPendingRevisionRepository *AssistantPendingRevisionRepository) TransitionStatus(
+func (r *AssistantPendingRevisionRepository) TransitionStatus(
 	executionContext context.Context, id uint, from string, to string,
 ) (bool, error) {
-	result := assistantPendingRevisionRepository.database.WithContext(executionContext).
+	result := r.database.WithContext(executionContext).
 		Model(&assistant.AssistantPendingRevision{}).
 		Where(clause.Eq{Column: "id", Value: id}).
 		Where(clause.Eq{Column: "status", Value: from}).

@@ -19,12 +19,12 @@ func NewTradingSymbolRepository(database *gorm.DB) *TradingSymbolRepository {
 	return &TradingSymbolRepository{database: database}
 }
 
-func (tradingSymbolRepository *TradingSymbolRepository) List(
+func (r *TradingSymbolRepository) List(
 	executionContext context.Context,
 ) ([]tradingsymbol.TradingSymbol, error) {
 	tradingSymbols := make([]tradingsymbol.TradingSymbol, 0)
 
-	result := tradingSymbolRepository.database.WithContext(executionContext).
+	result := r.database.WithContext(executionContext).
 		Order(clause.OrderByColumn{Column: clause.Column{Name: "symbol"}}).
 		Find(&tradingSymbols)
 	if result.Error != nil {
@@ -35,12 +35,12 @@ func (tradingSymbolRepository *TradingSymbolRepository) List(
 }
 
 // ListWatched orders by registration time with name as tiebreak, since older rows share a zero registration time.
-func (tradingSymbolRepository *TradingSymbolRepository) ListWatched(
+func (r *TradingSymbolRepository) ListWatched(
 	executionContext context.Context,
 ) ([]tradingsymbol.TradingSymbol, error) {
 	watchedSymbols := make([]tradingsymbol.TradingSymbol, 0)
 
-	result := tradingSymbolRepository.database.WithContext(executionContext).
+	result := r.database.WithContext(executionContext).
 		Where(&tradingsymbol.TradingSymbol{IsWatched: true}, "IsWatched").
 		Order(clause.OrderByColumn{Column: clause.Column{Name: "registered_at"}}).
 		Order(clause.OrderByColumn{Column: clause.Column{Name: "symbol"}}).
@@ -52,12 +52,12 @@ func (tradingSymbolRepository *TradingSymbolRepository) ListWatched(
 	return watchedSymbols, nil
 }
 
-func (tradingSymbolRepository *TradingSymbolRepository) FindBySymbol(
+func (r *TradingSymbolRepository) FindBySymbol(
 	executionContext context.Context, symbol string,
 ) (tradingsymbol.TradingSymbol, bool, error) {
 	tradingSymbol := tradingsymbol.TradingSymbol{}
 
-	result := tradingSymbolRepository.database.WithContext(executionContext).
+	result := r.database.WithContext(executionContext).
 		Where(&tradingsymbol.TradingSymbol{Symbol: symbol}).
 		Take(&tradingSymbol)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
@@ -71,10 +71,10 @@ func (tradingSymbolRepository *TradingSymbolRepository) FindBySymbol(
 }
 
 // Save upserts by name so registering the same market twice leaves one row.
-func (tradingSymbolRepository *TradingSymbolRepository) Save(
+func (r *TradingSymbolRepository) Save(
 	executionContext context.Context, tradingSymbol tradingsymbol.TradingSymbol,
 ) error {
-	result := tradingSymbolRepository.database.WithContext(executionContext).
+	result := r.database.WithContext(executionContext).
 		Clauses(clause.OnConflict{
 			Columns:   []clause.Column{{Name: "symbol"}},
 			UpdateAll: true,
@@ -88,14 +88,14 @@ func (tradingSymbolRepository *TradingSymbolRepository) Save(
 }
 
 // RegisterAll skips conflicts to tolerate racing migrations; callers still filter out existing symbols first.
-func (tradingSymbolRepository *TradingSymbolRepository) RegisterAll(
+func (r *TradingSymbolRepository) RegisterAll(
 	executionContext context.Context, tradingSymbols []tradingsymbol.TradingSymbol,
 ) error {
 	if len(tradingSymbols) == 0 {
 		return nil
 	}
 
-	result := tradingSymbolRepository.database.WithContext(executionContext).
+	result := r.database.WithContext(executionContext).
 		Clauses(clause.OnConflict{DoNothing: true}).
 		Create(&tradingSymbols)
 	if result.Error != nil {

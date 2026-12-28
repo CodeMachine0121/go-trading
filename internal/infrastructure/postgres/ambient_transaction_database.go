@@ -15,11 +15,11 @@ type ambientTransactionDatabase struct {
 	root *gorm.DB
 }
 
-func (ambientTransactionDatabase ambientTransactionDatabase) within(executionContext context.Context) *gorm.DB {
+func (a ambientTransactionDatabase) within(executionContext context.Context) *gorm.DB {
 	transaction, isInsideTransaction := executionContext.Value(transactionContextKey{}).(*gorm.DB)
 	if isInsideTransaction {
 		return transaction.WithContext(executionContext)
 	}
 
-	return ambientTransactionDatabase.root.WithContext(executionContext)
+	return a.root.WithContext(executionContext)
 }

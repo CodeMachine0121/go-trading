@@ -26,15 +26,15 @@ type fugleRefusalError struct {
 	symbol     string
 }
 
-func (refusalError fugleRefusalError) Error() string {
-	return fmt.Sprintf("market source answered %d for %s", refusalError.statusCode, refusalError.symbol)
+func (f fugleRefusalError) Error() string {
+	return fmt.Sprintf("market source answered %d for %s", f.statusCode, f.symbol)
 }
 
 // readCandles waits for its turn and returns the candles as the venue reported them; any answer but a plain yes is a fugleRefusalError.
-func (source fugleCandleSource) readCandles(
+func (f fugleCandleSource) readCandles(
 	executionContext context.Context, baseUrl string, queryValues url.Values, symbol string,
 ) ([]fugleCandle, error) {
-	if waitError := source.pacer.WaitForTurn(executionContext); waitError != nil {
+	if waitError := f.pacer.WaitForTurn(executionContext); waitError != nil {
 		return nil, waitError
 	}
 
@@ -43,9 +43,9 @@ func (source fugleCandleSource) readCandles(
 	if buildError != nil {
 		return nil, fmt.Errorf("reach market source for %s: %w", symbol, buildError)
 	}
-	request.Header.Set(fugleApiKeyHeader, source.apiKey)
+	request.Header.Set(fugleApiKeyHeader, f.apiKey)
 
-	response, requestError := source.httpClient.Do(request)
+	response, requestError := f.httpClient.Do(request)
 	if requestError != nil {
 		return nil, fmt.Errorf("reach market source for %s: %w", symbol, requestError)
 	}

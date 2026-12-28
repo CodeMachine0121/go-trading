@@ -20,10 +20,10 @@ func NewPendingMessageRepository(database *gorm.DB) *PendingMessageRepository {
 }
 
 // Enqueue leans on the watched symbol's round index, so a round booked twice still queues one message per symbol.
-func (pendingMessageRepository *PendingMessageRepository) Enqueue(
+func (r *PendingMessageRepository) Enqueue(
 	executionContext context.Context, pendingMessage pendingmessage.PendingMessage,
 ) error {
-	result := pendingMessageRepository.database.within(executionContext).
+	result := r.database.within(executionContext).
 		Clauses(clause.OnConflict{
 			Columns:   []clause.Column{{Name: "strategy_bot_id"}, {Name: "symbol"}, {Name: "round_due_at"}},
 			DoNothing: true,
@@ -37,7 +37,7 @@ func (pendingMessageRepository *PendingMessageRepository) Enqueue(
 }
 
 // ListDispatchCandidates reads the head of each person's queue in its own step, so the second read is bounded by people, not by how much one of them has queued.
-func (pendingMessageRepository *PendingMessageRepository) ListDispatchCandidates(
+func (r *PendingMessageRepository) ListDispatchCandidates(
 	executionContext context.Context, moment time.Time, limit int,
 ) ([]pendingmessage.PendingMessage, error) {
 	unsettled := clause.Or(
@@ -47,7 +47,7 @@ func (pendingMessageRepository *PendingMessageRepository) ListDispatchCandidates
 
 	// MIN(id) per recipient is an aggregate GORM has no typed form for; the fragment names columns only and takes no input, like COALESCE(MAX(...)) elsewhere here.
 	headIDs := []uint{}
-	if headError := pendingMessageRepository.database.within(executionContext).
+	if headError := r.database.within(executionContext).
 		Model(&pendingmessage.PendingMessage{}).
 		Where(unsettled).
 		Group("recipient_user_id").
@@ -66,7 +66,7 @@ func (pendingMessageRepository *PendingMessageRepository) ListDispatchCandidates
 		candidateCondition = clause.Or(clause.IN{Column: "id", Values: headIDValues}, candidateCondition)
 	}
 
-	result := pendingMessageRepository.database.within(executionContext).
+	result := r.database.within(executionContext).
 		Where(unsettled).
 		Where(candidateCondition).
 		Order("id ASC").
@@ -80,12 +80,12 @@ func (pendingMessageRepository *PendingMessageRepository) ListDispatchCandidates
 }
 
 // Claim is one conditional update, so of two replicas reaching for one message exactly one gets it.
-func (pendingMessageRepository *PendingMessageRepository) Claim(
+func (r *PendingMessageRepository) Claim(
 	executionContext context.Context, id uint, claimant string, moment time.Time, claimedUntil time.Time,
 ) (bool, error) {
 	claimedUntilUtc := claimedUntil.UTC()
 
-	result := pendingMessageRepository.database.within(executionContext).
+	result := r.database.within(executionContext).
 		Model(&pendingmessage.PendingMessage{}).
 		Where(clause.Eq{Column: "id", Value: id}).
 		Where(clause.Or(
@@ -109,33 +109,33 @@ func (pendingMessageRepository *PendingMessageRepository) Claim(
 	return result.RowsAffected == 1, nil
 }
 
-func (pendingMessageRepository *PendingMessageRepository) MarkSent(
+func (r *PendingMessageRepository) MarkSent(
 	executionContext context.Context, id uint, claimant string, settledAt time.Time,
 ) error {
 	settledAtUtc := settledAt.UTC()
 
-	return pendingMessageRepository.settle(executionContext, id, claimant, "mark pending message sent",
+	return r.settle(executionContext, id, claimant, "mark pending message sent",
 		[]string{"status", "claimed_by", "claimed_until", "settled_at"},
 		pendingmessage.PendingMessage{Status: string(pendingmessage.PendingMessageSent), SettledAt: &settledAtUtc})
 }
 
-func (pendingMessageRepository *PendingMessageRepository) Reschedule(
+func (r *PendingMessageRepository) Reschedule(
 	executionContext context.Context, id uint, claimant string, attemptCount int, nextAttemptAt time.Time,
 ) error {
-	return pendingMessageRepository.settle(executionContext, id, claimant, "reschedule pending message",
+	return r.settle(executionContext, id, claimant, "reschedule pending message",
 		[]string{"status", "claimed_by", "claimed_until", "attempt_count", "next_attempt_at"},
 		pendingmessage.PendingMessage{
 			Status: string(pendingmessage.PendingMessageReady), AttemptCount: attemptCount, NextAttemptAt: nextAttemptAt.UTC(),
 		})
 }
 
-func (pendingMessageRepository *PendingMessageRepository) Abandon(
+func (r *PendingMessageRepository) Abandon(
 	executionContext context.Context, id uint, claimant string, reason pendingmessage.PendingMessageAbandonReasonVo,
 	settledAt time.Time,
 ) error {
 	settledAtUtc := settledAt.UTC()
 
-	return pendingMessageRepository.settle(executionContext, id, claimant, "abandon pending message",
+	return r.settle(executionContext, id, claimant, "abandon pending message",
 		[]string{"status", "claimed_by", "claimed_until", "abandon_reason", "settled_at"},
 		pendingmessage.PendingMessage{
 			Status: string(pendingmessage.PendingMessageAbandoned), AbandonReason: string(reason), SettledAt: &settledAtUtc,
@@ -143,11 +143,11 @@ func (pendingMessageRepository *PendingMessageRepository) Abandon(
 }
 
 // settle is shared by every write that ends a send, so all three are guarded by the sender still holding the message.
-func (pendingMessageRepository *PendingMessageRepository) settle(
+func (r *PendingMessageRepository) settle(
 	executionContext context.Context, id uint, claimant string, action string,
 	columns []string, settled pendingmessage.PendingMessage,
 ) error {
-	result := pendingMessageRepository.database.within(executionContext).
+	result := r.database.within(executionContext).
 		Model(&pendingmessage.PendingMessage{}).
 		Where(clause.Eq{Column: "id", Value: id}).
 		Where(clause.Eq{Column: "status", Value: string(pendingmessage.PendingMessageSending)}).
@@ -161,10 +161,10 @@ func (pendingMessageRepository *PendingMessageRepository) settle(
 	return nil
 }
 
-func (pendingMessageRepository *PendingMessageRepository) DeleteSettledBefore(
+func (r *PendingMessageRepository) DeleteSettledBefore(
 	executionContext context.Context, cutoff time.Time,
 ) error {
-	result := pendingMessageRepository.database.within(executionContext).
+	result := r.database.within(executionContext).
 		Where(clause.Lt{Column: "settled_at", Value: cutoff.UTC()}).
 		Delete(&pendingmessage.PendingMessage{})
 	if result.Error != nil {

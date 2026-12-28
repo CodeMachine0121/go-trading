@@ -21,11 +21,11 @@ func NewSymbolScreeningKCandleRepository(database *gorm.DB) *SymbolScreeningKCan
 	return &SymbolScreeningKCandleRepository{database: database}
 }
 
-func (kCandleRepository *SymbolScreeningKCandleRepository) ListInRange(
+func (r *SymbolScreeningKCandleRepository) ListInRange(
 	executionContext context.Context, symbol string, interval string, startTime time.Time, endTime time.Time,
 ) ([]symbolscreening.SymbolScreeningKCandle, error) {
 	kCandles := []symbolscreening.SymbolScreeningKCandle{}
-	found := kCandleRepository.database.WithContext(executionContext).
+	found := r.database.WithContext(executionContext).
 		Where(clause.Eq{Column: "symbol", Value: symbol}).
 		Where(clause.Eq{Column: "interval", Value: interval}).
 		Where(clause.Gte{Column: "open_time", Value: startTime.UTC()}).
@@ -39,13 +39,13 @@ func (kCandleRepository *SymbolScreeningKCandleRepository) ListInRange(
 	return kCandles, nil
 }
 
-func (kCandleRepository *SymbolScreeningKCandleRepository) SaveAll(
+func (r *SymbolScreeningKCandleRepository) SaveAll(
 	executionContext context.Context, kCandles []symbolscreening.SymbolScreeningKCandle,
 ) error {
 	if len(kCandles) == 0 {
 		return nil
 	}
-	saved := kCandleRepository.database.WithContext(executionContext).
+	saved := r.database.WithContext(executionContext).
 		Clauses(clause.OnConflict{
 			Columns: []clause.Column{{Name: "symbol"}, {Name: "interval"}, {Name: "open_time"}},
 			DoUpdates: clause.AssignmentColumns([]string{
@@ -61,10 +61,10 @@ func (kCandleRepository *SymbolScreeningKCandleRepository) SaveAll(
 	return nil
 }
 
-func (kCandleRepository *SymbolScreeningKCandleRepository) DeleteFetchedBefore(
+func (r *SymbolScreeningKCandleRepository) DeleteFetchedBefore(
 	executionContext context.Context, cutoff time.Time,
 ) (int, error) {
-	deleted := kCandleRepository.database.WithContext(executionContext).
+	deleted := r.database.WithContext(executionContext).
 		Where(clause.Lt{Column: "fetched_at", Value: cutoff.UTC()}).
 		Delete(&symbolscreening.SymbolScreeningKCandle{})
 	if deleted.Error != nil {

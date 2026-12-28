@@ -40,25 +40,25 @@ func DefaultDatabasePoolSettings() DatabasePoolSettings {
 }
 
 // Normalized replaces non-positive pool values with defaults and clamps MaxIdleConns to MaxOpenConns.
-func (settings DatabasePoolSettings) Normalized() DatabasePoolSettings {
+func (d DatabasePoolSettings) Normalized() DatabasePoolSettings {
 	defaults := DefaultDatabasePoolSettings()
-	if settings.MaxOpenConns <= 0 {
-		settings.MaxOpenConns = defaults.MaxOpenConns
+	if d.MaxOpenConns <= 0 {
+		d.MaxOpenConns = defaults.MaxOpenConns
 	}
-	if settings.MaxIdleConns <= 0 {
-		settings.MaxIdleConns = defaults.MaxIdleConns
+	if d.MaxIdleConns <= 0 {
+		d.MaxIdleConns = defaults.MaxIdleConns
 	}
-	if settings.MaxIdleConns > settings.MaxOpenConns {
-		settings.MaxIdleConns = settings.MaxOpenConns
+	if d.MaxIdleConns > d.MaxOpenConns {
+		d.MaxIdleConns = d.MaxOpenConns
 	}
-	if settings.ConnMaxLifetime <= 0 {
-		settings.ConnMaxLifetime = defaults.ConnMaxLifetime
+	if d.ConnMaxLifetime <= 0 {
+		d.ConnMaxLifetime = defaults.ConnMaxLifetime
 	}
-	if settings.ConnMaxIdleTime <= 0 {
-		settings.ConnMaxIdleTime = defaults.ConnMaxIdleTime
+	if d.ConnMaxIdleTime <= 0 {
+		d.ConnMaxIdleTime = defaults.ConnMaxIdleTime
 	}
 
-	return settings
+	return d
 }
 
 // NewDatabaseWithPool opens the PostgreSQL connection without touching the schema and applies the normalized connection pool limits on the

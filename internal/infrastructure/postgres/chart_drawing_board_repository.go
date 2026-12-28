@@ -21,12 +21,12 @@ func NewChartDrawingBoardRepository(database *gorm.DB) *ChartDrawingBoardReposit
 	return &ChartDrawingBoardRepository{database: database}
 }
 
-func (chartDrawingBoardRepository *ChartDrawingBoardRepository) FindByOwnerAndSymbol(
+func (r *ChartDrawingBoardRepository) FindByOwnerAndSymbol(
 	executionContext context.Context, ownerID uint, market string, symbol string,
 ) (chartdrawing.ChartDrawingBoard, bool, error) {
 	board := chartdrawing.ChartDrawingBoard{}
 
-	result := chartDrawingBoardRepository.database.WithContext(executionContext).
+	result := r.database.WithContext(executionContext).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
 		Where(clause.Eq{Column: "market", Value: market}).
 		Where(clause.Eq{Column: "symbol", Value: symbol}).
@@ -40,14 +40,14 @@ func (chartDrawingBoardRepository *ChartDrawingBoardRepository) FindByOwnerAndSy
 }
 
 // Save inserts a first revision, where a concurrent first insert breaks the board index, and otherwise updates only the row still at expectedRevision.
-func (chartDrawingBoardRepository *ChartDrawingBoardRepository) Save(
+func (r *ChartDrawingBoardRepository) Save(
 	executionContext context.Context, board chartdrawing.ChartDrawingBoard, expectedRevision int64,
 ) (chartdrawing.ChartDrawingBoard, error) {
 	board.Owner = user.User{}
 
 	if expectedRevision == 0 {
 		board.ID = 0
-		createError := chartDrawingBoardRepository.database.WithContext(executionContext).
+		createError := r.database.WithContext(executionContext).
 			Omit(clause.Associations).Create(&board).Error
 		if violatesUniqueIndex(createError, ChartDrawingBoardOwnerMarketSymbolIndex) {
 			return chartdrawing.ChartDrawingBoard{}, chartdrawing.ErrChartDrawingBoardRevisionConflict
@@ -59,7 +59,7 @@ func (chartDrawingBoardRepository *ChartDrawingBoardRepository) Save(
 		return board, nil
 	}
 
-	result := chartDrawingBoardRepository.database.WithContext(executionContext).
+	result := r.database.WithContext(executionContext).
 		Model(&chartdrawing.ChartDrawingBoard{}).
 		Where(clause.Eq{Column: "id", Value: board.ID}).
 		Where(clause.Eq{Column: "revision", Value: expectedRevision}).

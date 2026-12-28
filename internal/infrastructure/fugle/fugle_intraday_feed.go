@@ -22,22 +22,22 @@ type fuglePollPace struct {
 }
 
 // intervalFor slows the poll to what the allowance can sustain for this many symbols, so the slowdown is explicit rather than silently stretched rounds.
-func (pace fuglePollPace) intervalFor(symbolCount int) time.Duration {
-	if symbolCount <= 0 || pace.requestsPerMinute <= 0 {
-		return pace.interval
+func (f fuglePollPace) intervalFor(symbolCount int) time.Duration {
+	if symbolCount <= 0 || f.requestsPerMinute <= 0 {
+		return f.interval
 	}
 
 	affordable := time.Duration(math.Ceil(
-		float64(symbolCount) / float64(pace.requestsPerMinute) * float64(time.Minute)))
-	pollInterval := max(pace.interval, affordable)
+		float64(symbolCount) / float64(f.requestsPerMinute) * float64(time.Minute)))
+	pollInterval := max(f.interval, affordable)
 
 	// Logged because a watchlist too large for the allowance otherwise looks like a quiet market that keeps reconnecting.
-	if pace.quietTimeout > 0 && pollInterval >= pace.quietTimeout {
+	if f.quietTimeout > 0 && pollInterval >= f.quietTimeout {
 		log.Printf(
 			"live market data: %d symbols need a round every %s, which is longer than "+
 				"the %s a caller waits before giving a feed up for dead — follow fewer "+
 				"symbols or raise the venue allowance",
-			symbolCount, pollInterval, pace.quietTimeout)
+			symbolCount, pollInterval, f.quietTimeout)
 	}
 
 	return pollInterval
@@ -47,7 +47,7 @@ func (pace fuglePollPace) intervalFor(symbolCount int) time.Duration {
 type fugleLatestMinutes map[string]time.Time
 
 // advance moves on to this round and returns what it has to tell: any just-finished minute before the forming one, so charts never go backwards.
-func (latestMinutes fugleLatestMinutes) advance(
+func (f fugleLatestMinutes) advance(
 	round map[string][]livefollow.LiveKCandleVo,
 ) []livefollow.LiveKCandleVo {
 	news := make([]livefollow.LiveKCandleVo, 0, len(round))
@@ -57,8 +57,8 @@ func (latestMinutes fugleLatestMinutes) advance(
 		}
 
 		formingKCandle := reportedKCandles[len(reportedKCandles)-1]
-		previousLatest, hasFollowed := latestMinutes[symbol]
-		latestMinutes[symbol] = formingKCandle.OpenTime
+		previousLatest, hasFollowed := f[symbol]
+		f[symbol] = formingKCandle.OpenTime
 
 		// A rollover answered with only the new minute has no finished minute to emit; the scheduled round stores it.
 		if hasFollowed && formingKCandle.OpenTime.After(previousLatest) && len(reportedKCandles) >= 2 {
@@ -82,13 +82,13 @@ type fugleIntradayFeed struct {
 }
 
 // askRound requests every symbol and fails the whole round if any fails, so a symbol cannot silently stop updating.
-func (feed *fugleIntradayFeed) askRound(
+func (f *fugleIntradayFeed) askRound(
 	executionContext context.Context,
 ) (map[string][]livefollow.LiveKCandleVo, error) {
-	round := make(map[string][]livefollow.LiveKCandleVo, len(feed.channel.Symbols))
-	for _, symbol := range feed.channel.Symbols {
-		reportedCandles, readError := feed.source.readCandles(
-			executionContext, feed.candlesUrl, url.Values{"timeframe": {fugleTimeframe}}, symbol)
+	round := make(map[string][]livefollow.LiveKCandleVo, len(f.channel.Symbols))
+	for _, symbol := range f.channel.Symbols {
+		reportedCandles, readError := f.source.readCandles(
+			executionContext, f.candlesUrl, url.Values{"timeframe": {fugleTimeframe}}, symbol)
 		if readError != nil {
 			return nil, readError
 		}
@@ -108,19 +108,19 @@ func (feed *fugleIntradayFeed) askRound(
 }
 
 // poll closes the channel on any exit.
-func (feed *fugleIntradayFeed) poll(
+func (f *fugleIntradayFeed) poll(
 	executionContext context.Context, pollInterval time.Duration, firstRound map[string][]livefollow.LiveKCandleVo,
 ) {
-	defer close(feed.liveKCandles)
+	defer close(f.liveKCandles)
 
 	ticker := time.NewTicker(pollInterval)
 	defer ticker.Stop()
 
 	round := firstRound
 	for {
-		for _, liveKCandle := range feed.latestMinutes.advance(round) {
+		for _, liveKCandle := range f.latestMinutes.advance(round) {
 			select {
-			case feed.liveKCandles <- liveKCandle:
+			case f.liveKCandles <- liveKCandle:
 			case <-executionContext.Done():
 				return
 			}
@@ -132,11 +132,11 @@ func (feed *fugleIntradayFeed) poll(
 		case <-ticker.C:
 		}
 
-		polledRound, askError := feed.askRound(executionContext)
+		polledRound, askError := f.askRound(executionContext)
 		if askError != nil {
 			// Do not log an intentional shutdown.
 			if executionContext.Err() == nil {
-				log.Printf("live market data: the feed for %s ended: %v", feed.channel.Key, askError)
+				log.Printf("live market data: the feed for %s ended: %v", f.channel.Key, askError)
 			}
 
 			return

@@ -109,9 +109,9 @@ func servedByContractVenue(
 	return venue
 }
 
-func (venue contractVenue) proxyFor(pacer venuehttp.RequestPacer) *BinanceContractMarketDataProxy {
+func (c contractVenue) proxyFor(pacer venuehttp.RequestPacer) *BinanceContractMarketDataProxy {
 	return NewBinanceContractMarketDataProxy(
-		venue.tradedUrl, venue.markPriceUrl, venue.indexPriceUrl, venue.premiumIndexUrl,
+		c.tradedUrl, c.markPriceUrl, c.indexPriceUrl, c.premiumIndexUrl,
 		requestTimeout, pacer)
 }
 

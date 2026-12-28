@@ -29,7 +29,7 @@ func NewTelegramMessageDeliveryProxy(
 }
 
 // Deliver maps every Telegram outcome, including unrecognised ones, to one of four failure reasons.
-func (telegramMessageDeliveryProxy *TelegramMessageDeliveryProxy) Deliver(
+func (p *TelegramMessageDeliveryProxy) Deliver(
 	executionContext context.Context,
 	credential telegramdelivery.MessageDeliveryCredentialVo,
 	message string,
@@ -43,7 +43,7 @@ func (telegramMessageDeliveryProxy *TelegramMessageDeliveryProxy) Deliver(
 	}
 
 	request, buildError := http.NewRequestWithContext(executionContext, http.MethodPost,
-		telegramMessageDeliveryProxy.apiBaseUrl+"/bot"+credential.BotToken+"/sendMessage",
+		p.apiBaseUrl+"/bot"+credential.BotToken+"/sendMessage",
 		bytes.NewReader(body))
 	if buildError != nil {
 		// The address carries the token in its path, so it must never appear in a log or an error.
@@ -51,7 +51,7 @@ func (telegramMessageDeliveryProxy *TelegramMessageDeliveryProxy) Deliver(
 	}
 	request.Header.Set("Content-Type", "application/json")
 
-	response, requestError := telegramMessageDeliveryProxy.httpClient.Do(request)
+	response, requestError := p.httpClient.Do(request)
 	if requestError != nil {
 		// A timeout is reported distinctly from an unreachable service.
 		if errors.Is(requestError, context.DeadlineExceeded) {

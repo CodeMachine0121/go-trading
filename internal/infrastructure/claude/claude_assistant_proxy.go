@@ -95,10 +95,10 @@ func NewClaudeAssistantProxy(
 }
 
 // Reply bounds the wait itself, since a slow assistant and an unreachable one must both leave nothing behind.
-func (claudeAssistantProxy *ClaudeAssistantProxy) Reply(
+func (p *ClaudeAssistantProxy) Reply(
 	executionContext context.Context, request assistant.AssistantTurnRequestVo,
 ) (assistant.AssistantReplyVo, error) {
-	boundedContext, releaseWait := context.WithTimeout(executionContext, claudeAssistantProxy.requestTimeout)
+	boundedContext, releaseWait := context.WithTimeout(executionContext, p.requestTimeout)
 	defer releaseWait()
 
 	turnRequest := claudeTurnRequest(request)
@@ -107,15 +107,15 @@ func (claudeAssistantProxy *ClaudeAssistantProxy) Reply(
 		return assistant.AssistantReplyVo{}, toolsError
 	}
 
-	message, replyError := claudeAssistantProxy.client.Messages.New(boundedContext, anthropic.MessageNewParams{
-		Model:     claudeAssistantProxy.model,
+	message, replyError := p.client.Messages.New(boundedContext, anthropic.MessageNewParams{
+		Model:     p.model,
 		MaxTokens: int64(request.AnswerLengthLimit),
 		// One cache breakpoint after the fixed system prompt and tools makes them a cache read on every request.
 		System: []anthropic.TextBlockParam{{
 			Text:         assistantSystemPrompt,
 			CacheControl: anthropic.NewCacheControlEphemeralParam(),
 		}},
-		OutputConfig: anthropic.OutputConfigParam{Effort: claudeAssistantProxy.effort},
+		OutputConfig: anthropic.OutputConfigParam{Effort: p.effort},
 		Tools:        tools,
 		Messages:     turnRequest.toMessages(),
 	})

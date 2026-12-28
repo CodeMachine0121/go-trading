@@ -33,51 +33,51 @@ type binanceLiveStreamSocket struct {
 }
 
 // send queues a control request and returns at once, so it is safe to call while the connection's mutex is held.
-func (socket *binanceLiveStreamSocket) send(request binanceStreamControlRequest) {
-	socket.outboxMutex.Lock()
-	socket.outbox = append(socket.outbox, request)
-	socket.outboxMutex.Unlock()
+func (b *binanceLiveStreamSocket) send(request binanceStreamControlRequest) {
+	b.outboxMutex.Lock()
+	b.outbox = append(b.outbox, request)
+	b.outboxMutex.Unlock()
 
 	select {
-	case socket.outboxSignal <- struct{}{}:
+	case b.outboxSignal <- struct{}{}:
 	default:
 	}
 }
 
 // write drains the outbox in order, paced under the venue's per-connection message limit; a failed write ends the socket.
-func (socket *binanceLiveStreamSocket) write() {
+func (b *binanceLiveStreamSocket) write() {
 	for {
 		select {
-		case <-socket.socketContext.Done():
+		case <-b.socketContext.Done():
 			return
-		case <-socket.outboxSignal:
+		case <-b.outboxSignal:
 		}
 
-		socket.outboxMutex.Lock()
-		requests := socket.outbox
-		socket.outbox = nil
-		socket.outboxMutex.Unlock()
+		b.outboxMutex.Lock()
+		requests := b.outbox
+		b.outbox = nil
+		b.outboxMutex.Unlock()
 
 		for _, request := range requests {
-			if turnError := socket.pacer.WaitForTurn(socket.socketContext); turnError != nil {
+			if turnError := b.pacer.WaitForTurn(b.socketContext); turnError != nil {
 				return
 			}
 
 			body, encodeError := json.Marshal(request)
 			if encodeError != nil {
 				log.Printf("live market data: cannot encode %s request: %v", request.Method, encodeError)
-				socket.close()
+				b.close()
 
 				return
 			}
 
-			if writeError := socket.connection.Write(
-				socket.socketContext, websocket.MessageText, body,
+			if writeError := b.connection.Write(
+				b.socketContext, websocket.MessageText, body,
 			); writeError != nil {
-				if socket.socketContext.Err() == nil {
+				if b.socketContext.Err() == nil {
 					log.Printf("live market data: cannot send %s request: %v", request.Method, writeError)
 				}
-				socket.close()
+				b.close()
 
 				return
 			}
@@ -86,16 +86,16 @@ func (socket *binanceLiveStreamSocket) write() {
 }
 
 // read hands every frame to its connection until the socket fails or a frame cannot be understood; one bad frame ends the socket rather than passing on half a candle.
-func (socket *binanceLiveStreamSocket) read(owner *binanceLiveStreamConnection) {
-	defer owner.reportSocketEnded(socket)
-	defer close(socket.ended)
-	defer socket.close()
+func (b *binanceLiveStreamSocket) read(owner *binanceLiveStreamConnection) {
+	defer owner.reportSocketEnded(b)
+	defer close(b.ended)
+	defer b.close()
 
 	for {
-		_, body, readError := socket.connection.Read(socket.socketContext)
+		_, body, readError := b.connection.Read(b.socketContext)
 		if readError != nil {
 			// Do not log an intentional shutdown.
-			if socket.socketContext.Err() == nil {
+			if b.socketContext.Err() == nil {
 				log.Printf("live market data: the feed from %s ended: %v", owner.baseUrl, readError)
 			}
 
@@ -127,14 +127,14 @@ func (socket *binanceLiveStreamSocket) read(owner *binanceLiveStreamConnection) 
 			return
 		}
 
-		owner.reportKLine(liveKCandle, message.streamName(), socket.generation)
+		owner.reportKLine(liveKCandle, message.streamName(), b.generation)
 	}
 }
 
 // close is safe to call from any goroutine, any number of times; the close error is ignored since the peer is usually already gone.
-func (socket *binanceLiveStreamSocket) close() {
-	socket.closeOnce.Do(func() {
-		socket.cancel()
-		_ = socket.connection.CloseNow()
+func (b *binanceLiveStreamSocket) close() {
+	b.closeOnce.Do(func() {
+		b.cancel()
+		_ = b.connection.CloseNow()
 	})
 }

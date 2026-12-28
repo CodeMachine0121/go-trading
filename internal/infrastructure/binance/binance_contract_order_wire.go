@@ -42,22 +42,22 @@ var (
 const marginTypeAlreadySetCode = -4046
 
 // toContractOrderCallVo sorts a refusal by what the owner has to do about it; a margin type that is already set is no refusal.
-func (errorResponse binanceErrorResponse) toContractOrderCallVo(statusCode int, path string) autoorder.ContractOrderCallVo {
-	message := errorResponse.Message
+func (b binanceErrorResponse) toContractOrderCallVo(statusCode int, path string) autoorder.ContractOrderCallVo {
+	message := b.Message
 	switch {
-	case path == marginTypePath && errorResponse.Code == marginTypeAlreadySetCode:
+	case path == marginTypePath && b.Code == marginTypeAlreadySetCode:
 		return autoorder.ContractOrderCallVo{}
-	case errorResponse.BlamesTheKey() || statusCode == http.StatusUnauthorized:
+	case b.BlamesTheKey() || statusCode == http.StatusUnauthorized:
 		return autoorder.ContractOrderCallVo{Failure: autoorder.ContractOrderFailureKeyRejected, ExchangeMessage: message}
-	case insufficientBalanceCodes[errorResponse.Code]:
+	case insufficientBalanceCodes[b.Code]:
 		return autoorder.ContractOrderCallVo{Failure: autoorder.ContractOrderFailureInsufficientBalance, ExchangeMessage: message}
-	case venueRefusedCodes[errorResponse.Code]:
+	case venueRefusedCodes[b.Code]:
 		return autoorder.ContractOrderCallVo{Failure: autoorder.ContractOrderFailureVenueRefused, ExchangeMessage: message}
-	case accountSettingRefusedCodes[errorResponse.Code]:
+	case accountSettingRefusedCodes[b.Code]:
 		return autoorder.ContractOrderCallVo{Failure: autoorder.ContractOrderFailureAccountSettingRefused, ExchangeMessage: message}
-	case orderNotFoundCodes[errorResponse.Code]:
+	case orderNotFoundCodes[b.Code]:
 		return autoorder.ContractOrderCallVo{Failure: autoorder.ContractOrderFailureNotFound, ExchangeMessage: message}
-	case unknownOutcomeCodes[errorResponse.Code]:
+	case unknownOutcomeCodes[b.Code]:
 		return autoorder.ContractOrderCallVo{Failure: autoorder.ContractOrderFailureUncertain, ExchangeMessage: message}
 	}
 

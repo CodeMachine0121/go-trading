@@ -82,29 +82,29 @@ func NewBinanceContractTradeHistoryProxy(
 	}
 }
 
-func (tradeHistoryProxy *BinanceContractTradeHistoryProxy) VisitDailyTrades(
+func (p *BinanceContractTradeHistoryProxy) VisitDailyTrades(
 	executionContext context.Context, symbol string, day time.Time, visit func(contractorderflow.ContractAggregatedTradeVo),
 ) (bool, error) {
 	select {
-	case tradeHistoryProxy.archiveDownloads <- struct{}{}:
+	case p.archiveDownloads <- struct{}{}:
 	case <-executionContext.Done():
 		return false, executionContext.Err()
 	}
-	defer func() { <-tradeHistoryProxy.archiveDownloads }()
+	defer func() { <-p.archiveDownloads }()
 
-	if waitError := tradeHistoryProxy.archivePacer.WaitForTurn(executionContext); waitError != nil {
+	if waitError := p.archivePacer.WaitForTurn(executionContext); waitError != nil {
 		return false, waitError
 	}
 
 	dayName := day.UTC().Format(archiveDayLayout)
-	fileUrl := fmt.Sprintf("%s/%s/%s-aggTrades-%s.zip", tradeHistoryProxy.archiveBaseUrl, symbol, symbol, dayName)
+	fileUrl := fmt.Sprintf("%s/%s/%s-aggTrades-%s.zip", p.archiveBaseUrl, symbol, symbol, dayName)
 	unreadableDay := fmt.Sprintf("read trade archive for %s on %s", symbol, dayName)
 
 	request, buildError := http.NewRequestWithContext(executionContext, http.MethodGet, fileUrl, nil)
 	if buildError != nil {
 		return false, fmt.Errorf("%s: %w", unreadableDay, buildError)
 	}
-	response, requestError := tradeHistoryProxy.archiveHttpClient.Do(request)
+	response, requestError := p.archiveHttpClient.Do(request)
 	if requestError != nil {
 		return false, fmt.Errorf("%s: %w", unreadableDay, requestError)
 	}
@@ -187,7 +187,7 @@ type liveAggregatedTrade struct {
 	BuyerIsMaker     bool   `json:"m"`
 }
 
-func (tradeHistoryProxy *BinanceContractTradeHistoryProxy) VisitTradesBetween(
+func (p *BinanceContractTradeHistoryProxy) VisitTradesBetween(
 	executionContext context.Context, symbol string, start time.Time, end time.Time,
 	visit func(contractorderflow.ContractAggregatedTradeVo),
 ) error {
@@ -198,7 +198,7 @@ func (tradeHistoryProxy *BinanceContractTradeHistoryProxy) VisitTradesBetween(
 		}
 
 		// The venue's end time is inclusive, so the window stops a millisecond short of its end.
-		page, pageError := tradeHistoryProxy.fetchLivePage(executionContext, symbol, url.Values{
+		page, pageError := p.fetchLivePage(executionContext, symbol, url.Values{
 			"startTime": {strconv.FormatInt(windowStart.UnixMilli(), 10)},
 			"endTime":   {strconv.FormatInt(windowEnd.UnixMilli()-1, 10)},
 		})
@@ -229,7 +229,7 @@ func (tradeHistoryProxy *BinanceContractTradeHistoryProxy) VisitTradesBetween(
 				break
 			}
 
-			page, pageError = tradeHistoryProxy.fetchLivePage(executionContext, symbol, url.Values{
+			page, pageError = p.fetchLivePage(executionContext, symbol, url.Values{
 				"fromId": {strconv.FormatInt(page[len(page)-1].AggregateTradeID+1, 10)},
 			})
 			if pageError != nil {
@@ -245,13 +245,13 @@ func (tradeHistoryProxy *BinanceContractTradeHistoryProxy) VisitTradesBetween(
 }
 
 // fetchLivePage asks for one page of trades; extracted because the first read of a window and the reads paging on from it would otherwise repeat the whole request.
-func (tradeHistoryProxy *BinanceContractTradeHistoryProxy) fetchLivePage(
+func (p *BinanceContractTradeHistoryProxy) fetchLivePage(
 	executionContext context.Context, symbol string, query url.Values,
 ) ([]liveAggregatedTrade, error) {
 	query.Set("symbol", symbol)
 	query.Set("limit", strconv.Itoa(liveTradePageLength))
-	response, openError := tradeHistoryProxy.liveSource.open(
-		executionContext, tradeHistoryProxy.liveTradesUrl+"?"+query.Encode(), symbol)
+	response, openError := p.liveSource.open(
+		executionContext, p.liveTradesUrl+"?"+query.Encode(), symbol)
 	if openError != nil {
 		return nil, openError
 	}

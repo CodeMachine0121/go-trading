@@ -86,8 +86,8 @@ var partialUniqueIndexes = partialUniqueIndexList{
 }
 
 // createIn is idempotent, so running it twice is the same as running it once.
-func (indexes partialUniqueIndexList) createIn(database *gorm.DB) error {
-	for _, index := range indexes {
+func (p partialUniqueIndexList) createIn(database *gorm.DB) error {
+	for _, index := range p {
 		created := database.Exec(index.statement, clause.Column{Name: index.name}, clause.Table{Name: index.table})
 		if created.Error != nil {
 			return fmt.Errorf("create index %s: %w", index.name, created.Error)

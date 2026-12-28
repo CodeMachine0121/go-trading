@@ -24,7 +24,7 @@ func NewPasswordProofProxy() *PasswordProofProxy {
 }
 
 // Prove rejects passwords over bcrypt's 72-byte limit instead of silently proving only a prefix.
-func (passwordProofProxy *PasswordProofProxy) Prove(password string) (string, error) {
+func (p *PasswordProofProxy) Prove(password string) (string, error) {
 	passwordProof, deriveError := bcrypt.GenerateFromPassword([]byte(password), passwordProofCost)
 	if deriveError != nil {
 		return "", fmt.Errorf("derive password proof: %w", deriveError)
@@ -34,11 +34,11 @@ func (passwordProofProxy *PasswordProofProxy) Prove(password string) (string, er
 }
 
 // Matches returns false for an unreadable proof, and checks an empty proof against the decoy so a missing account costs the same time as a wrong password.
-func (passwordProofProxy *PasswordProofProxy) Matches(
+func (p *PasswordProofProxy) Matches(
 	password string, passwordProof string,
 ) bool {
 	return bcrypt.CompareHashAndPassword(
-		[]byte(cmp.Or(passwordProof, passwordProofProxy.decoyProof)),
+		[]byte(cmp.Or(passwordProof, p.decoyProof)),
 		[]byte(password),
 	) == nil
 }

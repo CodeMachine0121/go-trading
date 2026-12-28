@@ -24,11 +24,11 @@ func NewRequestPacer(requestsPerMinute int) RequestPacer {
 }
 
 // Limiter is exposed so tests can verify two venues do not share one pacer, which comparing rates cannot detect.
-func (requestPacer RequestPacer) Limiter() *rate.Limiter {
-	return requestPacer.limiter
+func (r RequestPacer) Limiter() *rate.Limiter {
+	return r.limiter
 }
 
 // WaitForTurn blocks until the request may be sent, returning an error if the context is done first.
-func (pacer RequestPacer) WaitForTurn(executionContext context.Context) error {
-	return pacer.limiter.Wait(executionContext)
+func (r RequestPacer) WaitForTurn(executionContext context.Context) error {
+	return r.limiter.Wait(executionContext)
 }

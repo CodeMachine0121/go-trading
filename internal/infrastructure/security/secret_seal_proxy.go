@@ -40,24 +40,24 @@ func NewSecretSealProxy(base64Key string) *SecretSealProxy {
 }
 
 // Seal returns the nonce followed by the ciphertext as one encoded string, so the two cannot be stored apart.
-func (secretSealProxy *SecretSealProxy) Seal(plaintext string) (string, error) {
-	if secretSealProxy.aeadCipher == nil {
+func (p *SecretSealProxy) Seal(plaintext string) (string, error) {
+	if p.aeadCipher == nil {
 		return "", domainerror.ErrSecretSealUnavailable
 	}
 
-	nonce := make([]byte, secretSealProxy.aeadCipher.NonceSize())
+	nonce := make([]byte, p.aeadCipher.NonceSize())
 	if _, randomError := rand.Read(nonce); randomError != nil {
 		return "", fmt.Errorf("seal secret: %w", randomError)
 	}
 
-	sealed := secretSealProxy.aeadCipher.Seal(nonce, nonce, []byte(plaintext), nil)
+	sealed := p.aeadCipher.Seal(nonce, nonce, []byte(plaintext), nil)
 
 	return base64.StdEncoding.EncodeToString(sealed), nil
 }
 
 // Unseal fails, rather than returning an empty string, on anything that does not open.
-func (secretSealProxy *SecretSealProxy) Unseal(sealed string) (string, error) {
-	if secretSealProxy.aeadCipher == nil {
+func (p *SecretSealProxy) Unseal(sealed string) (string, error) {
+	if p.aeadCipher == nil {
 		return "", domainerror.ErrSecretSealUnavailable
 	}
 
@@ -66,12 +66,12 @@ func (secretSealProxy *SecretSealProxy) Unseal(sealed string) (string, error) {
 		return "", fmt.Errorf("unseal secret: %w", decodeError)
 	}
 
-	nonceSize := secretSealProxy.aeadCipher.NonceSize()
+	nonceSize := p.aeadCipher.NonceSize()
 	if len(sealedBytes) < nonceSize {
 		return "", fmt.Errorf("unseal secret: 保存的內容比它的隨機料還短")
 	}
 
-	plaintext, openError := secretSealProxy.aeadCipher.Open(
+	plaintext, openError := p.aeadCipher.Open(
 		nil, sealedBytes[:nonceSize], sealedBytes[nonceSize:], nil)
 	if openError != nil {
 		return "", fmt.Errorf("unseal secret: %w", openError)

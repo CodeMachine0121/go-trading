@@ -25,7 +25,7 @@ type indicatorScriptRequestHeader struct {
 }
 
 // answer serves the request inside the compartment, setting the OS memory cap before the script is read.
-func (header indicatorScriptRequestHeader) answer(
+func (i indicatorScriptRequestHeader) answer(
 	headerError error, decoder *gob.Decoder, emitElement func(indicatorScriptResponse) error,
 ) indicatorScriptResponse {
 	if headerError != nil {
@@ -33,10 +33,10 @@ func (header indicatorScriptRequestHeader) answer(
 			"%w: 算式執行失敗：算式隔間讀不到要算的內容：%w", strategyscript.ErrIndicatorScriptFailed, headerError))
 	}
 
-	if header.ProcessorTimeLimit > 0 {
+	if i.ProcessorTimeLimit > 0 {
 		// One processor keeps processor time within wall time, so the limit cannot cut short a script its allowance would let finish.
 		runtime.GOMAXPROCS(1)
-		processorSeconds := uint64((header.ProcessorTimeLimit + time.Second - 1) / time.Second)
+		processorSeconds := uint64((i.ProcessorTimeLimit + time.Second - 1) / time.Second)
 		// The runtime ignores SIGXCPU, so the soft limit is acted on here; the hard limit is the kernel's backstop.
 		processorTimeSpent := make(chan os.Signal, 1)
 		signal.Notify(processorTimeSpent, syscall.SIGXCPU)
@@ -54,14 +54,14 @@ func (header indicatorScriptRequestHeader) answer(
 		}
 	}
 
-	if header.MemoryLimitBytes > 0 {
+	if i.MemoryLimitBytes > 0 {
 		// A soft GC limit at 80% of the cap slows memory churn before the hard limit is hit.
-		debug.SetMemoryLimit(header.MemoryLimitBytes / 10 * 8)
+		debug.SetMemoryLimit(i.MemoryLimitBytes / 10 * 8)
 
 		// RLIMIT_DATA is used instead of an address-space limit because the Go runtime reserves far more address space than it uses.
 		limitError := syscall.Setrlimit(syscall.RLIMIT_DATA, &syscall.Rlimit{
-			Cur: uint64(header.MemoryLimitBytes),
-			Max: uint64(header.MemoryLimitBytes),
+			Cur: uint64(i.MemoryLimitBytes),
+			Max: uint64(i.MemoryLimitBytes),
 		})
 		// The cap is only enforced on Linux (the production OS); elsewhere a refused limit does not block the script.
 		if limitError != nil && runtime.GOOS == "linux" {
@@ -70,20 +70,20 @@ func (header indicatorScriptRequestHeader) answer(
 		}
 	}
 
-	switch header.MarketKind {
+	switch i.MarketKind {
 	case spotIndicatorScriptInput.marketKind:
 		return indicatorScriptRunner[kcandle.KCandleVo]{
-			executionTimeout: header.ExecutionTimeout,
+			executionTimeout: i.ExecutionTimeout,
 			input:            spotIndicatorScriptInput,
 		}.answer(decoder, emitElement)
 	case contractIndicatorScriptInput.marketKind:
 		return indicatorScriptRunner[contractkcandle.ContractKCandleVo]{
-			executionTimeout: header.ExecutionTimeout,
+			executionTimeout: i.ExecutionTimeout,
 			input:            contractIndicatorScriptInput,
 		}.answer(decoder, emitElement)
 	default:
 		return newFailedIndicatorScriptResponse(fmt.Errorf(
-			"%w: 算式執行失敗：認不得的行情種類 %q", strategyscript.ErrIndicatorScriptFailed, header.MarketKind))
+			"%w: 算式執行失敗：認不得的行情種類 %q", strategyscript.ErrIndicatorScriptFailed, i.MarketKind))
 	}
 }
 

@@ -20,10 +20,10 @@ func NewSymbolScreeningProfileRepository(database *gorm.DB) *SymbolScreeningProf
 	return &SymbolScreeningProfileRepository{database: ambientTransactionDatabase{root: database}}
 }
 
-func (profileRepository *SymbolScreeningProfileRepository) Save(
+func (r *SymbolScreeningProfileRepository) Save(
 	executionContext context.Context, profile symbolscreening.SymbolScreeningProfile,
 ) (symbolscreening.SymbolScreeningProfile, error) {
-	saved := profileRepository.database.within(executionContext).Omit("Owner").Save(&profile)
+	saved := r.database.within(executionContext).Omit("Owner").Save(&profile)
 	postgresError, isPostgresError := errors.AsType[*pgconn.PgError](saved.Error)
 	if isPostgresError && postgresError.Code == uniqueViolationCode {
 		return symbolscreening.SymbolScreeningProfile{}, symbolscreening.ErrSymbolScreeningProfileNameTaken
@@ -35,11 +35,11 @@ func (profileRepository *SymbolScreeningProfileRepository) Save(
 	return profile, nil
 }
 
-func (profileRepository *SymbolScreeningProfileRepository) FindByOwnerAndID(
+func (r *SymbolScreeningProfileRepository) FindByOwnerAndID(
 	executionContext context.Context, ownerID uint, id uint,
 ) (symbolscreening.SymbolScreeningProfile, bool, error) {
 	profile := symbolscreening.SymbolScreeningProfile{}
-	found := profileRepository.database.within(executionContext).
+	found := r.database.within(executionContext).
 		Where(clause.Eq{Column: "id", Value: id}).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
 		First(&profile)
@@ -53,11 +53,11 @@ func (profileRepository *SymbolScreeningProfileRepository) FindByOwnerAndID(
 	return profile, true, nil
 }
 
-func (profileRepository *SymbolScreeningProfileRepository) ListByOwner(
+func (r *SymbolScreeningProfileRepository) ListByOwner(
 	executionContext context.Context, ownerID uint,
 ) ([]symbolscreening.SymbolScreeningProfile, error) {
 	profiles := []symbolscreening.SymbolScreeningProfile{}
-	listed := profileRepository.database.within(executionContext).
+	listed := r.database.within(executionContext).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
 		Order("id ASC").
 		Find(&profiles)
@@ -68,11 +68,11 @@ func (profileRepository *SymbolScreeningProfileRepository) ListByOwner(
 	return profiles, nil
 }
 
-func (profileRepository *SymbolScreeningProfileRepository) ExistsName(
+func (r *SymbolScreeningProfileRepository) ExistsName(
 	executionContext context.Context, ownerID uint, name string, exceptID uint,
 ) (bool, error) {
 	matchingCount := int64(0)
-	counted := profileRepository.database.within(executionContext).
+	counted := r.database.within(executionContext).
 		Model(&symbolscreening.SymbolScreeningProfile{}).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
 		Where(clause.Eq{Column: "name", Value: name}).
@@ -85,10 +85,10 @@ func (profileRepository *SymbolScreeningProfileRepository) ExistsName(
 	return matchingCount > 0, nil
 }
 
-func (profileRepository *SymbolScreeningProfileRepository) DeleteOwned(
+func (r *SymbolScreeningProfileRepository) DeleteOwned(
 	executionContext context.Context, ownerID uint, id uint,
 ) error {
-	deleted := profileRepository.database.within(executionContext).
+	deleted := r.database.within(executionContext).
 		Where(clause.Eq{Column: "id", Value: id}).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
 		Delete(&symbolscreening.SymbolScreeningProfile{})
@@ -99,11 +99,11 @@ func (profileRepository *SymbolScreeningProfileRepository) DeleteOwned(
 	return nil
 }
 
-func (profileRepository *SymbolScreeningProfileRepository) ListNamesByStrategyScript(
+func (r *SymbolScreeningProfileRepository) ListNamesByStrategyScript(
 	executionContext context.Context, strategyScriptID uint,
 ) ([]string, error) {
 	names := []string{}
-	listed := profileRepository.database.within(executionContext).
+	listed := r.database.within(executionContext).
 		Model(&symbolscreening.SymbolScreeningProfile{}).
 		Where(clause.Eq{Column: "strategy_script_id", Value: strategyScriptID}).
 		Order("name ASC").

@@ -23,9 +23,9 @@ type toolSchema struct {
 type claudeTurnRequest assistant.AssistantTurnRequestVo
 
 // toTools fails the round trip on an unparseable schema instead of offering a tool the assistant cannot call correctly.
-func (turnRequest claudeTurnRequest) toTools() ([]anthropic.ToolUnionParam, error) {
-	tools := make([]anthropic.ToolUnionParam, 0, len(turnRequest.Declarations))
-	for _, declaration := range turnRequest.Declarations {
+func (c claudeTurnRequest) toTools() ([]anthropic.ToolUnionParam, error) {
+	tools := make([]anthropic.ToolUnionParam, 0, len(c.Declarations))
+	for _, declaration := range c.Declarations {
 		schema := toolSchema{}
 		if unmarshalError := json.Unmarshal([]byte(declaration.ArgumentSchema), &schema); unmarshalError != nil {
 			return nil, fmt.Errorf("read argument schema of %s: %w", declaration.Name, unmarshalError)
@@ -47,10 +47,10 @@ func (turnRequest claudeTurnRequest) toTools() ([]anthropic.ToolUnionParam, erro
 }
 
 // toMessages replays each lookup round whole, text and all tool calls in one assistant turn and all results in one reply, so the assistant keeps its reasoning and keeps batching lookups.
-func (turnRequest claudeTurnRequest) toMessages() []anthropic.MessageParam {
-	messages := make([]anthropic.MessageParam, 0, len(turnRequest.Messages)+len(turnRequest.Rounds)*2)
+func (c claudeTurnRequest) toMessages() []anthropic.MessageParam {
+	messages := make([]anthropic.MessageParam, 0, len(c.Messages)+len(c.Rounds)*2)
 
-	for _, message := range turnRequest.Messages {
+	for _, message := range c.Messages {
 		if message.Role == assistant.AssistantMessageRoleAnswer {
 			messages = append(messages, anthropic.NewAssistantMessage(anthropic.NewTextBlock(message.Content)))
 			continue
@@ -59,7 +59,7 @@ func (turnRequest claudeTurnRequest) toMessages() []anthropic.MessageParam {
 		messages = append(messages, anthropic.NewUserMessage(anthropic.NewTextBlock(message.Content)))
 	}
 
-	for _, round := range turnRequest.Rounds {
+	for _, round := range c.Rounds {
 		assistantBlocks := make([]anthropic.ContentBlockParamUnion, 0, len(round.Exchanges)+1)
 		if round.Narration != "" {
 			assistantBlocks = append(assistantBlocks, anthropic.NewTextBlock(round.Narration))
@@ -83,7 +83,7 @@ func (turnRequest claudeTurnRequest) toMessages() []anthropic.MessageParam {
 			anthropic.NewUserMessage(resultBlocks...))
 	}
 
-	if turnRequest.QueryLimitReached && len(messages) > 0 {
+	if c.QueryLimitReached && len(messages) > 0 {
 		lastMessage := &messages[len(messages)-1]
 		lastMessage.Content = append(lastMessage.Content, anthropic.NewTextBlock(queryLimitReachedNote))
 	}

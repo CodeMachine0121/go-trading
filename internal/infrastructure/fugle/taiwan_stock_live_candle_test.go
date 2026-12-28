@@ -89,11 +89,11 @@ func newFugleIntradaySourceUnderTest(
 	return source
 }
 
-func (source *fugleIntradaySourceUnderTest) symbolsAsked() []string {
-	source.mutex.Lock()
-	defer source.mutex.Unlock()
+func (f *fugleIntradaySourceUnderTest) symbolsAsked() []string {
+	f.mutex.Lock()
+	defer f.mutex.Unlock()
 
-	return append([]string(nil), source.askedSymbols...)
+	return append([]string(nil), f.askedSymbols...)
 }
 
 func followFugleIntraday(
@@ -452,16 +452,16 @@ type lockedLogBuffer struct {
 	written bytes.Buffer
 }
 
-func (lockedLogBuffer *lockedLogBuffer) Write(entry []byte) (int, error) {
-	lockedLogBuffer.mutex.Lock()
-	defer lockedLogBuffer.mutex.Unlock()
+func (l *lockedLogBuffer) Write(entry []byte) (int, error) {
+	l.mutex.Lock()
+	defer l.mutex.Unlock()
 
-	return lockedLogBuffer.written.Write(entry)
+	return l.written.Write(entry)
 }
 
-func (lockedLogBuffer *lockedLogBuffer) text() string {
-	lockedLogBuffer.mutex.Lock()
-	defer lockedLogBuffer.mutex.Unlock()
+func (l *lockedLogBuffer) text() string {
+	l.mutex.Lock()
+	defer l.mutex.Unlock()
 
-	return lockedLogBuffer.written.String()
+	return l.written.String()
 }

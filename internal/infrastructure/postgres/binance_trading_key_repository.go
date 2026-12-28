@@ -21,12 +21,12 @@ func NewBinanceTradingKeyRepository(database *gorm.DB) *BinanceTradingKeyReposit
 	return &BinanceTradingKeyRepository{database: database}
 }
 
-func (binanceTradingKeyRepository *BinanceTradingKeyRepository) FindByUser(
+func (r *BinanceTradingKeyRepository) FindByUser(
 	executionContext context.Context, userID uint,
 ) (binancetradingkey.BinanceTradingKey, error) {
 	binanceTradingKey := binancetradingkey.BinanceTradingKey{}
 
-	result := binanceTradingKeyRepository.database.WithContext(executionContext).
+	result := r.database.WithContext(executionContext).
 		Where(clause.Eq{Column: "user_id", Value: userID}).
 		First(&binanceTradingKey)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
@@ -40,12 +40,12 @@ func (binanceTradingKeyRepository *BinanceTradingKeyRepository) FindByUser(
 }
 
 // Replace upserts on the unique user index, so concurrent saves cannot create two rows, and the row lock it takes waits out any switch being turned on against the old key.
-func (binanceTradingKeyRepository *BinanceTradingKeyRepository) Replace(
+func (r *BinanceTradingKeyRepository) Replace(
 	executionContext context.Context,
 	binanceTradingKey binancetradingkey.BinanceTradingKey,
 	uncoveredBotMarketDataKinds []string,
 ) (binancetradingkey.BinanceTradingKey, error) {
-	transactionError := binanceTradingKeyRepository.database.WithContext(executionContext).Transaction(
+	transactionError := r.database.WithContext(executionContext).Transaction(
 		func(transaction *gorm.DB) error {
 			upsertResult := transaction.
 				Clauses(clause.OnConflict{
@@ -88,10 +88,10 @@ func (binanceTradingKeyRepository *BinanceTradingKeyRepository) Replace(
 }
 
 // DeleteByUser switches every bot off before deleting, inside one transaction, so a failure leaves both untouched.
-func (binanceTradingKeyRepository *BinanceTradingKeyRepository) DeleteByUser(
+func (r *BinanceTradingKeyRepository) DeleteByUser(
 	executionContext context.Context, userID uint,
 ) error {
-	return binanceTradingKeyRepository.database.WithContext(executionContext).Transaction(
+	return r.database.WithContext(executionContext).Transaction(
 		func(transaction *gorm.DB) error {
 			deleteResult := transaction.
 				Where(clause.Eq{Column: "user_id", Value: userID}).

@@ -23,10 +23,10 @@ func NewUserRepository(database *gorm.DB) *UserRepository {
 }
 
 // Save lets the unique email index decide, since check-then-create races.
-func (userRepository *UserRepository) Save(
+func (r *UserRepository) Save(
 	executionContext context.Context, newUser user.User,
 ) (user.User, error) {
-	result := userRepository.database.WithContext(executionContext).Create(&newUser)
+	result := r.database.WithContext(executionContext).Create(&newUser)
 	if violatesUniqueIndex(result.Error, UserEmailIndex) {
 		return user.User{}, user.EmailAlreadyRegistered(newUser.Email)
 	}
@@ -38,13 +38,13 @@ func (userRepository *UserRepository) Save(
 }
 
 // FindByEmail uses the address as given; normalization is the domain's job.
-func (userRepository *UserRepository) FindByEmail(
+func (r *UserRepository) FindByEmail(
 	executionContext context.Context, email string,
 ) (user.User, error) {
 	storedUser := user.User{}
 
 	// A string condition is used because GORM drops zero-valued struct fields, so an empty address would match any user.
-	result := userRepository.database.WithContext(executionContext).
+	result := r.database.WithContext(executionContext).
 		Where(clause.Eq{Column: "email", Value: email}).
 		First(&storedUser)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
@@ -57,12 +57,12 @@ func (userRepository *UserRepository) FindByEmail(
 	return storedUser, nil
 }
 
-func (userRepository *UserRepository) FindByID(
+func (r *UserRepository) FindByID(
 	executionContext context.Context, id uint,
 ) (user.User, error) {
 	storedUser := user.User{}
 
-	result := userRepository.database.WithContext(executionContext).First(&storedUser, id)
+	result := r.database.WithContext(executionContext).First(&storedUser, id)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
 		return user.User{}, user.ErrUserNotFound
 	}
@@ -74,10 +74,10 @@ func (userRepository *UserRepository) FindByID(
 }
 
 // ChangePasswordProof replaces the proof and revokes all open sessions in one transaction; already-ended sessions keep their original end time.
-func (userRepository *UserRepository) ChangePasswordProof(
+func (r *UserRepository) ChangePasswordProof(
 	executionContext context.Context, userID uint, newPasswordProof string,
 ) error {
-	return userRepository.database.WithContext(executionContext).Transaction(
+	return r.database.WithContext(executionContext).Transaction(
 		func(transaction *gorm.DB) error {
 			// Select names all three columns so the cleared lockout fields (zero values) are actually written.
 			replaced := transaction.Model(&user.User{}).
@@ -105,14 +105,14 @@ func (userRepository *UserRepository) ChangePasswordProof(
 }
 
 // SaveSignInLockoutState always writes both columns together, including the nil that clears the lock.
-func (userRepository *UserRepository) SaveSignInLockoutState(
+func (r *UserRepository) SaveSignInLockoutState(
 	executionContext context.Context,
 	userID uint,
 	observedFailedSignInCount int,
 	state user.SignInLockoutStateVo,
 ) error {
 	// Select forces the zero values to be written, and the guard on the previously read streak rejects concurrent attempts instead of overwriting them.
-	saved := userRepository.database.WithContext(executionContext).
+	saved := r.database.WithContext(executionContext).
 		Model(&user.User{}).
 		Where(clause.Eq{Column: "id", Value: userID}).
 		Where(clause.Eq{Column: "failed_sign_in_count", Value: observedFailedSignInCount}).
@@ -129,7 +129,7 @@ func (userRepository *UserRepository) SaveSignInLockoutState(
 	}
 
 	// Distinguish a concurrent change from a missing user; a missing user must not be a silent no-op.
-	if userRepository.database.WithContext(executionContext).
+	if r.database.WithContext(executionContext).
 		Model(&user.User{}).
 		Where(clause.Eq{Column: "id", Value: userID}).
 		Limit(1).

@@ -34,12 +34,12 @@ func NewSpotTradeRecordRepository(database *gorm.DB) *SpotTradeRecordRepository 
 	return &SpotTradeRecordRepository{database: database}
 }
 
-func (spotTradeRecordRepository *SpotTradeRecordRepository) Create(
+func (r *SpotTradeRecordRepository) Create(
 	executionContext context.Context, record tradejournal.SpotTradeRecord,
 ) (tradejournal.SpotTradeRecord, error) {
 	createdID := uint(0)
 
-	transactionError := spotTradeRecordRepository.database.WithContext(executionContext).Transaction(
+	transactionError := r.database.WithContext(executionContext).Transaction(
 		func(transaction *gorm.DB) error {
 			row := record
 			row.ID = 0
@@ -52,19 +52,19 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) Create(
 			}
 			createdID = row.ID
 
-			return spotTradeRecordRepository.writeChildren(transaction, row.ID, record)
+			return r.writeChildren(transaction, row.ID, record)
 		})
 	if transactionError != nil {
-		return tradejournal.SpotTradeRecord{}, spotTradeRecordRepository.writeFailureOf(transactionError)
+		return tradejournal.SpotTradeRecord{}, r.writeFailureOf(transactionError)
 	}
 
-	return spotTradeRecordRepository.FindByID(executionContext, createdID)
+	return r.FindByID(executionContext, createdID)
 }
 
-func (spotTradeRecordRepository *SpotTradeRecordRepository) Save(
+func (r *SpotTradeRecordRepository) Save(
 	executionContext context.Context, record tradejournal.SpotTradeRecord,
 ) (tradejournal.SpotTradeRecord, error) {
-	transactionError := spotTradeRecordRepository.database.WithContext(executionContext).Transaction(
+	transactionError := r.database.WithContext(executionContext).Transaction(
 		func(transaction *gorm.DB) error {
 			row := record
 			row.Fills = nil
@@ -99,17 +99,17 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) Save(
 				return deleteError
 			}
 
-			return spotTradeRecordRepository.writeChildren(transaction, record.ID, record)
+			return r.writeChildren(transaction, record.ID, record)
 		})
 	if transactionError != nil {
-		return tradejournal.SpotTradeRecord{}, spotTradeRecordRepository.writeFailureOf(transactionError)
+		return tradejournal.SpotTradeRecord{}, r.writeFailureOf(transactionError)
 	}
 
-	return spotTradeRecordRepository.FindByID(executionContext, record.ID)
+	return r.FindByID(executionContext, record.ID)
 }
 
 // writeChildren upserts surviving fills in one statement, inserts new fills and new notes in one statement each, and replaces the tag links.
-func (spotTradeRecordRepository *SpotTradeRecordRepository) writeChildren(
+func (r *SpotTradeRecordRepository) writeChildren(
 	transaction *gorm.DB, recordID uint, record tradejournal.SpotTradeRecord,
 ) error {
 	survivingFills := []tradejournal.SpotTradeFill{}
@@ -168,7 +168,7 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) writeChildren(
 }
 
 // writeFailureOf maps a broken open-holding index to its business meaning; anything else stays a fault.
-func (spotTradeRecordRepository *SpotTradeRecordRepository) writeFailureOf(writeError error) error {
+func (r *SpotTradeRecordRepository) writeFailureOf(writeError error) error {
 	if violatesUniqueIndex(writeError, SpotTradeOneOpenPerSymbolIndex) {
 		return tradejournal.SpotTradeOpenHoldingExists("這個標的", 0)
 	}
@@ -176,13 +176,13 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) writeFailureOf(write
 	return fmt.Errorf("save spot trade record: %w", writeError)
 }
 
-func (spotTradeRecordRepository *SpotTradeRecordRepository) FindByID(
+func (r *SpotTradeRecordRepository) FindByID(
 	executionContext context.Context, id uint,
 ) (tradejournal.SpotTradeRecord, error) {
 	record := tradejournal.SpotTradeRecord{}
 
-	result := spotTradeRecordRepository.preloadTags(spotTradeRecordRepository.preloadFills(
-		spotTradeRecordRepository.notDeleted(executionContext))).
+	result := r.preloadTags(r.preloadFills(
+		r.notDeleted(executionContext))).
 		Preload("Notes", func(notes *gorm.DB) *gorm.DB { return notes.Order("created_at ASC").Order("id ASC") }).
 		Where(clause.Eq{Column: "id", Value: id}).
 		First(&record)
@@ -196,10 +196,10 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) FindByID(
 	return record, nil
 }
 
-func (spotTradeRecordRepository *SpotTradeRecordRepository) ListPageByOwner(
+func (r *SpotTradeRecordRepository) ListPageByOwner(
 	executionContext context.Context, ownerID uint, filter tradejournal.TradeListFilterVo,
 ) ([]tradejournal.SpotTradeRecord, int64, error) {
-	matching := spotTradeRecordRepository.notDeleted(executionContext).
+	matching := r.notDeleted(executionContext).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID})
 	if filter.Status != "" {
 		matching = matching.Where(clause.Eq{Column: "status", Value: filter.Status})
@@ -221,7 +221,7 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) ListPageByOwner(
 
 	records := []tradejournal.SpotTradeRecord{}
 	// The list leaves notes out; only the detail shows them.
-	result := spotTradeRecordRepository.preloadTags(spotTradeRecordRepository.preloadFills(matching.Session(&gorm.Session{}))).
+	result := r.preloadTags(r.preloadFills(matching.Session(&gorm.Session{}))).
 		Order("opened_at DESC").Order("id DESC").
 		Limit(filter.Limit).
 		Find(&records)
@@ -232,11 +232,11 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) ListPageByOwner(
 	return records, totalCount, nil
 }
 
-func (spotTradeRecordRepository *SpotTradeRecordRepository) ListClosedByOwner(
+func (r *SpotTradeRecordRepository) ListClosedByOwner(
 	executionContext context.Context, ownerID uint, closedSince *time.Time,
 ) ([]tradejournal.SpotTradeRecord, error) {
 	// Statistics read only the mistake tags, never notes or setup tags.
-	query := spotTradeRecordRepository.preloadFills(spotTradeRecordRepository.notDeleted(executionContext)).
+	query := r.preloadFills(r.notDeleted(executionContext)).
 		Preload("Tags", func(tags *gorm.DB) *gorm.DB {
 			return tags.Where(clause.Eq{Column: "kind", Value: string(tradejournal.TradeTagKindMistake)}).Order("name ASC")
 		}).
@@ -254,12 +254,12 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) ListClosedByOwner(
 	return records, nil
 }
 
-func (spotTradeRecordRepository *SpotTradeRecordRepository) ListClosedByOwnerAndTradingStrategy(
+func (r *SpotTradeRecordRepository) ListClosedByOwnerAndTradingStrategy(
 	executionContext context.Context, ownerID uint, tradingStrategyID uint,
 ) ([]tradejournal.SpotTradeRecord, error) {
 	records := []tradejournal.SpotTradeRecord{}
 
-	result := spotTradeRecordRepository.preloadFills(spotTradeRecordRepository.notDeleted(executionContext)).
+	result := r.preloadFills(r.notDeleted(executionContext)).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
 		Where(clause.Eq{Column: "trading_strategy_id", Value: tradingStrategyID}).
 		Where(clause.IN{Column: clause.Column{Name: "status"}, Values: closedSpotTradeStatuses}).
@@ -272,12 +272,12 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) ListClosedByOwnerAnd
 	return records, nil
 }
 
-func (spotTradeRecordRepository *SpotTradeRecordRepository) FindOpenByOwnerSymbol(
+func (r *SpotTradeRecordRepository) FindOpenByOwnerSymbol(
 	executionContext context.Context, ownerID uint, symbol string,
 ) (tradejournal.SpotTradeRecord, bool, error) {
 	records := []tradejournal.SpotTradeRecord{}
 
-	result := spotTradeRecordRepository.preloadFills(spotTradeRecordRepository.notDeleted(executionContext)).
+	result := r.preloadFills(r.notDeleted(executionContext)).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
 		Where(clause.Eq{Column: "symbol", Value: symbol}).
 		Where(clause.Eq{Column: "status", Value: string(tradejournal.TradeStatusOpen)}).
@@ -294,10 +294,10 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) FindOpenByOwnerSymbo
 }
 
 // MarkDeleted only touches a trade not yet deleted, so a second delete neither succeeds nor moves the deletion time.
-func (spotTradeRecordRepository *SpotTradeRecordRepository) MarkDeleted(
+func (r *SpotTradeRecordRepository) MarkDeleted(
 	executionContext context.Context, id uint, deletedAt time.Time,
 ) error {
-	result := spotTradeRecordRepository.notDeleted(executionContext).
+	result := r.notDeleted(executionContext).
 		Where(clause.Eq{Column: "id", Value: id}).
 		Updates(map[string]any{"is_deleted": true, "deleted_at": deletedAt.UTC()})
 	if result.Error != nil {
@@ -311,11 +311,11 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) MarkDeleted(
 }
 
 // CountByTag counts only trades not deleted, reading the tag links first so no join has to be spelled out.
-func (spotTradeRecordRepository *SpotTradeRecordRepository) CountByTag(
+func (r *SpotTradeRecordRepository) CountByTag(
 	executionContext context.Context, tagID uint,
 ) (int64, error) {
 	taggedRecordIDs := []uint{}
-	linkResult := spotTradeRecordRepository.database.WithContext(executionContext).
+	linkResult := r.database.WithContext(executionContext).
 		Table("spot_trade_record_tags").
 		Where(clause.Eq{Column: "trade_tag_id", Value: tagID}).
 		Pluck("spot_trade_record_id", &taggedRecordIDs)
@@ -327,7 +327,7 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) CountByTag(
 	}
 
 	count := int64(0)
-	countResult := spotTradeRecordRepository.notDeleted(executionContext).
+	countResult := r.notDeleted(executionContext).
 		Where(map[string]any{"id": taggedRecordIDs}).
 		Count(&count)
 	if countResult.Error != nil {
@@ -338,16 +338,16 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) CountByTag(
 }
 
 // notDeleted is where every read starts, so a deleted trade is invisible without each query remembering it.
-func (spotTradeRecordRepository *SpotTradeRecordRepository) notDeleted(executionContext context.Context) *gorm.DB {
-	return spotTradeRecordRepository.database.WithContext(executionContext).
+func (r *SpotTradeRecordRepository) notDeleted(executionContext context.Context) *gorm.DB {
+	return r.database.WithContext(executionContext).
 		Model(&tradejournal.SpotTradeRecord{}).
 		Where(clause.Eq{Column: "is_deleted", Value: false})
 }
 
-func (spotTradeRecordRepository *SpotTradeRecordRepository) preloadFills(query *gorm.DB) *gorm.DB {
+func (r *SpotTradeRecordRepository) preloadFills(query *gorm.DB) *gorm.DB {
 	return query.Preload("Fills", func(fills *gorm.DB) *gorm.DB { return fills.Order("filled_at ASC").Order("id ASC") })
 }
 
-func (spotTradeRecordRepository *SpotTradeRecordRepository) preloadTags(query *gorm.DB) *gorm.DB {
+func (r *SpotTradeRecordRepository) preloadTags(query *gorm.DB) *gorm.DB {
 	return query.Preload("Tags", func(tags *gorm.DB) *gorm.DB { return tags.Order("kind ASC").Order("name ASC") })
 }

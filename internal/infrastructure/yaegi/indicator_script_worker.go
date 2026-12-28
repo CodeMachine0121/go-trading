@@ -18,7 +18,7 @@ func NewIndicatorScriptWorker() *IndicatorScriptWorker {
 }
 
 // Serve returns exit code zero whenever an answer was written, regardless of script outcome; a failure to write exits non-zero.
-func (indicatorScriptWorker *IndicatorScriptWorker) Serve(input io.Reader, output io.Writer) int {
+func (i *IndicatorScriptWorker) Serve(input io.Reader, output io.Writer) int {
 	decoder := gob.NewDecoder(input)
 	encoder := gob.NewEncoder(output)
 

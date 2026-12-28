@@ -28,23 +28,23 @@ type binanceLiveStreamMessage struct {
 }
 
 // refusal is nil for a yes; the venue's code and message are kept so a refused follow says why.
-func (message binanceLiveStreamMessage) refusal() error {
-	if message.Error != nil {
+func (b binanceLiveStreamMessage) refusal() error {
+	if b.Error != nil {
 		return fmt.Errorf("binance live stream refused the request: code %d: %s",
-			message.Error.Code, message.Error.Message)
+			b.Error.Code, b.Error.Message)
 	}
 
-	if message.Code != nil {
+	if b.Code != nil {
 		return fmt.Errorf("binance live stream refused the request: code %d: %s",
-			*message.Code, message.Message)
+			*b.Code, b.Message)
 	}
 
 	return nil
 }
 
 // streamName is the stream this kline event belongs to, spelled the way it was subscribed.
-func (message binanceLiveStreamMessage) streamName() string {
-	return strings.ToLower(message.KLine.Symbol) + "@kline_" + kCandleInterval
+func (b binanceLiveStreamMessage) streamName() string {
+	return strings.ToLower(b.KLine.Symbol) + "@kline_" + kCandleInterval
 }
 
 // binanceStreamControlError is a refusal nested under "error" in a control reply.
@@ -79,10 +79,10 @@ type binanceLiveKLine struct {
 }
 
 // toLiveKCandleVo converts without validation, since K candle rules are applied later to closed candles only; one figure that is not a number fails the whole message rather than leaving a hole.
-func (kLine binanceLiveKLine) toLiveKCandleVo() (livefollow.LiveKCandleVo, error) {
+func (b binanceLiveKLine) toLiveKCandleVo() (livefollow.LiveKCandleVo, error) {
 	quoted := [8]string{
-		kLine.Open, kLine.High, kLine.Low, kLine.Close,
-		kLine.Volume, kLine.QuoteVolume, kLine.TakerBuyBaseVolume, kLine.TakerBuyQuoteVolume,
+		b.Open, b.High, b.Low, b.Close,
+		b.Volume, b.QuoteVolume, b.TakerBuyBaseVolume, b.TakerBuyQuoteVolume,
 	}
 	figures := [8]decimal.Decimal{}
 	for index, text := range quoted {
@@ -94,8 +94,8 @@ func (kLine binanceLiveKLine) toLiveKCandleVo() (livefollow.LiveKCandleVo, error
 	}
 
 	return livefollow.LiveKCandleVo{
-		Symbol:              kLine.Symbol,
-		OpenTime:            time.UnixMilli(kLine.OpenTimeMilliseconds).UTC(),
+		Symbol:              b.Symbol,
+		OpenTime:            time.UnixMilli(b.OpenTimeMilliseconds).UTC(),
 		Open:                figures[0],
 		High:                figures[1],
 		Low:                 figures[2],
@@ -104,6 +104,6 @@ func (kLine binanceLiveKLine) toLiveKCandleVo() (livefollow.LiveKCandleVo, error
 		QuoteVolume:         decimal.NewNullDecimal(figures[5]),
 		TakerBuyBaseVolume:  decimal.NewNullDecimal(figures[6]),
 		TakerBuyQuoteVolume: decimal.NewNullDecimal(figures[7]),
-		Closed:              kLine.Closed,
+		Closed:              b.Closed,
 	}, nil
 }

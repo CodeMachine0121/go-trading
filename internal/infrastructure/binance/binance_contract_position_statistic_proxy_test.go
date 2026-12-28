@@ -66,15 +66,15 @@ func servedByStatisticsVenue(t *testing.T, bodies map[string]string) statisticsV
 	return venue
 }
 
-func (venue statisticsVenue) asked() []url.URL {
-	venue.lock.Lock()
-	defer venue.lock.Unlock()
+func (s statisticsVenue) asked() []url.URL {
+	s.lock.Lock()
+	defer s.lock.Unlock()
 
-	return append([]url.URL{}, *venue.questions...)
+	return append([]url.URL{}, *s.questions...)
 }
 
-func (venue statisticsVenue) proxy() *BinanceContractPositionStatisticProxy {
-	return NewBinanceContractPositionStatisticProxy(venue.baseUrl, requestTimeout, unpaced())
+func (s statisticsVenue) proxy() *BinanceContractPositionStatisticProxy {
+	return NewBinanceContractPositionStatisticProxy(s.baseUrl, requestTimeout, unpaced())
 }
 
 func TestPositionStatisticProxyAlignsTheThreeAnswersOnTheStatisticTime(t *testing.T) {

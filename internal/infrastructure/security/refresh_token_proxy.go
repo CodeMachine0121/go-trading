@@ -16,13 +16,13 @@ func NewRefreshTokenProxy() *RefreshTokenProxy {
 }
 
 // Mint's error is for future implementations; rand.Text never fails.
-func (refreshTokenProxy *RefreshTokenProxy) Mint() (user.RefreshTokenVo, error) {
+func (p *RefreshTokenProxy) Mint() (user.RefreshTokenVo, error) {
 	value := rand.Text()
 
 	return user.RefreshTokenVo{Value: value, Digest: digestOf(value)}, nil
 }
 
-func (refreshTokenProxy *RefreshTokenProxy) DigestOf(refreshToken string) string {
+func (p *RefreshTokenProxy) DigestOf(refreshToken string) string {
 	return digestOf(refreshToken)
 }
 

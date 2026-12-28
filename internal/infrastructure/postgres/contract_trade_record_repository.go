@@ -34,12 +34,12 @@ func NewContractTradeRecordRepository(database *gorm.DB) *ContractTradeRecordRep
 	return &ContractTradeRecordRepository{database: database}
 }
 
-func (contractTradeRecordRepository *ContractTradeRecordRepository) Create(
+func (r *ContractTradeRecordRepository) Create(
 	executionContext context.Context, record tradejournal.ContractTradeRecord,
 ) (tradejournal.ContractTradeRecord, error) {
 	createdID := uint(0)
 
-	transactionError := contractTradeRecordRepository.database.WithContext(executionContext).Transaction(
+	transactionError := r.database.WithContext(executionContext).Transaction(
 		func(transaction *gorm.DB) error {
 			row := record
 			row.ID = 0
@@ -52,19 +52,19 @@ func (contractTradeRecordRepository *ContractTradeRecordRepository) Create(
 			}
 			createdID = row.ID
 
-			return contractTradeRecordRepository.writeChildren(transaction, row.ID, record)
+			return r.writeChildren(transaction, row.ID, record)
 		})
 	if transactionError != nil {
-		return tradejournal.ContractTradeRecord{}, contractTradeRecordRepository.writeFailureOf(transactionError)
+		return tradejournal.ContractTradeRecord{}, r.writeFailureOf(transactionError)
 	}
 
-	return contractTradeRecordRepository.FindByID(executionContext, createdID)
+	return r.FindByID(executionContext, createdID)
 }
 
-func (contractTradeRecordRepository *ContractTradeRecordRepository) Save(
+func (r *ContractTradeRecordRepository) Save(
 	executionContext context.Context, record tradejournal.ContractTradeRecord,
 ) (tradejournal.ContractTradeRecord, error) {
-	transactionError := contractTradeRecordRepository.database.WithContext(executionContext).Transaction(
+	transactionError := r.database.WithContext(executionContext).Transaction(
 		func(transaction *gorm.DB) error {
 			row := record
 			row.Fills = nil
@@ -99,17 +99,17 @@ func (contractTradeRecordRepository *ContractTradeRecordRepository) Save(
 				return deleteError
 			}
 
-			return contractTradeRecordRepository.writeChildren(transaction, record.ID, record)
+			return r.writeChildren(transaction, record.ID, record)
 		})
 	if transactionError != nil {
-		return tradejournal.ContractTradeRecord{}, contractTradeRecordRepository.writeFailureOf(transactionError)
+		return tradejournal.ContractTradeRecord{}, r.writeFailureOf(transactionError)
 	}
 
-	return contractTradeRecordRepository.FindByID(executionContext, record.ID)
+	return r.FindByID(executionContext, record.ID)
 }
 
 // writeChildren upserts surviving fills in one statement, inserts new fills and new notes in one statement each, and replaces the tag links.
-func (contractTradeRecordRepository *ContractTradeRecordRepository) writeChildren(
+func (r *ContractTradeRecordRepository) writeChildren(
 	transaction *gorm.DB, recordID uint, record tradejournal.ContractTradeRecord,
 ) error {
 	survivingFills := []tradejournal.ContractTradeFill{}
@@ -168,7 +168,7 @@ func (contractTradeRecordRepository *ContractTradeRecordRepository) writeChildre
 }
 
 // writeFailureOf maps a broken open-position index to its business meaning; anything else stays a fault.
-func (contractTradeRecordRepository *ContractTradeRecordRepository) writeFailureOf(writeError error) error {
+func (r *ContractTradeRecordRepository) writeFailureOf(writeError error) error {
 	if violatesUniqueIndex(writeError, ContractTradeOneOpenPerSymbolDirectionIndex) {
 		return tradejournal.ContractTradeOpenPositionExists("這個合約標的", "這個方向", 0)
 	}
@@ -176,13 +176,13 @@ func (contractTradeRecordRepository *ContractTradeRecordRepository) writeFailure
 	return fmt.Errorf("save contract trade record: %w", writeError)
 }
 
-func (contractTradeRecordRepository *ContractTradeRecordRepository) FindByID(
+func (r *ContractTradeRecordRepository) FindByID(
 	executionContext context.Context, id uint,
 ) (tradejournal.ContractTradeRecord, error) {
 	record := tradejournal.ContractTradeRecord{}
 
-	result := contractTradeRecordRepository.preloadTags(contractTradeRecordRepository.preloadFills(
-		contractTradeRecordRepository.notDeleted(executionContext))).
+	result := r.preloadTags(r.preloadFills(
+		r.notDeleted(executionContext))).
 		Preload("Notes", func(notes *gorm.DB) *gorm.DB { return notes.Order("created_at ASC").Order("id ASC") }).
 		Where(clause.Eq{Column: "id", Value: id}).
 		First(&record)
@@ -196,10 +196,10 @@ func (contractTradeRecordRepository *ContractTradeRecordRepository) FindByID(
 	return record, nil
 }
 
-func (contractTradeRecordRepository *ContractTradeRecordRepository) ListPageByOwner(
+func (r *ContractTradeRecordRepository) ListPageByOwner(
 	executionContext context.Context, ownerID uint, filter tradejournal.TradeListFilterVo,
 ) ([]tradejournal.ContractTradeRecord, int64, error) {
-	matching := contractTradeRecordRepository.notDeleted(executionContext).
+	matching := r.notDeleted(executionContext).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID})
 	if filter.Status != "" {
 		matching = matching.Where(clause.Eq{Column: "status", Value: filter.Status})
@@ -218,7 +218,7 @@ func (contractTradeRecordRepository *ContractTradeRecordRepository) ListPageByOw
 
 	records := []tradejournal.ContractTradeRecord{}
 	// The list leaves notes out; only the detail shows them.
-	result := contractTradeRecordRepository.preloadTags(contractTradeRecordRepository.preloadFills(matching.Session(&gorm.Session{}))).
+	result := r.preloadTags(r.preloadFills(matching.Session(&gorm.Session{}))).
 		Order("opened_at DESC").Order("id DESC").
 		Limit(filter.Limit).
 		Find(&records)
@@ -229,11 +229,11 @@ func (contractTradeRecordRepository *ContractTradeRecordRepository) ListPageByOw
 	return records, totalCount, nil
 }
 
-func (contractTradeRecordRepository *ContractTradeRecordRepository) ListClosedByOwner(
+func (r *ContractTradeRecordRepository) ListClosedByOwner(
 	executionContext context.Context, ownerID uint, closedSince *time.Time,
 ) ([]tradejournal.ContractTradeRecord, error) {
 	// Statistics read only the mistake tags, never notes or setup tags.
-	query := contractTradeRecordRepository.preloadFills(contractTradeRecordRepository.notDeleted(executionContext)).
+	query := r.preloadFills(r.notDeleted(executionContext)).
 		Preload("Tags", func(tags *gorm.DB) *gorm.DB {
 			return tags.Where(clause.Eq{Column: "kind", Value: string(tradejournal.TradeTagKindMistake)}).Order("name ASC")
 		}).
@@ -251,12 +251,12 @@ func (contractTradeRecordRepository *ContractTradeRecordRepository) ListClosedBy
 	return records, nil
 }
 
-func (contractTradeRecordRepository *ContractTradeRecordRepository) ListClosedByOwnerAndTradingStrategy(
+func (r *ContractTradeRecordRepository) ListClosedByOwnerAndTradingStrategy(
 	executionContext context.Context, ownerID uint, tradingStrategyID uint,
 ) ([]tradejournal.ContractTradeRecord, error) {
 	records := []tradejournal.ContractTradeRecord{}
 
-	result := contractTradeRecordRepository.preloadFills(contractTradeRecordRepository.notDeleted(executionContext)).
+	result := r.preloadFills(r.notDeleted(executionContext)).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
 		Where(clause.Eq{Column: "trading_strategy_id", Value: tradingStrategyID}).
 		Where(clause.IN{Column: clause.Column{Name: "status"}, Values: closedContractTradeStatuses}).
@@ -269,12 +269,12 @@ func (contractTradeRecordRepository *ContractTradeRecordRepository) ListClosedBy
 	return records, nil
 }
 
-func (contractTradeRecordRepository *ContractTradeRecordRepository) FindOpenByOwnerSymbolDirection(
+func (r *ContractTradeRecordRepository) FindOpenByOwnerSymbolDirection(
 	executionContext context.Context, ownerID uint, symbol string, direction string,
 ) (tradejournal.ContractTradeRecord, bool, error) {
 	records := []tradejournal.ContractTradeRecord{}
 
-	result := contractTradeRecordRepository.preloadFills(contractTradeRecordRepository.notDeleted(executionContext)).
+	result := r.preloadFills(r.notDeleted(executionContext)).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
 		Where(clause.Eq{Column: "symbol", Value: symbol}).
 		Where(clause.Eq{Column: "direction", Value: direction}).
@@ -292,10 +292,10 @@ func (contractTradeRecordRepository *ContractTradeRecordRepository) FindOpenByOw
 }
 
 // MarkDeleted only touches a trade not yet deleted, so a second delete neither succeeds nor moves the deletion time.
-func (contractTradeRecordRepository *ContractTradeRecordRepository) MarkDeleted(
+func (r *ContractTradeRecordRepository) MarkDeleted(
 	executionContext context.Context, id uint, deletedAt time.Time,
 ) error {
-	result := contractTradeRecordRepository.notDeleted(executionContext).
+	result := r.notDeleted(executionContext).
 		Where(clause.Eq{Column: "id", Value: id}).
 		Updates(map[string]any{"is_deleted": true, "deleted_at": deletedAt.UTC()})
 	if result.Error != nil {
@@ -309,11 +309,11 @@ func (contractTradeRecordRepository *ContractTradeRecordRepository) MarkDeleted(
 }
 
 // CountByTag counts only trades not deleted, reading the tag links first so no join has to be spelled out.
-func (contractTradeRecordRepository *ContractTradeRecordRepository) CountByTag(
+func (r *ContractTradeRecordRepository) CountByTag(
 	executionContext context.Context, tagID uint,
 ) (int64, error) {
 	taggedRecordIDs := []uint{}
-	linkResult := contractTradeRecordRepository.database.WithContext(executionContext).
+	linkResult := r.database.WithContext(executionContext).
 		Table("contract_trade_record_tags").
 		Where(clause.Eq{Column: "trade_tag_id", Value: tagID}).
 		Pluck("contract_trade_record_id", &taggedRecordIDs)
@@ -325,7 +325,7 @@ func (contractTradeRecordRepository *ContractTradeRecordRepository) CountByTag(
 	}
 
 	count := int64(0)
-	countResult := contractTradeRecordRepository.notDeleted(executionContext).
+	countResult := r.notDeleted(executionContext).
 		Where(map[string]any{"id": taggedRecordIDs}).
 		Count(&count)
 	if countResult.Error != nil {
@@ -336,18 +336,18 @@ func (contractTradeRecordRepository *ContractTradeRecordRepository) CountByTag(
 }
 
 // notDeleted is where every read starts, so a deleted trade is invisible without each query remembering it.
-func (contractTradeRecordRepository *ContractTradeRecordRepository) notDeleted(
+func (r *ContractTradeRecordRepository) notDeleted(
 	executionContext context.Context,
 ) *gorm.DB {
-	return contractTradeRecordRepository.database.WithContext(executionContext).
+	return r.database.WithContext(executionContext).
 		Model(&tradejournal.ContractTradeRecord{}).
 		Where(clause.Eq{Column: "is_deleted", Value: false})
 }
 
-func (contractTradeRecordRepository *ContractTradeRecordRepository) preloadFills(query *gorm.DB) *gorm.DB {
+func (r *ContractTradeRecordRepository) preloadFills(query *gorm.DB) *gorm.DB {
 	return query.Preload("Fills", func(fills *gorm.DB) *gorm.DB { return fills.Order("filled_at ASC").Order("id ASC") })
 }
 
-func (contractTradeRecordRepository *ContractTradeRecordRepository) preloadTags(query *gorm.DB) *gorm.DB {
+func (r *ContractTradeRecordRepository) preloadTags(query *gorm.DB) *gorm.DB {
 	return query.Preload("Tags", func(tags *gorm.DB) *gorm.DB { return tags.Order("kind ASC").Order("name ASC") })
 }

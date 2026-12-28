@@ -30,33 +30,33 @@ type binanceUnbuildableRequestError struct {
 	cause error
 }
 
-func (unbuildableRequestError binanceUnbuildableRequestError) Error() string {
-	return unbuildableRequestError.cause.Error()
+func (b binanceUnbuildableRequestError) Error() string {
+	return b.cause.Error()
 }
 
-func (unbuildableRequestError binanceUnbuildableRequestError) Unwrap() error {
-	return unbuildableRequestError.cause
+func (b binanceUnbuildableRequestError) Unwrap() error {
+	return b.cause
 }
 
 // sendThrough stamps the request, signs its parameters into the query string, which the venue accepts for every method, and sends it once; the caller closes the body of the answer.
-func (signedRequest binanceSignedRequest) sendThrough(
+func (b binanceSignedRequest) sendThrough(
 	executionContext context.Context, httpClient *http.Client, stampedAt time.Time,
 ) (*http.Response, error) {
 	stampedParameters := url.Values{}
-	maps.Copy(stampedParameters, signedRequest.parameters)
+	maps.Copy(stampedParameters, b.parameters)
 	stampedParameters.Set("timestamp", strconv.FormatInt(stampedAt.UnixMilli(), 10))
 	stampedParameters.Set("recvWindow", strconv.FormatInt(signedRequestWindow.Milliseconds(), 10))
 	unsignedQuery := stampedParameters.Encode()
-	signer := hmac.New(sha256.New, []byte(signedRequest.credential.SecretKey))
+	signer := hmac.New(sha256.New, []byte(b.credential.SecretKey))
 	signer.Write([]byte(unsignedQuery))
 	signedQuery := unsignedQuery + "&signature=" + hex.EncodeToString(signer.Sum(nil))
 
 	request, buildError := http.NewRequestWithContext(
-		executionContext, signedRequest.method, signedRequest.address+"?"+signedQuery, nil)
+		executionContext, b.method, b.address+"?"+signedQuery, nil)
 	if buildError != nil {
 		return nil, binanceUnbuildableRequestError{cause: buildError}
 	}
-	request.Header.Set("X-MBX-APIKEY", signedRequest.credential.ApiKey)
+	request.Header.Set("X-MBX-APIKEY", b.credential.ApiKey)
 
 	return httpClient.Do(request)
 }

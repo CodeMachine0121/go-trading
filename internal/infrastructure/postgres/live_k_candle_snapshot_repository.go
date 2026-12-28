@@ -19,10 +19,10 @@ func NewLiveKCandleSnapshotRepository(database *gorm.DB) *LiveKCandleSnapshotRep
 	return &LiveKCandleSnapshotRepository{database: database}
 }
 
-func (liveKCandleSnapshotRepository *LiveKCandleSnapshotRepository) Save(
+func (r *LiveKCandleSnapshotRepository) Save(
 	executionContext context.Context, snapshot livefollow.LiveKCandleSnapshot,
 ) error {
-	result := liveKCandleSnapshotRepository.database.WithContext(executionContext).
+	result := r.database.WithContext(executionContext).
 		Clauses(clause.OnConflict{
 			Columns: []clause.Column{{Name: "symbol"}, {Name: "open_time"}}, UpdateAll: true,
 		}).
@@ -34,7 +34,7 @@ func (liveKCandleSnapshotRepository *LiveKCandleSnapshotRepository) Save(
 	return nil
 }
 
-func (liveKCandleSnapshotRepository *LiveKCandleSnapshotRepository) ListObservedAfter(
+func (r *LiveKCandleSnapshotRepository) ListObservedAfter(
 	executionContext context.Context, symbols []string, since time.Time,
 ) ([]livefollow.LiveKCandleSnapshot, error) {
 	snapshots := []livefollow.LiveKCandleSnapshot{}
@@ -48,7 +48,7 @@ func (liveKCandleSnapshotRepository *LiveKCandleSnapshotRepository) ListObserved
 		symbolValues = append(symbolValues, symbol)
 	}
 
-	result := liveKCandleSnapshotRepository.database.WithContext(executionContext).
+	result := r.database.WithContext(executionContext).
 		Where(clause.IN{Column: "symbol", Values: symbolValues}).
 		Where(clause.Gt{Column: "observed_at", Value: since.UTC()}).
 		Order("open_time ASC").
@@ -61,10 +61,10 @@ func (liveKCandleSnapshotRepository *LiveKCandleSnapshotRepository) ListObserved
 	return snapshots, nil
 }
 
-func (liveKCandleSnapshotRepository *LiveKCandleSnapshotRepository) DeleteObservedBefore(
+func (r *LiveKCandleSnapshotRepository) DeleteObservedBefore(
 	executionContext context.Context, cutoff time.Time,
 ) error {
-	result := liveKCandleSnapshotRepository.database.WithContext(executionContext).
+	result := r.database.WithContext(executionContext).
 		Where(clause.Lt{Column: "observed_at", Value: cutoff.UTC()}).
 		Delete(&livefollow.LiveKCandleSnapshot{})
 	if result.Error != nil {

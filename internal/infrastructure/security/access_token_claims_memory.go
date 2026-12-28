@@ -23,13 +23,13 @@ type accessTokenClaimsMemory struct {
 }
 
 // recall scopes the read lock solely to the map lookup so hashing and inner JWT verification run without holding the lock.
-func (memory *accessTokenClaimsMemory) recall(
+func (a *accessTokenClaimsMemory) recall(
 	tokenDigest [sha256.Size]byte, now time.Time,
 ) (user.AccessTokenClaimsVo, bool) {
-	memory.mutex.RLock()
-	defer memory.mutex.RUnlock()
+	a.mutex.RLock()
+	defer a.mutex.RUnlock()
 
-	entry, found := memory.entries[tokenDigest]
+	entry, found := a.entries[tokenDigest]
 	if !found {
 		return user.AccessTokenClaimsVo{}, false
 	}
@@ -41,36 +41,36 @@ func (memory *accessTokenClaimsMemory) recall(
 }
 
 // remember scopes the write lock solely to the bounded cache update and releases it via defer on every path.
-func (memory *accessTokenClaimsMemory) remember(
+func (a *accessTokenClaimsMemory) remember(
 	tokenDigest [sha256.Size]byte, claims user.AccessTokenClaimsVo, now time.Time,
 ) {
 	if !now.Before(claims.ExpiresAt) {
 		return
 	}
 
-	cachedUntil := now.Add(memory.ttl)
+	cachedUntil := now.Add(a.ttl)
 	if claims.ExpiresAt.Before(cachedUntil) {
 		cachedUntil = claims.ExpiresAt
 	}
 
-	memory.mutex.Lock()
-	defer memory.mutex.Unlock()
+	a.mutex.Lock()
+	defer a.mutex.Unlock()
 
-	if _, exists := memory.entries[tokenDigest]; !exists && len(memory.entries) >= memory.maxEntries {
-		for key, entry := range memory.entries {
+	if _, exists := a.entries[tokenDigest]; !exists && len(a.entries) >= a.maxEntries {
+		for key, entry := range a.entries {
 			if !now.Before(entry.cachedUntil) || !now.Before(entry.claims.ExpiresAt) {
-				delete(memory.entries, key)
+				delete(a.entries, key)
 			}
 		}
-		for key := range memory.entries {
-			if len(memory.entries) < memory.maxEntries {
+		for key := range a.entries {
+			if len(a.entries) < a.maxEntries {
 				break
 			}
-			delete(memory.entries, key)
+			delete(a.entries, key)
 		}
 	}
 
-	memory.entries[tokenDigest] = cachedAccessTokenEntry{
+	a.entries[tokenDigest] = cachedAccessTokenEntry{
 		claims:      claims,
 		cachedUntil: cachedUntil,
 	}

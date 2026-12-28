@@ -22,10 +22,10 @@ func NewSymbolScreeningRunRepository(database *gorm.DB) *SymbolScreeningRunRepos
 	return &SymbolScreeningRunRepository{database: ambientTransactionDatabase{root: database}}
 }
 
-func (runRepository *SymbolScreeningRunRepository) Save(
+func (r *SymbolScreeningRunRepository) Save(
 	executionContext context.Context, run symbolscreening.SymbolScreeningRun,
 ) (symbolscreening.SymbolScreeningRun, error) {
-	saved := runRepository.database.within(executionContext).Omit("Owner", "Profile").Create(&run)
+	saved := r.database.within(executionContext).Omit("Owner", "Profile").Create(&run)
 	if violatesUniqueIndex(saved.Error, SymbolScreeningOneActiveRunPerOwnerIndex) {
 		return symbolscreening.SymbolScreeningRun{}, symbolscreening.ErrSymbolScreeningRunAlreadyActive
 	}
@@ -36,11 +36,11 @@ func (runRepository *SymbolScreeningRunRepository) Save(
 	return run, nil
 }
 
-func (runRepository *SymbolScreeningRunRepository) FindByOwnerAndID(
+func (r *SymbolScreeningRunRepository) FindByOwnerAndID(
 	executionContext context.Context, ownerID uint, id uint,
 ) (symbolscreening.SymbolScreeningRun, bool, error) {
 	run := symbolscreening.SymbolScreeningRun{}
-	found := runRepository.database.within(executionContext).
+	found := r.database.within(executionContext).
 		Where(clause.Eq{Column: "id", Value: id}).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
 		First(&run)
@@ -54,10 +54,10 @@ func (runRepository *SymbolScreeningRunRepository) FindByOwnerAndID(
 	return run, true, nil
 }
 
-func (runRepository *SymbolScreeningRunRepository) ListPageByOwner(
+func (r *SymbolScreeningRunRepository) ListPageByOwner(
 	executionContext context.Context, ownerID uint, query symbolscreening.SymbolScreeningRunListQueryDto,
 ) ([]symbolscreening.SymbolScreeningRun, int64, error) {
-	matching := runRepository.database.within(executionContext).
+	matching := r.database.within(executionContext).
 		Model(&symbolscreening.SymbolScreeningRun{}).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID})
 	if query.Status != "" {
@@ -78,11 +78,11 @@ func (runRepository *SymbolScreeningRunRepository) ListPageByOwner(
 	return runs, totalCount, nil
 }
 
-func (runRepository *SymbolScreeningRunRepository) CountActiveByOwner(
+func (r *SymbolScreeningRunRepository) CountActiveByOwner(
 	executionContext context.Context, ownerID uint,
 ) (int, error) {
 	activeCount := int64(0)
-	counted := runRepository.database.within(executionContext).
+	counted := r.database.within(executionContext).
 		Model(&symbolscreening.SymbolScreeningRun{}).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
 		Where(clause.IN{Column: "status", Values: symbolScreeningActiveStatuses}).
@@ -94,11 +94,11 @@ func (runRepository *SymbolScreeningRunRepository) CountActiveByOwner(
 	return int(activeCount), nil
 }
 
-func (runRepository *SymbolScreeningRunRepository) CountActiveByProfile(
+func (r *SymbolScreeningRunRepository) CountActiveByProfile(
 	executionContext context.Context, profileID uint,
 ) (int, error) {
 	activeCount := int64(0)
-	counted := runRepository.database.within(executionContext).
+	counted := r.database.within(executionContext).
 		Model(&symbolscreening.SymbolScreeningRun{}).
 		Where(clause.Eq{Column: "profile_id", Value: profileID}).
 		Where(clause.IN{Column: "status", Values: symbolScreeningActiveStatuses}).
@@ -110,11 +110,11 @@ func (runRepository *SymbolScreeningRunRepository) CountActiveByProfile(
 	return int(activeCount), nil
 }
 
-func (runRepository *SymbolScreeningRunRepository) LockOldestQueued(
+func (r *SymbolScreeningRunRepository) LockOldestQueued(
 	executionContext context.Context,
 ) (symbolscreening.SymbolScreeningRun, bool, error) {
 	queued := symbolscreening.SymbolScreeningRun{}
-	picked := runRepository.database.within(executionContext).
+	picked := r.database.within(executionContext).
 		Clauses(clause.Locking{Strength: clause.LockingStrengthUpdate, Options: clause.LockingOptionsSkipLocked}).
 		Where(clause.Eq{Column: "status", Value: string(symbolscreening.SymbolScreeningRunQueued)}).
 		Order("id ASC").
@@ -129,10 +129,10 @@ func (runRepository *SymbolScreeningRunRepository) LockOldestQueued(
 	return queued, true, nil
 }
 
-func (runRepository *SymbolScreeningRunRepository) SaveClaim(
+func (r *SymbolScreeningRunRepository) SaveClaim(
 	executionContext context.Context, run symbolscreening.SymbolScreeningRun,
 ) error {
-	claimed := runRepository.database.within(executionContext).
+	claimed := r.database.within(executionContext).
 		Model(&symbolscreening.SymbolScreeningRun{}).
 		Where(clause.Eq{Column: "id", Value: run.ID}).
 		Select("status", "replica_name", "started_at").
@@ -146,10 +146,10 @@ func (runRepository *SymbolScreeningRunRepository) SaveClaim(
 	return nil
 }
 
-func (runRepository *SymbolScreeningRunRepository) UpdateIfRunning(
+func (r *SymbolScreeningRunRepository) UpdateIfRunning(
 	executionContext context.Context, run symbolscreening.SymbolScreeningRun,
 ) (bool, error) {
-	updated := runRepository.database.within(executionContext).
+	updated := r.database.within(executionContext).
 		Model(&symbolscreening.SymbolScreeningRun{}).
 		Where(clause.Eq{Column: "id", Value: run.ID}).
 		Where(clause.Eq{Column: "status", Value: string(symbolscreening.SymbolScreeningRunRunning)}).
@@ -169,10 +169,10 @@ func (runRepository *SymbolScreeningRunRepository) UpdateIfRunning(
 	return updated.RowsAffected == 1, nil
 }
 
-func (runRepository *SymbolScreeningRunRepository) CancelIfActive(
+func (r *SymbolScreeningRunRepository) CancelIfActive(
 	executionContext context.Context, run symbolscreening.SymbolScreeningRun,
 ) (bool, error) {
-	cancelled := runRepository.database.within(executionContext).
+	cancelled := r.database.within(executionContext).
 		Model(&symbolscreening.SymbolScreeningRun{}).
 		Where(clause.Eq{Column: "id", Value: run.ID}).
 		Where(clause.Eq{Column: "owner_id", Value: run.OwnerID}).
@@ -187,7 +187,7 @@ func (runRepository *SymbolScreeningRunRepository) CancelIfActive(
 }
 
 // FailRunningOutside answers which runs it failed, so their unfinished candidates can be cancelled too.
-func (runRepository *SymbolScreeningRunRepository) FailRunningOutside(
+func (r *SymbolScreeningRunRepository) FailRunningOutside(
 	executionContext context.Context, liveReplicaNames []string, reason string, finishedAt time.Time,
 ) ([]uint, error) {
 	liveReplicaValues := make([]any, 0, len(liveReplicaNames))
@@ -195,7 +195,7 @@ func (runRepository *SymbolScreeningRunRepository) FailRunningOutside(
 		liveReplicaValues = append(liveReplicaValues, liveReplicaName)
 	}
 	abandonedIDs := []uint{}
-	found := runRepository.database.within(executionContext).
+	found := r.database.within(executionContext).
 		Model(&symbolscreening.SymbolScreeningRun{}).
 		Where(clause.Eq{Column: "status", Value: string(symbolscreening.SymbolScreeningRunRunning)}).
 		Where(clause.Not(clause.IN{Column: "replica_name", Values: liveReplicaValues})).
@@ -212,7 +212,7 @@ func (runRepository *SymbolScreeningRunRepository) FailRunningOutside(
 		abandonedValues = append(abandonedValues, abandonedID)
 	}
 	finishedAtUtc := finishedAt.UTC()
-	swept := runRepository.database.within(executionContext).
+	swept := r.database.within(executionContext).
 		Model(&symbolscreening.SymbolScreeningRun{}).
 		Where(clause.IN{Column: "id", Values: abandonedValues}).
 		Where(clause.Eq{Column: "status", Value: string(symbolscreening.SymbolScreeningRunRunning)}).
@@ -227,10 +227,10 @@ func (runRepository *SymbolScreeningRunRepository) FailRunningOutside(
 	return abandonedIDs, nil
 }
 
-func (runRepository *SymbolScreeningRunRepository) DeleteFinishedBefore(
+func (r *SymbolScreeningRunRepository) DeleteFinishedBefore(
 	executionContext context.Context, cutoff time.Time,
 ) (int, error) {
-	deleted := runRepository.database.within(executionContext).
+	deleted := r.database.within(executionContext).
 		Where(clause.Lt{Column: "finished_at", Value: cutoff.UTC()}).
 		Delete(&symbolscreening.SymbolScreeningRun{})
 	if deleted.Error != nil {

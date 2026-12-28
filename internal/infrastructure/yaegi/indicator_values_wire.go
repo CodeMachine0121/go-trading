@@ -14,9 +14,9 @@ func newIndicatorValuesWire(indicatorValues map[string]indicator.IndicatorValueV
 }
 
 // toIndicatorValues returns an empty map, never nil, for an empty set.
-func (indicatorValuesWire indicatorValuesWire) toIndicatorValues() map[string]indicator.IndicatorValueVo {
-	indicatorValues := make(map[string]indicator.IndicatorValueVo, len(indicatorValuesWire))
-	for indicatorName, indicatorValue := range indicatorValuesWire {
+func (i indicatorValuesWire) toIndicatorValues() map[string]indicator.IndicatorValueVo {
+	indicatorValues := make(map[string]indicator.IndicatorValueVo, len(i))
+	for indicatorName, indicatorValue := range i {
 		indicatorValues[indicatorName] = indicatorValue.toIndicatorValue()
 	}
 

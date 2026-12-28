@@ -33,49 +33,49 @@ func NewIndicatorScriptCompartmentSlots(capacity int, reservedInteractiveSlots i
 }
 
 // take waits for a slot no longer than the caller's own context allows.
-func (slots *IndicatorScriptCompartmentSlots) take(
+func (i *IndicatorScriptCompartmentSlots) take(
 	executionContext context.Context, workload IndicatorScriptWorkload,
 ) error {
 	normalizedWorkload := workload.normalized()
 
-	slots.mutex.Lock()
-	totalActive := slots.activeInteractive + slots.activeNonInteractive
+	i.mutex.Lock()
+	totalActive := i.activeInteractive + i.activeNonInteractive
 	switch normalizedWorkload {
 	case InteractiveIndicatorScriptWorkload:
-		if totalActive < slots.capacity && len(slots.interactiveWaiters) == 0 {
-			slots.activeInteractive++
-			slots.mutex.Unlock()
+		if totalActive < i.capacity && len(i.interactiveWaiters) == 0 {
+			i.activeInteractive++
+			i.mutex.Unlock()
 			return nil
 		}
 	case StrategyBotIndicatorScriptWorkload:
-		if totalActive < slots.capacity &&
-			slots.activeNonInteractive < slots.nonInteractiveCap &&
-			len(slots.strategyBotWaiters) == 0 {
-			slots.activeNonInteractive++
-			slots.mutex.Unlock()
+		if totalActive < i.capacity &&
+			i.activeNonInteractive < i.nonInteractiveCap &&
+			len(i.strategyBotWaiters) == 0 {
+			i.activeNonInteractive++
+			i.mutex.Unlock()
 			return nil
 		}
 	case BackgroundBatchIndicatorScriptWorkload:
-		if totalActive < slots.capacity &&
-			slots.activeNonInteractive < slots.nonInteractiveCap &&
-			len(slots.strategyBotWaiters) == 0 &&
-			len(slots.backgroundWaiters) == 0 {
-			slots.activeNonInteractive++
-			slots.mutex.Unlock()
+		if totalActive < i.capacity &&
+			i.activeNonInteractive < i.nonInteractiveCap &&
+			len(i.strategyBotWaiters) == 0 &&
+			len(i.backgroundWaiters) == 0 {
+			i.activeNonInteractive++
+			i.mutex.Unlock()
 			return nil
 		}
 	}
 
 	granted := make(chan struct{})
-	waiters := &slots.interactiveWaiters
+	waiters := &i.interactiveWaiters
 	switch normalizedWorkload {
 	case StrategyBotIndicatorScriptWorkload:
-		waiters = &slots.strategyBotWaiters
+		waiters = &i.strategyBotWaiters
 	case BackgroundBatchIndicatorScriptWorkload:
-		waiters = &slots.backgroundWaiters
+		waiters = &i.backgroundWaiters
 	}
 	*waiters = append(*waiters, granted)
-	slots.mutex.Unlock()
+	i.mutex.Unlock()
 
 	select {
 	case <-granted:
@@ -83,62 +83,62 @@ func (slots *IndicatorScriptCompartmentSlots) take(
 	case <-executionContext.Done():
 	}
 
-	slots.mutex.Lock()
+	i.mutex.Lock()
 	waitingIndex := slices.Index(*waiters, granted)
 	if waitingIndex >= 0 {
 		*waiters = slices.Delete(*waiters, waitingIndex, waitingIndex+1)
 	}
-	slots.mutex.Unlock()
+	i.mutex.Unlock()
 	// Granted in the same instant the caller left, so the slot is passed on rather than lost.
 	if waitingIndex < 0 {
-		slots.release(normalizedWorkload)
+		i.release(normalizedWorkload)
 	}
 
 	return fmt.Errorf("%w: 算式隔間目前全數忙碌中，請稍後再試", indicator.ErrIndicatorScriptCompartmentsBusy)
 }
 
-func (slots *IndicatorScriptCompartmentSlots) release(workload IndicatorScriptWorkload) {
-	slots.mutex.Lock()
-	defer slots.mutex.Unlock()
+func (i *IndicatorScriptCompartmentSlots) release(workload IndicatorScriptWorkload) {
+	i.mutex.Lock()
+	defer i.mutex.Unlock()
 
 	if workload.normalized() == InteractiveIndicatorScriptWorkload {
-		slots.activeInteractive--
+		i.activeInteractive--
 	} else {
-		slots.activeNonInteractive--
+		i.activeNonInteractive--
 	}
 
-	if slots.activeInteractive < slots.reservedInteractive && len(slots.interactiveWaiters) > 0 {
-		close(slots.interactiveWaiters[0])
-		slots.interactiveWaiters = slots.interactiveWaiters[1:]
-		slots.activeInteractive++
+	if i.activeInteractive < i.reservedInteractive && len(i.interactiveWaiters) > 0 {
+		close(i.interactiveWaiters[0])
+		i.interactiveWaiters = i.interactiveWaiters[1:]
+		i.activeInteractive++
 		return
 	}
 
-	if slots.activeNonInteractive < slots.nonInteractiveCap {
-		if len(slots.strategyBotWaiters) > 0 {
-			close(slots.strategyBotWaiters[0])
-			slots.strategyBotWaiters = slots.strategyBotWaiters[1:]
-			slots.activeNonInteractive++
+	if i.activeNonInteractive < i.nonInteractiveCap {
+		if len(i.strategyBotWaiters) > 0 {
+			close(i.strategyBotWaiters[0])
+			i.strategyBotWaiters = i.strategyBotWaiters[1:]
+			i.activeNonInteractive++
 			return
 		}
-		if len(slots.interactiveWaiters) > 0 {
-			close(slots.interactiveWaiters[0])
-			slots.interactiveWaiters = slots.interactiveWaiters[1:]
-			slots.activeInteractive++
+		if len(i.interactiveWaiters) > 0 {
+			close(i.interactiveWaiters[0])
+			i.interactiveWaiters = i.interactiveWaiters[1:]
+			i.activeInteractive++
 			return
 		}
-		if len(slots.backgroundWaiters) > 0 {
-			close(slots.backgroundWaiters[0])
-			slots.backgroundWaiters = slots.backgroundWaiters[1:]
-			slots.activeNonInteractive++
+		if len(i.backgroundWaiters) > 0 {
+			close(i.backgroundWaiters[0])
+			i.backgroundWaiters = i.backgroundWaiters[1:]
+			i.activeNonInteractive++
 			return
 		}
 		return
 	}
 
-	if len(slots.interactiveWaiters) > 0 {
-		close(slots.interactiveWaiters[0])
-		slots.interactiveWaiters = slots.interactiveWaiters[1:]
-		slots.activeInteractive++
+	if len(i.interactiveWaiters) > 0 {
+		close(i.interactiveWaiters[0])
+		i.interactiveWaiters = i.interactiveWaiters[1:]
+		i.activeInteractive++
 	}
 }

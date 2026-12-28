@@ -31,10 +31,10 @@ func NewAccessTokenProxy(signingKey string) *AccessTokenProxy {
 }
 
 // Issue refuses to sign without a key rather than producing forgeable tokens.
-func (accessTokenProxy *AccessTokenProxy) Issue(
+func (p *AccessTokenProxy) Issue(
 	claims user.AccessTokenClaimsVo,
 ) (user.AccessTokenVo, error) {
-	if len(accessTokenProxy.signingKey) == 0 {
+	if len(p.signingKey) == 0 {
 		return user.AccessTokenVo{}, fmt.Errorf(
 			"%w: 尚未設定憑證簽章鑰匙", user.ErrAccessTokenUnavailable)
 	}
@@ -51,7 +51,7 @@ func (accessTokenProxy *AccessTokenProxy) Issue(
 	}
 
 	signedToken, signError := jwt.NewWithClaims(accessTokenSigningMethod, wireClaims).
-		SignedString(accessTokenProxy.signingKey)
+		SignedString(p.signingKey)
 	if signError != nil {
 		return user.AccessTokenVo{}, fmt.Errorf(
 			"%w: %w", user.ErrAccessTokenUnavailable, signError)
@@ -61,8 +61,8 @@ func (accessTokenProxy *AccessTokenProxy) Issue(
 }
 
 // ClaimsOf returns one refusal for every invalid token so nothing about the token is revealed; the audience is not checked here because the service accepts tokens with or without one.
-func (accessTokenProxy *AccessTokenProxy) ClaimsOf(accessToken string) (user.AccessTokenClaimsVo, error) {
-	if len(accessTokenProxy.signingKey) == 0 {
+func (p *AccessTokenProxy) ClaimsOf(accessToken string) (user.AccessTokenClaimsVo, error) {
+	if len(p.signingKey) == 0 {
 		return user.AccessTokenClaimsVo{}, user.ErrAuthenticationRequired
 	}
 
@@ -71,7 +71,7 @@ func (accessTokenProxy *AccessTokenProxy) ClaimsOf(accessToken string) (user.Acc
 	_, parseError := jwt.ParseWithClaims(
 		accessToken,
 		&wireClaims,
-		func(*jwt.Token) (any, error) { return accessTokenProxy.signingKey, nil },
+		func(*jwt.Token) (any, error) { return p.signingKey, nil },
 		jwt.WithValidMethods(acceptedSigningMethods),
 		jwt.WithExpirationRequired(),
 	)
@@ -97,8 +97,8 @@ func (accessTokenProxy *AccessTokenProxy) ClaimsOf(accessToken string) (user.Acc
 	}, nil
 }
 
-func (accessTokenProxy *AccessTokenProxy) UserIdentifiedBy(accessToken string) (uint, error) {
-	claims, claimsError := accessTokenProxy.ClaimsOf(accessToken)
+func (p *AccessTokenProxy) UserIdentifiedBy(accessToken string) (uint, error) {
+	claims, claimsError := p.ClaimsOf(accessToken)
 	if claimsError != nil {
 		return 0, claimsError
 	}

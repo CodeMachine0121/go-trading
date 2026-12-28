@@ -97,8 +97,8 @@ type tradingStrategyRuleMove struct {
 }
 
 // renameTables renames tables, indexes and columns in place rather than copying rows, so there is no interruptible half-way state.
-func (ruleMove tradingStrategyRuleMove) renameTables() error {
-	migrator := ruleMove.database.Migrator()
+func (t tradingStrategyRuleMove) renameTables() error {
+	migrator := t.database.Migrator()
 
 	for _, table := range movedRuleTables {
 		if !migrator.HasTable(table.oldName) || migrator.HasTable(table.entity) {
@@ -127,7 +127,7 @@ func (ruleMove tradingStrategyRuleMove) renameTables() error {
 		}
 
 		// Raw SQL because GORM's RenameIndex has the same invalid qualification as DropIndex; both names are constants passed through identifier quoting.
-		renamed := ruleMove.database.Exec("ALTER INDEX IF EXISTS ? RENAME TO ?",
+		renamed := t.database.Exec("ALTER INDEX IF EXISTS ? RENAME TO ?",
 			clause.Column{Name: index.oldName}, clause.Column{Name: index.newName})
 		if renamed.Error != nil {
 			return fmt.Errorf("rename moved rule index %s: %w", index.oldName, renamed.Error)
@@ -138,9 +138,9 @@ func (ruleMove tradingStrategyRuleMove) renameTables() error {
 }
 
 // prepare creates the trading strategy table and the bot's reference column without the child foreign keys that cannot hold until the move has run.
-func (ruleMove tradingStrategyRuleMove) prepare() error {
+func (t tradingStrategyRuleMove) prepare() error {
 	// Only the table's own owner key is declared here; child-table keys come with the later sync.
-	migrator := ruleMove.database.Migrator()
+	migrator := t.database.Migrator()
 
 	// Nothing to move on a database that never had bots.
 	if !migrator.HasTable(&strategybot.StrategyBot{}) {
@@ -161,16 +161,16 @@ func (ruleMove tradingStrategyRuleMove) prepare() error {
 	}
 
 	// Two of these still point at StrategyBots and would refuse the move's writes, so they are dropped now.
-	return retiredConstraints.dropFrom(ruleMove.database)
+	return retiredConstraints.dropFrom(t.database)
 }
 
 // moveRows gives each unmigrated bot a same-named trading strategy with its rules, repointing child rows by their own IDs (gathered up front) because bot and strategy ID ranges overlap; already-migrated bots are skipped.
-func (ruleMove tradingStrategyRuleMove) moveRows() error {
-	if !ruleMove.database.Migrator().HasTable(&strategybot.StrategyBot{}) {
+func (t tradingStrategyRuleMove) moveRows() error {
+	if !t.database.Migrator().HasTable(&strategybot.StrategyBot{}) {
 		return nil
 	}
 
-	return ruleMove.database.Transaction(func(transaction *gorm.DB) error {
+	return t.database.Transaction(func(transaction *gorm.DB) error {
 		unmovedBots := []strategybot.StrategyBot{}
 		// Select only three columns: the table was just altered, and a cached plan whose result type changed is refused.
 		if findError := transaction.Model(&strategybot.StrategyBot{}).
@@ -205,13 +205,13 @@ func (ruleMove tradingStrategyRuleMove) moveRows() error {
 		conditionNodeIDsByBot := map[uint][]uint{}
 
 		for _, bot := range unmovedBots {
-			signalSourceIDs, readError := ruleMove.ruleRowIDsOf(
+			signalSourceIDs, readError := t.ruleRowIDsOf(
 				transaction, &tradingstrategy.TradingStrategySignalSource{}, bot.ID)
 			if readError != nil {
 				return readError
 			}
 
-			conditionNodeIDs, readError := ruleMove.ruleRowIDsOf(
+			conditionNodeIDs, readError := t.ruleRowIDsOf(
 				transaction, &tradingstrategy.TradingStrategyConditionNode{}, bot.ID)
 			if readError != nil {
 				return readError
@@ -228,13 +228,13 @@ func (ruleMove tradingStrategyRuleMove) moveRows() error {
 				return fmt.Errorf("create trading strategy for bot %d: %w", bot.ID, createError)
 			}
 
-			if repointError := ruleMove.repointRuleRows(
+			if repointError := t.repointRuleRows(
 				transaction, &tradingstrategy.TradingStrategySignalSource{},
 				signalSourceIDsByBot[bot.ID], tradingStrategy.ID); repointError != nil {
 				return repointError
 			}
 
-			if repointError := ruleMove.repointRuleRows(
+			if repointError := t.repointRuleRows(
 				transaction, &tradingstrategy.TradingStrategyConditionNode{},
 				conditionNodeIDsByBot[bot.ID], tradingStrategy.ID); repointError != nil {
 				return repointError
@@ -252,7 +252,7 @@ func (ruleMove tradingStrategyRuleMove) moveRows() error {
 }
 
 // ruleRowIDsOf reads a bot's rule row IDs before any write.
-func (ruleMove tradingStrategyRuleMove) ruleRowIDsOf(
+func (t tradingStrategyRuleMove) ruleRowIDsOf(
 	transaction *gorm.DB, entity any, botID uint,
 ) ([]uint, error) {
 	rowIDs := []uint{}
@@ -267,7 +267,7 @@ func (ruleMove tradingStrategyRuleMove) ruleRowIDsOf(
 }
 
 // repointRuleRows updates by explicit IDs so it can never match an unintended row.
-func (ruleMove tradingStrategyRuleMove) repointRuleRows(
+func (t tradingStrategyRuleMove) repointRuleRows(
 	transaction *gorm.DB, entity any, rowIDs []uint, tradingStrategyID uint,
 ) error {
 	for _, rowID := range rowIDs {

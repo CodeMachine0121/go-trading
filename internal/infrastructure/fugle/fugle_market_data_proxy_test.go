@@ -99,27 +99,27 @@ func newFugleSourceUnderTest(t *testing.T) *fugleSourceUnderTest {
 	return source
 }
 
-func (source *fugleSourceUnderTest) answersWith(fromDate string, body string) {
-	source.mutex.Lock()
-	defer source.mutex.Unlock()
-	source.answers[fromDate] = body
+func (f *fugleSourceUnderTest) answersWith(fromDate string, body string) {
+	f.mutex.Lock()
+	defer f.mutex.Unlock()
+	f.answers[fromDate] = body
 }
 
-func (source *fugleSourceUnderTest) askedIntraday() []*http.Request {
-	source.mutex.Lock()
-	defer source.mutex.Unlock()
+func (f *fugleSourceUnderTest) askedIntraday() []*http.Request {
+	f.mutex.Lock()
+	defer f.mutex.Unlock()
 
-	return source.intradayRequests
+	return f.intradayRequests
 }
 
-func (source *fugleSourceUnderTest) askedHistorical() []*http.Request {
-	source.mutex.Lock()
-	defer source.mutex.Unlock()
+func (f *fugleSourceUnderTest) askedHistorical() []*http.Request {
+	f.mutex.Lock()
+	defer f.mutex.Unlock()
 
-	return source.historicalRequest
+	return f.historicalRequest
 }
 
-func (source *fugleSourceUnderTest) proxyAt(
+func (f *fugleSourceUnderTest) proxyAt(
 	t *testing.T, currentTime time.Time,
 ) *FugleMarketDataProxy {
 	t.Helper()
@@ -127,7 +127,7 @@ func (source *fugleSourceUnderTest) proxyAt(
 	now := func() time.Time { return currentTime }
 
 	return NewFugleMarketDataProxy(
-		source.server.URL+"/intraday", source.server.URL+"/historical",
+		f.server.URL+"/intraday", f.server.URL+"/historical",
 		"a-key", taipeiMarket(), now, fugleRequestTimeout, venuehttp.NewRequestPacer(0))
 }
 

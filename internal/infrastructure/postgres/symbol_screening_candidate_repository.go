@@ -18,11 +18,11 @@ func NewSymbolScreeningCandidateRepository(database *gorm.DB) *SymbolScreeningCa
 	return &SymbolScreeningCandidateRepository{database: ambientTransactionDatabase{root: database}}
 }
 
-func (candidateRepository *SymbolScreeningCandidateRepository) ListByRun(
+func (r *SymbolScreeningCandidateRepository) ListByRun(
 	executionContext context.Context, runID uint,
 ) ([]symbolscreening.SymbolScreeningCandidate, error) {
 	candidates := []symbolscreening.SymbolScreeningCandidate{}
-	listed := candidateRepository.database.within(executionContext).
+	listed := r.database.within(executionContext).
 		Where(clause.Eq{Column: "run_id", Value: runID}).
 		Order("position ASC").
 		Find(&candidates)
@@ -33,10 +33,10 @@ func (candidateRepository *SymbolScreeningCandidateRepository) ListByRun(
 	return candidates, nil
 }
 
-func (candidateRepository *SymbolScreeningCandidateRepository) Save(
+func (r *SymbolScreeningCandidateRepository) Save(
 	executionContext context.Context, candidate symbolscreening.SymbolScreeningCandidate,
 ) error {
-	saved := candidateRepository.database.within(executionContext).Select("*").Save(&candidate)
+	saved := r.database.within(executionContext).Select("*").Save(&candidate)
 	if saved.Error != nil {
 		return fmt.Errorf("save symbol screening candidate: %w", saved.Error)
 	}
@@ -44,10 +44,10 @@ func (candidateRepository *SymbolScreeningCandidateRepository) Save(
 	return nil
 }
 
-func (candidateRepository *SymbolScreeningCandidateRepository) CancelUnfinished(
+func (r *SymbolScreeningCandidateRepository) CancelUnfinished(
 	executionContext context.Context, runID uint,
 ) error {
-	cancelled := candidateRepository.database.within(executionContext).
+	cancelled := r.database.within(executionContext).
 		Model(&symbolscreening.SymbolScreeningCandidate{}).
 		Where(clause.Eq{Column: "run_id", Value: runID}).
 		Where(clause.IN{Column: "status", Values: []any{
@@ -61,7 +61,7 @@ func (candidateRepository *SymbolScreeningCandidateRepository) CancelUnfinished(
 	return nil
 }
 
-func (candidateRepository *SymbolScreeningCandidateRepository) CancelUnfinishedOfRuns(
+func (r *SymbolScreeningCandidateRepository) CancelUnfinishedOfRuns(
 	executionContext context.Context, runIDs []uint,
 ) error {
 	if len(runIDs) == 0 {
@@ -71,7 +71,7 @@ func (candidateRepository *SymbolScreeningCandidateRepository) CancelUnfinishedO
 	for _, runID := range runIDs {
 		runValues = append(runValues, runID)
 	}
-	cancelled := candidateRepository.database.within(executionContext).
+	cancelled := r.database.within(executionContext).
 		Model(&symbolscreening.SymbolScreeningCandidate{}).
 		Where(clause.IN{Column: "run_id", Values: runValues}).
 		Where(clause.IN{Column: "status", Values: []any{

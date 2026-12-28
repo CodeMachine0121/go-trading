@@ -38,14 +38,14 @@ func NewFugleIntradayLiveMarketDataProxy(
 }
 
 // FollowKCandles polls until the feed ends, the context is done, or the venue stops answering, then closes the channel; the first round is fetched before returning.
-func (fugleIntradayLiveMarketDataProxy *FugleIntradayLiveMarketDataProxy) FollowKCandles(
+func (p *FugleIntradayLiveMarketDataProxy) FollowKCandles(
 	executionContext context.Context, channel tradingsymbol.LiveFollowChannelVo,
 ) (<-chan livefollow.LiveKCandleVo, error) {
-	pollInterval := fugleIntradayLiveMarketDataProxy.pace.intervalFor(len(channel.Symbols))
+	pollInterval := p.pace.intervalFor(len(channel.Symbols))
 
 	feed := &fugleIntradayFeed{
-		source:        fugleIntradayLiveMarketDataProxy.source,
-		candlesUrl:    fugleIntradayLiveMarketDataProxy.candlesUrl,
+		source:        p.source,
+		candlesUrl:    p.candlesUrl,
 		channel:       channel,
 		latestMinutes: make(fugleLatestMinutes, len(channel.Symbols)),
 		liveKCandles:  make(chan livefollow.LiveKCandleVo, fugleLiveKCandleBufferSize),

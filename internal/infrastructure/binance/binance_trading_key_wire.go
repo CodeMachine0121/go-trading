@@ -21,6 +21,6 @@ var rejectedKeyCodes = map[int]bool{
 }
 
 // BlamesTheKey returns false for unfamiliar codes, so the caller reports unreachable rather than sending someone to regenerate a working key.
-func (errorResponse binanceErrorResponse) BlamesTheKey() bool {
-	return rejectedKeyCodes[errorResponse.Code]
+func (b binanceErrorResponse) BlamesTheKey() bool {
+	return rejectedKeyCodes[b.Code]
 }

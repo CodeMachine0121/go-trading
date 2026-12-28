@@ -20,23 +20,23 @@ type priceLineFigures struct {
 	close decimal.Decimal
 }
 
-func (figures priceLineFigures) toNullDecimals() (
+func (p priceLineFigures) toNullDecimals() (
 	decimal.NullDecimal, decimal.NullDecimal, decimal.NullDecimal, decimal.NullDecimal,
 ) {
-	return decimal.NewNullDecimal(figures.open), decimal.NewNullDecimal(figures.high),
-		decimal.NewNullDecimal(figures.low), decimal.NewNullDecimal(figures.close)
+	return decimal.NewNullDecimal(p.open), decimal.NewNullDecimal(p.high),
+		decimal.NewNullDecimal(p.low), decimal.NewNullDecimal(p.close)
 }
 
 // toContractMarketKCandleVo converts the traded klines, leaving mark, index and premium figures absent for the merge to fill; the optional volumes are always present on this venue.
-func (kLine binanceKLine) toContractMarketKCandleVo(symbol string) (contractkcandle.ContractMarketKCandleVo, error) {
-	marketKCandle, convertError := kLine.toMarketKCandleVo(symbol)
+func (b binanceKLine) toContractMarketKCandleVo(symbol string) (contractkcandle.ContractMarketKCandleVo, error) {
+	marketKCandle, convertError := b.toMarketKCandleVo(symbol)
 	if convertError != nil {
 		return contractkcandle.ContractMarketKCandleVo{}, convertError
 	}
 
 	// The trade count is a bare JSON number; its index needs no bounds check because the shared conversion already validated the row length.
 	var tradeCount int64
-	if decodeError := json.Unmarshal(kLine[tradeCountIndex], &tradeCount); decodeError != nil {
+	if decodeError := json.Unmarshal(b[tradeCountIndex], &tradeCount); decodeError != nil {
 		return contractkcandle.ContractMarketKCandleVo{}, fmt.Errorf("read trade count from market source: %w", decodeError)
 	}
 
@@ -55,14 +55,14 @@ func (kLine binanceKLine) toContractMarketKCandleVo(symbol string) (contractkcan
 	}, nil
 }
 
-func (kLine binanceKLine) toPriceLineFigures() (priceLineFigures, error) {
-	if len(kLine) < kLineFieldCount {
+func (b binanceKLine) toPriceLineFigures() (priceLineFigures, error) {
+	if len(b) < kLineFieldCount {
 		return priceLineFigures{}, fmt.Errorf(
 			"price line from market source has %d fields, expected at least %d",
-			len(kLine), kLineFieldCount)
+			len(b), kLineFieldCount)
 	}
 
-	figures, figureError := kLine.figures()
+	figures, figureError := b.figures()
 	if figureError != nil {
 		return priceLineFigures{}, figureError
 	}

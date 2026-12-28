@@ -43,12 +43,12 @@ type watchedSymbolMove struct {
 
 // moveSymbols gives every bot still storing its one symbol on itself a watched symbol carrying everything it remembered (last sent signal, conflict, auto-order position and protective orders), hands its history and unsent round messages to that symbol, and drops the old columns.
 // It is one transaction, so a failure leaves the old columns and data untouched for the next start; once the columns are gone it does nothing, and a watched symbol already there is never overwritten.
-func (symbolMove watchedSymbolMove) moveSymbols() error {
-	if !symbolMove.database.Migrator().HasColumn(&retiredStrategyBotSymbolRow{}, "symbol") {
+func (w watchedSymbolMove) moveSymbols() error {
+	if !w.database.Migrator().HasColumn(&retiredStrategyBotSymbolRow{}, "symbol") {
 		return nil
 	}
 
-	return symbolMove.database.Transaction(func(transaction *gorm.DB) error {
+	return w.database.Transaction(func(transaction *gorm.DB) error {
 		// Only the columns this database still has: one last synced before auto orders existed never had the position columns, which then read as flat.
 		migrator := transaction.Migrator()
 		presentColumns := []string{}
@@ -116,8 +116,8 @@ func (symbolMove watchedSymbolMove) moveSymbols() error {
 
 // allocateCapital gives every bot whose watched symbols' shares are not a valid allocation an equal split; before shares existed every symbol read as 100%, so this splits bots watching several symbols and leaves single-symbol bots and owners' own valid shares alone.
 // Only rows whose share changes are written, so running it again writes nothing.
-func (symbolMove watchedSymbolMove) allocateCapital() error {
-	return symbolMove.database.Transaction(func(transaction *gorm.DB) error {
+func (w watchedSymbolMove) allocateCapital() error {
+	return w.database.Transaction(func(transaction *gorm.DB) error {
 		watchedSymbols := []strategybot.StrategyBotWatchedSymbol{}
 		if readError := transaction.
 			Select("id", "strategy_bot_id", "symbol", "allocation_percentage").
