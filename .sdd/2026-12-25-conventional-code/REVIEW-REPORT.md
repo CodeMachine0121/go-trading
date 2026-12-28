@@ -4523,3 +4523,87 @@ None noted in this diff.
 ### Next
 
 Wave 27 (infrastructure) **PASS** (0 Important, 0 Nit, 0 Pre-existing; `singleuse` baseline at **0**; all infrastructure unit, `-race`, storage, acceptance, and Linux memory-cap checks green). Note that CI run `52130633997` on `4d5ca0b6` passed `lint`, `storage`, `vulnerabilities`, and all `internal/infrastructure/*` packages in `unit`, while `internal/backtest/feature_test.go:469` (Wave 32 mocks, outside Wave 27) failed `unit` and should be tracked separately.
+
+## Wave 31 — implementer
+
+- **Date:** 2026-12-28
+- **Range:** `47b471fa..8fd69a95`, the first included: 9 commits, then this document.
+- **What changed:** the mocks of `tradingsymbol`, `kcandle`, `contractkcandle`, `kcandlesummary`, `contractmarketdata`, `contractorderflow`, `livefollow` and `chartdrawing` are generated
+  by mockery (testify). `watchlist` has no mock of its own; its tests changed with the features whose mocks they use. No Go file imports gomock any more.
+- **No production line changed** apart from the `go:generate` line of eight `repository.go`. No test was dropped or renamed and no expected value changed.
+
+### Features
+
+| Commit | Feature | `EXPECT()` before | after | Test functions before and after |
+|---|---|---:|---:|---:|
+| `47b471fa` | `tradingsymbol` | 110 | 105 | 51 |
+| `43ffbf4b` | `kcandle` | 302 | 283 | 216 |
+| `aacf4696` | `contractkcandle` | 216 | 205 | 121 |
+| `5a22ae80` | `kcandlesummary` | 25 | 22 | 7 |
+| `00a690a7` | `contractmarketdata` | 85 | 85 | 56 |
+| `ee20489e` | `contractorderflow` | 6 | 6 | 24 |
+| `a0ea9dcd` | `livefollow` | 67 | 67 | 116 |
+| with the others | `watchlist` | 93 | 91 | 16 |
+| `24defd91` | `chartdrawing` | 34 | 34 | 18 |
+
+- Counted are the lines with `EXPECT()` in the folder, also for mocks of other features, over the whole wave. Fewer lines come from removed `Times(0)`: testify fails an unexpected call by
+  itself. In `contractkcandle` 15 went and four that changed the answer of a helper are written out.
+- `8fd69a95` drops the controller that the fixtures of `tradejournal` and `strategybot` still handed around when nothing used it any more.
+- Other packages changed only where they use these mocks.
+
+### Done by hand
+
+| Where | What |
+|---|---|
+| `stretchOf` | The hand-written gomock matcher is a function given to `mock.MatchedBy` |
+| `daysBetween` in both `summarized_series_reader_test.go` | Takes the answer as arguments; before, the caller replaced the answer on the returned call |
+| `.After(firstCall)` in `kcandle` | `.NotBefore(firstCall)` |
+| `kcandlesummary`, unreadable watchlist, was `MaxTimes(1)` | Stated per case: the contracts are read once, and not at all when the spot watchlist fails |
+| `contractorderflow`, running out of time, was `MaxTimes(1)` | testify fails an optional call with a number of times that never came. It is `Maybe()`, and the test counts: at most one |
+| `Times(testCase.expectedSaves)` in `tradejournal` | No expectation when it is 0: `Times(0)` means "any number" in testify |
+| Controllers handed on as a parameter | `t` instead, or the `t` the fixture holds |
+
+### Proof that a wrong call still fails
+
+One fault at a time, nothing committed. Drops and additions were put in production code, swaps in the expectations (for `contractmarketdata` in production code).
+
+| Feature | One call dropped | One call added | Two calls swapped |
+|---|---|---|---|
+| `tradingsymbol` | caught | caught | no order is expected, before or now |
+| `kcandle` | caught | caught | caught, except two swaps below |
+| `contractkcandle` | caught | caught | all caught |
+| `kcandlesummary` | not tried on its own | not tried on its own | all caught |
+| `contractmarketdata` | caught | caught | caught |
+| `contractorderflow` | caught | caught | caught |
+| `livefollow` | caught, by the timeout of the package | caught | caught, except three swaps below |
+| `watchlist` | caught | caught | no order is expected, before or now |
+| `chartdrawing` | caught | caught | all caught |
+
+- **Five swaps are not caught, and the same five were not caught by gomock** on `1d12553e`: two in `kcandle/ingestion_usecase_test.go`, one in `livefollow/follow_persistence_test.go` and two in
+  `livefollow/usecase_test.go`. The two calls are identical, or one is `Maybe()`, which holds nothing back.
+- In `livefollow` a dropped trim, a dropped store and a snapshot written twice make the package hang until its timeout. That fails, but late and without naming the call.
+
+### Checks
+
+On `8fd69a95`, rebased onto `a3b60865`:
+
+| Check | Result |
+|---|---|
+| `go build`, `go vet` (also with the tags `acceptance` and `livecheck`), `golangci-lint`, `singleuse` | clean |
+| `make mock` | no difference |
+| `go test -race ./...` without a database | 44 packages pass; the storage tests skip |
+| Tests listed by `go test -list` | 3,302 before and after |
+
+Before that last rebase, which brought documents and one test of `backtest`:
+
+- `go test -race ./...` with storage on a PostgreSQL of its own passed, and every commit alone passed vet or `go test -race` of the packages it touches.
+- Acceptance: five journeys (`ConnectorAuthorization`, `LiveFollow`, `ChartDrawing`, `KCandle`, `TradeJournal`) failed once, on a loaded machine that had just slept. A rerun of the same
+  commit on a fresh database passed all 20. The log of the failed run is lost, so **its cause is not proved**.
+- Goroutines, `-race` again and again, on the first version of the conversion: `livefollow` 15 times; `contractorderflow` 60 times without
+  `TestARunMayHoldTwoMillionLevelsButNoMore`, which takes 37 s under `-race`.
+
+The faults were also put in on that first version. The files of the nine folders were the same, byte for byte, after the conversion was run again on newer tips.
+
+### Left for the end of the phase
+
+`go.mod` still has the `mockgen` tool, and `README.md`, `CLAUDE.md`, two rule files and three comments in `strategybot` tests still name gomock.
