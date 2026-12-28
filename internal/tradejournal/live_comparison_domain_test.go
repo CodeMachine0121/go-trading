@@ -19,7 +19,7 @@ func aClosedLiveTrade(openedDay int, closedDay int, leverage int64) ContractTrad
 	}
 }
 
-func TestContractTradeLiveComparisonDomainGroups(t *testing.T) {
+func TestContractTradeLiveComparisonDomain_Groups(t *testing.T) {
 	groups := NewContractTradeLiveComparisonDomain([]ContractTradeRecordDto{
 		aClosedLiveTrade(5, 6, 10),
 		aClosedLiveTrade(1, 9, 3),
@@ -37,7 +37,7 @@ func TestContractTradeLiveComparisonDomainGroups(t *testing.T) {
 	assert.Equal(t, "0.05", request.ExitCostPercentage.String())
 }
 
-func TestContractTradeLiveComparisonDomainComposeWithoutAnAttempt(t *testing.T) {
+func TestContractTradeLiveComparisonDomain_ComposeWithoutAnAttempt(t *testing.T) {
 	comparisonDomain := NewContractTradeLiveComparisonDomain(
 		[]ContractTradeRecordDto{aClosedLiveTrade(1, 2, 5)}, decimal.Zero)
 
@@ -56,7 +56,7 @@ func slippedBy(trade ContractTradeRecordDto, symbol string, slippagePercentage f
 	return trade
 }
 
-func TestContractTradeLiveComparisonDomainMeasuresLiveSlippage(t *testing.T) {
+func TestContractTradeLiveComparisonDomain_MeasuresLiveSlippage(t *testing.T) {
 	ethereum := aClosedLiveTrade(1, 2, 5)
 	ethereum.Symbol = "ETHUSDT"
 
@@ -80,7 +80,7 @@ func TestContractTradeLiveComparisonDomainMeasuresLiveSlippage(t *testing.T) {
 	assert.InDelta(t, (0.08+0.06+0.20)/3, *plan.AverageEntrySlippagePercentage, 0.0001)
 }
 
-func TestContractTradeLiveComparisonDomainWithoutAnySlippage(t *testing.T) {
+func TestContractTradeLiveComparisonDomain_WithoutAnySlippage(t *testing.T) {
 	plan := NewContractTradeLiveComparisonDomain(
 		[]ContractTradeRecordDto{aClosedLiveTrade(1, 2, 5)}, decimal.Zero).Plan()
 
@@ -88,7 +88,7 @@ func TestContractTradeLiveComparisonDomainWithoutAnySlippage(t *testing.T) {
 	assert.Equal(t, 0, plan.EntrySlippageTradeCount)
 }
 
-func TestContractTradeLiveComparisonDomainReplaysTheDirectionsTraded(t *testing.T) {
+func TestContractTradeLiveComparisonDomain_ReplaysTheDirectionsTraded(t *testing.T) {
 	aTrade := func(direction string) ContractTradeRecordDto {
 		trade := aClosedLiveTrade(1, 2, 3)
 		trade.Direction = direction

@@ -328,7 +328,7 @@ func (j *journalledExecution) execute() (int, string) {
 // readsFirst are the entries every order that was claimed starts with.
 var readsFirst = []string{"alone: claim 06:30:10 to 06:32:10", "read bot", "read tick size", "read key"}
 
-func TestEveryStepOfAnAutoOrderActsAndWritesInItsOrder(t *testing.T) {
+func TestContractAutoOrderUseCase_EveryStepOfAnAutoOrderActsAndWritesInItsOrder(t *testing.T) {
 	testCases := []struct {
 		name     string
 		prepare  func(t *testing.T) *journalledExecution
@@ -528,7 +528,7 @@ func TestEveryStepOfAnAutoOrderActsAndWritesInItsOrder(t *testing.T) {
 
 // Whatever the venue call that fails, nothing more is sent: no answer waits under the same id, and a refusal ends the
 // order.
-func TestAVenueCallThatFailsIsTheLastOneOfItsLook(t *testing.T) {
+func TestContractAutoOrderUseCase_AVenueCallThatFailsIsTheLastOneOfItsLook(t *testing.T) {
 	opening := func(t *testing.T) *journalledExecution {
 		return newJournalledExecution(t, "long", "0.002", "0", "0")
 	}
@@ -593,7 +593,7 @@ func TestAVenueCallThatFailsIsTheLastOneOfItsLook(t *testing.T) {
 }
 
 // A guard whose answer is unclear is not followed by the next one: the whole step is taken again, in the same order.
-func TestAGuardWithoutAClearAnswerHoldsBackTheNextOne(t *testing.T) {
+func TestContractAutoOrderUseCase_AGuardWithoutAClearAnswerHoldsBackTheNextOne(t *testing.T) {
 	journal := newJournalledExecution(t, "long", "0.002", "1.5", "3")
 	journal.placed = journalState(ContractOrderFilled, "0.002", "85000")
 	journal.answers["place guard"] = ContractOrderCallVo{Failure: ContractOrderFailureUncertain}
@@ -610,7 +610,7 @@ func TestAGuardWithoutAClearAnswerHoldsBackTheNextOne(t *testing.T) {
 
 // Every write that fails undoes what stands with it, ends the look and is logged, so the claim runs out and the order
 // is resumed.
-func TestAnAutoOrderThatCannotBeWrittenStopsThereAndSaysWhy(t *testing.T) {
+func TestContractAutoOrderUseCase_AnAutoOrderThatCannotBeWrittenStopsThereAndSaysWhy(t *testing.T) {
 	testCases := []struct {
 		name           string
 		fail           func(journal *journalledExecution)
@@ -659,7 +659,7 @@ func TestAnAutoOrderThatCannotBeWrittenStopsThereAndSaysWhy(t *testing.T) {
 }
 
 // A step a lost claim or a failed write cannot record is undone as a whole, a second replica's order untouched.
-func TestAStepOrAnEndingThatLostItsClaimIsRolledBackAlone(t *testing.T) {
+func TestContractAutoOrderUseCase_AStepOrAnEndingThatLostItsClaimIsRolledBackAlone(t *testing.T) {
 	testCases := []struct {
 		name     string
 		prepare  func(t *testing.T) *journalledExecution
@@ -690,7 +690,7 @@ func TestAStepOrAnEndingThatLostItsClaimIsRolledBackAlone(t *testing.T) {
 	}
 }
 
-func TestAnAutoOrderLogsWhatTheVenueRefusedWithoutStopping(t *testing.T) {
+func TestContractAutoOrderUseCase_AnAutoOrderLogsWhatTheVenueRefusedWithoutStopping(t *testing.T) {
 	t.Run("a guard that is not taken down", func(t *testing.T) {
 		journal := newJournalledExecution(t, "flat", "", "0", "0")
 		journal.botHolds(position.TargetPositionLong, "0.002")
@@ -728,7 +728,7 @@ func TestAnAutoOrderLogsWhatTheVenueRefusedWithoutStopping(t *testing.T) {
 
 // A tick size that cannot be read counts as none, so nothing is sent; only the bot and the key are needed to go on at
 // all.
-func TestATickSizeThatCannotBeReadSendsNothing(t *testing.T) {
+func TestContractAutoOrderUseCase_ATickSizeThatCannotBeReadSendsNothing(t *testing.T) {
 	journal := newJournalledExecution(t, "long", "0.002", "0", "0")
 	journal.failures["read tick size"] = errJournalStorage
 
@@ -743,7 +743,7 @@ func TestATickSizeThatCannotBeReadSendsNothing(t *testing.T) {
 
 // The venue is asked under a deadline a second short of the claim; what it did is written down even after the caller
 // has gone.
-func TestWhatTheVenueDidIsWrittenDownAfterTheCallerHasGone(t *testing.T) {
+func TestContractAutoOrderUseCase_WhatTheVenueDidIsWrittenDownAfterTheCallerHasGone(t *testing.T) {
 	claimedAt := time.Now().Add(time.Hour)
 	journal := newJournalledExecution(t, "long", "0.002", "1.5", "0")
 	journal.now = claimedAt
@@ -779,7 +779,7 @@ func TestWhatTheVenueDidIsWrittenDownAfterTheCallerHasGone(t *testing.T) {
 
 // As many orders as allowed are carried out at once, the next one starts when a place is free, and one that fails takes
 // nothing from the others.
-func TestAutoOrdersAreCarriedOutSideBySideUpToTheLimit(t *testing.T) {
+func TestContractAutoOrderUseCase_AutoOrdersAreCarriedOutSideBySideUpToTheLimit(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		orders := NewMockContractAutoOrderRepository(t)
 		candidates := []ContractAutoOrder{}

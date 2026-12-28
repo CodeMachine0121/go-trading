@@ -180,7 +180,7 @@ func TestNewOpeningContractTradeRecordDomain(t *testing.T) {
 	})
 }
 
-func TestContractTradeRecordDomainClosesWhenFlat(t *testing.T) {
+func TestContractTradeRecordDomain_ClosesWhenFlat(t *testing.T) {
 	recordDomain := closedTrade(t)
 
 	entity := recordDomain.ToEntity()
@@ -190,7 +190,7 @@ func TestContractTradeRecordDomainClosesWhenFlat(t *testing.T) {
 	assert.False(t, recordDomain.IsOpen())
 }
 
-func TestContractTradeRecordDomainLocksAClosedTrade(t *testing.T) {
+func TestContractTradeRecordDomain_LocksAClosedTrade(t *testing.T) {
 	testCases := []struct {
 		name            string
 		change          func(recordDomain *ContractTradeRecordDomain) error
@@ -226,7 +226,7 @@ func TestContractTradeRecordDomainLocksAClosedTrade(t *testing.T) {
 	}
 }
 
-func TestContractTradeRecordDomainChangesAnOpenTrade(t *testing.T) {
+func TestContractTradeRecordDomain_ChangesAnOpenTrade(t *testing.T) {
 	t.Run("the plan changes while the trade is held", func(t *testing.T) {
 		recordDomain := openingTrade(t, "long", "97905")
 
@@ -293,7 +293,7 @@ func TestContractTradeRecordDomainChangesAnOpenTrade(t *testing.T) {
 	})
 }
 
-func TestContractTradeRecordDomainNotes(t *testing.T) {
+func TestContractTradeRecordDomain_Notes(t *testing.T) {
 	t.Run("a note never touches the locked plan", func(t *testing.T) {
 		recordDomain := openingTrade(t, "long", "97905")
 		require.NoError(t, recordDomain.AmendPlan(TradePlanWriteDto{PlannedStopLossPrice: price("96380")}))
@@ -318,7 +318,7 @@ func TestContractTradeRecordDomainNotes(t *testing.T) {
 	})
 }
 
-func TestContractTradeRecordDomainReviews(t *testing.T) {
+func TestContractTradeRecordDomain_Reviews(t *testing.T) {
 	mistakeTag := TradeTag{ID: 4, Kind: string(TradeTagKindMistake), Name: "提早出場"}
 	setupTag := TradeTag{ID: 5, Kind: string(TradeTagKindSetup), Name: "突破"}
 
@@ -377,7 +377,7 @@ func TestContractTradeRecordDomainReviews(t *testing.T) {
 	})
 }
 
-func TestContractTradeRecordDomainNamesPositionsAsTheVenueDoes(t *testing.T) {
+func TestContractTradeRecordDomain_NamesPositionsAsTheVenueDoes(t *testing.T) {
 	t.Run("closing more than is held is refused in the venue's words", func(t *testing.T) {
 		recordDomain := openingTrade(t, "long", "97905")
 
@@ -422,7 +422,7 @@ func TestContractTradeRecordDomainNamesPositionsAsTheVenueDoes(t *testing.T) {
 	})
 }
 
-func TestContractTradeRecordDomainNeverSpeaksOfFills(t *testing.T) {
+func TestContractTradeRecordDomain_NeverSpeaksOfFills(t *testing.T) {
 	zeroPrice := entryFill(0, tradeOpenedAt.Add(time.Minute), "0", "0.01")
 	future := entryFill(0, ledgerNow.Add(time.Hour), "97950", "0.01")
 	earlyClose := exitFill(0, tradeOpenedAt.Add(-time.Hour), "97950", "0.01")
@@ -455,7 +455,7 @@ func TestContractTradeRecordDomainNeverSpeaksOfFills(t *testing.T) {
 	}
 }
 
-func TestContractTradeRecordDomainKeepsOnlyAMatchingSource(t *testing.T) {
+func TestContractTradeRecordDomain_KeepsOnlyAMatchingSource(t *testing.T) {
 	testCases := []struct {
 		name           string
 		roundSymbol    string
@@ -483,7 +483,7 @@ func TestContractTradeRecordDomainKeepsOnlyAMatchingSource(t *testing.T) {
 	}
 }
 
-func TestContractTradeRecordDomainAddsSeveralFillsTogether(t *testing.T) {
+func TestContractTradeRecordDomain_AddsSeveralFillsTogether(t *testing.T) {
 	manyFills := func(count int) []ContractTradeFill {
 		fills := make([]ContractTradeFill, 0, count)
 		for index := range count {
@@ -594,7 +594,7 @@ func journalOutcomeOf(record ContractTradeRecord, facts ContractTradeMarketFacts
 	return NewContractTradeOutcomeDomain(record.ToDomain(), facts)
 }
 
-func TestContractTradeOutcomeDomainMoney(t *testing.T) {
+func TestContractTradeOutcomeDomain_Money(t *testing.T) {
 	t.Run("the closed long's profit, risk and R", func(t *testing.T) {
 		outcome := journalOutcomeOf(theBitcoinLong(), ContractTradeMarketFactsVo{
 			FundingSettlements: threeSettlements("0.0001", "99020"), FundingSettlementDue: true,
@@ -688,7 +688,7 @@ func TestContractTradeOutcomeDomainMoney(t *testing.T) {
 	})
 }
 
-func TestContractTradeOutcomeDomainExcursions(t *testing.T) {
+func TestContractTradeOutcomeDomain_Excursions(t *testing.T) {
 	t.Run("adverse and favourable runs in R and the share captured", func(t *testing.T) {
 		outcome := journalOutcomeOf(theBitcoinLong(), ContractTradeMarketFactsVo{
 			ExtremesRequested: true,
@@ -769,7 +769,7 @@ func bitcoinTradingRules(t *testing.T) position.ContractTradingRulesDomain {
 	return tradingRules
 }
 
-func TestContractTradeOutcomeDomainOpenPosition(t *testing.T) {
+func TestContractTradeOutcomeDomain_OpenPosition(t *testing.T) {
 	t.Run("the floating profit at the latest price", func(t *testing.T) {
 		outcome := journalOutcomeOf(openBitcoinLong(), ContractTradeMarketFactsVo{
 			LatestPrice: decimal.RequireFromString("98500"), HasLatestPrice: true,
@@ -835,7 +835,7 @@ func TestContractTradeOutcomeDomainOpenPosition(t *testing.T) {
 	})
 }
 
-func TestContractTradeOutcomeDomainEntrySlippage(t *testing.T) {
+func TestContractTradeOutcomeDomain_EntrySlippage(t *testing.T) {
 	t.Run("a long filled above the reference slipped", func(t *testing.T) {
 		record := openBitcoinLong()
 		record.Fills = record.Fills[:1]
@@ -865,7 +865,7 @@ func TestContractTradeOutcomeDomainEntrySlippage(t *testing.T) {
 	})
 }
 
-func TestContractTradeOutcomeDomainPositionSize(t *testing.T) {
+func TestContractTradeOutcomeDomain_PositionSize(t *testing.T) {
 	t.Run("a closed trade says its notional, margin and return on margin", func(t *testing.T) {
 		outcome := journalOutcomeOf(theBitcoinLong(), ContractTradeMarketFactsVo{
 			FundingSettlements: threeSettlements("0.0001", "99020"), FundingSettlementDue: true,
@@ -943,7 +943,7 @@ func TestContractTradeOutcomeDomainPositionSize(t *testing.T) {
 	})
 }
 
-func TestContractTradeOutcomeDomainImplausibleFees(t *testing.T) {
+func TestContractTradeOutcomeDomain_ImplausibleFees(t *testing.T) {
 	testCases := []struct {
 		name            string
 		price           string
@@ -1049,7 +1049,7 @@ func closedTradesOf(shapes ...closedTradeShape) []ContractTradeRecordDto {
 	return trades
 }
 
-func TestContractTradeStatisticsDomainWinRateAndR(t *testing.T) {
+func TestContractTradeStatisticsDomain_WinRateAndR(t *testing.T) {
 	t.Run("thirty trades of which fourteen won", func(t *testing.T) {
 		shapes := []closedTradeShape{}
 		for index := 0; index < 30; index++ {
@@ -1107,7 +1107,7 @@ func TestContractTradeStatisticsDomainWinRateAndR(t *testing.T) {
 	})
 }
 
-func TestContractTradeStatisticsDomainBreakdowns(t *testing.T) {
+func TestContractTradeStatisticsDomain_Breakdowns(t *testing.T) {
 	strategyID := uint(12)
 	movedStop := TradeTagDto{ID: 2, Kind: "mistake", Name: "移動止損"}
 	chased := TradeTagDto{ID: 1, Kind: "mistake", Name: "追價進場"}

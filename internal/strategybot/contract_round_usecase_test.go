@@ -96,7 +96,7 @@ func (s strategyBotRunUnderTest) expectTheContractsLatestCandle(closePrice strin
 		Return([]contractkcandle.ContractKCandle{latestCandle}, nil).Once()
 }
 
-func TestStrategyBotRoundUseCaseRunsAContractBotOverContractBars(t *testing.T) {
+func TestStrategyBotRoundUseCase_RunsAContractBotOverContractBars(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
 	underTest.expectContractSources(position.SignalBuy, position.SignalBuy)
@@ -130,7 +130,7 @@ func TestStrategyBotRoundUseCaseRunsAContractBotOverContractBars(t *testing.T) {
 	assert.Equal(t, 1, roundsRun)
 }
 
-func TestStrategyBotRoundUseCaseDoesNotRepeatAContractConclusion(t *testing.T) {
+func TestStrategyBotRoundUseCase_DoesNotRepeatAContractConclusion(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
 	underTest.expectTheContractsLatestCandle("100")
@@ -150,7 +150,7 @@ func TestStrategyBotRoundUseCaseDoesNotRepeatAContractConclusion(t *testing.T) {
 }
 
 // A contract bot halts for the same reasons a spot bot does, in the same words.
-func TestStrategyBotRoundUseCaseHaltsAContractBotWhoseScriptIsGone(t *testing.T) {
+func TestStrategyBotRoundUseCase_HaltsAContractBotWhoseScriptIsGone(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
 	// The rules are read before any market is, so a script gone halts the bot without asking for a candle.
@@ -181,7 +181,7 @@ func TestStrategyBotRoundUseCaseHaltsAContractBotWhoseScriptIsGone(t *testing.T)
 
 // The figures a contract round suggests reach the message and the history alike: a
 // thousand staked whole at five times, a two percent stop, from a price of a hundred.
-func TestStrategyBotRoundUseCaseSuggestsAContractPositionAndRemembersIt(t *testing.T) {
+func TestStrategyBotRoundUseCase_SuggestsAContractPositionAndRemembersIt(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
 	underTest.expectContractSources(position.SignalBuy, position.SignalBuy)
@@ -270,7 +270,7 @@ func (s strategyBotRunUnderTest) expectTheVenue(
 
 // A contract whose newest candle cannot be read gives no proof its market is still
 // arriving, so the round is skipped and the bot keeps running — the next round asks again.
-func TestStrategyBotRoundUseCaseSkipsAContractRoundWithNoCandleToGoBy(t *testing.T) {
+func TestStrategyBotRoundUseCase_SkipsAContractRoundWithNoCandleToGoBy(t *testing.T) {
 	testCases := []struct {
 		name          string
 		storedCandles []contractkcandle.ContractKCandle
@@ -312,7 +312,7 @@ func TestStrategyBotRoundUseCaseSkipsAContractRoundWithNoCandleToGoBy(t *testing
 
 // What a sell means is read from the bot's own trading direction: facing long only, it
 // closes the long, and there is nothing to suggest opening.
-func TestStrategyBotRoundUseCaseReadsAContractConclusionByTheBotsTradingDirection(t *testing.T) {
+func TestStrategyBotRoundUseCase_ReadsAContractConclusionByTheBotsTradingDirection(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
 	underTest.expectContractSources(position.SignalSell, position.SignalHold)
@@ -344,7 +344,7 @@ func TestStrategyBotRoundUseCaseReadsAContractConclusionByTheBotsTradingDirectio
 
 // A round finding the newest candle hours old (e.g. after leaving the watchlist) is skipped: it
 // sends nothing, asks no source, and the bot keeps running.
-func TestStrategyBotRoundUseCaseSkipsAContractRoundWhoseCandlesStoppedArriving(t *testing.T) {
+func TestStrategyBotRoundUseCase_SkipsAContractRoundWhoseCandlesStoppedArriving(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
 	underTest.expectContractScriptsResolvable()
@@ -377,7 +377,7 @@ func TestStrategyBotRoundUseCaseSkipsAContractRoundWhoseCandlesStoppedArriving(t
 
 // A contract round reads no more than a contract calculation does: the bars once per
 // source, and the newest candle once for the reference price.
-func TestStrategyBotRoundUseCaseReadsTheContractMarketOncePerSource(t *testing.T) {
+func TestStrategyBotRoundUseCase_ReadsTheContractMarketOncePerSource(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
 	underTest.strategyScriptRepository.EXPECT().FindByID(mock.Anything, mock.Anything).
@@ -445,7 +445,7 @@ func (s strategyBotRunUnderTest) expectOneDueContractBotRound(t *testing.T, chec
 		}).Once()
 }
 
-func TestAContractBotWhoseOrderFlowIsNotGatheredInTimeSkipsTheRound(t *testing.T) {
+func TestStrategyBotRoundUseCase_AContractBotWhoseOrderFlowIsNotGatheredInTimeSkipsTheRound(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
 	underTest.expectTheContractsLatestCandle("100")
@@ -471,7 +471,7 @@ func TestAContractBotWhoseOrderFlowIsNotGatheredInTimeSkipsTheRound(t *testing.T
 	assert.Less(t, time.Since(startedAt), 10*time.Second, "這一輪在備齊時間到時就放棄，不等到整輪逾時")
 }
 
-func TestAContractBotAskingForOrderFlowPastThirtyOneDaysIsHalted(t *testing.T) {
+func TestStrategyBotRoundUseCase_AContractBotAskingForOrderFlowPastThirtyOneDaysIsHalted(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
 	underTest.expectTheContractsLatestCandle("100")
@@ -492,7 +492,7 @@ func TestAContractBotAskingForOrderFlowPastThirtyOneDaysIsHalted(t *testing.T) {
 	require.NoError(t, err)
 }
 
-func TestAContractBotWhoseOrderFlowIsReadyConcludesAsUsual(t *testing.T) {
+func TestStrategyBotRoundUseCase_AContractBotWhoseOrderFlowIsReadyConcludesAsUsual(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
 	underTest.expectTheContractsLatestCandle("100")
@@ -535,7 +535,7 @@ func TestAContractBotWhoseOrderFlowIsReadyConcludesAsUsual(t *testing.T) {
 }
 
 // The history records the stop as sent: rounded to the venue's tick, not the raw distance.
-func TestStrategyBotRoundUseCaseRemembersTheRoundedContractStop(t *testing.T) {
+func TestStrategyBotRoundUseCase_RemembersTheRoundedContractStop(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
 	underTest.expectContractSources(position.SignalBuy, position.SignalBuy)
@@ -565,7 +565,7 @@ func TestStrategyBotRoundUseCaseRemembersTheRoundedContractStop(t *testing.T) {
 
 // A stake the capital cannot cover places nothing, so the venue readers carry no expectations and
 // reaching any fails this.
-func TestStrategyBotRoundUseCaseReadsNoVenueForAStakeItCannotPutDown(t *testing.T) {
+func TestStrategyBotRoundUseCase_ReadsNoVenueForAStakeItCannotPutDown(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
 	underTest.expectContractSources(position.SignalBuy, position.SignalBuy)
@@ -591,7 +591,7 @@ func TestStrategyBotRoundUseCaseReadsNoVenueForAStakeItCannotPutDown(t *testing.
 
 // When the venue cannot be read, the round still suggests — as a contract with no
 // specification and no funding record — rather than going without a suggestion.
-func TestStrategyBotRoundUseCaseStillSuggestsWhenTheVenueCannotBeRead(t *testing.T) {
+func TestStrategyBotRoundUseCase_StillSuggestsWhenTheVenueCannotBeRead(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
 	underTest.expectContractSources(position.SignalBuy, position.SignalBuy)

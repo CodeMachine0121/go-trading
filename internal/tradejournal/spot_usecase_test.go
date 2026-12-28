@@ -124,7 +124,7 @@ func aTaiwanBuy(price string, quantity string) SpotTradeFillWriteDto {
 	}
 }
 
-func TestSpotTradeJournalUseCaseRecordTrade(t *testing.T) {
+func TestSpotTradeJournalUseCase_RecordTrade(t *testing.T) {
 	t.Run("a Taiwan stock buy is recorded as a holding counted in New Taiwan dollars", func(t *testing.T) {
 		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		fixture.quietMarket()
@@ -272,7 +272,7 @@ func TestSpotTradeJournalUseCaseRecordTrade(t *testing.T) {
 	})
 }
 
-func TestSpotTradeJournalUseCaseChangesATrade(t *testing.T) {
+func TestSpotTradeJournalUseCase_ChangesATrade(t *testing.T) {
 	t.Run("selling everything closes the trade with its return", func(t *testing.T) {
 		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		fixture.quietMarket()
@@ -443,7 +443,7 @@ func TestSpotTradeJournalUseCaseChangesATrade(t *testing.T) {
 	})
 }
 
-func TestSpotTradeJournalUseCaseReadsTrades(t *testing.T) {
+func TestSpotTradeJournalUseCase_ReadsTrades(t *testing.T) {
 	t.Run("the detail marks a held trade at the latest price and reads the swing while held", func(t *testing.T) {
 		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		held := aHeldTaiwanTrade()
@@ -586,7 +586,7 @@ func aSpotRound(result string) strategybot.StrategyBotRunRecord {
 	}
 }
 
-func TestSpotTradeJournalUseCaseJournalLinks(t *testing.T) {
+func TestSpotTradeJournalUseCase_JournalLinks(t *testing.T) {
 	t.Run("a spot buy prefills a new trade and records nothing", func(t *testing.T) {
 		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		fixture.knowsSymbol("2330", "taiwanStock")
@@ -712,7 +712,7 @@ func aLinkedClosedSpotTrade(id uint, symbol string, buy string, sell string, clo
 	}
 }
 
-func TestSpotTradeLiveComparisonUseCase(t *testing.T) {
+func TestSpotTradeLiveComparisonUseCase_CompareWithBacktest(t *testing.T) {
 	const spotTradingStrategyID = uint(41)
 	const spotScriptID = uint(42)
 	spotTradingStrategy := tradingstrategy.TradingStrategy{
@@ -877,7 +877,7 @@ func TestSpotTradeLiveComparisonUseCase(t *testing.T) {
 	})
 }
 
-func TestSpotTradeJournalUseCaseReadsLatestPricesOncePerPage(t *testing.T) {
+func TestSpotTradeJournalUseCase_ReadsLatestPricesOncePerPage(t *testing.T) {
 	soldAt := journalBuyAt.Add(26 * time.Hour)
 	aSoldTrade := func(id uint, symbol string) SpotTradeRecord {
 		record := aHeldTaiwanTrade()
@@ -953,7 +953,7 @@ func TestSpotTradeJournalUseCaseReadsLatestPricesOncePerPage(t *testing.T) {
 	}
 }
 
-func TestSpotTradeJournalUseCaseRecordsAndAddsSeveralFillsAtOnce(t *testing.T) {
+func TestSpotTradeJournalUseCase_RecordsAndAddsSeveralFillsAtOnce(t *testing.T) {
 	fillAt := func(offset time.Duration) *time.Time {
 		filledAt := journalBuyAt.Add(offset)
 		return &filledAt

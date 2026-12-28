@@ -129,7 +129,7 @@ func slippedLinkedTrade(trade ContractTradeRecord, referencePrice string) Contra
 	return trade
 }
 
-func TestContractTradeLiveComparisonUseCase(t *testing.T) {
+func TestContractTradeLiveComparisonUseCase_CompareWithBacktest(t *testing.T) {
 	t.Run("a replay outlasting the on-demand allowance is cut off by it", func(t *testing.T) {
 		fixture := newLiveComparisonAllowing(t, 20*time.Millisecond)
 		fixture.theScriptIsOwned()

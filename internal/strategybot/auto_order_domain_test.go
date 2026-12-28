@@ -9,7 +9,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 )
 
-func TestStrategyBotAutoOrderDomainRequireEnableable(t *testing.T) {
+func TestStrategyBotAutoOrderDomain_RequireEnableable(t *testing.T) {
 	testCases := []struct {
 		name            string
 		marketDataKind  string
@@ -65,12 +65,12 @@ func TestStrategyBotAutoOrderDomainRequireEnableable(t *testing.T) {
 	}
 }
 
-func TestStrategyBotAutoOrderDomainIsEnabled(t *testing.T) {
+func TestStrategyBotAutoOrderDomain_IsEnabled(t *testing.T) {
 	assert.True(t, NewStrategyBotAutoOrderDomain(StrategyBot{AutoOrderEnabled: true}).IsEnabled())
 	assert.False(t, NewStrategyBotAutoOrderDomain(StrategyBot{}).IsEnabled())
 }
 
-func TestTradableMarketsDomainRequireCovering(t *testing.T) {
+func TestStrategyBotAutoOrderDomain_TradableMarketsDomainRequireCovering(t *testing.T) {
 	testCases := []struct {
 		name            string
 		tradableMarkets []string

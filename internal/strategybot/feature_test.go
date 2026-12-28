@@ -475,7 +475,7 @@ func askEverything(journal *botJournal) {
 }
 
 // Everything a round and a press of a button read, write, queue, log and answer, in order.
-func TestABotReadsWritesQueuesAndAnswersTheSameWay(t *testing.T) {
+func TestStrategyBotAccessUseCase_ABotReadsWritesQueuesAndAnswersTheSameWay(t *testing.T) {
 	testCases := append(roundCases(), pressCases()...)
 
 	goldenPath := filepath.Join("testdata", "bot_journal.golden.txt")

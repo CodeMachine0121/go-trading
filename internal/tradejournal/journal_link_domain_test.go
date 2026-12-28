@@ -18,7 +18,7 @@ func aRoundSuggestingALong() strategybot.StrategyBotRoundDto {
 	}
 }
 
-func TestTradeJournalLinkDomainOffersALinkForAContractPositionOrASpotBuyOrExit(t *testing.T) {
+func TestTradeJournalLinkDomain_OffersALinkForAContractPositionOrASpotBuyOrExit(t *testing.T) {
 	testCases := []struct {
 		name          string
 		shape         func(round *strategybot.StrategyBotRoundDto)
@@ -70,7 +70,7 @@ func TestTradeJournalLinkDomainOffersALinkForAContractPositionOrASpotBuyOrExit(t
 	}
 }
 
-func TestTradeJournalLinkDomainPointsAtTheJournalOfTheBotsMarket(t *testing.T) {
+func TestTradeJournalLinkDomain_PointsAtTheJournalOfTheBotsMarket(t *testing.T) {
 	spotRound := aRoundSuggestingALong()
 	spotRound.MarketDataKind = string(market.MarketDataKindKCandle)
 
@@ -93,7 +93,7 @@ func TestTradeJournalLinkDomainPointsAtTheJournalOfTheBotsMarket(t *testing.T) {
 	}
 }
 
-func TestStrategyBotMessageEndsWithTheJournalLinkWhenOffered(t *testing.T) {
+func TestTradeJournalLinkDomain_EndsTheStrategyBotMessageWhenOffered(t *testing.T) {
 	round := aRoundSuggestingALong()
 	withoutLink := strategybot.NewStrategyBotMessageDomain(round).Text()
 	round.JournalLinkUrl = "https://app.example.com/contract-trade-journal/new?journalLink=abc"

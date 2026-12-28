@@ -56,7 +56,7 @@ func (s strategyBotRunUnderTest) runsAContractRound(
 	require.NoError(t, err)
 }
 
-func TestARoundThatChangesItsConclusionQueuesAnAutoOrderFromItsOwnPlan(t *testing.T) {
+func TestStrategyBotRoundUseCase_ARoundThatChangesItsConclusionQueuesAnAutoOrderFromItsOwnPlan(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectTheVenue(aContractSpecification(), nil, "")
 
@@ -85,7 +85,7 @@ func TestARoundThatChangesItsConclusionQueuesAnAutoOrderFromItsOwnPlan(t *testin
 	assert.Equal(t, bookedRunNumber, queued.RunNumber)
 }
 
-func TestARoundThatRepeatsItsConclusionQueuesNoAutoOrder(t *testing.T) {
+func TestStrategyBotRoundUseCase_ARoundThatRepeatsItsConclusionQueuesNoAutoOrder(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
 	underTest.expectContractSources(position.SignalBuy, position.SignalBuy)
@@ -104,7 +104,7 @@ func TestARoundThatRepeatsItsConclusionQueuesNoAutoOrder(t *testing.T) {
 	assert.Empty(t, *underTest.queuedAutoOrders)
 }
 
-func TestABotWithAutoOrderOffOnlySpeaks(t *testing.T) {
+func TestStrategyBotRoundUseCase_ABotWithAutoOrderOffOnlySpeaks(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectTheVenue(aContractSpecification(), nil, "")
 	bot := anAutoOrderingContractBot(string(position.SignalSell))
@@ -116,7 +116,7 @@ func TestABotWithAutoOrderOffOnlySpeaks(t *testing.T) {
 	assert.Empty(t, *underTest.queuedAutoOrders)
 }
 
-func TestAStoppedBotRunByHandNeverOrders(t *testing.T) {
+func TestStrategyBotRoundUseCase_AStoppedBotRunByHandNeverOrders(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
 	underTest.expectContractSources(position.SignalBuy, position.SignalBuy)
@@ -136,7 +136,7 @@ func TestAStoppedBotRunByHandNeverOrders(t *testing.T) {
 	assert.Empty(t, *underTest.queuedAutoOrders)
 }
 
-func TestARunningBotRunByHandOrdersLikeAScheduledRound(t *testing.T) {
+func TestStrategyBotRoundUseCase_ARunningBotRunByHandOrdersLikeAScheduledRound(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
 	underTest.expectContractSources(position.SignalBuy, position.SignalBuy)
@@ -158,7 +158,7 @@ func TestARunningBotRunByHandOrdersLikeAScheduledRound(t *testing.T) {
 	assert.True(t, queued.OpenQuantity.Decimal.Equal(decimal.RequireFromString("0.002")))
 }
 
-func TestABotWithoutAPositionPlanQueuesAnOrderThatOpensNothing(t *testing.T) {
+func TestStrategyBotRoundUseCase_ABotWithoutAPositionPlanQueuesAnOrderThatOpensNothing(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	bot := anAutoOrderingContractBot(string(position.SignalSell))
 	bot.PositionPlanCapital = decimal.Zero
@@ -172,7 +172,7 @@ func TestABotWithoutAPositionPlanQueuesAnOrderThatOpensNothing(t *testing.T) {
 	assert.Equal(t, "沒有部位規劃，不下單", queued.NoOpenReason)
 }
 
-func TestARoundTheVenueWouldRefuseQueuesAnOrderThatOpensNothing(t *testing.T) {
+func TestStrategyBotRoundUseCase_ARoundTheVenueWouldRefuseQueuesAnOrderThatOpensNothing(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectTheVenue(aContractSpecification(), nil, "")
 	bot := anAutoOrderingContractBot(string(position.SignalSell))
@@ -187,7 +187,7 @@ func TestARoundTheVenueWouldRefuseQueuesAnOrderThatOpensNothing(t *testing.T) {
 	assert.True(t, strings.HasPrefix(queued.NoOpenReason, "交易所不收這一筆"), queued.NoOpenReason)
 }
 
-func TestTheTargetOfAQueuedOrderFollowsTheTradingMode(t *testing.T) {
+func TestStrategyBotRoundUseCase_TheTargetOfAQueuedOrderFollowsTheTradingMode(t *testing.T) {
 	testCases := []struct {
 		name           string
 		tradingMode    position.ContractTradingModeVo
@@ -224,7 +224,7 @@ func TestTheTargetOfAQueuedOrderFollowsTheTradingMode(t *testing.T) {
 	}
 }
 
-func TestARoundWhoseTradingModeCannotBeReadQueuesNoAutoOrder(t *testing.T) {
+func TestStrategyBotRoundUseCase_ARoundWhoseTradingModeCannotBeReadQueuesNoAutoOrder(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 
 	underTest.runsAContractRound(t, anAutoOrderingContractBot(string(position.SignalSell)),
@@ -233,7 +233,7 @@ func TestARoundWhoseTradingModeCannotBeReadQueuesNoAutoOrder(t *testing.T) {
 	assert.Empty(t, *underTest.queuedAutoOrders)
 }
 
-func TestABotLeftAtNoLeverageQueuesOrdersAtOneTimes(t *testing.T) {
+func TestStrategyBotRoundUseCase_ABotLeftAtNoLeverageQueuesOrdersAtOneTimes(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	bot := anAutoOrderingContractBot(string(position.SignalSell))
 	bot.PositionPlanCapital = decimal.Zero
@@ -245,7 +245,7 @@ func TestABotLeftAtNoLeverageQueuesOrdersAtOneTimes(t *testing.T) {
 	assert.True(t, (*underTest.queuedAutoOrders)[0].Leverage.Equal(decimal.NewFromInt(1)))
 }
 
-func TestARoundThatCannotOpenSaysWhyInTheMessagesWords(t *testing.T) {
+func TestStrategyBotRoundUseCase_ARoundThatCannotOpenSaysWhyInTheMessagesWords(t *testing.T) {
 	smallestNotional := aContractSpecification()
 	smallestNotional.MinimumNotional = decimal.NewNullDecimal(decimal.NewFromInt(200))
 	twoTimesAtMost := []contractmarketdata.ContractMaintenanceMarginTier{{
@@ -319,7 +319,7 @@ func assertFigure(t *testing.T, expected string, figure decimal.NullDecimal) {
 
 // A round whose auto order cannot be queued is not booked at all, so the order is never silently lost while the round
 // looks done.
-func TestStrategyBotRoundBookingUseCaseRecordRoundFailsWhenItsAutoOrderCannotBeQueued(t *testing.T) {
+func TestStrategyBotRoundBookingUseCase_RecordRoundFailsWhenItsAutoOrderCannotBeQueued(t *testing.T) {
 	dueAt := time.Date(2026, 10, 4, 6, 30, 0, 0, time.UTC)
 	runningBot := strategybot.StrategyBot{
 		ID: 3, OwnerID: 7, Name: "合約突破", RunState: string(strategybot.StrategyBotRunning),

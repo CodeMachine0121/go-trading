@@ -25,7 +25,7 @@ func aQueuedMessage(status PendingMessageStatusVo, attemptCount int) PendingMess
 	}
 }
 
-func TestPendingMessageDomainIsTooLateFromItsDeadlineOn(t *testing.T) {
+func TestPendingMessageDomain_IsTooLateFromItsDeadlineOn(t *testing.T) {
 	testCases := []struct {
 		name     string
 		at       time.Time
@@ -44,7 +44,7 @@ func TestPendingMessageDomainIsTooLateFromItsDeadlineOn(t *testing.T) {
 	}
 }
 
-func TestPendingMessageDomainAfterAnAttempt(t *testing.T) {
+func TestPendingMessageDomain_AfterAnAttempt(t *testing.T) {
 	testCases := []struct {
 		name           string
 		attemptCount   int
@@ -121,7 +121,7 @@ func TestPendingMessageDomainAfterAnAttempt(t *testing.T) {
 	}
 }
 
-func TestPendingMessageDomainAfterAnAttemptThatFailedOnThisSide(t *testing.T) {
+func TestPendingMessageDomain_AfterAnAttemptThatFailedOnThisSide(t *testing.T) {
 	testCases := []struct {
 		name         string
 		deliverError error
@@ -149,7 +149,7 @@ func TestPendingMessageDomainAfterAnAttemptThatFailedOnThisSide(t *testing.T) {
 	}
 }
 
-func TestPendingMessageDomainOnlyARoundMessageMakesItsBotForget(t *testing.T) {
+func TestPendingMessageDomain_OnlyARoundMessageMakesItsBotForget(t *testing.T) {
 	roundMessage := aQueuedMessage(PendingMessageReady, 0)
 	lifecycleMessage := aQueuedMessage(PendingMessageReady, 0)
 	lifecycleMessage.Kind = string(PendingMessageLifecycle)
@@ -159,7 +159,7 @@ func TestPendingMessageDomainOnlyARoundMessageMakesItsBotForget(t *testing.T) {
 	assert.False(t, NewPendingMessageDomain(lifecycleMessage).ForgetsSignalWhenAbandoned())
 }
 
-func TestPendingMessageDomainWhenAMessageMayBeSent(t *testing.T) {
+func TestPendingMessageDomain_WhenAMessageMayBeSent(t *testing.T) {
 	oneSecondOn := time.Date(2026, 10, 2, 8, 0, 1, 0, time.UTC)
 	testCases := []struct {
 		name          string
@@ -192,7 +192,7 @@ func TestPendingMessageDomainWhenAMessageMayBeSent(t *testing.T) {
 	}
 }
 
-func TestNewRoundPendingMessageDomainGivesUpAfterTheIntervalButNeverWithinFiveMinutes(t *testing.T) {
+func TestRoundPendingMessageDomain_GivesUpAfterTheIntervalButNeverWithinFiveMinutes(t *testing.T) {
 	testCases := []struct {
 		name              string
 		triggerInterval   time.Duration
@@ -220,7 +220,7 @@ func TestNewRoundPendingMessageDomainGivesUpAfterTheIntervalButNeverWithinFiveMi
 	}
 }
 
-func TestNewLifecyclePendingMessageDomainGivesUpAfterAnHour(t *testing.T) {
+func TestLifecyclePendingMessageDomain_GivesUpAfterAnHour(t *testing.T) {
 	queued := NewLifecyclePendingMessageDomain(3, 7, "已停止", attemptedAt).ToEntity()
 
 	assert.Equal(t, time.Date(2026, 10, 2, 9, 0, 0, 0, time.UTC), queued.ExpiresAt)
@@ -228,7 +228,7 @@ func TestNewLifecyclePendingMessageDomainGivesUpAfterAnHour(t *testing.T) {
 	assert.Nil(t, queued.RoundDueAt)
 }
 
-func TestPendingMessageQueueDomainSendsEachPersonsOldestMessageFirst(t *testing.T) {
+func TestPendingMessageQueueDomain_SendsEachPersonsOldestMessageFirst(t *testing.T) {
 	testCases := []struct {
 		name        string
 		messages    []PendingMessage
@@ -281,7 +281,7 @@ func TestPendingMessageQueueDomainSendsEachPersonsOldestMessageFirst(t *testing.
 }
 
 // A return to holding decided no signal, so giving its message up leaves the bot's last signal alone.
-func TestPendingMessageDomainAReturnToHoldingForgetsNothing(t *testing.T) {
+func TestPendingMessageDomain_AReturnToHoldingForgetsNothing(t *testing.T) {
 	holdMessage := aQueuedMessage(PendingMessageReady, 0)
 	holdMessage.Signal = string(position.SignalHold)
 

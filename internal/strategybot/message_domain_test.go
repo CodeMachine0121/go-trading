@@ -28,7 +28,7 @@ func aBotRound() StrategyBotRoundDto {
 	}
 }
 
-func TestStrategyBotMessageSaysTheSignalTheBotAndTheSymbolFirst(t *testing.T) {
+func TestStrategyBotMessageDomain_SaysTheSignalTheBotAndTheSymbolFirst(t *testing.T) {
 	message := NewStrategyBotMessageDomain(aBotRound()).Text()
 
 	// Phone notifications show only the first line or two, so the deciding facts go first.
@@ -37,7 +37,7 @@ func TestStrategyBotMessageSaysTheSignalTheBotAndTheSymbolFirst(t *testing.T) {
 }
 
 // The direction must be readable from the words alone, not only from the coloured mark.
-func TestStrategyBotMessageMarksTheDirectionWithoutRelyingOnTheMark(t *testing.T) {
+func TestStrategyBotMessageDomain_MarksTheDirectionWithoutRelyingOnTheMark(t *testing.T) {
 	testCases := []struct {
 		verdict           string
 		expectedFirstLine string
@@ -63,7 +63,7 @@ func TestStrategyBotMessageMarksTheDirectionWithoutRelyingOnTheMark(t *testing.T
 
 // A source reading 持有 under a 買入 headline must be labelled as the working so it is not
 // mistaken for the answer.
-func TestStrategyBotMessageSaysOutLoudThatTheSourceLinesAreTheWorking(t *testing.T) {
+func TestStrategyBotMessageDomain_SaysOutLoudThatTheSourceLinesAreTheWorking(t *testing.T) {
 	botRound := aBotRound()
 	botRound.Verdict = string(position.SignalBuy)
 	botRound.SourceSignals = []StrategyBotSourceSignalDto{
@@ -81,7 +81,7 @@ func TestStrategyBotMessageSaysOutLoudThatTheSourceLinesAreTheWorking(t *testing
 	assert.Less(t, labelIndex, sourceIndex, "標題要在它說明的那幾行之前")
 }
 
-func TestStrategyBotMessageCarriesEverythingAReaderNeedsToJudgeIt(t *testing.T) {
+func TestStrategyBotMessageDomain_CarriesEverythingAReaderNeedsToJudgeIt(t *testing.T) {
 	message := NewStrategyBotMessageDomain(aBotRound()).Text()
 
 	assert.Contains(t, message, "早盤突破")
@@ -94,7 +94,7 @@ func TestStrategyBotMessageCarriesEverythingAReaderNeedsToJudgeIt(t *testing.T) 
 	assert.Contains(t, message, "量能異常（5m）：持有")
 }
 
-func TestStrategyBotMessageNeverCallsTheReferencePriceAFill(t *testing.T) {
+func TestStrategyBotMessageDomain_NeverCallsTheReferencePriceAFill(t *testing.T) {
 	message := NewStrategyBotMessageDomain(aBotRound()).Text()
 
 	// It is labelled a close price, not an entry price, because nothing is traded.
@@ -103,7 +103,7 @@ func TestStrategyBotMessageNeverCallsTheReferencePriceAFill(t *testing.T) {
 	assert.NotContains(t, message, "進場價")
 }
 
-func TestStrategyBotMessageSaysSoWhenThereIsNoPriceToQuote(t *testing.T) {
+func TestStrategyBotMessageDomain_SaysSoWhenThereIsNoPriceToQuote(t *testing.T) {
 	botRound := aBotRound()
 	botRound.HasReference = false
 
@@ -114,7 +114,7 @@ func TestStrategyBotMessageSaysSoWhenThereIsNoPriceToQuote(t *testing.T) {
 	assert.NotContains(t, message, "64180.5")
 }
 
-func TestStrategyBotMessageWritesEachSignalTheWayAPersonReadsIt(t *testing.T) {
+func TestStrategyBotMessageDomain_WritesEachSignalTheWayAPersonReadsIt(t *testing.T) {
 	testCases := []struct {
 		verdict      string
 		expectedWord string
@@ -136,7 +136,7 @@ func TestStrategyBotMessageWritesEachSignalTheWayAPersonReadsIt(t *testing.T) {
 }
 
 // A spot sell headline says 出場 because a flat reader cannot sell; source lines still use 買入／賣出／持有.
-func TestStrategyBotMessageTellsASpotAccountToGetOutRatherThanToSell(t *testing.T) {
+func TestStrategyBotMessageDomain_TellsASpotAccountToGetOutRatherThanToSell(t *testing.T) {
 	message := NewStrategyBotMessageDomain(aBotRound()).Text()
 
 	assert.Contains(t, message, "【出場】")
@@ -144,7 +144,7 @@ func TestStrategyBotMessageTellsASpotAccountToGetOutRatherThanToSell(t *testing.
 	assert.Contains(t, message, "均線黃金交叉（1h）：賣出")
 }
 
-func TestStrategyBotMessageWritesAnUnrecognisedSignalOutAsItStands(t *testing.T) {
+func TestStrategyBotMessageDomain_WritesAnUnrecognisedSignalOutAsItStands(t *testing.T) {
 	botRound := aBotRound()
 	botRound.Verdict = "shrug"
 
@@ -176,7 +176,7 @@ func suggestingBotRound() StrategyBotRoundDto {
 }
 
 // Figures are asserted as literal strings so the test does not restate the formula.
-func TestStrategyBotMessageSaysWhatToPutDownAndWhereToGetOut(t *testing.T) {
+func TestStrategyBotMessageDomain_SaysWhatToPutDownAndWhereToGetOut(t *testing.T) {
 	message := NewStrategyBotMessageDomain(suggestingBotRound()).Text()
 
 	assert.Contains(t, message, "📐 建議部位")
@@ -186,7 +186,7 @@ func TestStrategyBotMessageSaysWhatToPutDownAndWhereToGetOut(t *testing.T) {
 }
 
 // The stop is always below and the target above, since a suggestion only faces one way.
-func TestStrategyBotMessageSaysWhichWayEachExitLies(t *testing.T) {
+func TestStrategyBotMessageDomain_SaysWhichWayEachExitLies(t *testing.T) {
 	message := NewStrategyBotMessageDomain(suggestingBotRound()).Text()
 
 	assert.Contains(t, message, "止損 62255.085（往下，虧 450）")
@@ -195,7 +195,7 @@ func TestStrategyBotMessageSaysWhichWayEachExitLies(t *testing.T) {
 
 // Removed lines about trading mode and borrowing are asserted absent, since deleting their
 // assertions alone would not catch them coming back.
-func TestStrategyBotMessageSaysNothingAboutModesOrBorrowing(t *testing.T) {
+func TestStrategyBotMessageDomain_SaysNothingAboutModesOrBorrowing(t *testing.T) {
 	message := NewStrategyBotMessageDomain(suggestingBotRound()).Text()
 
 	for _, goneWording := range []string{"交易模式", "槓桿", "名目", "強制平倉", "維持保證金"} {
@@ -209,14 +209,14 @@ func TestStrategyBotMessageSaysNothingAboutModesOrBorrowing(t *testing.T) {
 }
 
 // The message must say no order is placed and that report cards were produced without these exits.
-func TestStrategyBotMessageAdmitsWhatTheSuggestionIsNot(t *testing.T) {
+func TestStrategyBotMessageDomain_AdmitsWhatTheSuggestionIsNot(t *testing.T) {
 	message := NewStrategyBotMessageDomain(suggestingBotRound()).Text()
 
 	assert.Contains(t, message, "這個系統不下單")
 	assert.Contains(t, message, "回測要算進止損止盈，重演時把這兩個距離填上")
 }
 
-func TestStrategyBotMessagePrintsOnlyTheFiguresItWasGiven(t *testing.T) {
+func TestStrategyBotMessageDomain_PrintsOnlyTheFiguresItWasGiven(t *testing.T) {
 	testCases := []struct {
 		name            string
 		adjust          func(positionPlan *PositionPlanDto)
@@ -280,7 +280,7 @@ func TestStrategyBotMessagePrintsOnlyTheFiguresItWasGiven(t *testing.T) {
 }
 
 // Rounds with nothing to suggest produce the same message as before suggestions existed.
-func TestStrategyBotMessageStaysSilentWhenThereIsNothingToSuggest(t *testing.T) {
+func TestStrategyBotMessageDomain_StaysSilentWhenThereIsNothingToSuggest(t *testing.T) {
 	message := NewStrategyBotMessageDomain(aBotRound()).Text()
 
 	assert.NotContains(t, message, "建議部位")
@@ -290,7 +290,7 @@ func TestStrategyBotMessageStaysSilentWhenThereIsNothingToSuggest(t *testing.T) 
 }
 
 // The suggestion precedes the working because readers skim to decide whether to act.
-func TestStrategyBotMessagePutsTheSuggestionBeforeTheWorking(t *testing.T) {
+func TestStrategyBotMessageDomain_PutsTheSuggestionBeforeTheWorking(t *testing.T) {
 	message := NewStrategyBotMessageDomain(suggestingBotRound()).Text()
 
 	assert.Less(t,
@@ -298,7 +298,7 @@ func TestStrategyBotMessagePutsTheSuggestionBeforeTheWorking(t *testing.T) {
 	assert.Less(t, strings.Index(message, "💰 參考價"), strings.Index(message, "📐 建議部位"))
 }
 
-func TestStrategyBotMessageDomainEndsWithTheRoundsNumber(t *testing.T) {
+func TestStrategyBotMessageDomain_EndsWithTheRoundsNumber(t *testing.T) {
 	testCases := []struct {
 		name         string
 		runNumber    int
@@ -325,21 +325,21 @@ func aLifecycleMessage(haltReason StrategyBotHaltReasonVo) StrategyBotLifecycleM
 		"早盤突破", string(market.MarketDataKindKCandle), []string{"BTCUSDT"}, haltReason)
 }
 
-func TestStrategyBotLifecycleMessageSaysWhichBotAndWhichSymbol(t *testing.T) {
+func TestStrategyBotLifecycleMessageDomain_SaysWhichBotAndWhichSymbol(t *testing.T) {
 	started := aLifecycleMessage(StrategyBotHaltNone).StartedText()
 
 	assert.Contains(t, started, "早盤突破")
 	assert.Contains(t, started, "BTCUSDT")
 }
 
-func TestStrategyBotLifecycleMessageIsToldApartFromARoundInTheFirstCharacters(t *testing.T) {
+func TestStrategyBotLifecycleMessageDomain_IsToldApartFromARoundInTheFirstCharacters(t *testing.T) {
 	// The first three characters must tell a bot's own news from a signal to act on.
 	assert.Contains(t, aLifecycleMessage(StrategyBotHaltNone).StartedText(), "【已啟動】")
 	assert.Contains(t, aLifecycleMessage(StrategyBotHaltNone).StoppedText(), "【已停止】")
 	assert.Contains(t, aLifecycleMessage(StrategyBotHaltScriptFailed).StoppedText(), "【已停擺】")
 }
 
-func TestStrategyBotLifecycleMessageDistinguishesBeingStoppedFromBreaking(t *testing.T) {
+func TestStrategyBotLifecycleMessageDomain_DistinguishesBeingStoppedFromBreaking(t *testing.T) {
 	// A stop by the owner's own hand needs nothing done; one by the system does.
 	stopped := aLifecycleMessage(StrategyBotHaltNone).StoppedText()
 	assert.NotContains(t, stopped, "原因")
@@ -350,7 +350,7 @@ func TestStrategyBotLifecycleMessageDistinguishesBeingStoppedFromBreaking(t *tes
 	assert.Contains(t, halted, "再按一次啟動")
 }
 
-func TestStrategyBotLifecycleMessageSaysWhichHaltItWas(t *testing.T) {
+func TestStrategyBotLifecycleMessageDomain_SaysWhichHaltItWas(t *testing.T) {
 	testCases := []struct {
 		haltReason   StrategyBotHaltReasonVo
 		expectedWord string
@@ -371,7 +371,7 @@ func TestStrategyBotLifecycleMessageSaysWhichHaltItWas(t *testing.T) {
 	}
 }
 
-func TestStrategyBotLifecycleMessageDoesNotRepeatTheConditionBackAtItsOwner(t *testing.T) {
+func TestStrategyBotLifecycleMessageDomain_DoesNotRepeatTheConditionBackAtItsOwner(t *testing.T) {
 	// The condition is not repeated: it is too long, and out of date after the next edit.
 	started := aLifecycleMessage(StrategyBotHaltNone).StartedText()
 
@@ -379,7 +379,7 @@ func TestStrategyBotLifecycleMessageDoesNotRepeatTheConditionBackAtItsOwner(t *t
 	assert.NotContains(t, started, "賣出")
 }
 
-func TestStrategyBotLifecycleMessageNamesEverySymbolTheBotWatches(t *testing.T) {
+func TestStrategyBotLifecycleMessageDomain_NamesEverySymbolTheBotWatches(t *testing.T) {
 	testCases := []struct {
 		name           string
 		marketDataKind market.MarketDataKindVo
@@ -404,7 +404,7 @@ func TestStrategyBotLifecycleMessageNamesEverySymbolTheBotWatches(t *testing.T) 
 	}
 }
 
-func TestStrategyBotLifecycleMessageTellsOfOneSymbolHaltingWhileTheRestCarryOn(t *testing.T) {
+func TestStrategyBotLifecycleMessageDomain_TellsOfOneSymbolHaltingWhileTheRestCarryOn(t *testing.T) {
 	notice := NewStrategyBotLifecycleMessageDomain(
 		"早盤突破", string(market.MarketDataKindContractKCandle), []string{"ETHUSDT"}, StrategyBotHaltScriptFailed).
 		WatchedSymbolHaltedText()

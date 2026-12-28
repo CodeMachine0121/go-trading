@@ -60,7 +60,7 @@ func (t tradeJournalSettingRouterUnderTest) send(method string, path string, bod
 	return response
 }
 
-func TestTradeJournalSettingRouterFeeRates(t *testing.T) {
+func TestTradeJournalSettingHandler_FeeRates(t *testing.T) {
 	fixture := newTradeJournalSettingRouterUnderTest(t)
 	fixture.tradeJournalSettingRepository.EXPECT().FindByUser(mock.Anything, testsupport.SignedInViewerID).
 		Return(TradeJournalSetting{}, false, nil).Times(3)
@@ -82,7 +82,7 @@ func TestTradeJournalSettingRouterFeeRates(t *testing.T) {
 	assert.Equal(t, http.StatusBadRequest, notJson.Code)
 }
 
-func TestTradeJournalSettingRouterFailsAsABadGateway(t *testing.T) {
+func TestTradeJournalSettingHandler_FailsAsABadGateway(t *testing.T) {
 	fixture := newTradeJournalSettingRouterUnderTest(t)
 	fixture.tradeJournalSettingRepository.EXPECT().FindByUser(mock.Anything, testsupport.SignedInViewerID).
 		Return(TradeJournalSetting{}, false, context.DeadlineExceeded).Times(3)
@@ -92,7 +92,7 @@ func TestTradeJournalSettingRouterFailsAsABadGateway(t *testing.T) {
 	assert.Equal(t, http.StatusBadGateway, fixture.send(http.MethodGet, "/users/me/trade-tags", "").Code)
 }
 
-func TestTradeJournalSettingRouterTags(t *testing.T) {
+func TestTradeJournalSettingHandler_Tags(t *testing.T) {
 	t.Run("tags are listed, created, renamed and deleted", func(t *testing.T) {
 		fixture := newTradeJournalSettingRouterUnderTest(t)
 		seededAt := time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)

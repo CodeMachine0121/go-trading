@@ -40,7 +40,7 @@ func ledgerOf(fills ...TradeLedgerFillVo) TradeLedgerDomain {
 	return NewTradeLedgerDomain(fills, testLedgerWording)
 }
 
-func TestTradeLedgerDomainAveragesAndPositions(t *testing.T) {
+func TestTradeLedgerDomain_AveragesAndPositions(t *testing.T) {
 	firstEntryAt := time.Date(2026, 9, 25, 14, 3, 0, 0, time.UTC)
 
 	t.Run("adding to a holding recomputes the average entry", func(t *testing.T) {
@@ -98,7 +98,7 @@ func TestTradeLedgerDomainAveragesAndPositions(t *testing.T) {
 	})
 }
 
-func TestTradeLedgerDomainRefusesFillsThatBreakTheTradeInTheJournalsWords(t *testing.T) {
+func TestTradeLedgerDomain_RefusesFillsThatBreakTheTradeInTheJournalsWords(t *testing.T) {
 	firstEntryAt := time.Date(2026, 9, 25, 14, 3, 0, 0, time.UTC)
 	held := ledgerEntry(1, firstEntryAt, "97905", "0.031")
 
@@ -143,7 +143,7 @@ func TestTradeLedgerDomainRefusesFillsThatBreakTheTradeInTheJournalsWords(t *tes
 	}
 }
 
-func TestTradeLedgerDomainProfits(t *testing.T) {
+func TestTradeLedgerDomain_Profits(t *testing.T) {
 	firstEntryAt := time.Date(2026, 9, 25, 14, 3, 0, 0, time.UTC)
 
 	t.Run("a long's realised profit is measured from the average entry", func(t *testing.T) {
@@ -191,7 +191,7 @@ func TestTradeLedgerDomainProfits(t *testing.T) {
 	})
 }
 
-func TestTradeLedgerDomainWithoutFills(t *testing.T) {
+func TestTradeLedgerDomain_WithoutFills(t *testing.T) {
 	ledger := ledgerOf()
 
 	assert.True(t, ledger.FirstEntryAt().IsZero())
@@ -200,7 +200,7 @@ func TestTradeLedgerDomainWithoutFills(t *testing.T) {
 	assert.True(t, ledger.AverageEntryPrice().IsZero())
 }
 
-func TestTradeTagSelectionDomain(t *testing.T) {
+func TestTradeTagSelectionDomain_Select(t *testing.T) {
 	breakout := TradeTag{ID: 4, OwnerID: 7, Kind: "setup", Name: "突破"}
 	chasing := TradeTag{ID: 3, OwnerID: 7, Kind: "mistake", Name: "追價進場"}
 	strangers := TradeTag{ID: 9, OwnerID: 8, Kind: "setup", Name: "回踩"}
@@ -229,7 +229,7 @@ func TestTradeTagSelectionDomain(t *testing.T) {
 	})
 }
 
-func TestTradingStrategyNamesDomain(t *testing.T) {
+func TestTradingStrategyNamesDomain_Describe(t *testing.T) {
 	known, deleted := uint(11), uint(12)
 	names := tradingstrategy.NewTradingStrategyNamesDomain([]tradingstrategy.TradingStrategy{{ID: known, Name: "台積電波段"}}, true)
 

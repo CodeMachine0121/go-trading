@@ -145,7 +145,7 @@ func echoingSave(_ context.Context, record ContractTradeRecord) (ContractTradeRe
 	return record, nil
 }
 
-func TestContractTradeRouterRecordTrade(t *testing.T) {
+func TestContractTradeRecordHandler_ContractTradeRouterRecordTrade(t *testing.T) {
 	t.Run("a trade is recorded and answered with the json field names", func(t *testing.T) {
 		fixture := newContractTradeRouterUnderTest(t)
 		fixture.tradeTagRepository.EXPECT().ListByIDs(mock.Anything, mock.Anything).Return(nil, nil).Once()
@@ -193,7 +193,7 @@ func TestContractTradeRouterRecordTrade(t *testing.T) {
 	})
 }
 
-func TestContractTradeRouterReportsARacingSecondTradeWithoutAnIdentifier(t *testing.T) {
+func TestContractTradeRecordHandler_ContractTradeRouterReportsARacingSecondTradeWithoutAnIdentifier(t *testing.T) {
 	fixture := newContractTradeRouterUnderTest(t)
 	fixture.tradeTagRepository.EXPECT().ListByIDs(mock.Anything, mock.Anything).Return(nil, nil).Once()
 	fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
@@ -208,7 +208,7 @@ func TestContractTradeRouterReportsARacingSecondTradeWithoutAnIdentifier(t *test
 	assert.NotContains(t, response.Body.String(), "openTradeId")
 }
 
-func TestContractTradeRouterReads(t *testing.T) {
+func TestContractTradeRecordHandler_ContractTradeRouterReads(t *testing.T) {
 	t.Run("the list narrows by the query and falls back on an unreadable limit", func(t *testing.T) {
 		fixture := newContractTradeRouterUnderTest(t)
 		fixture.contractTradeRecordRepository.EXPECT().ListPageByOwner(mock.Anything, testsupport.SignedInViewerID, TradeListFilterVo{
@@ -313,7 +313,7 @@ func TestContractTradeRouterReads(t *testing.T) {
 	})
 }
 
-func TestContractTradeRouterChanges(t *testing.T) {
+func TestContractTradeRecordHandler_ContractTradeRouterChanges(t *testing.T) {
 	t.Run("each change answers the trade as it now stands", func(t *testing.T) {
 		fixture := newContractTradeRouterUnderTest(t)
 		stored := anOpenTradeOf(testsupport.SignedInViewerID)
@@ -403,7 +403,7 @@ func TestContractTradeRouterChanges(t *testing.T) {
 	})
 }
 
-func TestContractTradeRouterTakesSeveralFillsAtOnce(t *testing.T) {
+func TestContractTradeRecordHandler_ContractTradeRouterTakesSeveralFillsAtOnce(t *testing.T) {
 	t.Run("a batch answers the trade as it now stands, and a bad batch, body or trade is refused", func(t *testing.T) {
 		fixture := newContractTradeRouterUnderTest(t)
 		fixture.contractTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(27)).Return(anOpenTradeOf(testsupport.SignedInViewerID), nil).Maybe()

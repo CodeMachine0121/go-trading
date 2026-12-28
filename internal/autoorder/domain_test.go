@@ -33,7 +33,7 @@ func holding(direction position.TargetPositionVo, quantity string) AutoOrderPosi
 	return AutoOrderPositionVo{Direction: direction, Quantity: figure(quantity)}
 }
 
-func TestQueueingAnAutoOrderTakesTheRoundsIntentAsItIs(t *testing.T) {
+func TestContractAutoOrderDomain_QueueingAnAutoOrderTakesTheRoundsIntentAsItIs(t *testing.T) {
 	bot := AutoOrderBotVo{
 		ID: 3, OwnerID: 7, Symbol: "BTCUSDT", TriggerIntervalMinutes: 15, EntrySlippageTolerancePercentage: figure("0.1"),
 	}
@@ -66,7 +66,7 @@ func TestQueueingAnAutoOrderTakesTheRoundsIntentAsItIs(t *testing.T) {
 	})
 }
 
-func TestNextStepOfAnAutoOrder(t *testing.T) {
+func TestContractAutoOrderDomain_NextStepOfAnAutoOrder(t *testing.T) {
 	placedAt := domainNow
 	testCases := []struct {
 		name     string
@@ -134,7 +134,7 @@ func TestNextStepOfAnAutoOrder(t *testing.T) {
 }
 
 // The first brake in this order gives the reason, and the deadline itself is too late.
-func TestRefusalToSendNamesTheFirstReason(t *testing.T) {
+func TestContractAutoOrderDomain_RefusalToSendNamesTheFirstReason(t *testing.T) {
 	expired := domainNow.Add(time.Minute)
 	testCases := []struct {
 		name           string
@@ -163,7 +163,7 @@ func TestRefusalToSendNamesTheFirstReason(t *testing.T) {
 	}
 }
 
-func TestCloseOrderForTakesTheSmallerQuantityOfItsOwnSide(t *testing.T) {
+func TestContractAutoOrderDomain_CloseOrderForTakesTheSmallerQuantityOfItsOwnSide(t *testing.T) {
 	testCases := []struct {
 		name             string
 		held             AutoOrderPositionVo
@@ -195,7 +195,7 @@ func TestCloseOrderForTakesTheSmallerQuantityOfItsOwnSide(t *testing.T) {
 	}
 }
 
-func TestAnEntryComesDownFromTheFirstReasonOn(t *testing.T) {
+func TestContractAutoOrderDomain_AnEntryComesDownFromTheFirstReasonOn(t *testing.T) {
 	deadline := domainNow.Add(time.Minute)
 	testCases := []struct {
 		name       string
@@ -227,7 +227,7 @@ func TestAnEntryComesDownFromTheFirstReasonOn(t *testing.T) {
 }
 
 // Each exit is measured from the fill and rounded to the nearest tick; without a tick it stays as calculated.
-func TestExitsAreWorkedOutFromTheFill(t *testing.T) {
+func TestContractAutoOrderDomain_ExitsAreWorkedOutFromTheFill(t *testing.T) {
 	testCases := []struct {
 		name               string
 		target             string
@@ -258,7 +258,7 @@ func TestExitsAreWorkedOutFromTheFill(t *testing.T) {
 }
 
 // An unconfirmed guard counts as missing, yet the bot remembers its id: the venue may hold it.
-func TestAfterProtectionRemembersWhatTheVenueMayHold(t *testing.T) {
+func TestContractAutoOrderDomain_AfterProtectionRemembersWhatTheVenueMayHold(t *testing.T) {
 	order := anOpenableOrder("long")
 	order.StopLossPrice, order.TakeProfitPrice = nullableFigure("83725"), nullableFigure("87550")
 	stop, target := ContractProtectiveOrderStopLoss, ContractProtectiveOrderTakeProfit

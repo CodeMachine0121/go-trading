@@ -560,7 +560,7 @@ func comparisonFailing(step string) func(book *tradeBook) {
 }
 
 // Everything both journals read, write and answer, in order.
-func TestTheJournalsReadWriteAndAnswerTheSameWay(t *testing.T) {
+func TestTradeJournalLinkUseCase_TheJournalsReadWriteAndAnswerTheSameWay(t *testing.T) {
 	testCases := append(casesOfBoth(spotWords), casesOfBoth(contractWords)...)
 	testCases = append(append(append(testCases, spotOnlyCases()...), contractOnlyCases()...), settingCases()...)
 

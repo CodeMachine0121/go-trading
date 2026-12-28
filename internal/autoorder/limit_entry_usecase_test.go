@@ -57,7 +57,7 @@ func (a autoOrderExecutionUnderTest) entryCancelAnswers(state autoorder.Contract
 		Return(state, call).Once()
 }
 
-func TestAnEntryOrderIsPricedFromTheReferenceWithinTheTolerance(t *testing.T) {
+func TestContractAutoOrderUseCase_AnEntryOrderIsPricedFromTheReferenceWithinTheTolerance(t *testing.T) {
 	testCases := []struct {
 		name          string
 		target        string
@@ -101,7 +101,7 @@ func TestAnEntryOrderIsPricedFromTheReferenceWithinTheTolerance(t *testing.T) {
 	}
 }
 
-func TestAnEntryOrderStillWorkingIsLookedAtAgainShortly(t *testing.T) {
+func TestContractAutoOrderUseCase_AnEntryOrderStillWorkingIsLookedAtAgainShortly(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(anAutoOrder("long", "0.002", "1.5", "0"))
 	underTest.entryIsNotAtTheVenue()
@@ -122,7 +122,7 @@ func TestAnEntryOrderStillWorkingIsLookedAtAgainShortly(t *testing.T) {
 	assert.Empty(t, *underTest.messages)
 }
 
-func TestAnEntryOrderFilledAtOnceIsGuardedAndReportedWithItsSlippage(t *testing.T) {
+func TestContractAutoOrderUseCase_AnEntryOrderFilledAtOnceIsGuardedAndReportedWithItsSlippage(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	order := anAutoOrder("long", "0.002", "1.5", "0")
 	order.ReferencePrice = decimal.NewNullDecimal(decimal.NewFromInt(84154))
@@ -151,7 +151,7 @@ func TestAnEntryOrderFilledAtOnceIsGuardedAndReportedWithItsSlippage(t *testing.
 	assert.Contains(t, text, "📌 參考價 84154｜限價 84238.1｜滑價 +0.031%")
 }
 
-func TestAnEntryOrderAlreadyAtTheVenueIsFollowedNotSentAgain(t *testing.T) {
+func TestContractAutoOrderUseCase_AnEntryOrderAlreadyAtTheVenueIsFollowedNotSentAgain(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(anAutoOrder("long", "0.002", "0", "0"))
 	underTest.entryStands(workingEntry("0"))
@@ -165,7 +165,7 @@ func TestAnEntryOrderAlreadyAtTheVenueIsFollowedNotSentAgain(t *testing.T) {
 	assert.Equal(t, string(autoorder.ContractAutoOrderReady), waiting.Status)
 }
 
-func TestAnEntryOrderThatCannotBePricedSendsNothing(t *testing.T) {
+func TestContractAutoOrderUseCase_AnEntryOrderThatCannotBePricedSendsNothing(t *testing.T) {
 	testCases := []struct {
 		name           string
 		prepare        func(underTest autoOrderExecutionUnderTest, order *autoorder.ContractAutoOrder)
@@ -192,7 +192,7 @@ func TestAnEntryOrderThatCannotBePricedSendsNothing(t *testing.T) {
 	}
 }
 
-func TestAnEntryOrderOnAContractWithoutATickSizeSendsNothing(t *testing.T) {
+func TestContractAutoOrderUseCase_AnEntryOrderOnAContractWithoutATickSizeSendsNothing(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	*underTest.tickSize = decimal.NullDecimal{}
 	underTest.queues(anAutoOrder("long", "0.002", "0", "0"))
@@ -205,7 +205,7 @@ func TestAnEntryOrderOnAContractWithoutATickSizeSendsNothing(t *testing.T) {
 	assert.Equal(t, "這個合約標的還沒有價格跳動單位，無法掛限價進場單，不下單", settled.Reason)
 }
 
-func TestAWorkingEntryOrderFillingLaterIsGuardedThen(t *testing.T) {
+func TestContractAutoOrderUseCase_AWorkingEntryOrderFillingLaterIsGuardedThen(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(aPlacedEntryOrder("1.5"))
 	*underTest.now = autoOrderRoundRanAt.Add(5 * time.Minute)
@@ -222,7 +222,7 @@ func TestAWorkingEntryOrderFillingLaterIsGuardedThen(t *testing.T) {
 	assert.True(t, underTest.lastPosition(t).Quantity.Equal(decimal.RequireFromString("0.002")))
 }
 
-func TestAWorkingEntryOrderWithinItsWindowWaitsKeepingWhatItFilled(t *testing.T) {
+func TestContractAutoOrderUseCase_AWorkingEntryOrderWithinItsWindowWaitsKeepingWhatItFilled(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(aPlacedEntryOrder("0"))
 	*underTest.now = autoOrderRoundRanAt.Add(5 * time.Minute)
@@ -238,7 +238,7 @@ func TestAWorkingEntryOrderWithinItsWindowWaitsKeepingWhatItFilled(t *testing.T)
 	assert.Empty(t, *underTest.positions)
 }
 
-func TestAnEntryOrderThatMustComeDownIsCancelledAndResolvedByWhatItFilled(t *testing.T) {
+func TestContractAutoOrderUseCase_AnEntryOrderThatMustComeDownIsCancelledAndResolvedByWhatItFilled(t *testing.T) {
 	testCases := []struct {
 		name  string
 		setUp func(underTest autoOrderExecutionUnderTest)
@@ -282,7 +282,7 @@ func TestAnEntryOrderThatMustComeDownIsCancelledAndResolvedByWhatItFilled(t *tes
 	}
 }
 
-func TestAnEntryOrderThatFilledNothingByItsDeadlineIsCancelledAndSaidSo(t *testing.T) {
+func TestContractAutoOrderUseCase_AnEntryOrderThatFilledNothingByItsDeadlineIsCancelledAndSaidSo(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(aPlacedEntryOrder("1.5"))
 	*underTest.now = autoOrderRoundRanAt.Add(15 * time.Minute)
@@ -301,7 +301,7 @@ func TestAnEntryOrderThatFilledNothingByItsDeadlineIsCancelledAndSaidSo(t *testi
 	assert.Contains(t, text, "❌ 進場單沒有成交，已撤單")
 }
 
-func TestAnEntryOrderTheVenueEndedByItselfIsResolved(t *testing.T) {
+func TestContractAutoOrderUseCase_AnEntryOrderTheVenueEndedByItselfIsResolved(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(aPlacedEntryOrder("0"))
 	underTest.entryStands(endedEntry("0", "0"))
@@ -311,7 +311,7 @@ func TestAnEntryOrderTheVenueEndedByItselfIsResolved(t *testing.T) {
 	assert.Equal(t, string(autoorder.ContractAutoOrderUnfilled), underTest.lastSaved(t).Outcome)
 }
 
-func TestAnEntryOrderGoneWhenCancelledIsLookedUpAgain(t *testing.T) {
+func TestContractAutoOrderUseCase_AnEntryOrderGoneWhenCancelledIsLookedUpAgain(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(aPlacedEntryOrder("0"))
 	*underTest.now = autoOrderRoundRanAt.Add(15 * time.Minute)
@@ -332,7 +332,7 @@ func TestAnEntryOrderGoneWhenCancelledIsLookedUpAgain(t *testing.T) {
 	assert.True(t, underTest.lastPosition(t).Quantity.Equal(decimal.RequireFromString("0.002")))
 }
 
-func TestAnEntryOrderWhoseCancelIsUnclearIsTriedAgain(t *testing.T) {
+func TestContractAutoOrderUseCase_AnEntryOrderWhoseCancelIsUnclearIsTriedAgain(t *testing.T) {
 	testCases := []struct {
 		name   string
 		cancel func(underTest autoOrderExecutionUnderTest)
@@ -363,7 +363,7 @@ func TestAnEntryOrderWhoseCancelIsUnclearIsTriedAgain(t *testing.T) {
 	}
 }
 
-func TestAReverseWhoseEntryFilledNothingSaysItClosedButDidNotOpen(t *testing.T) {
+func TestContractAutoOrderUseCase_AReverseWhoseEntryFilledNothingSaysItClosedButDidNotOpen(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	order := aPlacedEntryOrder("0")
 	order.TargetPosition = string(position.TargetPositionShort)
@@ -383,7 +383,7 @@ func TestAReverseWhoseEntryFilledNothingSaysItClosedButDidNotOpen(t *testing.T) 
 	assert.Equal(t, "已平倉，但做空沒開成：進場單沒有成交，已撤單", settled.Reason)
 }
 
-func TestAWorkingEntryOrderWhoseKeyIsGoneIsHandedToTheOwner(t *testing.T) {
+func TestContractAutoOrderUseCase_AWorkingEntryOrderWhoseKeyIsGoneIsHandedToTheOwner(t *testing.T) {
 	testCases := []struct {
 		name           string
 		withdraw       func(underTest autoOrderExecutionUnderTest)
@@ -419,7 +419,7 @@ func TestAWorkingEntryOrderWhoseKeyIsGoneIsHandedToTheOwner(t *testing.T) {
 	}
 }
 
-func TestAnEntryOrderWhoseQueueCannotBeReadWaits(t *testing.T) {
+func TestContractAutoOrderUseCase_AnEntryOrderWhoseQueueCannotBeReadWaits(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.failures.laterOrders = errStorageWentAway
 	underTest.queues(aPlacedEntryOrder("0"))
@@ -432,7 +432,7 @@ func TestAnEntryOrderWhoseQueueCannotBeReadWaits(t *testing.T) {
 	assert.Empty(t, *underTest.saved)
 }
 
-func TestAnEntryFilledBetterThanTheReferenceShowsANegativeSlippage(t *testing.T) {
+func TestContractAutoOrderUseCase_AnEntryFilledBetterThanTheReferenceShowsANegativeSlippage(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(aPlacedEntryOrder("0"))
 	underTest.entryStands(autoorder.ContractOrderStateVo{

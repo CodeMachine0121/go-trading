@@ -13,7 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
-func TestNewStrategyBotRoundFailureDomainReadsWhatAFailedRoundMeans(t *testing.T) {
+func TestStrategyBotRoundFailureDomain_ReadsWhatAFailedRoundMeans(t *testing.T) {
 	testCases := []struct {
 		name               string
 		roundError         error

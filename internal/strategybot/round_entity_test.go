@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestStrategyBotRunRecordToDtoCarriesWhatAContractRoundSuggested(t *testing.T) {
+func TestStrategyBotRunRecord_ToDtoCarriesWhatAContractRoundSuggested(t *testing.T) {
 	runRecord := StrategyBotRunRecord{
 		RunNumber: 7, RanAt: time.Date(2026, 9, 24, 8, 0, 0, 0, time.UTC), Result: "sell",
 		SuggestedStake:     decimal.NewNullDecimal(decimal.NewFromInt(1000)),
@@ -28,7 +28,7 @@ func TestStrategyBotRunRecordToDtoCarriesWhatAContractRoundSuggested(t *testing.
 }
 
 // A spot round omits all three figures rather than sending them empty.
-func TestStrategyBotRunRecordToDtoLeavesASpotRoundAsItWas(t *testing.T) {
+func TestStrategyBotRunRecord_ToDtoLeavesASpotRoundAsItWas(t *testing.T) {
 	runRecord := StrategyBotRunRecord{
 		RunNumber: 7, Symbol: "ETHUSDT", RanAt: time.Date(2026, 9, 24, 8, 0, 0, 0, time.UTC), Result: "buy",
 		SuggestedStake: decimal.NewNullDecimal(decimal.NewFromInt(5000)),

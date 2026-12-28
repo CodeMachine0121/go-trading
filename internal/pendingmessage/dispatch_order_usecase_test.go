@@ -123,7 +123,7 @@ func (j *journalledDispatch) dispatch() (int, string) {
 	return deliveredCount, recorded.String()
 }
 
-func TestAQueuedMessageIsHandledInOneOrderWhateverComesOfIt(t *testing.T) {
+func TestPendingMessageUseCase_AQueuedMessageIsHandledInOneOrderWhateverComesOfIt(t *testing.T) {
 	expire := func(journal *journalledDispatch) { journal.message.ExpiresAt = journalLookedAt.Add(time.Second) }
 	refuse := func(journal *journalledDispatch) {
 		journal.answer.FailureReason = telegramdelivery.DeliveryFailureCredentialRejected
@@ -232,7 +232,7 @@ func TestAQueuedMessageIsHandledInOneOrderWhateverComesOfIt(t *testing.T) {
 }
 
 // A trim that fails still counts as this minute's: the next look goes straight to the queue.
-func TestATrimThatFailedIsNotTriedAgainWithinTheMinute(t *testing.T) {
+func TestPendingMessageUseCase_ATrimThatFailedIsNotTriedAgainWithinTheMinute(t *testing.T) {
 	queue := NewMockPendingMessageRepository(t)
 	mock.InOrder(
 		queue.EXPECT().DeleteSettledBefore(mock.Anything, mock.Anything).Return(errJournalStorage).Once(),
@@ -249,7 +249,7 @@ func TestATrimThatFailedIsNotTriedAgainWithinTheMinute(t *testing.T) {
 }
 
 // As many messages as allowed are in hand at once, and the next is taken when a place is free, oldest first.
-func TestMessagesAreSentSideBySideUpToTheLimit(t *testing.T) {
+func TestPendingMessageUseCase_MessagesAreSentSideBySideUpToTheLimit(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		queue := NewMockPendingMessageRepository(t)
 		waiting := []PendingMessage{}
@@ -291,7 +291,7 @@ func TestMessagesAreSentSideBySideUpToTheLimit(t *testing.T) {
 	})
 }
 
-func TestQueueingWhatABotSaysAboutItself(t *testing.T) {
+func TestPendingMessageUseCase_QueueingWhatABotSaysAboutItself(t *testing.T) {
 	queue := NewMockPendingMessageRepository(t)
 	queue.EXPECT().Enqueue(mock.Anything, PendingMessage{
 		StrategyBotID: 3, RecipientUserID: 7, Kind: "lifecycle", Text: "started", Status: "ready",
@@ -303,7 +303,7 @@ func TestQueueingWhatABotSaysAboutItself(t *testing.T) {
 		LifecycleMessageDto{StrategyBotID: 3, RecipientUserID: 7, Text: "started"}), errJournalStorage)
 }
 
-func TestAnAutoOrderMessageIsWorthSendingForAnHour(t *testing.T) {
+func TestPendingMessageDomain_AnAutoOrderMessageIsWorthSendingForAnHour(t *testing.T) {
 	message := NewAutoOrderPendingMessageDomain(3, 7, "filled", journalLookedAt)
 
 	assert.Equal(t, PendingMessage{

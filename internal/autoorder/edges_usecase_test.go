@@ -18,7 +18,7 @@ import (
 
 var errStorageWentAway = errors.New("the database went away")
 
-func TestAnAutoOrderWaitingForItsRetryIsNotTakenEarly(t *testing.T) {
+func TestContractAutoOrderUseCase_AnAutoOrderWaitingForItsRetryIsNotTakenEarly(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	waiting := anAutoOrder("long", "0.002", "0", "0")
 	waiting.NextAttemptAt = autoOrderRoundRanAt.Add(15 * time.Second)
@@ -31,7 +31,7 @@ func TestAnAutoOrderWaitingForItsRetryIsNotTakenEarly(t *testing.T) {
 	assert.Zero(t, *underTest.claims)
 }
 
-func TestAnAutoOrderAnotherReplicaStillHoldsIsLeftUntilItsClaimRunsOut(t *testing.T) {
+func TestContractAutoOrderUseCase_AnAutoOrderAnotherReplicaStillHoldsIsLeftUntilItsClaimRunsOut(t *testing.T) {
 	held := anAutoOrder("long", "", "0", "0")
 	held.NoOpenReason = "沒有部位規劃，不下單"
 	held.Status = string(autoorder.ContractAutoOrderExecuting)
@@ -51,7 +51,7 @@ func TestAnAutoOrderAnotherReplicaStillHoldsIsLeftUntilItsClaimRunsOut(t *testin
 	assert.Equal(t, string(autoorder.ContractAutoOrderNotPlaced), resumed.lastSaved(t).Outcome)
 }
 
-func TestASettledAutoOrderIsNeverTakenAgain(t *testing.T) {
+func TestContractAutoOrderUseCase_ASettledAutoOrderIsNeverTakenAgain(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	settled := anAutoOrder("long", "0.002", "0", "0")
 	settled.Status = string(autoorder.ContractAutoOrderSettled)
@@ -62,7 +62,7 @@ func TestASettledAutoOrderIsNeverTakenAgain(t *testing.T) {
 	assert.Zero(t, *underTest.claims)
 }
 
-func TestAnAutoOrderWithoutAContractTradingKeySendsNothing(t *testing.T) {
+func TestContractAutoOrderUseCase_AnAutoOrderWithoutAContractTradingKeySendsNothing(t *testing.T) {
 	testCases := []struct {
 		name     string
 		withdraw func(underTest autoOrderExecutionUnderTest)
@@ -90,7 +90,7 @@ func TestAnAutoOrderWithoutAContractTradingKeySendsNothing(t *testing.T) {
 	}
 }
 
-func TestAnAutoOrderWhoseKeyCannotBeOpenedSendsNothing(t *testing.T) {
+func TestContractAutoOrderUseCase_AnAutoOrderWhoseKeyCannotBeOpenedSendsNothing(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(anAutoOrder("long", "0.002", "0", "0"))
 	*underTest.unsealFailure = errors.New("the seal key changed")
@@ -102,7 +102,7 @@ func TestAnAutoOrderWhoseKeyCannotBeOpenedSendsNothing(t *testing.T) {
 	assert.Equal(t, "系統目前無法開啟你的幣安交易金鑰", settled.Reason)
 }
 
-func TestAnAutoOrderPassesTheVenuesOwnWordsOn(t *testing.T) {
+func TestContractAutoOrderUseCase_AnAutoOrderPassesTheVenuesOwnWordsOn(t *testing.T) {
 	testCases := []struct {
 		name           string
 		call           autoorder.ContractOrderCallVo
@@ -130,7 +130,7 @@ func TestAnAutoOrderPassesTheVenuesOwnWordsOn(t *testing.T) {
 	}
 }
 
-func TestATargetTheVenueRefusesIsNamedLoudly(t *testing.T) {
+func TestContractAutoOrderUseCase_ATargetTheVenueRefusesIsNamedLoudly(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(anAutoOrder("long", "0.002", "1.5", "3"))
 	underTest.entryIsNotAtTheVenue()
@@ -151,7 +151,7 @@ func TestATargetTheVenueRefusesIsNamedLoudly(t *testing.T) {
 	assert.Empty(t, underTest.lastPosition(t).TakeProfitClientID)
 }
 
-func TestAnOpenedOrderWithNoOpeningTimeIsNotRetriedForever(t *testing.T) {
+func TestContractAutoOrderUseCase_AnOpenedOrderWithNoOpeningTimeIsNotRetriedForever(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	opened := anOpenedOrder()
 	opened.OpenedAt = nil
@@ -167,7 +167,7 @@ func TestAnOpenedOrderWithNoOpeningTimeIsNotRetriedForever(t *testing.T) {
 	assert.True(t, settled.ProtectionMissing)
 }
 
-func TestAProtectiveOrderAlreadyAtTheVenueIsNotPlacedAgain(t *testing.T) {
+func TestContractAutoOrderUseCase_AProtectiveOrderAlreadyAtTheVenueIsNotPlacedAgain(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(anOpenedOrder())
 	underTest.botHolds("long", "0.002", "", "")
@@ -181,7 +181,7 @@ func TestAProtectiveOrderAlreadyAtTheVenueIsNotPlacedAgain(t *testing.T) {
 	assert.Equal(t, stopLossClientID, underTest.lastPosition(t).StopLossClientID)
 }
 
-func TestACloseTheVenueAlreadyFilledIsNotSentAgain(t *testing.T) {
+func TestContractAutoOrderUseCase_ACloseTheVenueAlreadyFilledIsNotSentAgain(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(anAutoOrder("flat", "", "0", "0"))
 	underTest.botHolds("long", "0.002", earlierStopLossID, earlierTakeProfitID)
@@ -198,7 +198,7 @@ func TestACloseTheVenueAlreadyFilledIsNotSentAgain(t *testing.T) {
 	assert.Equal(t, string(autoorder.ContractAutoOrderFilled), underTest.lastSaved(t).Outcome)
 }
 
-func TestAnAutoOrderWaitsWhenAnyStepOfACloseGetsNoClearAnswer(t *testing.T) {
+func TestContractAutoOrderUseCase_AnAutoOrderWaitsWhenAnyStepOfACloseGetsNoClearAnswer(t *testing.T) {
 	uncertain := autoorder.ContractOrderCallVo{Failure: autoorder.ContractOrderFailureUncertain}
 	testCases := []struct {
 		name   string
@@ -246,7 +246,7 @@ func TestAnAutoOrderWaitsWhenAnyStepOfACloseGetsNoClearAnswer(t *testing.T) {
 	}
 }
 
-func TestACloseTheVenueRefusesIsReported(t *testing.T) {
+func TestContractAutoOrderUseCase_ACloseTheVenueRefusesIsReported(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(anAutoOrder("flat", "", "0", "0"))
 	underTest.botHolds("long", "0.002", "", "")
@@ -262,7 +262,7 @@ func TestACloseTheVenueRefusesIsReported(t *testing.T) {
 	assert.Equal(t, "交易所不收這一筆：X", settled.Reason)
 }
 
-func TestARejectedKeyThatCannotBeAskedAboutAgainWaits(t *testing.T) {
+func TestContractAutoOrderUseCase_ARejectedKeyThatCannotBeAskedAboutAgainWaits(t *testing.T) {
 	testCases := []struct {
 		name         string
 		verification binancetradingkey.TradingKeyVerificationVo
@@ -292,7 +292,7 @@ func TestARejectedKeyThatCannotBeAskedAboutAgainWaits(t *testing.T) {
 	}
 }
 
-func TestAnAutoOrderReportsAQueueThatCannotBeRead(t *testing.T) {
+func TestContractAutoOrderUseCase_AnAutoOrderReportsAQueueThatCannotBeRead(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.failures.candidates = errStorageWentAway
 
@@ -301,7 +301,7 @@ func TestAnAutoOrderReportsAQueueThatCannotBeRead(t *testing.T) {
 	require.ErrorIs(t, err, errStorageWentAway)
 }
 
-func TestAnAutoOrderThatCannotReadWhatItDecidesOnWritesNothing(t *testing.T) {
+func TestContractAutoOrderUseCase_AnAutoOrderThatCannotReadWhatItDecidesOnWritesNothing(t *testing.T) {
 	testCases := []struct {
 		name string
 		fail func(failures *autoOrderStorageFailures)
@@ -326,7 +326,7 @@ func TestAnAutoOrderThatCannotReadWhatItDecidesOnWritesNothing(t *testing.T) {
 	}
 }
 
-func TestAnAutoOrderTakenOverMidWayLeavesEverythingToItsNewHolder(t *testing.T) {
+func TestContractAutoOrderUseCase_AnAutoOrderTakenOverMidWayLeavesEverythingToItsNewHolder(t *testing.T) {
 	// The first three settle at once on an order that opens nothing; the rest reach the venue first.
 	testCases := []struct {
 		name           string
@@ -387,7 +387,7 @@ func (a autoOrderExecutionUnderTest) openIsAlreadyFilled() {
 		}, autoorder.ContractOrderCallVo{}).Once()
 }
 
-func TestAReverseFindingItsOldSideGoneStillOpensTheNewOne(t *testing.T) {
+func TestContractAutoOrderUseCase_AReverseFindingItsOldSideGoneStillOpensTheNewOne(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(anAutoOrder("short", "0.003", "0", "0"))
 	underTest.botHolds("long", "0.002", "", "")
@@ -407,7 +407,7 @@ func TestAReverseFindingItsOldSideGoneStillOpensTheNewOne(t *testing.T) {
 	assert.Contains(t, underTest.onlyMessage(t).Text, "ℹ️ 幣安上已沒有這筆倉位")
 }
 
-func TestAnOpenedPositionWhoseKeyIsGoneIsHandedToTheOwner(t *testing.T) {
+func TestContractAutoOrderUseCase_AnOpenedPositionWhoseKeyIsGoneIsHandedToTheOwner(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(anOpenedOrder())
 	underTest.botHolds("long", "0.002", "", "")
@@ -420,7 +420,7 @@ func TestAnOpenedPositionWhoseKeyIsGoneIsHandedToTheOwner(t *testing.T) {
 	assert.True(t, settled.ProtectionMissing)
 }
 
-func TestAnAutoOrderWhoseSwitchesCannotBeTurnedOffIsNotSettled(t *testing.T) {
+func TestContractAutoOrderUseCase_AnAutoOrderWhoseSwitchesCannotBeTurnedOffIsNotSettled(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(anAutoOrder("long", "0.002", "0", "0"))
 	underTest.entryIsNotAtTheVenue()
@@ -439,7 +439,7 @@ func TestAnAutoOrderWhoseSwitchesCannotBeTurnedOffIsNotSettled(t *testing.T) {
 }
 
 // A close that does not go through leaves the old guards standing: the position is still open and still needs them.
-func TestACloseThatDoesNotGoThroughLeavesTheGuardsStanding(t *testing.T) {
+func TestContractAutoOrderUseCase_ACloseThatDoesNotGoThroughLeavesTheGuardsStanding(t *testing.T) {
 	testCases := []struct {
 		name   string
 		answer func(underTest autoOrderExecutionUnderTest)
@@ -478,7 +478,7 @@ func TestACloseThatDoesNotGoThroughLeavesTheGuardsStanding(t *testing.T) {
 	}
 }
 
-func TestAGuardTheVenueRefusesToTakeDownStillLetsTheCloseBeRecorded(t *testing.T) {
+func TestContractAutoOrderUseCase_AGuardTheVenueRefusesToTakeDownStillLetsTheCloseBeRecorded(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(anAutoOrder("flat", "", "0", "0"))
 	underTest.botHolds("long", "0.002", earlierStopLossID, "")
@@ -496,7 +496,7 @@ func TestAGuardTheVenueRefusesToTakeDownStillLetsTheCloseBeRecorded(t *testing.T
 }
 
 // A reverse whose close went through and whose open came too late, or was stopped, did something real and says so.
-func TestAReverseWhoseOpenIsHeldBackAfterItsCloseSaysItClosed(t *testing.T) {
+func TestContractAutoOrderUseCase_AReverseWhoseOpenIsHeldBackAfterItsCloseSaysItClosed(t *testing.T) {
 	testCases := []struct {
 		name           string
 		holdBack       func(underTest autoOrderExecutionUnderTest)
@@ -532,7 +532,7 @@ func TestAReverseWhoseOpenIsHeldBackAfterItsCloseSaysItClosed(t *testing.T) {
 }
 
 // A reverse that found its old side already gone did nothing itself, so an open held back after it is simply given up.
-func TestAReverseThatFoundNothingToCloseIsGivenUpWhenItsOpenIsTooLate(t *testing.T) {
+func TestContractAutoOrderUseCase_AReverseThatFoundNothingToCloseIsGivenUpWhenItsOpenIsTooLate(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	vanished := anAutoOrder("short", "0.003", "0", "0")
 	vanished.CloseDone = true

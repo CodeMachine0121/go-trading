@@ -124,7 +124,7 @@ func echoingSpotSave(_ context.Context, record SpotTradeRecord) (SpotTradeRecord
 	return record, nil
 }
 
-func TestSpotTradeRouterRecordTrade(t *testing.T) {
+func TestSpotTradeRecordHandler_SpotTradeRouterRecordTrade(t *testing.T) {
 	t.Run("a trade is recorded and answered with the json field names", func(t *testing.T) {
 		fixture := newSpotTradeRouterUnderTest(t)
 		fixture.spotTradeRecordRepository.EXPECT().FindOpenByOwnerSymbol(mock.Anything, mock.Anything, mock.Anything).
@@ -185,7 +185,7 @@ func TestSpotTradeRouterRecordTrade(t *testing.T) {
 	})
 }
 
-func TestSpotTradeRouterReads(t *testing.T) {
+func TestSpotTradeRecordHandler_SpotTradeRouterReads(t *testing.T) {
 	t.Run("the list narrows by the query and falls back on an unreadable limit", func(t *testing.T) {
 		fixture := newSpotTradeRouterUnderTest(t)
 		fixture.spotTradeRecordRepository.EXPECT().ListPageByOwner(mock.Anything, testsupport.SignedInViewerID, TradeListFilterVo{
@@ -270,7 +270,7 @@ func TestSpotTradeRouterReads(t *testing.T) {
 	})
 }
 
-func TestSpotTradeRouterChanges(t *testing.T) {
+func TestSpotTradeRecordHandler_SpotTradeRouterChanges(t *testing.T) {
 	t.Run("each change answers the trade as it now stands", func(t *testing.T) {
 		fixture := newSpotTradeRouterUnderTest(t)
 		fixture.spotTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(5)).Return(aHeldSpotTradeOf(testsupport.SignedInViewerID), nil).Maybe()
@@ -353,7 +353,7 @@ func TestSpotTradeRouterChanges(t *testing.T) {
 	})
 }
 
-func TestSpotTradeRouterTakesSeveralFillsAtOnce(t *testing.T) {
+func TestSpotTradeRecordHandler_SpotTradeRouterTakesSeveralFillsAtOnce(t *testing.T) {
 	t.Run("a batch answers the trade as it now stands, and a bad batch, body or trade is refused", func(t *testing.T) {
 		fixture := newSpotTradeRouterUnderTest(t)
 		fixture.spotTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(5)).Return(aHeldSpotTradeOf(testsupport.SignedInViewerID), nil).Maybe()

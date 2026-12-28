@@ -8,7 +8,7 @@ import (
 )
 
 // The owner reads exactly these words.
-func TestTheMessageOfAnAutoOrder(t *testing.T) {
+func TestContractAutoOrderMessageDomain_TheMessageOfAnAutoOrder(t *testing.T) {
 	testCases := []struct {
 		name     string
 		target   string

@@ -18,7 +18,7 @@ func feeRatesOf(makerFeeRate string, takerFeeRate string) TradeJournalSettingDom
 	}.ToDomain()
 }
 
-func TestTradeJournalSettingDomainPricesFills(t *testing.T) {
+func TestTradeJournalSettingDomain_PricesFills(t *testing.T) {
 	t.Run("a taker fill pays the taker rate", func(t *testing.T) {
 		fee, rateMissing := feeRatesOf("0.02", "0.05").FeeFor(
 			decimal.RequireFromString("97905"), decimal.RequireFromString("0.030"), TradeFillLiquidityTaker)
@@ -67,7 +67,7 @@ func TestTradeJournalSettingDomainPricesFills(t *testing.T) {
 	})
 }
 
-func TestTradeJournalSettingDomainFeeRates(t *testing.T) {
+func TestTradeJournalSettingDomain_FeeRates(t *testing.T) {
 	t.Run("rates are kept and a rate change never reaches the seeding marker", func(t *testing.T) {
 		seededAt := ledgerNow
 		setting := TradeJournalSetting{DefaultMistakeTagsSeededAt: &seededAt}.ToDomain()
@@ -129,7 +129,7 @@ func TestNewTradeTagDomain(t *testing.T) {
 	}
 }
 
-func TestTradeStatisticsPeriodDomain(t *testing.T) {
+func TestTradeStatisticsPeriodDomain_Since(t *testing.T) {
 	testCases := []struct {
 		period        string
 		expectedValue string
@@ -159,7 +159,7 @@ func TestTradeStatisticsPeriodDomain(t *testing.T) {
 	})
 }
 
-func TestFundingSettlementScheduleDomain(t *testing.T) {
+func TestFundingSettlementScheduleDomain_IsDueBetween(t *testing.T) {
 	fourHours := 4
 	eightHourSchedule := contractmarketdata.NewFundingSettlementScheduleDomain(tradingsymbol.ContractTradingSymbol{})
 	fourHourSchedule := contractmarketdata.NewFundingSettlementScheduleDomain(

@@ -26,7 +26,7 @@ func aContractBotWrite() StrategyBotWriteDto {
 	}
 }
 
-func TestStrategyBotDomainReadsWhichKindOfMarketABotEats(t *testing.T) {
+func TestStrategyBotDomain_ReadsWhichKindOfMarketABotEats(t *testing.T) {
 	t.Run("saying nothing is a spot bot", func(t *testing.T) {
 		writeDto := aContractBotWrite()
 		writeDto.MarketDataKind = ""
@@ -57,7 +57,7 @@ func TestStrategyBotDomainReadsWhichKindOfMarketABotEats(t *testing.T) {
 	})
 }
 
-func TestStrategyBotDomainReadsAContractBotsLeverage(t *testing.T) {
+func TestStrategyBotDomain_ReadsAContractBotsLeverage(t *testing.T) {
 	testCases := []struct {
 		name             string
 		declared         string
@@ -91,7 +91,7 @@ func TestStrategyBotDomainReadsAContractBotsLeverage(t *testing.T) {
 	}
 }
 
-func TestStrategyBotDomainStillRefusesASpotBotLeverage(t *testing.T) {
+func TestStrategyBotDomain_StillRefusesASpotBotLeverage(t *testing.T) {
 	writeDto := aContractBotWrite()
 	writeDto.MarketDataKind = ""
 	writeDto.DeclaredLeverage = decimal.NewFromInt(3)
@@ -102,7 +102,7 @@ func TestStrategyBotDomainStillRefusesASpotBotLeverage(t *testing.T) {
 	assert.ErrorContains(t, err, "現貨是拿現金換東西，沒有人借錢給你")
 }
 
-func TestStrategyBotDomainFollowsOnlyRulesOfItsOwnKind(t *testing.T) {
+func TestStrategyBotDomain_FollowsOnlyRulesOfItsOwnKind(t *testing.T) {
 	contractBot, err := NewStrategyBotDomain(aContractBotWrite())
 	require.NoError(t, err)
 
@@ -123,7 +123,7 @@ func TestStrategyBotDomainFollowsOnlyRulesOfItsOwnKind(t *testing.T) {
 	assert.ErrorContains(t, contractFollowingSpot, "這台機器人吃的是合約行情，那份交易策略吃的是 K 線")
 }
 
-func TestMarketDataKindDomainKeepsABotsKindOnARewrite(t *testing.T) {
+func TestStrategyBotMarketDataKindDomain_KeepsABotsKindOnARewrite(t *testing.T) {
 	spotKind, _ := market.NewMarketDataKindDomain("kCandle")
 	contractKind, _ := market.NewMarketDataKindDomain("contractKCandle")
 
@@ -163,7 +163,7 @@ func aLadderToppingAt(maximumLeverage int) []contractmarketdata.ContractMaintena
 	}
 }
 
-func TestContractStrategyBotMarketDomainAdmitsOnlyAFollowedContract(t *testing.T) {
+func TestContractStrategyBotMarketDomain_AdmitsOnlyAFollowedContract(t *testing.T) {
 	testCases := []struct {
 		name            string
 		symbol          tradingsymbol.ContractTradingSymbol
@@ -205,7 +205,7 @@ func TestContractStrategyBotMarketDomainAdmitsOnlyAFollowedContract(t *testing.T
 	}
 }
 
-func TestStrategyBotMarketDomainNamesTheActOnAContractAccount(t *testing.T) {
+func TestStrategyBotMarketDomain_NamesTheActOnAContractAccount(t *testing.T) {
 	testCases := []struct {
 		tradingMode    position.ContractTradingModeVo
 		verdict        position.SignalVo
@@ -233,7 +233,7 @@ func TestStrategyBotMarketDomainNamesTheActOnAContractAccount(t *testing.T) {
 	}
 }
 
-func TestStrategyBotMarketDomainLeavesASpotAccountAsItWas(t *testing.T) {
+func TestStrategyBotMarketDomain_LeavesASpotAccountAsItWas(t *testing.T) {
 	market := NewStrategyBotMarketDomain("kCandle", "")
 
 	assert.Equal(t, "出場", market.HeadlineVerb(position.NewSignalDomain(position.SignalSell)))
@@ -244,7 +244,7 @@ func TestStrategyBotMarketDomainLeavesASpotAccountAsItWas(t *testing.T) {
 	assert.Empty(t, market.TradingModeInWords())
 }
 
-func TestStrategyBotMarketDomainLabelsAContract(t *testing.T) {
+func TestStrategyBotMarketDomain_LabelsAContract(t *testing.T) {
 	testCases := []struct {
 		tradingMode   string
 		expectedWords string
@@ -266,7 +266,7 @@ func TestStrategyBotMarketDomainLabelsAContract(t *testing.T) {
 	}
 }
 
-func TestStrategyBotMarketDomainGuessesNothingForAModeItCannotRead(t *testing.T) {
+func TestStrategyBotMarketDomain_GuessesNothingForAModeItCannotRead(t *testing.T) {
 	market := NewStrategyBotMarketDomain("contractKCandle", "spot")
 	signal := position.NewSignalDomain(position.SignalSell)
 
@@ -297,7 +297,7 @@ func contractPlanAt100(
 	return positionPlan.PlanFor(target, decimal.NewFromInt(100), true)
 }
 
-func TestPositionPlanDomainSizesALongContractPosition(t *testing.T) {
+func TestPositionPlanDomain_SizesALongContractPosition(t *testing.T) {
 	positionPlanDto, suggests := contractPlanAt100(t, aContractPositionPlanSettings(), position.TargetPositionLong)
 
 	require.True(t, suggests)
@@ -312,7 +312,7 @@ func TestPositionPlanDomainSizesALongContractPosition(t *testing.T) {
 	assert.False(t, positionPlanDto.LiquidatesBeforeStop)
 }
 
-func TestPositionPlanDomainTurnsBothExitsRoundForAShortContractPosition(t *testing.T) {
+func TestPositionPlanDomain_TurnsBothExitsRoundForAShortContractPosition(t *testing.T) {
 	positionPlanDto, suggests := contractPlanAt100(t, aContractPositionPlanSettings(), position.TargetPositionShort)
 
 	require.True(t, suggests)
@@ -324,7 +324,7 @@ func TestPositionPlanDomainTurnsBothExitsRoundForAShortContractPosition(t *testi
 	assert.Equal(t, "200", positionPlanDto.GainAtTarget.String())
 }
 
-func TestPositionPlanDomainWarnsOfAStopTheMarginCannotReach(t *testing.T) {
+func TestPositionPlanDomain_WarnsOfAStopTheMarginCannotReach(t *testing.T) {
 	testCases := []struct {
 		name          string
 		leverage      int64
@@ -350,7 +350,7 @@ func TestPositionPlanDomainWarnsOfAStopTheMarginCannotReach(t *testing.T) {
 }
 
 // A spot plan borrows nothing, so even a 100% stop is never a close-out.
-func TestPositionPlanDomainNeverWarnsASpotPlanOfAClose(t *testing.T) {
+func TestPositionPlanDomain_NeverWarnsASpotPlanOfAClose(t *testing.T) {
 	settings := aContractPositionPlanSettings()
 	settings.Leverage = decimal.Zero
 	settings.StopLossPercentage = decimal.NewFromInt(100)
@@ -362,13 +362,13 @@ func TestPositionPlanDomainNeverWarnsASpotPlanOfAClose(t *testing.T) {
 	assert.False(t, positionPlanDto.LiquidatesBeforeStop)
 }
 
-func TestPositionPlanDomainSuggestsNothingWhenAContractRoundCloses(t *testing.T) {
+func TestPositionPlanDomain_SuggestsNothingWhenAContractRoundCloses(t *testing.T) {
 	_, suggests := contractPlanAt100(t, aContractPositionPlanSettings(), position.TargetPositionFlat)
 
 	assert.False(t, suggests)
 }
 
-func TestPositionPlanDomainSaysAContractMarginCannotBePutDown(t *testing.T) {
+func TestPositionPlanDomain_SaysAContractMarginCannotBePutDown(t *testing.T) {
 	settings := aContractPositionPlanSettings()
 	settings.SizingMode = string(position.PositionSizingModeFixedAmount)
 	settings.SizingValue = decimal.NewFromInt(2000)
@@ -403,7 +403,7 @@ func aContractRound() StrategyBotRoundDto {
 	return round
 }
 
-func TestStrategyBotMessageSpeaksOfAContractAccount(t *testing.T) {
+func TestStrategyBotMessageDomain_SpeaksOfAContractAccount(t *testing.T) {
 	message := NewStrategyBotMessageDomain(aContractRound()).Text()
 	lines := strings.Split(message, "\n")
 
@@ -418,7 +418,7 @@ func TestStrategyBotMessageSpeaksOfAContractAccount(t *testing.T) {
 	assert.Contains(t, message, "　・A（1h）：賣出")
 }
 
-func TestStrategyBotMessageWarnsOfAContractStopBeyondTheMargin(t *testing.T) {
+func TestStrategyBotMessageDomain_WarnsOfAContractStopBeyondTheMargin(t *testing.T) {
 	round := aContractRound()
 	settings := aContractPositionPlanSettings()
 	settings.Leverage = decimal.NewFromInt(10)
@@ -431,7 +431,7 @@ func TestStrategyBotMessageWarnsOfAContractStopBeyondTheMargin(t *testing.T) {
 	assert.Contains(t, message, "還沒到止損就會先被強制平倉")
 }
 
-func TestStrategyBotMessageSaysAContractPriceCouldNotBeRead(t *testing.T) {
+func TestStrategyBotMessageDomain_SaysAContractPriceCouldNotBeRead(t *testing.T) {
 	round := aContractRound()
 	round.HasReference = false
 	round.HasPositionPlan = false
@@ -441,7 +441,7 @@ func TestStrategyBotMessageSaysAContractPriceCouldNotBeRead(t *testing.T) {
 	assert.Contains(t, message, "💰 參考價 目前讀不到這個交易標的的最新合約 K 線")
 }
 
-func TestStrategyBotMessageNamesTheSideAContractCloseIsAbout(t *testing.T) {
+func TestStrategyBotMessageDomain_NamesTheSideAContractCloseIsAbout(t *testing.T) {
 	round := aContractRound()
 	round.ContractTradingMode = "longOnly"
 	round.HasPositionPlan = false
@@ -453,7 +453,7 @@ func TestStrategyBotMessageNamesTheSideAContractCloseIsAbout(t *testing.T) {
 	assert.NotContains(t, message, "建議部位")
 }
 
-func TestStrategyBotMarketDomainRefusesAContractRoundWhoseCandlesStoppedArriving(t *testing.T) {
+func TestStrategyBotMarketDomain_RefusesAContractRoundWhoseCandlesStoppedArriving(t *testing.T) {
 	now := time.Date(2026, 9, 24, 10, 0, 30, 0, time.UTC)
 
 	testCases := []struct {
@@ -492,7 +492,7 @@ func TestStrategyBotMarketDomainRefusesAContractRoundWhoseCandlesStoppedArriving
 }
 
 // Spot markets close, so an old newest candle is not refused.
-func TestStrategyBotMarketDomainDoesNotAskASpotRoundHowOldItsCandlesAre(t *testing.T) {
+func TestStrategyBotMarketDomain_DoesNotAskASpotRoundHowOldItsCandlesAre(t *testing.T) {
 	now := time.Date(2026, 9, 24, 10, 0, 30, 0, time.UTC)
 	spot := NewStrategyBotMarketDomain("kCandle", "")
 
@@ -500,7 +500,7 @@ func TestStrategyBotMarketDomainDoesNotAskASpotRoundHowOldItsCandlesAre(t *testi
 	assert.NoError(t, spot.CheckCurrentMarket(time.Time{}, false, now))
 }
 
-func TestStrategyBotMessageSuggestsOneTimesForAContractBotSavedWithoutLeverage(t *testing.T) {
+func TestStrategyBotMessageDomain_SuggestsOneTimesForAContractBotSavedWithoutLeverage(t *testing.T) {
 	writeDto := aContractBotWrite()
 	writeDto.PositionPlan = PositionPlanSettingsDto{Capital: decimal.NewFromInt(1000)}
 	bot, err := NewStrategyBotDomain(writeDto)
@@ -519,7 +519,7 @@ func TestStrategyBotMessageSuggestsOneTimesForAContractBotSavedWithoutLeverage(t
 	assert.Contains(t, message, "　・保證金 1000（1 倍槓桿，名目 1000）")
 }
 
-func TestABotFollowsATradingStrategyOfItsOwnKind(t *testing.T) {
+func TestStrategyBotMarketDataKindDomain_ABotFollowsATradingStrategyOfItsOwnKind(t *testing.T) {
 	kCandleKind, err := market.NewMarketDataKindDomain("kCandle")
 	require.NoError(t, err)
 	contractKind, err := market.NewMarketDataKindDomain("contractKCandle")

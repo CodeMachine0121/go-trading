@@ -13,7 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
-func TestStrategyBotToDtoCarriesWhatTheListIsReadFor(t *testing.T) {
+func TestStrategyBot_ToDtoCarriesWhatTheListIsReadFor(t *testing.T) {
 	strategyBot := StrategyBot{
 		ID: 3, OwnerID: 7, Name: "早盤突破",
 		TradingStrategyID:      9,
@@ -35,7 +35,7 @@ func TestStrategyBotToDtoCarriesWhatTheListIsReadFor(t *testing.T) {
 	assert.Equal(t, string(StrategyBotHaltScriptFailed), botDto.HaltReason)
 }
 
-func TestStrategyBotToDtoNamesTheRulesItFollows(t *testing.T) {
+func TestStrategyBot_ToDtoNamesTheRulesItFollows(t *testing.T) {
 	strategyBot := StrategyBot{
 		ID: 3, OwnerID: 7, Name: "早盤突破",
 		TradingStrategyID: 9,
@@ -49,14 +49,14 @@ func TestStrategyBotToDtoNamesTheRulesItFollows(t *testing.T) {
 }
 
 // A bot read without its association shows no name rather than a stale copy.
-func TestStrategyBotToDtoKeepsNoCopyOfTheRulesName(t *testing.T) {
+func TestStrategyBot_ToDtoKeepsNoCopyOfTheRulesName(t *testing.T) {
 	botDto := StrategyBot{ID: 3, TradingStrategyID: 9}.ToDto()
 
 	assert.Equal(t, uint(9), botDto.TradingStrategyID)
 	assert.Empty(t, botDto.TradingStrategyName)
 }
 
-func TestStrategyBotToDtoCarriesTheAutoOrderSwitch(t *testing.T) {
+func TestStrategyBot_ToDtoCarriesTheAutoOrderSwitch(t *testing.T) {
 	testCases := []struct {
 		name             string
 		autoOrderEnabled bool
@@ -74,7 +74,7 @@ func TestStrategyBotToDtoCarriesTheAutoOrderSwitch(t *testing.T) {
 	}
 }
 
-func TestStrategyBotToDtoShowsEachWatchedSymbolInTheBotsOrder(t *testing.T) {
+func TestStrategyBot_ToDtoShowsEachWatchedSymbolInTheBotsOrder(t *testing.T) {
 	testCases := []struct {
 		name                      string
 		marketDataKind            string

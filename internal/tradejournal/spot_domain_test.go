@@ -121,7 +121,7 @@ func TestNewOpeningSpotTradeRecordDomain(t *testing.T) {
 	}
 }
 
-func TestSpotTradeRecordDomainBuysAndSells(t *testing.T) {
+func TestSpotTradeRecordDomain_BuysAndSells(t *testing.T) {
 	t.Run("selling part keeps the trade held", func(t *testing.T) {
 		recordDomain := openingSpotTrade(t, "taiwanStock", "2330", spotBuy(0, spotBoughtAt, "1050", "1000"))
 
@@ -218,7 +218,7 @@ func closedSpotTrade(t *testing.T) SpotTradeRecordDomain {
 	return recordDomain
 }
 
-func TestSpotTradeRecordDomainLocksAClosedTrade(t *testing.T) {
+func TestSpotTradeRecordDomain_LocksAClosedTrade(t *testing.T) {
 	testCases := []struct {
 		name            string
 		change          func(recordDomain *SpotTradeRecordDomain) error
@@ -266,7 +266,7 @@ func TestSpotTradeRecordDomainLocksAClosedTrade(t *testing.T) {
 	})
 }
 
-func TestSpotTradeRecordDomainPlansReviewsAndTags(t *testing.T) {
+func TestSpotTradeRecordDomain_PlansReviewsAndTags(t *testing.T) {
 	t.Run("the plan changes while held", func(t *testing.T) {
 		recordDomain := openingSpotTrade(t, "taiwanStock", "2330", spotBuy(1, spotBoughtAt, "1050", "600"))
 
@@ -377,7 +377,7 @@ func TestSpotTradeRecordDomainPlansReviewsAndTags(t *testing.T) {
 	})
 }
 
-func TestSpotTradeMarketDomain(t *testing.T) {
+func TestSpotTradeMarketDomain_CheckQuantity(t *testing.T) {
 	testCases := []struct {
 		name             string
 		market           string
@@ -405,7 +405,7 @@ func TestSpotTradeMarketDomain(t *testing.T) {
 	})
 }
 
-func TestSpotTradeRecordDomainAddsSeveralFillsTogether(t *testing.T) {
+func TestSpotTradeRecordDomain_AddsSeveralFillsTogether(t *testing.T) {
 	manyBuys := func(count int) []SpotTradeFill {
 		fills := make([]SpotTradeFill, 0, count)
 		for index := range count {
@@ -485,7 +485,7 @@ func spotRecordOf(status string, plannedStopLossPrice decimal.NullDecimal, fills
 	}.ToDomain()
 }
 
-func TestSpotTradeOutcomeDomain(t *testing.T) {
+func TestSpotTradeOutcomeDomain_Outcome(t *testing.T) {
 	soldAt := spotBoughtAt.Add(26 * time.Hour)
 	withFee := func(fill SpotTradeFill, fee string) SpotTradeFill {
 		fill.Fee = decimal.RequireFromString(fee)
@@ -622,7 +622,7 @@ func spotBuyRound() JournalLinkRoundDto {
 	}
 }
 
-func TestSpotTradePrefillDomain(t *testing.T) {
+func TestSpotTradePrefillDomain_Prefill(t *testing.T) {
 	heldTrade := SpotTradeRecord{
 		ID: 5, Market: "taiwanStock", Status: "open",
 		Fills: []SpotTradeFill{spotBuy(1, spotBoughtAt, "1050", "1000"), spotSell(2, spotBoughtAt.Add(time.Hour), "1100", "400")},
@@ -704,7 +704,7 @@ func TestSpotTradePrefillDomain(t *testing.T) {
 	})
 }
 
-func TestSpotTradeLiveComparisonDomain(t *testing.T) {
+func TestSpotTradeLiveComparisonDomain_Compose(t *testing.T) {
 	strategyID := uint(11)
 	firstClose := time.Date(2026, 9, 10, 5, 0, 0, 0, time.UTC)
 	trade := func(id uint, symbol string, openedAt time.Time, closedAt time.Time, netProfit string, slippage *float64) SpotTradeRecordDto {
@@ -785,7 +785,7 @@ func closedSpotSummary(
 	}
 }
 
-func TestSpotTradeStatisticsDomain(t *testing.T) {
+func TestSpotTradeStatisticsDomain_Statistics(t *testing.T) {
 	closedAt := time.Date(2026, 9, 20, 5, 0, 0, 0, time.UTC)
 
 	t.Run("each market is summed on its own and never added across currencies", func(t *testing.T) {

@@ -43,7 +43,7 @@ func aStoredContractStrategyBotRow() StrategyBot {
 	return bot
 }
 
-func TestStrategyBotRouterCreatesAContractBotAndAnswersWithItsKind(t *testing.T) {
+func TestStrategyBotHandler_CreatesAContractBotAndAnswersWithItsKind(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, uint(9)).
 		Return(tradingstrategy.TradingStrategy{
@@ -78,7 +78,7 @@ func TestStrategyBotRouterCreatesAContractBotAndAnswersWithItsKind(t *testing.T)
 	}, answer.PositionPlan)
 }
 
-func TestStrategyBotRouterRefusesAContractBotWatchingAnUnfollowedContract(t *testing.T) {
+func TestStrategyBotHandler_RefusesAContractBotWatchingAnUnfollowedContract(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, uint(9)).
 		Return(tradingstrategy.TradingStrategy{
@@ -95,7 +95,7 @@ func TestStrategyBotRouterRefusesAContractBotWatchingAnUnfollowedContract(t *tes
 	assert.Contains(t, response.Body.String(), "請先把它加進合約追蹤名單")
 }
 
-func TestStrategyBotRouterListsOneKindOfBotWhenAsked(t *testing.T) {
+func TestStrategyBotHandler_ListsOneKindOfBotWhenAsked(t *testing.T) {
 	testCases := []struct {
 		name          string
 		target        string
@@ -138,7 +138,7 @@ func TestStrategyBotRouterListsOneKindOfBotWhenAsked(t *testing.T) {
 	}
 }
 
-func TestStrategyBotRouterAnswersASpotBotsPlanWithoutLeverage(t *testing.T) {
+func TestStrategyBotHandler_AnswersASpotBotsPlanWithoutLeverage(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
 	storedRow := aStoredStrategyBotRow(StrategyBotStopped)
 	storedRow.PositionPlanCapital = decimal.NewFromInt(50000)
@@ -166,7 +166,7 @@ func (s strategyBotRouterUnderTest) expectTheContractBotCanBeSaved() {
 		Return(nil, nil).Maybe()
 }
 
-func TestStrategyBotRouterCarriesTheDirectionAndNotificationsBothWays(t *testing.T) {
+func TestStrategyBotHandler_CarriesTheDirectionAndNotificationsBothWays(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
 	fixture.expectTheContractBotCanBeSaved()
 	fixture.strategyBotRepository.EXPECT().Save(mock.Anything, mock.Anything).
@@ -188,7 +188,7 @@ func TestStrategyBotRouterCarriesTheDirectionAndNotificationsBothWays(t *testing
 	assert.Equal(t, map[string]bool{"buy": false, "sell": true, "hold": true}, answer.Notifications)
 }
 
-func TestStrategyBotRouterAnswersASpotBotWithoutADirection(t *testing.T) {
+func TestStrategyBotHandler_AnswersASpotBotWithoutADirection(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
 	fixture.strategyBotRepository.EXPECT().FindByID(mock.Anything, uint(3)).
 		Return(aStoredStrategyBotRow(StrategyBotStopped), nil).Once()
@@ -202,7 +202,7 @@ func TestStrategyBotRouterAnswersASpotBotWithoutADirection(t *testing.T) {
 	assert.Equal(t, map[string]any{"buy": true, "sell": true, "hold": false}, answer["notifications"])
 }
 
-func TestStrategyBotRouterNamesWhyABotCannotTurnAround(t *testing.T) {
+func TestStrategyBotHandler_NamesWhyABotCannotTurnAround(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
 	fixture.expectTheContractBotCanBeSaved()
 	stored := aStoredContractStrategyBotRow()
@@ -221,7 +221,7 @@ func TestStrategyBotRouterNamesWhyABotCannotTurnAround(t *testing.T) {
 	assert.Equal(t, "tradingDirectionAutoOrderOn", answer["reason"])
 }
 
-func TestStrategyBotRouterRefusesAnEmptyDirectionAsABadRequest(t *testing.T) {
+func TestStrategyBotHandler_RefusesAnEmptyDirectionAsABadRequest(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
 	fixture.expectTheContractBotCanBeSaved()
 	// No Save expectation: a refused bot is never saved.

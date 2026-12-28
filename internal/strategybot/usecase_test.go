@@ -189,7 +189,7 @@ func storedBot(runState strategybot.StrategyBotRunStateVo) strategybot.StrategyB
 	}
 }
 
-func TestStrategyBotUseCaseCreateChecksTheNamedTradingStrategyIsThisPersons(t *testing.T) {
+func TestStrategyBotUseCase_CreateChecksTheNamedTradingStrategyIsThisPersons(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 
 	underTest.expectTheNamedTradingStrategyIsThisPersons()
@@ -212,7 +212,7 @@ func TestStrategyBotUseCaseCreateChecksTheNamedTradingStrategyIsThisPersons(t *t
 	assert.Equal(t, string(strategybot.StrategyBotStopped), botDto.RunState)
 }
 
-func TestStrategyBotUseCaseCreateRefusesATradingStrategyThisPersonCannotSee(t *testing.T) {
+func TestStrategyBotUseCase_CreateRefusesATradingStrategyThisPersonCannotSee(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 
 	underTest.tradingStrategyRepository.EXPECT().
@@ -228,7 +228,7 @@ func TestStrategyBotUseCaseCreateRefusesATradingStrategyThisPersonCannotSee(t *t
 	require.ErrorIs(t, err, tradingstrategy.ErrTradingStrategyNotFound)
 }
 
-func TestStrategyBotUseCaseReadsAndListsOnlyThisPersonsBots(t *testing.T) {
+func TestStrategyBotUseCase_ReadsAndListsOnlyThisPersonsBots(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 
 	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
@@ -245,7 +245,7 @@ func TestStrategyBotUseCaseReadsAndListsOnlyThisPersonsBots(t *testing.T) {
 	require.ErrorIs(t, err, strategybot.ErrStrategyBotNotFound)
 }
 
-func TestStrategyBotUseCaseListHandsBackAnEmptyListRatherThanARefusal(t *testing.T) {
+func TestStrategyBotUseCase_ListHandsBackAnEmptyListRatherThanARefusal(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 
 	underTest.strategyBotRepository.EXPECT().
@@ -259,7 +259,7 @@ func TestStrategyBotUseCaseListHandsBackAnEmptyListRatherThanARefusal(t *testing
 	assert.Empty(t, botDtos)
 }
 
-func TestStrategyBotUseCaseUpdateRefusesWhileTheBotIsRunning(t *testing.T) {
+func TestStrategyBotUseCase_UpdateRefusesWhileTheBotIsRunning(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 
 	underTest.expectTheNamedTradingStrategyIsThisPersons()
@@ -276,7 +276,7 @@ func TestStrategyBotUseCaseUpdateRefusesWhileTheBotIsRunning(t *testing.T) {
 	require.ErrorIs(t, err, strategybot.ErrStrategyBotRunning)
 }
 
-func TestStrategyBotUseCaseDeleteDoesNotAskForAStopFirst(t *testing.T) {
+func TestStrategyBotUseCase_DeleteDoesNotAskForAStopFirst(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 
 	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
@@ -287,7 +287,7 @@ func TestStrategyBotUseCaseDeleteDoesNotAskForAStopFirst(t *testing.T) {
 		context.Background(), strategyBotOwnerID, strategyBotID))
 }
 
-func TestStrategyBotUseCaseDeleteKeepsABotWhoseEntryOrderStillRests(t *testing.T) {
+func TestStrategyBotUseCase_DeleteKeepsABotWhoseEntryOrderStillRests(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 	*underTest.outstandingEntry = true
 	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
@@ -301,7 +301,7 @@ func TestStrategyBotUseCaseDeleteKeepsABotWhoseEntryOrderStillRests(t *testing.T
 	assert.Contains(t, err.Error(), "這台機器人還有一張進場單掛在幣安上，請先關掉自動下單，等它撤單後再刪除")
 }
 
-func TestStrategyBotUseCaseDeleteReportsEntryOrdersThatCannotBeRead(t *testing.T) {
+func TestStrategyBotUseCase_DeleteReportsEntryOrdersThatCannotBeRead(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 	*underTest.autoOrderReadFailure = errors.New("the database went away")
 	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
@@ -314,7 +314,7 @@ func TestStrategyBotUseCaseDeleteReportsEntryOrdersThatCannotBeRead(t *testing.T
 	assert.NotErrorIs(t, err, strategybot.ErrStrategyBotAutoOrderEntryOutstanding)
 }
 
-func TestStrategyBotUseCaseStartRefusesWithNowhereToBeSpokenTo(t *testing.T) {
+func TestStrategyBotUseCase_StartRefusesWithNowhereToBeSpokenTo(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 
 	underTest.telegramDeliveryRepository.EXPECT().
@@ -331,7 +331,7 @@ func TestStrategyBotUseCaseStartRefusesWithNowhereToBeSpokenTo(t *testing.T) {
 	require.ErrorIs(t, err, strategybot.ErrStrategyBotDeliveryNotConfigured)
 }
 
-func TestStrategyBotUseCaseStartRefusesAtTheRunningLimitWithoutStoppingAnything(t *testing.T) {
+func TestStrategyBotUseCase_StartRefusesAtTheRunningLimitWithoutStoppingAnything(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 
 	underTest.telegramDeliveryRepository.EXPECT().
@@ -348,7 +348,7 @@ func TestStrategyBotUseCaseStartRefusesAtTheRunningLimitWithoutStoppingAnything(
 	require.ErrorIs(t, err, strategybot.ErrStrategyBotRunningLimitReached)
 }
 
-func TestStrategyBotUseCaseStartPutsTheBotToWorkDueImmediately(t *testing.T) {
+func TestStrategyBotUseCase_StartPutsTheBotToWorkDueImmediately(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 
 	stopped := storedBot(strategybot.StrategyBotStopped)
@@ -379,7 +379,7 @@ func TestStrategyBotUseCaseStartPutsTheBotToWorkDueImmediately(t *testing.T) {
 	assert.Equal(t, string(strategybot.StrategyBotRunning), botDto.RunState)
 }
 
-func TestStrategyBotUseCaseStartingAlreadyRunningChangesNothing(t *testing.T) {
+func TestStrategyBotUseCase_StartingAlreadyRunningChangesNothing(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 
 	running := storedBot(strategybot.StrategyBotRunning)
@@ -399,7 +399,7 @@ func TestStrategyBotUseCaseStartingAlreadyRunningChangesNothing(t *testing.T) {
 	assert.Equal(t, string(position.SignalBuy), botDto.WatchedSymbols[0].LastSentSignal)
 }
 
-func TestStrategyBotUseCaseStoppingAnAlreadyStoppedBotIsNotAFailure(t *testing.T) {
+func TestStrategyBotUseCase_StoppingAnAlreadyStoppedBotIsNotAFailure(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 
 	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
@@ -414,7 +414,7 @@ func TestStrategyBotUseCaseStoppingAnAlreadyStoppedBotIsNotAFailure(t *testing.T
 	assert.Equal(t, string(strategybot.StrategyBotStopped), botDto.RunState)
 }
 
-func TestStrategyBotUseCaseStopRefusesToTouchSomebodyElsesBot(t *testing.T) {
+func TestStrategyBotUseCase_StopRefusesToTouchSomebodyElsesBot(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 
 	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
@@ -426,7 +426,7 @@ func TestStrategyBotUseCaseStopRefusesToTouchSomebodyElsesBot(t *testing.T) {
 	require.ErrorIs(t, err, strategybot.ErrStrategyBotNotFound)
 }
 
-func TestStrategyBotUseCaseReportsStorageThatCouldNotAnswer(t *testing.T) {
+func TestStrategyBotUseCase_ReportsStorageThatCouldNotAnswer(t *testing.T) {
 	testCases := []struct {
 		name    string
 		arrange func(underTest strategyBotUseCaseUnderTest)
@@ -587,7 +587,7 @@ func TestStrategyBotUseCaseReportsStorageThatCouldNotAnswer(t *testing.T) {
 	}
 }
 
-func TestStrategyBotUseCaseRewriteRefusesATradingStrategyThisPersonCannotSee(t *testing.T) {
+func TestStrategyBotUseCase_RewriteRefusesATradingStrategyThisPersonCannotSee(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 
 	underTest.tradingStrategyRepository.EXPECT().
@@ -605,7 +605,7 @@ func TestStrategyBotUseCaseRewriteRefusesATradingStrategyThisPersonCannotSee(t *
 	require.ErrorIs(t, err, tradingstrategy.ErrTradingStrategyNotFound)
 }
 
-func TestStrategyBotUseCaseTellsItsOwnerWhenABotStartsAndStops(t *testing.T) {
+func TestStrategyBotUseCase_TellsItsOwnerWhenABotStartsAndStops(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 
 	underTest.telegramDeliveryRepository.EXPECT().
@@ -626,7 +626,7 @@ func TestStrategyBotUseCaseTellsItsOwnerWhenABotStartsAndStops(t *testing.T) {
 	assert.Contains(t, underTest.announced()[0], "【已啟動】早盤突破")
 }
 
-func TestStrategyBotUseCaseSaysNothingWhenTheButtonChangedNothing(t *testing.T) {
+func TestStrategyBotUseCase_SaysNothingWhenTheButtonChangedNothing(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 
 	underTest.telegramDeliveryRepository.EXPECT().
@@ -641,7 +641,7 @@ func TestStrategyBotUseCaseSaysNothingWhenTheButtonChangedNothing(t *testing.T) 
 	assert.Empty(t, underTest.announced())
 }
 
-func TestStrategyBotUseCaseStopsEvenWhenItCannotSaySo(t *testing.T) {
+func TestStrategyBotUseCase_StopsEvenWhenItCannotSaySo(t *testing.T) {
 	// A notice that cannot be queued does not make the stop fail: the bot has stopped, and reporting a failure would
 	// only make its owner press again.
 	underTest := newStrategyBotUseCaseUnderTest(t)
@@ -659,7 +659,7 @@ func TestStrategyBotUseCaseStopsEvenWhenItCannotSaySo(t *testing.T) {
 	assert.Equal(t, string(strategybot.StrategyBotStopped), stoppedBot.RunState)
 }
 
-func TestStrategyBotUseCaseQueuesWhatABotSaysAboutItselfForAnHour(t *testing.T) {
+func TestStrategyBotUseCase_QueuesWhatABotSaysAboutItselfForAnHour(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
 		Return(storedBot(strategybot.StrategyBotRunning), nil).Once()
@@ -678,7 +678,7 @@ func TestStrategyBotUseCaseQueuesWhatABotSaysAboutItselfForAnHour(t *testing.T) 
 	assert.Equal(t, time.Date(2026, 9, 16, 14, 0, 0, 0, time.UTC), queued.ExpiresAt)
 }
 
-func TestStrategyBotUseCaseListsWhatABotHasBeenDoing(t *testing.T) {
+func TestStrategyBotUseCase_ListsWhatABotHasBeenDoing(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 
 	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
@@ -700,7 +700,7 @@ func TestStrategyBotUseCaseListsWhatABotHasBeenDoing(t *testing.T) {
 	assert.Equal(t, time.Date(2026, 9, 16, 13, 5, 0, 0, time.UTC), runRecords[0].RanAt)
 }
 
-func TestStrategyBotUseCaseRefusesSomebodyElsesHistory(t *testing.T) {
+func TestStrategyBotUseCase_RefusesSomebodyElsesHistory(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 
 	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
@@ -713,7 +713,7 @@ func TestStrategyBotUseCaseRefusesSomebodyElsesHistory(t *testing.T) {
 }
 
 // The system does not lend, so a bot may not suggest borrowing; the refusal reuses the replay's error.
-func TestStrategyBotUseCaseCreateRefusesBorrowing(t *testing.T) {
+func TestStrategyBotUseCase_CreateRefusesBorrowing(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 
 	underTest.expectTheNamedTradingStrategyIsThisPersons()
@@ -742,7 +742,7 @@ func aStoppedBotWatchingBitcoinAndEthereum(ethereumPosition string) strategybot.
 	return bot
 }
 
-func TestStrategyBotUseCaseRewritesTheListOfWatchedSymbols(t *testing.T) {
+func TestStrategyBotUseCase_RewritesTheListOfWatchedSymbols(t *testing.T) {
 	testCases := []struct {
 		name            string
 		ethereumHolds   string
@@ -797,7 +797,7 @@ func TestStrategyBotUseCaseRewritesTheListOfWatchedSymbols(t *testing.T) {
 	}
 }
 
-func TestStrategyBotUseCaseStartRevivesEveryWatchedSymbolButKeepsWhatAutoOrdersOpened(t *testing.T) {
+func TestStrategyBotUseCase_StartRevivesEveryWatchedSymbolButKeepsWhatAutoOrdersOpened(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 	stopped := aStoppedBotWatchingBitcoinAndEthereum("long")
 	stopped.WatchedSymbols[1].AutoOrderPositionQuantity = decimal.RequireFromString("0.5")
@@ -831,7 +831,7 @@ func TestStrategyBotUseCaseStartRevivesEveryWatchedSymbolButKeepsWhatAutoOrdersO
 	assert.Contains(t, underTest.announced()[0], "它開始盯這 2 檔了")
 }
 
-func TestStrategyBotUseCaseKeepsTheSymbolsWhenItCannotTellWhetherOneIsDone(t *testing.T) {
+func TestStrategyBotUseCase_KeepsTheSymbolsWhenItCannotTellWhetherOneIsDone(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 	underTest.expectTheNamedTradingStrategyIsThisPersons()
 	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
@@ -845,7 +845,7 @@ func TestStrategyBotUseCaseKeepsTheSymbolsWhenItCannotTellWhetherOneIsDone(t *te
 	require.ErrorIs(t, err, *underTest.autoOrderReadFailure)
 }
 
-func TestStrategyBotUseCaseKeepsTheSymbolsWhenTheBotCannotBeHeld(t *testing.T) {
+func TestStrategyBotUseCase_KeepsTheSymbolsWhenTheBotCannotBeHeld(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 	underTest.expectTheNamedTradingStrategyIsThisPersons()
 	lockFailure := errors.New("the database went away")
@@ -861,7 +861,7 @@ func TestStrategyBotUseCaseKeepsTheSymbolsWhenTheBotCannotBeHeld(t *testing.T) {
 	require.ErrorIs(t, err, lockFailure)
 }
 
-func TestStrategyBotUseCaseRefusesAHistoryNarrowedToAnUnreadableSymbol(t *testing.T) {
+func TestStrategyBotUseCase_RefusesAHistoryNarrowedToAnUnreadableSymbol(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
 		Return(storedBot(strategybot.StrategyBotRunning), nil).Once()
@@ -872,7 +872,7 @@ func TestStrategyBotUseCaseRefusesAHistoryNarrowedToAnUnreadableSymbol(t *testin
 	require.ErrorIs(t, err, strategybot.ErrStrategyBotValidation)
 }
 
-func TestStrategyBotUseCaseRefusesAContractBotWhenAnyOfItsSymbolsCannotBeTraded(t *testing.T) {
+func TestStrategyBotUseCase_RefusesAContractBotWhenAnyOfItsSymbolsCannotBeTraded(t *testing.T) {
 	testCases := []struct {
 		name            string
 		dogeWatched     bool
@@ -909,7 +909,7 @@ func TestStrategyBotUseCaseRefusesAContractBotWhenAnyOfItsSymbolsCannotBeTraded(
 
 // A start pressed between the first read and the lock is seen under the lock, so symbols never change under a running
 // round.
-func TestStrategyBotUseCaseRefusesARewriteOfABotStartedMeanwhile(t *testing.T) {
+func TestStrategyBotUseCase_RefusesARewriteOfABotStartedMeanwhile(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 	underTest.expectTheNamedTradingStrategyIsThisPersons()
 	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
@@ -924,7 +924,7 @@ func TestStrategyBotUseCaseRefusesARewriteOfABotStartedMeanwhile(t *testing.T) {
 	require.ErrorIs(t, err, strategybot.ErrStrategyBotRunning)
 }
 
-func TestHaltForRefusedMessageLeavesTheBotRunningForAReasonThatHaltsNothing(t *testing.T) {
+func TestStrategyBotAccessUseCase_HaltForRefusedMessageLeavesTheBotRunningForAReasonThatHaltsNothing(t *testing.T) {
 	testCases := []struct {
 		name    string
 		refusal pendingmessage.PendingMessageAbandonReasonVo

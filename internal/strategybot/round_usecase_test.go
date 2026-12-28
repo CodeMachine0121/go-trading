@@ -433,7 +433,7 @@ func scriptOfStrategyScript(id uint) string {
 	return fmt.Sprintf("the script of %d", id)
 }
 
-func TestStrategyBotRoundUseCaseSendsAConclusionThatChanged(t *testing.T) {
+func TestStrategyBotRoundUseCase_SendsAConclusionThatChanged(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSources(position.SignalBuy, position.SignalBuy)
 
@@ -465,7 +465,7 @@ func TestStrategyBotRoundUseCaseSendsAConclusionThatChanged(t *testing.T) {
 	assert.Equal(t, 1, roundsRun)
 }
 
-func TestStrategyBotRoundUseCaseSaysNothingWhenTheConclusionHasNotChanged(t *testing.T) {
+func TestStrategyBotRoundUseCase_SaysNothingWhenTheConclusionHasNotChanged(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSources(position.SignalBuy, position.SignalBuy)
 
@@ -485,7 +485,7 @@ func TestStrategyBotRoundUseCaseSaysNothingWhenTheConclusionHasNotChanged(t *tes
 	assert.Len(t, *underTest.appendedRunRecords, 1)
 }
 
-func TestStrategyBotRoundUseCaseMarksAConflictAndSaysNothing(t *testing.T) {
+func TestStrategyBotRoundUseCase_MarksAConflictAndSaysNothing(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 
 	// Conditions overlap on purpose so buy (B) and sell (A) both hold at once.
@@ -521,7 +521,7 @@ func TestStrategyBotRoundUseCaseMarksAConflictAndSaysNothing(t *testing.T) {
 	require.NoError(t, err)
 }
 
-func TestStrategyBotRoundUseCaseHaltsForFailuresThatWillNeverFixThemselves(t *testing.T) {
+func TestStrategyBotRoundUseCase_HaltsForFailuresThatWillNeverFixThemselves(t *testing.T) {
 	testCases := []struct {
 		name                    string
 		strategyScriptFound     strategyscript.StrategyScript
@@ -583,7 +583,7 @@ func TestStrategyBotRoundUseCaseHaltsForFailuresThatWillNeverFixThemselves(t *te
 	}
 }
 
-func TestStrategyBotRoundUseCaseHaltsWhenAScriptWillNotRun(t *testing.T) {
+func TestStrategyBotRoundUseCase_HaltsWhenAScriptWillNotRun(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 
 	underTest.strategyScriptRepository.EXPECT().FindByID(mock.Anything, mock.Anything).
@@ -618,7 +618,7 @@ func TestStrategyBotRoundUseCaseHaltsWhenAScriptWillNotRun(t *testing.T) {
 	require.NoError(t, err)
 }
 
-func TestStrategyBotRoundUseCaseKeepsRunningWhenTheCandlesAreNotThereYet(t *testing.T) {
+func TestStrategyBotRoundUseCase_KeepsRunningWhenTheCandlesAreNotThereYet(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 
 	underTest.strategyScriptRepository.EXPECT().FindByID(mock.Anything, mock.Anything).
@@ -653,7 +653,7 @@ func TestStrategyBotRoundUseCaseKeepsRunningWhenTheCandlesAreNotThereYet(t *test
 	require.NoError(t, err)
 }
 
-func TestStrategyBotRoundUseCaseStillSendsWhenThereIsNoPriceToQuote(t *testing.T) {
+func TestStrategyBotRoundUseCase_StillSendsWhenThereIsNoPriceToQuote(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSources(position.SignalBuy, position.SignalBuy)
 
@@ -675,7 +675,7 @@ func TestStrategyBotRoundUseCaseStillSendsWhenThereIsNoPriceToQuote(t *testing.T
 	require.NoError(t, err)
 }
 
-func TestStrategyBotRoundUseCaseRunsNothingWhenNothingIsDue(t *testing.T) {
+func TestStrategyBotRoundUseCase_RunsNothingWhenNothingIsDue(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 
 	underTest.strategyBotRepository.EXPECT().ClaimDue(mock.Anything, botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
@@ -687,7 +687,7 @@ func TestStrategyBotRoundUseCaseRunsNothingWhenNothingIsDue(t *testing.T) {
 	assert.Equal(t, 0, roundsRun)
 }
 
-func TestStrategyBotRoundUseCaseReportsAFailedScan(t *testing.T) {
+func TestStrategyBotRoundUseCase_ReportsAFailedScan(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 
 	underTest.strategyBotRepository.EXPECT().ClaimDue(mock.Anything, botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
@@ -698,7 +698,7 @@ func TestStrategyBotRoundUseCaseReportsAFailedScan(t *testing.T) {
 	assert.Error(t, err)
 }
 
-func TestStrategyBotRoundUseCaseSkipsARoundWhoseStoredConditionNoLongerReads(t *testing.T) {
+func TestStrategyBotRoundUseCase_SkipsARoundWhoseStoredConditionNoLongerReads(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSources(position.SignalBuy, position.SignalBuy)
 
@@ -730,7 +730,7 @@ func TestStrategyBotRoundUseCaseSkipsARoundWhoseStoredConditionNoLongerReads(t *
 	require.NoError(t, err)
 }
 
-func TestStrategyBotRoundUseCaseCarriesOnWhenARoundCannotBeBookedIn(t *testing.T) {
+func TestStrategyBotRoundUseCase_CarriesOnWhenARoundCannotBeBookedIn(t *testing.T) {
 	testCases := []struct {
 		name    string
 		arrange func(underTest strategyBotRunUnderTest)
@@ -785,7 +785,7 @@ func TestStrategyBotRoundUseCaseCarriesOnWhenARoundCannotBeBookedIn(t *testing.T
 	}
 }
 
-func TestStrategyBotRoundUseCaseSkipsARoundWhoseStoredSellConditionNoLongerReads(t *testing.T) {
+func TestStrategyBotRoundUseCase_SkipsARoundWhoseStoredSellConditionNoLongerReads(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSources(position.SignalBuy, position.SignalBuy)
 
@@ -809,7 +809,7 @@ func TestStrategyBotRoundUseCaseSkipsARoundWhoseStoredSellConditionNoLongerReads
 	require.NoError(t, err)
 }
 
-func TestStrategyBotRoundUseCaseStillSendsWhenNoCandleIsStoredAtAll(t *testing.T) {
+func TestStrategyBotRoundUseCase_StillSendsWhenNoCandleIsStoredAtAll(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSources(position.SignalBuy, position.SignalBuy)
 
@@ -831,7 +831,7 @@ func TestStrategyBotRoundUseCaseStillSendsWhenNoCandleIsStoredAtAll(t *testing.T
 	require.NoError(t, err)
 }
 
-func TestStrategyBotRoundUseCaseReadsEachSourceAtItsOwnCoarseness(t *testing.T) {
+func TestStrategyBotRoundUseCase_ReadsEachSourceAtItsOwnCoarseness(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 
 	underTest.strategyScriptRepository.EXPECT().FindByID(mock.Anything, mock.Anything).
@@ -885,7 +885,7 @@ func TestStrategyBotRoundUseCaseReadsEachSourceAtItsOwnCoarseness(t *testing.T) 
 	assert.True(t, readCutoffs[at(9, 15)], "the five-minute source should stop at 09:15")
 }
 
-func TestStrategyBotRoundUseCaseSaysNothingForABotDeletedMidRound(t *testing.T) {
+func TestStrategyBotRoundUseCase_SaysNothingForABotDeletedMidRound(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSources(position.SignalBuy, position.SignalBuy)
 
@@ -905,7 +905,7 @@ func TestStrategyBotRoundUseCaseSaysNothingForABotDeletedMidRound(t *testing.T) 
 	require.NoError(t, err)
 }
 
-func TestStrategyBotRoundUseCaseDoesNotUndoARestartThatHappenedMidRound(t *testing.T) {
+func TestStrategyBotRoundUseCase_DoesNotUndoARestartThatHappenedMidRound(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSources(position.SignalBuy, position.SignalBuy)
 
@@ -930,7 +930,7 @@ func TestStrategyBotRoundUseCaseDoesNotUndoARestartThatHappenedMidRound(t *testi
 	require.NoError(t, err)
 }
 
-func TestStrategyBotRoundUseCaseRunsARoundByHandDownTheSamePath(t *testing.T) {
+func TestStrategyBotRoundUseCase_RunsARoundByHandDownTheSamePath(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSources(position.SignalBuy, position.SignalBuy)
 
@@ -951,7 +951,7 @@ func TestStrategyBotRoundUseCaseRunsARoundByHandDownTheSamePath(t *testing.T) {
 	require.NoError(t, err)
 }
 
-func TestStrategyBotRoundUseCaseRunsAStoppedBotByHand(t *testing.T) {
+func TestStrategyBotRoundUseCase_RunsAStoppedBotByHand(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSources(position.SignalBuy, position.SignalBuy)
 
@@ -979,7 +979,7 @@ func TestStrategyBotRoundUseCaseRunsAStoppedBotByHand(t *testing.T) {
 	require.NoError(t, err)
 }
 
-func TestStrategyBotRoundUseCaseRefusesAHandPressedRoundWhileOneIsInFlight(t *testing.T) {
+func TestStrategyBotRoundUseCase_RefusesAHandPressedRoundWhileOneIsInFlight(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 
 	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
@@ -992,7 +992,7 @@ func TestStrategyBotRoundUseCaseRefusesAHandPressedRoundWhileOneIsInFlight(t *te
 	require.ErrorIs(t, err, strategybot.ErrStrategyBotAlreadyRunningARound)
 }
 
-func TestStrategyBotRoundUseCaseRefusesToRunSomebodyElsesBotByHand(t *testing.T) {
+func TestStrategyBotRoundUseCase_RefusesToRunSomebodyElsesBotByHand(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 
 	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
@@ -1005,7 +1005,7 @@ func TestStrategyBotRoundUseCaseRefusesToRunSomebodyElsesBotByHand(t *testing.T)
 }
 
 // A bot whose rules are gone halts rather than skips, since waiting fixes nothing.
-func TestStrategyBotRoundUseCaseHaltsABotWhoseRulesAreGone(t *testing.T) {
+func TestStrategyBotRoundUseCase_HaltsABotWhoseRulesAreGone(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 
 	underTest.strategyBotRepository.EXPECT().ClaimDue(mock.Anything, botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
@@ -1044,7 +1044,7 @@ func aPositionPlannedDueBot() strategybot.StrategyBot {
 }
 
 // The planned figures reach both the message and the history, computed once so they cannot disagree.
-func TestStrategyBotRoundUseCaseSuggestsAPositionAndRemembersIt(t *testing.T) {
+func TestStrategyBotRoundUseCase_SuggestsAPositionAndRemembersIt(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSources(position.SignalBuy, position.SignalBuy)
 
@@ -1079,7 +1079,7 @@ func TestStrategyBotRoundUseCaseSuggestsAPositionAndRemembersIt(t *testing.T) {
 }
 
 // A spot bot's buy or exit carries a link to the spot journal, and the round remembers the price the link prefills.
-func TestStrategyBotRoundUseCaseLinksASpotRoundToTheSpotJournal(t *testing.T) {
+func TestStrategyBotRoundUseCase_LinksASpotRoundToTheSpotJournal(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSources(position.SignalBuy, position.SignalBuy)
 	underTest.strategyBotRepository.EXPECT().ClaimDue(mock.Anything, botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
@@ -1106,7 +1106,7 @@ func TestStrategyBotRoundUseCaseLinksASpotRoundToTheSpotJournal(t *testing.T) {
 }
 
 // A spot bot's auto-order switch has no effect yet: switched on, it still only speaks, exactly once, through Telegram.
-func TestStrategyBotRoundUseCaseSpotBotStillOnlySpeaksWithAutoOrderSwitchedOn(t *testing.T) {
+func TestStrategyBotRoundUseCase_SpotBotStillOnlySpeaksWithAutoOrderSwitchedOn(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSources(position.SignalBuy, position.SignalBuy)
 	switchedOnBot := aDueBot("")
@@ -1136,7 +1136,7 @@ func TestStrategyBotRoundUseCaseSpotBotStillOnlySpeaksWithAutoOrderSwitchedOn(t 
 	assert.Empty(t, *underTest.queuedAutoOrders)
 }
 
-func TestStrategyBotRoundUseCaseFreesTheClaimOfEveryRoundItBooks(t *testing.T) {
+func TestStrategyBotRoundUseCase_FreesTheClaimOfEveryRoundItBooks(t *testing.T) {
 	testCases := []struct {
 		name          string
 		storedNextRun time.Time
@@ -1165,7 +1165,7 @@ func TestStrategyBotRoundUseCaseFreesTheClaimOfEveryRoundItBooks(t *testing.T) {
 	}
 }
 
-func TestStrategyBotRoundUseCaseQueuesAChangedConclusionWithTheRound(t *testing.T) {
+func TestStrategyBotRoundUseCase_QueuesAChangedConclusionWithTheRound(t *testing.T) {
 	testCases := []struct {
 		name              string
 		triggerInterval   int
@@ -1217,7 +1217,7 @@ func TestStrategyBotRoundUseCaseQueuesAChangedConclusionWithTheRound(t *testing.
 	}
 }
 
-func TestStrategyBotRoundUseCaseQueuesNothingWhenTheRoundCannotBeKept(t *testing.T) {
+func TestStrategyBotRoundUseCase_QueuesNothingWhenTheRoundCannotBeKept(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSources(position.SignalBuy, position.SignalBuy)
 	underTest.strategyBotRepository.EXPECT().
@@ -1236,7 +1236,7 @@ func TestStrategyBotRoundUseCaseQueuesNothingWhenTheRoundCannotBeKept(t *testing
 	assert.Empty(t, *underTest.appendedRunRecords)
 }
 
-func TestStrategyBotRoundUseCaseQueuesTheHaltNoticeWithTheRoundThatHaltedIt(t *testing.T) {
+func TestStrategyBotRoundUseCase_QueuesTheHaltNoticeWithTheRoundThatHaltedIt(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.strategyBotRepository.EXPECT().
 		ClaimDue(mock.Anything, botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
@@ -1257,7 +1257,7 @@ func TestStrategyBotRoundUseCaseQueuesTheHaltNoticeWithTheRoundThatHaltedIt(t *t
 	assert.Nil(t, queued[0].RoundDueAt)
 }
 
-func TestStrategyBotRoundUseCaseReportsARoundItCouldNotBookIn(t *testing.T) {
+func TestStrategyBotRoundUseCase_ReportsARoundItCouldNotBookIn(t *testing.T) {
 	testCases := []struct {
 		name        string
 		haltRules   bool
@@ -1302,7 +1302,7 @@ func TestStrategyBotRoundUseCaseReportsARoundItCouldNotBookIn(t *testing.T) {
 	}
 }
 
-func TestStrategyBotRoundUseCaseReportsAHandPressedRoundItCouldNotClaim(t *testing.T) {
+func TestStrategyBotRoundUseCase_ReportsAHandPressedRoundItCouldNotClaim(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).Return(aDueBot(""), nil).Once()
 	*underTest.claimFailure = errors.New("the database went away")
@@ -1313,7 +1313,7 @@ func TestStrategyBotRoundUseCaseReportsAHandPressedRoundItCouldNotClaim(t *testi
 	assert.NotErrorIs(t, err, strategybot.ErrStrategyBotAlreadyRunningARound)
 }
 
-func TestStrategyBotRoundUseCaseBooksAHandPressedRoundTheCallerGaveUpOn(t *testing.T) {
+func TestStrategyBotRoundUseCase_BooksAHandPressedRoundTheCallerGaveUpOn(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSources(position.SignalHold, position.SignalHold)
 	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).Return(aDueBot(""), nil).Maybe()
@@ -1414,7 +1414,7 @@ func lastSentSignalOf(bot strategybot.StrategyBot, symbol string) string {
 	return watchedSymbol.LastSentSignal
 }
 
-func TestAMultiSymbolBotSpeaksOnlyForTheSymbolWhoseSignalChanged(t *testing.T) {
+func TestStrategyBotRoundUseCase_AMultiSymbolBotSpeaksOnlyForTheSymbolWhoseSignalChanged(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSourcesOn(sourcesBySymbol{
 		"BTCUSDT": {position.SignalBuy, position.SignalBuy},
@@ -1439,7 +1439,7 @@ func TestAMultiSymbolBotSpeaksOnlyForTheSymbolWhoseSignalChanged(t *testing.T) {
 	assert.Equal(t, "ETHUSDT", queued[0].Symbol)
 }
 
-func TestAMultiSymbolBotSendsOneMessagePerSymbolThatConcludedAnew(t *testing.T) {
+func TestStrategyBotRoundUseCase_AMultiSymbolBotSendsOneMessagePerSymbolThatConcludedAnew(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSourcesOn(sourcesBySymbol{
 		"BTCUSDT": {position.SignalBuy, position.SignalBuy},
@@ -1454,7 +1454,7 @@ func TestAMultiSymbolBotSendsOneMessagePerSymbolThatConcludedAnew(t *testing.T) 
 	assert.Equal(t, string(position.SignalBuy), lastSentSignalOf(storedBot, "ETHUSDT"))
 }
 
-func TestAMultiSymbolBotMarksAConflictOnThatSymbolAlone(t *testing.T) {
+func TestStrategyBot_AMultiSymbolBotMarksAConflictOnThatSymbolAlone(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	// Buy on B and sell on A, so a symbol where both hold conflicts.
 	underTest.tradingStrategy.ConditionNodes = []tradingstrategy.TradingStrategyConditionNode{
@@ -1478,7 +1478,7 @@ func TestAMultiSymbolBotMarksAConflictOnThatSymbolAlone(t *testing.T) {
 	assert.Equal(t, string(strategybot.StrategyBotRunning), storedBot.RunState)
 }
 
-func TestAMultiSymbolBotSizesEachSymbolWithinItsOwnShare(t *testing.T) {
+func TestStrategyBotRoundUseCase_AMultiSymbolBotSizesEachSymbolWithinItsOwnShare(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSourcesOn(sourcesBySymbol{
 		"BTCUSDT": {position.SignalBuy, position.SignalBuy},
@@ -1508,7 +1508,7 @@ func TestAMultiSymbolBotSizesEachSymbolWithinItsOwnShare(t *testing.T) {
 	assert.Equal(t, map[string]string{"BTCUSDT": "40", "ETHUSDT": "60"}, stakes)
 }
 
-func TestAMultiSymbolBotHaltsOnlyTheSymbolWhoseScriptWillNotRunOnIt(t *testing.T) {
+func TestStrategyBot_AMultiSymbolBotHaltsOnlyTheSymbolWhoseScriptWillNotRunOnIt(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSourcesOn(sourcesBySymbol{
 		"BTCUSDT": {position.SignalBuy, position.SignalBuy},
@@ -1532,7 +1532,7 @@ func TestAMultiSymbolBotHaltsOnlyTheSymbolWhoseScriptWillNotRunOnIt(t *testing.T
 	assert.Equal(t, "hold", (*underTest.appendedRunRecords)[1].Result)
 }
 
-func TestABotHaltsOnceItsLastWatchedSymbolHalts(t *testing.T) {
+func TestStrategyBotRoundUseCase_ABotHaltsOnceItsLastWatchedSymbolHalts(t *testing.T) {
 	testCases := []struct {
 		name string
 		bot  strategybot.StrategyBot
@@ -1567,7 +1567,7 @@ func TestABotHaltsOnceItsLastWatchedSymbolHalts(t *testing.T) {
 	}
 }
 
-func TestAMultiSymbolBotHaltsWholeWhenItsTradingStrategyIsGone(t *testing.T) {
+func TestStrategyBotRoundUseCase_AMultiSymbolBotHaltsWholeWhenItsTradingStrategyIsGone(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	*underTest.tradingStrategyFailure = tradingstrategy.TradingStrategyNotFound(botsTradingStrategyID)
 	underTest.expectQueuedMessage(func(message string) {
@@ -1647,7 +1647,7 @@ func (s strategyBotRunUnderTest) expectContractSourcesOn(
 		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).Maybe()
 }
 
-func TestAMultiSymbolContractBotQueuesOneAutoOrderPerSymbol(t *testing.T) {
+func TestStrategyBotRoundUseCase_AMultiSymbolContractBotQueuesOneAutoOrderPerSymbol(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
 	underTest.expectContractSourcesOn(
@@ -1669,7 +1669,7 @@ func TestAMultiSymbolContractBotQueuesOneAutoOrderPerSymbol(t *testing.T) {
 	assertFigure(t, "4000", (*underTest.queuedAutoOrders)[1].ReferencePrice)
 }
 
-func TestAMultiSymbolContractBotSkipsOnlyTheSymbolWhoseMarketStopped(t *testing.T) {
+func TestStrategyBotRoundUseCase_AMultiSymbolContractBotSkipsOnlyTheSymbolWhoseMarketStopped(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
 	underTest.expectContractSourcesOn(
@@ -1691,7 +1691,7 @@ func TestAMultiSymbolContractBotSkipsOnlyTheSymbolWhoseMarketStopped(t *testing.
 }
 
 // A symbol dropped while its round ran has nowhere to land, so only the symbols still watched are booked in.
-func TestAMultiSymbolBotBooksOnlyTheSymbolsItStillWatches(t *testing.T) {
+func TestStrategyBotRoundUseCase_AMultiSymbolBotBooksOnlyTheSymbolsItStillWatches(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSourcesOn(sourcesBySymbol{
 		"BTCUSDT": {position.SignalBuy, position.SignalBuy},
@@ -1713,7 +1713,7 @@ func TestAMultiSymbolBotBooksOnlyTheSymbolsItStillWatches(t *testing.T) {
 }
 
 // The notice of a symbol halting is part of the round: if it cannot be queued, nothing of the round is kept.
-func TestAMultiSymbolBotKeepsNothingOfARoundWhoseHaltNoticeCannotBeQueued(t *testing.T) {
+func TestStrategyBotRoundUseCase_AMultiSymbolBotKeepsNothingOfARoundWhoseHaltNoticeCannotBeQueued(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSourcesOn(sourcesBySymbol{
 		"BTCUSDT": {position.SignalHold, position.SignalHold},
@@ -1736,7 +1736,7 @@ func TestAMultiSymbolBotKeepsNothingOfARoundWhoseHaltNoticeCannotBeQueued(t *tes
 
 // A round pressed by hand on a stopped bot tries every symbol, halted ones too, so the owner can see whether a fix
 // worked; nothing claims the other symbols carry on.
-func TestARoundByHandOnAStoppedBotTriesEverySymbolAndTellsOfNoSymbolHalt(t *testing.T) {
+func TestStrategyBot_ARoundByHandOnAStoppedBotTriesEverySymbolAndTellsOfNoSymbolHalt(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSourcesOn(sourcesBySymbol{
 		"BTCUSDT": {position.SignalBuy, position.SignalBuy},
@@ -1772,7 +1772,7 @@ func TestARoundByHandOnAStoppedBotTriesEverySymbolAndTellsOfNoSymbolHalt(t *test
 }
 
 // The rules are read once a round, so every symbol runs the same version of each script.
-func TestAMultiSymbolBotReadsEachScriptOnceARound(t *testing.T) {
+func TestStrategyBotRoundUseCase_AMultiSymbolBotReadsEachScriptOnceARound(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	scriptReads := 0
 	scriptReadsMutex := sync.Mutex{}
@@ -1822,7 +1822,7 @@ func (s strategyBotRunUnderTest) runsTheContractRoundOf(
 	return leftBot
 }
 
-func TestASilencedBuyIsStillDecidedAndTraded(t *testing.T) {
+func TestStrategyBotRoundUseCase_ASilencedBuyIsStillDecidedAndTraded(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectTheVenue(aContractSpecification(), nil, "")
 	underTest.expectNoRoundMessage()
@@ -1839,7 +1839,7 @@ func TestASilencedBuyIsStillDecidedAndTraded(t *testing.T) {
 	assert.Equal(t, "buy", leftBot.WatchedSymbols[0].LastOpinion)
 }
 
-func TestASilencedSignalStillHoldsBackItsRepeat(t *testing.T) {
+func TestStrategyBotRoundUseCase_ASilencedSignalStillHoldsBackItsRepeat(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectNoRoundMessage()
 	bot := anAutoOrderingContractBot(string(position.SignalBuy))
@@ -1851,7 +1851,7 @@ func TestASilencedSignalStillHoldsBackItsRepeat(t *testing.T) {
 	assert.Empty(t, *underTest.queuedAutoOrders)
 }
 
-func TestReturningToHoldIsSaidOnce(t *testing.T) {
+func TestStrategyBotRoundUseCase_ReturningToHoldIsSaidOnce(t *testing.T) {
 	testCases := []struct {
 		name          string
 		sendsHold     bool
@@ -1892,7 +1892,7 @@ func TestReturningToHoldIsSaidOnce(t *testing.T) {
 	}
 }
 
-func TestABotAnnouncingNoConclusionStillTrades(t *testing.T) {
+func TestStrategyBotRoundUseCase_ABotAnnouncingNoConclusionStillTrades(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectTheVenue(aContractSpecification(), nil, "")
 	underTest.expectNoRoundMessage()
@@ -1907,7 +1907,7 @@ func TestABotAnnouncingNoConclusionStillTrades(t *testing.T) {
 }
 
 // Facing both directions, a buy while short reverses: the message says go long and the order targets a long.
-func TestABotFacingBothDirectionsReversesOnABuy(t *testing.T) {
+func TestStrategyBotRoundUseCase_ABotFacingBothDirectionsReversesOnABuy(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectTheVenue(aContractSpecification(), nil, "")
 	underTest.expectQueuedMessage(func(message string) {

@@ -241,7 +241,7 @@ func aStoredStrategyBotRow(runState StrategyBotRunStateVo) StrategyBot {
 	}
 }
 
-func TestStrategyBotRouterCreatesABotAndAnswersWithIt(t *testing.T) {
+func TestStrategyBotHandler_CreatesABotAndAnswersWithIt(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
 	fixture.expectResolvableTradingStrategy()
 
@@ -267,7 +267,7 @@ func TestStrategyBotRouterCreatesABotAndAnswersWithIt(t *testing.T) {
 	assert.NotContains(t, answer, "ownerId")
 }
 
-func TestStrategyBotRouterListsAndReadsBots(t *testing.T) {
+func TestStrategyBotHandler_ListsAndReadsBots(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
 
 	fixture.strategyBotRepository.EXPECT().ListByOwner(mock.Anything, testsupport.SignedInViewerID).
@@ -286,7 +286,7 @@ func TestStrategyBotRouterListsAndReadsBots(t *testing.T) {
 	assert.Equal(t, http.StatusOK, getResponse.Code)
 }
 
-func TestStrategyBotRouterRewritesAndDeletes(t *testing.T) {
+func TestStrategyBotHandler_RewritesAndDeletes(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
 	fixture.expectResolvableTradingStrategy()
 
@@ -303,7 +303,7 @@ func TestStrategyBotRouterRewritesAndDeletes(t *testing.T) {
 	assert.Equal(t, http.StatusNoContent, deleteResponse.Code)
 }
 
-func TestStrategyBotRouterKeepsABotWhoseEntryOrderStillRests(t *testing.T) {
+func TestStrategyBotHandler_KeepsABotWhoseEntryOrderStillRests(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
 	*fixture.outstandingEntry = true
 	fixture.strategyBotRepository.EXPECT().FindByID(mock.Anything, uint(3)).
@@ -317,7 +317,7 @@ func TestStrategyBotRouterKeepsABotWhoseEntryOrderStillRests(t *testing.T) {
 	assert.Equal(t, "autoOrderEntryOutstanding", answer["reason"])
 }
 
-func TestStrategyBotRouterCarriesTheEntrySlippageTolerance(t *testing.T) {
+func TestStrategyBotHandler_CarriesTheEntrySlippageTolerance(t *testing.T) {
 	testCases := []struct {
 		name              string
 		body              string
@@ -358,7 +358,7 @@ func TestStrategyBotRouterCarriesTheEntrySlippageTolerance(t *testing.T) {
 	}
 }
 
-func TestStrategyBotRouterRefusesAnEntrySlippageToleranceOutOfRange(t *testing.T) {
+func TestStrategyBotHandler_RefusesAnEntrySlippageToleranceOutOfRange(t *testing.T) {
 	for _, tolerance := range []string{"5.01", "-0.1"} {
 		t.Run(tolerance, func(t *testing.T) {
 			fixture := newStrategyBotRouterUnderTest(t)
@@ -375,7 +375,7 @@ func TestStrategyBotRouterRefusesAnEntrySlippageToleranceOutOfRange(t *testing.T
 	}
 }
 
-func TestStrategyBotRouterStartsAndStops(t *testing.T) {
+func TestStrategyBotHandler_StartsAndStops(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
 
 	fixture.telegramDeliveryRepository.EXPECT().FindByUser(mock.Anything, testsupport.SignedInViewerID).
@@ -399,7 +399,7 @@ func TestStrategyBotRouterStartsAndStops(t *testing.T) {
 	assert.Contains(t, stopResponse.Body.String(), string(StrategyBotStopped))
 }
 
-func TestStrategyBotRouterMapsEachRefusalOntoItsOwnStatus(t *testing.T) {
+func TestStrategyBotHandler_MapsEachRefusalOntoItsOwnStatus(t *testing.T) {
 	testCases := []struct {
 		name           string
 		arrange        func(fixture strategyBotRouterUnderTest)
@@ -524,7 +524,7 @@ func TestStrategyBotRouterMapsEachRefusalOntoItsOwnStatus(t *testing.T) {
 	}
 }
 
-func TestStrategyBotRouterRefusesEveryRouteWithoutProofOfIdentity(t *testing.T) {
+func TestStrategyBotHandler_RefusesEveryRouteWithoutProofOfIdentity(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
 
 	targets := []struct {
@@ -551,7 +551,7 @@ func TestStrategyBotRouterRefusesEveryRouteWithoutProofOfIdentity(t *testing.T) 
 	}
 }
 
-func TestStrategyBotRouterRefusesAnUnreadableIdentifierOnEveryRouteThatTakesOne(t *testing.T) {
+func TestStrategyBotHandler_RefusesAnUnreadableIdentifierOnEveryRouteThatTakesOne(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
 
 	targets := []struct {
@@ -579,7 +579,7 @@ func TestStrategyBotRouterRefusesAnUnreadableIdentifierOnEveryRouteThatTakesOne(
 	}
 }
 
-func TestStrategyBotRouterRefusesAnUnreadableBodyOnARewrite(t *testing.T) {
+func TestStrategyBotHandler_RefusesAnUnreadableBodyOnARewrite(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
 
 	response := fixture.send(http.MethodPut, "/strategy-bots/3", "{")
@@ -587,7 +587,7 @@ func TestStrategyBotRouterRefusesAnUnreadableBodyOnARewrite(t *testing.T) {
 	assert.Equal(t, http.StatusBadRequest, response.Code)
 }
 
-func TestStrategyBotRouterReportsStorageThatCouldNotAnswerOnEveryRoute(t *testing.T) {
+func TestStrategyBotHandler_ReportsStorageThatCouldNotAnswerOnEveryRoute(t *testing.T) {
 	testCases := []struct {
 		name    string
 		arrange func(fixture strategyBotRouterUnderTest)
@@ -675,7 +675,7 @@ const aPositionPlannedStrategyBotBody = `{
 	}
 }`
 
-func TestStrategyBotRouterCarriesThePositionPlanInAndBackOut(t *testing.T) {
+func TestStrategyBotHandler_CarriesThePositionPlanInAndBackOut(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
 	fixture.expectResolvableTradingStrategy()
 
@@ -721,7 +721,7 @@ func TestStrategyBotRouterCarriesThePositionPlanInAndBackOut(t *testing.T) {
 
 // A bot asking to borrow is refused on save only, since refusing during a round would silently stop bots saved before
 // the rule.
-func TestStrategyBotRouterRefusesABotThatAsksToBorrow(t *testing.T) {
+func TestStrategyBotHandler_RefusesABotThatAsksToBorrow(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
 	fixture.expectResolvableTradingStrategy()
 
@@ -735,7 +735,7 @@ func TestStrategyBotRouterRefusesABotThatAsksToBorrow(t *testing.T) {
 	assert.Contains(t, response.Body.String(), "沒有人借錢給你")
 }
 
-func TestStrategyBotRouterRefusesAPositionPlanItCannotUse(t *testing.T) {
+func TestStrategyBotHandler_RefusesAPositionPlanItCannotUse(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
 	fixture.expectResolvableTradingStrategy()
 
@@ -751,7 +751,7 @@ func TestStrategyBotRouterRefusesAPositionPlanItCannotUse(t *testing.T) {
 }
 
 // Such a bot suggests no position and sends the plain message.
-func TestStrategyBotRouterAcceptsABotWithNoPositionPlan(t *testing.T) {
+func TestStrategyBotHandler_AcceptsABotWithNoPositionPlan(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
 	fixture.expectResolvableTradingStrategy()
 
@@ -767,7 +767,7 @@ func TestStrategyBotRouterAcceptsABotWithNoPositionPlan(t *testing.T) {
 	require.Equal(t, http.StatusCreated, response.Code)
 }
 
-func TestStrategyBotRouterAutoOrder(t *testing.T) {
+func TestStrategyBotHandler_AutoOrder(t *testing.T) {
 	keyConfiguredAt := time.Date(2026, 10, 1, 8, 0, 0, 0, time.UTC)
 
 	t.Run("switching on answers with the bot showing it on", func(t *testing.T) {
@@ -870,7 +870,7 @@ func TestStrategyBotRouterAutoOrder(t *testing.T) {
 	})
 }
 
-func TestStrategyBotRouterTakesAListOfSymbolsAndShowsEachOnesState(t *testing.T) {
+func TestStrategyBotHandler_TakesAListOfSymbolsAndShowsEachOnesState(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
 	fixture.expectResolvableTradingStrategy()
 
@@ -902,7 +902,7 @@ func TestStrategyBotRouterTakesAListOfSymbolsAndShowsEachOnesState(t *testing.T)
 	}, answer["watchedSymbols"])
 }
 
-func TestStrategyBotRouterRefusesRemovingASymbolThatIsNotYetFlat(t *testing.T) {
+func TestStrategyBotHandler_RefusesRemovingASymbolThatIsNotYetFlat(t *testing.T) {
 	testCases := []struct {
 		name                string
 		ethereumPosition    string
@@ -943,7 +943,7 @@ func TestStrategyBotRouterRefusesRemovingASymbolThatIsNotYetFlat(t *testing.T) {
 	}
 }
 
-func TestStrategyBotRouterRefusesAListOfSymbolsItCannotWatch(t *testing.T) {
+func TestStrategyBotHandler_RefusesAListOfSymbolsItCannotWatch(t *testing.T) {
 	testCases := []struct {
 		name            string
 		symbols         string
@@ -973,7 +973,7 @@ func TestStrategyBotRouterRefusesAListOfSymbolsItCannotWatch(t *testing.T) {
 	}
 }
 
-func TestStrategyBotRouterNarrowsTheHistoryToOneSymbol(t *testing.T) {
+func TestStrategyBotHandler_NarrowsTheHistoryToOneSymbol(t *testing.T) {
 	testCases := []struct {
 		name           string
 		target         string
@@ -1002,7 +1002,7 @@ func TestStrategyBotRouterNarrowsTheHistoryToOneSymbol(t *testing.T) {
 	}
 }
 
-func TestStrategyBotRouterTakesEachWatchedSymbolsShareInsideThePositionPlan(t *testing.T) {
+func TestStrategyBotHandler_TakesEachWatchedSymbolsShareInsideThePositionPlan(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
 	fixture.expectResolvableTradingStrategy()
 	fixture.strategyBotRepository.EXPECT().Save(mock.Anything, mock.Anything).
@@ -1033,7 +1033,7 @@ func TestStrategyBotRouterTakesEachWatchedSymbolsShareInsideThePositionPlan(t *t
 	assert.Equal(t, "40", watchedSymbols[1].(map[string]any)["allocationPercentage"])
 }
 
-func TestStrategyBotRouterRefusesSharesPastTheWholeAsABadRequest(t *testing.T) {
+func TestStrategyBotHandler_RefusesSharesPastTheWholeAsABadRequest(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
 	fixture.expectResolvableTradingStrategy()
 
@@ -1052,7 +1052,7 @@ func TestStrategyBotRouterRefusesSharesPastTheWholeAsABadRequest(t *testing.T) {
 
 // Later cuts move the wrapping of these refusals from the domain to its callers. What a caller of the API receives must
 // not move with it, so each case holds the status and the whole body and is to survive those cuts unchanged.
-func TestRefusalAnswersStayWordForWord(t *testing.T) {
+func TestStrategyBotHandler_RefusalAnswersStayWordForWord(t *testing.T) {
 	testCases := []struct {
 		name           string
 		answer         func(t *testing.T) *httptest.ResponseRecorder
@@ -1119,7 +1119,7 @@ func TestRefusalAnswersStayWordForWord(t *testing.T) {
 }
 
 // A refusal from a rule several features share keeps the status and the whole body of the feature that asked.
-func TestSharedRuleRefusalsAnswerWithTheAskingFeaturesStatus(t *testing.T) {
+func TestStrategyBotHandler_SharedRuleRefusalsAnswerWithTheAskingFeaturesStatus(t *testing.T) {
 	postBot := func(kind market.MarketDataKindVo, body string, replaced string, replacement string) func(*testing.T) (int, string) {
 		return func(t *testing.T) (int, string) {
 			t.Helper()

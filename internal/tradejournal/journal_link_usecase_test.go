@@ -24,7 +24,7 @@ func aContractRoundSuggestingAShort() strategybot.StrategyBotRoundDto {
 	}
 }
 
-func TestTradeJournalLinkUseCaseOfferJournalLink(t *testing.T) {
+func TestTradeJournalLinkUseCase_OfferJournalLink(t *testing.T) {
 	t.Run("a suggested contract position carries a freshly minted link", func(t *testing.T) {
 		opaqueIdentifierProxy := user.NewMockOpaqueIdentifierProxy(t)
 		opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{Value: "k3y"}, nil).Once()
@@ -75,7 +75,7 @@ func TestTradeJournalLinkUseCaseOfferJournalLink(t *testing.T) {
 	})
 }
 
-func TestTradeJournalLinkUseCaseFindOwnedRound(t *testing.T) {
+func TestTradeJournalLinkUseCase_FindOwnedRound(t *testing.T) {
 	const ownerID = uint(7)
 	ranAt := time.Date(2026, 9, 25, 14, 0, 0, 0, time.UTC)
 	rememberedRound := strategybot.StrategyBotRunRecord{

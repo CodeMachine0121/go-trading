@@ -416,7 +416,7 @@ func assertFigure(t *testing.T, expected string, figure decimal.NullDecimal) {
 	assert.True(t, figure.Decimal.Equal(decimal.RequireFromString(expected)), "expected %s, got %s", expected, figure.Decimal)
 }
 
-func TestAnAutoOrderOpensALongAndGuardsItFromTheFill(t *testing.T) {
+func TestContractAutoOrderUseCase_AnAutoOrderOpensALongAndGuardsItFromTheFill(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(anAutoOrder("long", "0.002", "1.5", "3"))
 	underTest.entryIsNotAtTheVenue()
@@ -452,7 +452,7 @@ func TestAnAutoOrderOpensALongAndGuardsItFromTheFill(t *testing.T) {
 	assert.Contains(t, message.Text, "止盈 87550")
 }
 
-func TestAnAutoOrderWhoseSendGotNoClearAnswerWaitsToAskAgain(t *testing.T) {
+func TestContractAutoOrderUseCase_AnAutoOrderWhoseSendGotNoClearAnswerWaitsToAskAgain(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(anAutoOrder("long", "0.002", "1.5", "3"))
 	underTest.entryIsNotAtTheVenue()
@@ -471,7 +471,7 @@ func TestAnAutoOrderWhoseSendGotNoClearAnswerWaitsToAskAgain(t *testing.T) {
 	assert.Empty(t, *underTest.messages)
 }
 
-func TestAnAutoOrderTheVenueAlreadyFilledIsNotSentAgain(t *testing.T) {
+func TestContractAutoOrderUseCase_AnAutoOrderTheVenueAlreadyFilledIsNotSentAgain(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	retried := anAutoOrder("long", "0.002", "0", "0")
 	retried.AttemptCount = 1
@@ -491,7 +491,7 @@ func TestAnAutoOrderTheVenueAlreadyFilledIsNotSentAgain(t *testing.T) {
 	assert.Equal(t, string(autoorder.ContractAutoOrderFilled), underTest.lastSaved(t).Outcome)
 }
 
-func TestAnAutoOrderTheVenueNeverReceivedIsSentAgainUnderTheSameID(t *testing.T) {
+func TestContractAutoOrderUseCase_AnAutoOrderTheVenueNeverReceivedIsSentAgainUnderTheSameID(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	retried := anAutoOrder("long", "0.002", "0", "0")
 	retried.AttemptCount = 1
@@ -506,7 +506,7 @@ func TestAnAutoOrderTheVenueNeverReceivedIsSentAgainUnderTheSameID(t *testing.T)
 	assert.Equal(t, string(autoorder.ContractAutoOrderFilled), underTest.lastSaved(t).Outcome)
 }
 
-func TestAnAutoOrderWithNothingToOpenSendsNothing(t *testing.T) {
+func TestContractAutoOrderUseCase_AnAutoOrderWithNothingToOpenSendsNothing(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	planless := anAutoOrder("long", "", "0", "0")
 	planless.NoOpenReason = "沒有部位規劃，不下單"
@@ -519,7 +519,7 @@ func TestAnAutoOrderWithNothingToOpenSendsNothing(t *testing.T) {
 	assert.Equal(t, "沒有部位規劃，不下單", settled.Reason)
 }
 
-func TestAnAutoOrderRefusedForLackOfBalanceKeepsAutoOrderOn(t *testing.T) {
+func TestContractAutoOrderUseCase_AnAutoOrderRefusedForLackOfBalanceKeepsAutoOrderOn(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(anAutoOrder("long", "0.002", "0", "0"))
 	underTest.entryIsNotAtTheVenue()
@@ -535,7 +535,7 @@ func TestAnAutoOrderRefusedForLackOfBalanceKeepsAutoOrderOn(t *testing.T) {
 	assert.Empty(t, *underTest.switchedOff)
 }
 
-func TestAnAutoOrderClosesOnlyWhatTheBotOpened(t *testing.T) {
+func TestContractAutoOrderUseCase_AnAutoOrderClosesOnlyWhatTheBotOpened(t *testing.T) {
 	testCases := []struct {
 		name             string
 		botQuantity      string
@@ -572,7 +572,7 @@ func TestAnAutoOrderClosesOnlyWhatTheBotOpened(t *testing.T) {
 	}
 }
 
-func TestAnAutoOrderWithNothingOfItsOwnToCloseSendsNothing(t *testing.T) {
+func TestContractAutoOrderUseCase_AnAutoOrderWithNothingOfItsOwnToCloseSendsNothing(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(anAutoOrder("flat", "", "0", "0"))
 
@@ -583,7 +583,7 @@ func TestAnAutoOrderWithNothingOfItsOwnToCloseSendsNothing(t *testing.T) {
 	assert.Equal(t, "沒有自動開出的倉位，不需要平倉", settled.Reason)
 }
 
-func TestAnAutoOrderNeverAddsToWhatTheBotAlreadyHolds(t *testing.T) {
+func TestContractAutoOrderUseCase_AnAutoOrderNeverAddsToWhatTheBotAlreadyHolds(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(anAutoOrder("long", "0.002", "0", "0"))
 	underTest.botHolds("long", "0.002", "", "")
@@ -595,7 +595,7 @@ func TestAnAutoOrderNeverAddsToWhatTheBotAlreadyHolds(t *testing.T) {
 	assert.Equal(t, "已經持有多倉，不加倉", settled.Reason)
 }
 
-func TestAnAutoOrderOpensAShortWithItsExitsSwapped(t *testing.T) {
+func TestContractAutoOrderUseCase_AnAutoOrderOpensAShortWithItsExitsSwapped(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(anAutoOrder("short", "0.002", "1.5", "3"))
 	underTest.entryIsNotAtTheVenue()
@@ -613,7 +613,7 @@ func TestAnAutoOrderOpensAShortWithItsExitsSwapped(t *testing.T) {
 	assert.Contains(t, underTest.onlyMessage(t).Text, "做空")
 }
 
-func TestAnAutoOrderClosesAShortByBuyingBack(t *testing.T) {
+func TestContractAutoOrderUseCase_AnAutoOrderClosesAShortByBuyingBack(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(anAutoOrder("flat", "", "0", "0"))
 	underTest.botHolds("short", "0.002", earlierStopLossID, earlierTakeProfitID)
@@ -630,7 +630,7 @@ func TestAnAutoOrderClosesAShortByBuyingBack(t *testing.T) {
 	assert.Contains(t, underTest.onlyMessage(t).Text, "平空")
 }
 
-func TestAnAutoOrderReversesByClosingThenOpening(t *testing.T) {
+func TestContractAutoOrderUseCase_AnAutoOrderReversesByClosingThenOpening(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(anAutoOrder("short", "0.003", "0", "0"))
 	underTest.botHolds("long", "0.002", "", "")
@@ -652,7 +652,7 @@ func TestAnAutoOrderReversesByClosingThenOpening(t *testing.T) {
 	assert.Contains(t, underTest.onlyMessage(t).Text, "反手做空")
 }
 
-func TestAReverseWhoseOpenIsRefusedSaysItClosedButDidNotOpen(t *testing.T) {
+func TestContractAutoOrderUseCase_AReverseWhoseOpenIsRefusedSaysItClosedButDidNotOpen(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(anAutoOrder("short", "0.003", "0", "0"))
 	underTest.botHolds("long", "0.002", "", "")
@@ -672,7 +672,7 @@ func TestAReverseWhoseOpenIsRefusedSaysItClosedButDidNotOpen(t *testing.T) {
 	assert.Empty(t, underTest.lastPosition(t).Direction)
 }
 
-func TestAnAutoOrderFindingThePositionGoneSendsNoClose(t *testing.T) {
+func TestContractAutoOrderUseCase_AnAutoOrderFindingThePositionGoneSendsNoClose(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(anAutoOrder("flat", "", "0", "0"))
 	underTest.botHolds("long", "0.002", earlierStopLossID, earlierTakeProfitID)
@@ -689,7 +689,7 @@ func TestAnAutoOrderFindingThePositionGoneSendsNoClose(t *testing.T) {
 	assert.Empty(t, underTest.lastPosition(t).Direction)
 }
 
-func TestAStopTheVenueRefusesLeavesThePositionAndSaysSoLoudly(t *testing.T) {
+func TestContractAutoOrderUseCase_AStopTheVenueRefusesLeavesThePositionAndSaysSoLoudly(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(anAutoOrder("long", "0.002", "1.5", "3"))
 	underTest.entryIsNotAtTheVenue()
@@ -712,7 +712,7 @@ func TestAStopTheVenueRefusesLeavesThePositionAndSaysSoLoudly(t *testing.T) {
 		underTest.onlyMessage(t).Text)
 }
 
-func TestAnAutoOrderWithoutExitDistancesPlacesNoProtection(t *testing.T) {
+func TestContractAutoOrderUseCase_AnAutoOrderWithoutExitDistancesPlacesNoProtection(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(anAutoOrder("long", "0.002", "0", "0"))
 	underTest.entryIsNotAtTheVenue()
@@ -728,7 +728,7 @@ func TestAnAutoOrderWithoutExitDistancesPlacesNoProtection(t *testing.T) {
 	assert.False(t, settled.TakeProfitPrice.Valid)
 }
 
-func TestAnAutoOrderTheAccountSettingsRefuseKeepsAutoOrderOn(t *testing.T) {
+func TestContractAutoOrderUseCase_AnAutoOrderTheAccountSettingsRefuseKeepsAutoOrderOn(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(anAutoOrder("long", "0.002", "0", "0"))
 	underTest.entryIsNotAtTheVenue()
@@ -746,7 +746,7 @@ func TestAnAutoOrderTheAccountSettingsRefuseKeepsAutoOrderOn(t *testing.T) {
 	assert.Empty(t, *underTest.switchedOff)
 }
 
-func TestAnAutoOrderOnAHedgeModeAccountSendsNothing(t *testing.T) {
+func TestContractAutoOrderUseCase_AnAutoOrderOnAHedgeModeAccountSendsNothing(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(anAutoOrder("long", "0.002", "0", "0"))
 	underTest.entryIsNotAtTheVenue()
@@ -760,7 +760,7 @@ func TestAnAutoOrderOnAHedgeModeAccountSendsNothing(t *testing.T) {
 	assert.Equal(t, "請先在幣安把持倉模式改成單向持倉", settled.Reason)
 }
 
-func TestAnAutoOrderAnotherReplicaTookIsLeftAlone(t *testing.T) {
+func TestContractAutoOrderUseCase_AnAutoOrderAnotherReplicaTookIsLeftAlone(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(anAutoOrder("long", "0.002", "0", "0"))
 	*underTest.claimed = false
@@ -770,7 +770,7 @@ func TestAnAutoOrderAnotherReplicaTookIsLeftAlone(t *testing.T) {
 	assert.Empty(t, *underTest.saved)
 }
 
-func TestAnAutoOrderNotSentByItsDeadlineIsGivenUp(t *testing.T) {
+func TestContractAutoOrderUseCase_AnAutoOrderNotSentByItsDeadlineIsGivenUp(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(anAutoOrder("long", "0.002", "0", "0"))
 	*underTest.now = autoOrderRoundRanAt.Add(2 * time.Minute)
@@ -783,7 +783,7 @@ func TestAnAutoOrderNotSentByItsDeadlineIsGivenUp(t *testing.T) {
 	assert.Equal(t, "訊號已經過時，沒有下單", settled.Reason)
 }
 
-func TestAnAutoOrderThatCannotReachTheVenueWaitsWithinItsDeadline(t *testing.T) {
+func TestContractAutoOrderUseCase_AnAutoOrderThatCannotReachTheVenueWaitsWithinItsDeadline(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(anAutoOrder("long", "0.002", "0", "0"))
 	*underTest.now = autoOrderRoundRanAt.Add(time.Minute)
@@ -797,7 +797,7 @@ func TestAnAutoOrderThatCannotReachTheVenueWaitsWithinItsDeadline(t *testing.T) 
 	assert.Equal(t, autoOrderRoundRanAt.Add(time.Minute+5*time.Second), waiting.NextAttemptAt)
 }
 
-func TestAKeyTheVenueRejectsSwitchesOffEveryAutoOrder(t *testing.T) {
+func TestContractAutoOrderUseCase_AKeyTheVenueRejectsSwitchesOffEveryAutoOrder(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(anAutoOrder("long", "0.002", "0", "0"))
 	underTest.entryIsNotAtTheVenue()
@@ -816,7 +816,7 @@ func TestAKeyTheVenueRejectsSwitchesOffEveryAutoOrder(t *testing.T) {
 	assert.Empty(t, (*underTest.switchedOff)[0])
 }
 
-func TestAKeyWithoutContractTradingSwitchesOffOnlyContractBots(t *testing.T) {
+func TestContractAutoOrderUseCase_AKeyWithoutContractTradingSwitchesOffOnlyContractBots(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(anAutoOrder("long", "0.002", "0", "0"))
 	underTest.entryIsNotAtTheVenue()
@@ -832,7 +832,7 @@ func TestAKeyWithoutContractTradingSwitchesOffOnlyContractBots(t *testing.T) {
 	assert.Equal(t, []string{string(market.MarketDataKindContractKCandle)}, (*underTest.switchedOff)[0])
 }
 
-func TestARejectionAGoodKeyContradictsSwitchesNothingOff(t *testing.T) {
+func TestContractAutoOrderUseCase_ARejectionAGoodKeyContradictsSwitchesNothingOff(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(anAutoOrder("long", "0.002", "0", "0"))
 	underTest.entryIsNotAtTheVenue()
@@ -851,7 +851,7 @@ func TestARejectionAGoodKeyContradictsSwitchesNothingOff(t *testing.T) {
 	assert.Empty(t, *underTest.switchedOff)
 }
 
-func TestAnAutoOrderSendsNothingOnceTheBrakeIsPulled(t *testing.T) {
+func TestContractAutoOrderUseCase_AnAutoOrderSendsNothingOnceTheBrakeIsPulled(t *testing.T) {
 	testCases := []struct {
 		name           string
 		pullTheBrake   func(bot *strategybot.StrategyBot)
@@ -892,7 +892,7 @@ func anOpenedOrder() autoorder.ContractAutoOrder {
 	return opened
 }
 
-func TestAProtectiveOrderWithNoClearAnswerIsTriedAgainForAWhile(t *testing.T) {
+func TestContractAutoOrderUseCase_AProtectiveOrderWithNoClearAnswerIsTriedAgainForAWhile(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(anOpenedOrder())
 	underTest.botHolds("long", "0.002", "", "")
@@ -907,7 +907,7 @@ func TestAProtectiveOrderWithNoClearAnswerIsTriedAgainForAWhile(t *testing.T) {
 	assert.Empty(t, *underTest.messages)
 }
 
-func TestAProtectiveOrderStillStuckAfterAWhileIsHandedToTheOwner(t *testing.T) {
+func TestContractAutoOrderUseCase_AProtectiveOrderStillStuckAfterAWhileIsHandedToTheOwner(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(anOpenedOrder())
 	underTest.botHolds("long", "0.002", "", "")
@@ -924,7 +924,7 @@ func TestAProtectiveOrderStillStuckAfterAWhileIsHandedToTheOwner(t *testing.T) {
 	assert.Equal(t, stopLossClientID, underTest.lastPosition(t).StopLossClientID)
 }
 
-func TestAProtectiveOrderTheVenueRefusedIsNotTakenDownLater(t *testing.T) {
+func TestContractAutoOrderUseCase_AProtectiveOrderTheVenueRefusedIsNotTakenDownLater(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(anOpenedOrder())
 	underTest.botHolds("long", "0.002", "", "")
@@ -937,7 +937,7 @@ func TestAProtectiveOrderTheVenueRefusedIsNotTakenDownLater(t *testing.T) {
 	assert.Empty(t, underTest.lastPosition(t).StopLossClientID)
 }
 
-func TestAFractionalLeverageIsNeverSentToTheVenue(t *testing.T) {
+func TestContractAutoOrderUseCase_AFractionalLeverageIsNeverSentToTheVenue(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	fractional := anAutoOrder("long", "0.002", "0", "0")
 	fractional.Leverage = decimal.RequireFromString("2.5")
@@ -952,7 +952,7 @@ func TestAFractionalLeverageIsNeverSentToTheVenue(t *testing.T) {
 
 // Another symbol's position is none of this order's business: opening BTC while ETH holds a long neither closes ETH nor
 // adds to it.
-func TestAnAutoOrderActsOnlyOnItsOwnSymbolsPosition(t *testing.T) {
+func TestContractAutoOrderUseCase_AnAutoOrderActsOnlyOnItsOwnSymbolsPosition(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.bot.WatchedSymbols = []strategybot.StrategyBotWatchedSymbol{
 		{Symbol: "ETHUSDT", AutoOrderPositionDirection: "long", AutoOrderPositionQuantity: decimal.RequireFromString("0.5"),
@@ -978,7 +978,7 @@ func TestAnAutoOrderActsOnlyOnItsOwnSymbolsPosition(t *testing.T) {
 }
 
 // Closing one symbol closes only what the bot opened on that symbol, however large another symbol's position is.
-func TestAnAutoOrderClosesOnlyItsOwnSymbolsPosition(t *testing.T) {
+func TestContractAutoOrderUseCase_AnAutoOrderClosesOnlyItsOwnSymbolsPosition(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.bot.WatchedSymbols = []strategybot.StrategyBotWatchedSymbol{
 		{Symbol: "ETHUSDT", AutoOrderPositionDirection: "long", AutoOrderPositionQuantity: decimal.RequireFromString("0.5")},

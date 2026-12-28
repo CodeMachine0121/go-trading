@@ -12,7 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-func TestASymbolNeverBorrowsTheCapitalAnotherLeavesUnused(t *testing.T) {
+func TestStrategyBotRoundUseCase_ASymbolNeverBorrowsTheCapitalAnotherLeavesUnused(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSourcesOn(sourcesBySymbol{
 		"BTCUSDT": {position.SignalHold, position.SignalHold},
@@ -29,7 +29,7 @@ func TestASymbolNeverBorrowsTheCapitalAnotherLeavesUnused(t *testing.T) {
 	require.Len(t, underTest.queuedMessages(), 1)
 }
 
-func TestASymbolHoldingTheWholeCapitalReadsAsItAlwaysDid(t *testing.T) {
+func TestStrategyBotRoundUseCase_ASymbolHoldingTheWholeCapitalReadsAsItAlwaysDid(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSourcesOn(sourcesBySymbol{"BTCUSDT": {position.SignalBuy, position.SignalBuy}})
 	underTest.expectQueuedMessage(func(message string) {
@@ -55,7 +55,7 @@ func aContractBotHoldingHalf() strategybot.StrategyBot {
 	return bot
 }
 
-func TestAContractSymbolOrdersExactlyWhatItsShareSuggests(t *testing.T) {
+func TestStrategyBotRoundUseCase_AContractSymbolOrdersExactlyWhatItsShareSuggests(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectTheVenue(aContractSpecification(), nil, "")
 
@@ -71,7 +71,7 @@ func TestAContractSymbolOrdersExactlyWhatItsShareSuggests(t *testing.T) {
 	assertFigure(t, "0.002", queued.OpenQuantity)
 }
 
-func TestAContractSymbolsShareIsMarginNotNotional(t *testing.T) {
+func TestStrategyBotRoundUseCase_AContractSymbolsShareIsMarginNotNotional(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectTheVenue(tradingsymbol.ContractTradingSymbol{}, nil, "")
 	bot := aContractBotHoldingHalf()
@@ -84,7 +84,7 @@ func TestAContractSymbolsShareIsMarginNotNotional(t *testing.T) {
 	assert.Contains(t, underTest.queuedMessages()[0].Text, "保證金 50（5 倍槓桿，名目 250）")
 }
 
-func TestASymbolWhoseShareCannotCoverTheFixedAmountNeitherSuggestsNorOrders(t *testing.T) {
+func TestStrategyBotRoundUseCase_ASymbolWhoseShareCannotCoverTheFixedAmountNeitherSuggestsNorOrders(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	bot := aContractBotHoldingHalf()
 	bot.PositionPlanCapital = decimal.NewFromInt(150)
@@ -105,7 +105,7 @@ func TestASymbolWhoseShareCannotCoverTheFixedAmountNeitherSuggestsNorOrders(t *t
 	assert.Equal(t, "這個標的分到的資金不足，押不下 50，不下單", queued.NoOpenReason)
 }
 
-func TestAContractSymbolRefusedByTheVenueStillNamesItsShare(t *testing.T) {
+func TestStrategyBotRoundUseCase_AContractSymbolRefusedByTheVenueStillNamesItsShare(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	smallestNotional := aContractSpecification()
 	smallestNotional.MinimumNotional = decimal.NewNullDecimal(decimal.NewFromInt(200))
@@ -119,7 +119,7 @@ func TestAContractSymbolRefusedByTheVenueStillNamesItsShare(t *testing.T) {
 	assert.Equal(t, "交易所不收這一筆：名目 170 低於最小名目 200", (*underTest.queuedAutoOrders)[0].NoOpenReason)
 }
 
-func TestASymbolHoldingAThirdNamesItsShareInTheMessage(t *testing.T) {
+func TestStrategyBotRoundUseCase_ASymbolHoldingAThirdNamesItsShareInTheMessage(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSourcesOn(sourcesBySymbol{"BTCUSDT": {position.SignalBuy, position.SignalBuy}})
 	underTest.expectQueuedMessage(func(message string) {

@@ -48,7 +48,7 @@ func percentage(value string) decimal.NullDecimal {
 
 var errStorageDown = errors.New("storage down")
 
-func TestTradeJournalSettingUseCaseFeeRates(t *testing.T) {
+func TestTradeJournalSettingUseCase_FeeRates(t *testing.T) {
 	t.Run("a person who never set rates gets none", func(t *testing.T) {
 		fixture := newTradeJournalSettingUseCaseUnderTest(t)
 		fixture.tradeJournalSettingRepository.EXPECT().FindByUser(mock.Anything, journalOwnerID).
@@ -115,7 +115,7 @@ func TestTradeJournalSettingUseCaseFeeRates(t *testing.T) {
 	})
 }
 
-func TestTradeJournalSettingUseCaseListTags(t *testing.T) {
+func TestTradeJournalSettingUseCase_ListTags(t *testing.T) {
 	t.Run("the first listing hands out the five default mistake tags", func(t *testing.T) {
 		fixture := newTradeJournalSettingUseCaseUnderTest(t)
 		fixture.tradeJournalSettingRepository.EXPECT().FindByUser(mock.Anything, journalOwnerID).
@@ -191,7 +191,7 @@ func TestTradeJournalSettingUseCaseListTags(t *testing.T) {
 	})
 }
 
-func TestTradeJournalSettingUseCaseTags(t *testing.T) {
+func TestTradeJournalSettingUseCase_Tags(t *testing.T) {
 	ownTag := TradeTag{ID: 5, OwnerID: journalOwnerID, Kind: "mistake", Name: "移動止損"}
 	strangersTag := TradeTag{ID: 6, OwnerID: 99, Kind: "setup", Name: "突破"}
 

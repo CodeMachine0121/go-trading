@@ -42,7 +42,7 @@ func planUnderTest(
 }
 
 // Real figures rather than restated formulas, so the test can't agree with itself.
-func TestPositionPlanDomainSizesAPosition(t *testing.T) {
+func TestPositionPlanDomain_SizesAPosition(t *testing.T) {
 	positionPlanDto, suggests := planUnderTest(
 		t, aPositionPlanSettings(), position.TargetPositionLong)
 
@@ -60,7 +60,7 @@ func TestPositionPlanDomainSizesAPosition(t *testing.T) {
 	assert.Equal(t, "250", positionPlanDto.GainAtTarget.String())
 }
 
-func TestPositionPlanDomainReadsEachSettingItWasGiven(t *testing.T) {
+func TestPositionPlanDomain_ReadsEachSettingItWasGiven(t *testing.T) {
 	testCases := []struct {
 		name             string
 		adjust           func(settings *PositionPlanSettingsDto)
@@ -134,7 +134,7 @@ func TestPositionPlanDomainReadsEachSettingItWasGiven(t *testing.T) {
 }
 
 // An unaffordable fixed stake is reported as such rather than printing a stake nobody can place.
-func TestPositionPlanDomainSaysSoWhenTheCapitalCannotCoverTheStake(t *testing.T) {
+func TestPositionPlanDomain_SaysSoWhenTheCapitalCannotCoverTheStake(t *testing.T) {
 	settings := aPositionPlanSettings()
 	settings.Capital = decimal.NewFromInt(5000)
 	settings.SizingMode = string(position.PositionSizingModeFixedAmount)
@@ -149,7 +149,7 @@ func TestPositionPlanDomainSaysSoWhenTheCapitalCannotCoverTheStake(t *testing.T)
 }
 
 // Every reason for having nothing to suggest yields the same single answer.
-func TestPositionPlanDomainSuggestsNothingWhenThereIsNothingToSuggest(t *testing.T) {
+func TestPositionPlanDomain_SuggestsNothingWhenThereIsNothingToSuggest(t *testing.T) {
 	testCases := []struct {
 		name         string
 		settings     PositionPlanSettingsDto
@@ -198,14 +198,14 @@ func TestPositionPlanDomainSuggestsNothingWhenThereIsNothingToSuggest(t *testing
 	}
 }
 
-func TestPositionPlanDomainZeroValueSuggestsNothing(t *testing.T) {
+func TestPositionPlanDomain_ZeroValueSuggestsNothing(t *testing.T) {
 	_, suggests := PositionPlanDomain{}.PlanFor(
 		position.TargetPositionLong, aReferencePrice(), true)
 
 	assert.False(t, suggests)
 }
 
-func TestNewPositionPlanDomainRefusesSettingsItCannotUse(t *testing.T) {
+func TestPositionPlanDomain_RefusesSettingsItCannotUse(t *testing.T) {
 	testCases := []struct {
 		name          string
 		adjust        func(settings *PositionPlanSettingsDto)
@@ -278,7 +278,7 @@ func TestNewPositionPlanDomainRefusesSettingsItCannotUse(t *testing.T) {
 }
 
 // No capital means no plan, and the other settings aren't judged.
-func TestNewPositionPlanDomainAcceptsNoCapitalAsNoPlan(t *testing.T) {
+func TestPositionPlanDomain_AcceptsNoCapitalAsNoPlan(t *testing.T) {
 	settings := aPositionPlanSettings()
 	settings.Capital = decimal.Zero
 	settings.SizingValue = decimal.NewFromInt(150)
@@ -292,7 +292,7 @@ func TestNewPositionPlanDomainAcceptsNoCapitalAsNoPlan(t *testing.T) {
 }
 
 // A 100% distance puts a long's stop at exactly zero; absurd but arithmetic, with no principled cutoff below it.
-func TestPositionPlanDomainAllowsADistanceOfTheWholePrice(t *testing.T) {
+func TestPositionPlanDomain_AllowsADistanceOfTheWholePrice(t *testing.T) {
 	settings := aPositionPlanSettings()
 	settings.StopLossPercentage = decimal.NewFromInt(100)
 
@@ -302,7 +302,7 @@ func TestPositionPlanDomainAllowsADistanceOfTheWholePrice(t *testing.T) {
 	assert.True(t, positionPlanDto.StopLossPrice.IsZero())
 }
 
-func TestPositionPlanDomainHandsItsSettingsBack(t *testing.T) {
+func TestPositionPlanDomain_HandsItsSettingsBack(t *testing.T) {
 	positionPlan, err := NewPositionPlanDomain(aPositionPlanSettings())
 	require.NoError(t, err)
 
@@ -315,7 +315,7 @@ func TestPositionPlanDomainHandsItsSettingsBack(t *testing.T) {
 	assert.Equal(t, "5", settingsDto.TakeProfitPercentage.String())
 }
 
-func TestPositionPlanDomainStoresNothingForABotWithNoPlan(t *testing.T) {
+func TestPositionPlanDomain_StoresNothingForABotWithNoPlan(t *testing.T) {
 	plan, err := NewPositionPlanDomain(PositionPlanSettingsDto{})
 	require.NoError(t, err)
 
@@ -328,7 +328,7 @@ func TestPositionPlanDomainStoresNothingForABotWithNoPlan(t *testing.T) {
 	assert.Equal(t, "0", settings.TakeProfitPercentage.String())
 }
 
-func TestPositionPlanDomainSizesWithinASymbolsShare(t *testing.T) {
+func TestPositionPlanDomain_SizesWithinASymbolsShare(t *testing.T) {
 	testCases := []struct {
 		name                 string
 		settings             PositionPlanSettingsDto
@@ -376,7 +376,7 @@ func TestPositionPlanDomainSizesWithinASymbolsShare(t *testing.T) {
 	}
 }
 
-func TestPositionPlanDomainLeveragesTheShareAsMargin(t *testing.T) {
+func TestPositionPlanDomain_LeveragesTheShareAsMargin(t *testing.T) {
 	positionPlan, err := NewPositionPlanDomain(PositionPlanSettingsDto{
 		Capital: decimal.NewFromInt(100), Leverage: decimal.NewFromInt(5),
 	})
@@ -392,7 +392,7 @@ func TestPositionPlanDomainLeveragesTheShareAsMargin(t *testing.T) {
 	assert.Equal(t, "50", positionPlanDto.AllocationPercentage.String())
 }
 
-func TestStrategyBotMessageNamesTheShareOnlyWhenItIsNotTheWhole(t *testing.T) {
+func TestStrategyBotMessageDomain_NamesTheShareOnlyWhenItIsNotTheWhole(t *testing.T) {
 	shared := suggestingBotRound()
 	shared.PositionPlan.PartiallyAllocated = true
 	shared.PositionPlan.AllocationPercentage = decimal.RequireFromString("33.33")
@@ -462,7 +462,7 @@ func planOnVenue(
 	return positionPlanDto
 }
 
-func TestPositionPlanDomainStepsAContractSuggestionToTheVenue(t *testing.T) {
+func TestPositionPlanDomain_StepsAContractSuggestionToTheVenue(t *testing.T) {
 	testCases := []struct {
 		name             string
 		settings         PositionPlanSettingsDto
@@ -501,7 +501,7 @@ func TestPositionPlanDomainStepsAContractSuggestionToTheVenue(t *testing.T) {
 	}
 }
 
-func TestPositionPlanDomainSaysWhyTheVenueWouldRefuseASuggestion(t *testing.T) {
+func TestPositionPlanDomain_SaysWhyTheVenueWouldRefuseASuggestion(t *testing.T) {
 	fixedThree := aPrecisionPlan(1, "2", "4")
 	fixedThree.SizingMode = string(position.PositionSizingModeFixedAmount)
 	fixedThree.SizingValue = decimal.NewFromInt(3)
@@ -555,7 +555,7 @@ func TestPositionPlanDomainSaysWhyTheVenueWouldRefuseASuggestion(t *testing.T) {
 	}
 }
 
-func TestPositionPlanDomainEstimatesWhereAContractSuggestionWouldBeClosedOut(t *testing.T) {
+func TestPositionPlanDomain_EstimatesWhereAContractSuggestionWouldBeClosedOut(t *testing.T) {
 	testCases := []struct {
 		name              string
 		target            position.TargetPositionVo
@@ -585,7 +585,7 @@ func TestPositionPlanDomainEstimatesWhereAContractSuggestionWouldBeClosedOut(t *
 }
 
 // With the full ladder the estimate uses the notional's own tier.
-func TestPositionPlanDomainEstimatesFromTheNotionalsOwnTier(t *testing.T) {
+func TestPositionPlanDomain_EstimatesFromTheNotionalsOwnTier(t *testing.T) {
 	positionPlanDto := planOnVenue(t, aPrecisionPlan(5, "0", "0"), position.TargetPositionLong, "100",
 		aVenue(aSpecifiedContract("0.01"), []contractmarketdata.ContractMaintenanceMarginTier{
 			{Tier: 1, NotionalCap: decimal.NewFromInt(50000), MaintenanceMarginRate: decimal.RequireFromString("0.005"),
@@ -597,7 +597,7 @@ func TestPositionPlanDomainEstimatesFromTheNotionalsOwnTier(t *testing.T) {
 	assert.Contains(t, message, "　・預估強平價 80.4（往下）")
 }
 
-func TestPositionPlanDomainWarnsOfAStopBeyondTheEstimatedLiquidation(t *testing.T) {
+func TestPositionPlanDomain_WarnsOfAStopBeyondTheEstimatedLiquidation(t *testing.T) {
 	testCases := []struct {
 		name          string
 		stopLoss      string
@@ -625,14 +625,14 @@ func TestPositionPlanDomainWarnsOfAStopBeyondTheEstimatedLiquidation(t *testing.
 	}
 }
 
-func TestPositionPlanDomainWarnsOfAShortStopBeyondTheEstimatedLiquidation(t *testing.T) {
+func TestPositionPlanDomain_WarnsOfAShortStopBeyondTheEstimatedLiquidation(t *testing.T) {
 	positionPlanDto := planOnVenue(t, aPrecisionPlan(10, "15", "0"), position.TargetPositionShort, "100",
 		aVenue(aSpecifiedContract("0.01"), nil, ""))
 
 	assert.True(t, positionPlanDto.LiquidatesBeforeStop)
 }
 
-func TestPositionPlanDomainSaysALowLeverageLongCannotBeClosedOut(t *testing.T) {
+func TestPositionPlanDomain_SaysALowLeverageLongCannotBeClosedOut(t *testing.T) {
 	positionPlanDto := planOnVenue(t, aPrecisionPlan(1, "50", "0"), position.TargetPositionLong, "100",
 		aVenue(aSpecifiedContract("0.01"), nil, ""))
 
@@ -643,7 +643,7 @@ func TestPositionPlanDomainSaysALowLeverageLongCannotBeClosedOut(t *testing.T) {
 	assert.Contains(t, message, "　・這個槓桿下不會被強制平倉")
 }
 
-func TestPositionPlanDomainEstimatesWhatFundingCosts(t *testing.T) {
+func TestPositionPlanDomain_EstimatesWhatFundingCosts(t *testing.T) {
 	testCases := []struct {
 		name          string
 		target        position.TargetPositionVo
@@ -679,7 +679,7 @@ func TestPositionPlanDomainEstimatesWhatFundingCosts(t *testing.T) {
 
 // Without a recorded specification the plan is unrounded, has no liquidation price, uses the rough stop rule and
 // estimates funding without an interval.
-func TestPositionPlanDomainSuggestsOnAContractWithNoSpecificationYet(t *testing.T) {
+func TestPositionPlanDomain_SuggestsOnAContractWithNoSpecificationYet(t *testing.T) {
 	unspecified := NewContractStrategyBotVenueDomain(
 		tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil,
 		contractmarketdata.ContractFundingRateSettlement{FundingRate: decimal.RequireFromString("0.0001")}, true)
@@ -712,7 +712,7 @@ func TestPositionPlanDomainSuggestsOnAContractWithNoSpecificationYet(t *testing.
 }
 
 // PlanOnContractVenue answers like PlanFor when there is nothing to suggest or the stake is unaffordable.
-func TestPositionPlanDomainOnAContractVenueSuggestsNothingPlanForWouldNot(t *testing.T) {
+func TestPositionPlanDomain_OnAContractVenueSuggestsNothingPlanForWouldNot(t *testing.T) {
 	positionPlan, _ := NewPositionPlanDomain(aPrecisionPlan(5, "2", "4"))
 	venue := aVenue(aSpecifiedContract("0.01"), nil, "")
 
@@ -743,7 +743,7 @@ func aPrecisionRound(positionPlanDto PositionPlanDto) StrategyBotRoundDto {
 	}
 }
 
-func TestStrategyBotMessageKeepsASpotSuggestionAsItWas(t *testing.T) {
+func TestPositionPlanDomain_StrategyBotMessageKeepsASpotSuggestionAsItWas(t *testing.T) {
 	positionPlan, _ := NewPositionPlanDomain(PositionPlanSettingsDto{
 		Capital: decimal.NewFromInt(1000), StopLossPercentage: decimal.NewFromInt(2),
 	})
@@ -762,7 +762,7 @@ func TestStrategyBotMessageKeepsASpotSuggestionAsItWas(t *testing.T) {
 }
 
 // A zero reference price yields a plan without quantity or liquidation price rather than dividing by zero.
-func TestPositionPlanDomainSuggestsWithoutTheVenueAtAReferencePriceOfNothing(t *testing.T) {
+func TestPositionPlanDomain_SuggestsWithoutTheVenueAtAReferencePriceOfNothing(t *testing.T) {
 	require.NotPanics(t, func() {
 		positionPlanDto := planOnVenue(t, aPrecisionPlan(5, "2", "4"), position.TargetPositionLong, "0",
 			aVenue(aSpecifiedContract("0.01"), nil, "0.0001"))
@@ -777,7 +777,7 @@ func TestPositionPlanDomainSuggestsWithoutTheVenueAtAReferencePriceOfNothing(t *
 
 // The close-out warning uses the unrounded liquidation price like the replay: a 5x short from 100 liquidates at
 // 119.40298…, so a stop at the printed 119.4 fires first and must not warn.
-func TestPositionPlanDomainWarnsOfACloseOutOnlyWhereTheReplayWouldCloseOut(t *testing.T) {
+func TestPositionPlanDomain_WarnsOfACloseOutOnlyWhereTheReplayWouldCloseOut(t *testing.T) {
 	testCases := []struct {
 		name          string
 		target        position.TargetPositionVo
@@ -807,7 +807,7 @@ func TestPositionPlanDomainWarnsOfACloseOutOnlyWhereTheReplayWouldCloseOut(t *te
 }
 
 // A liquidation price that rounds to zero on the tick is reported as no close-out, never as a price of zero.
-func TestPositionPlanDomainNeverPrintsALiquidationPriceOfNothing(t *testing.T) {
+func TestPositionPlanDomain_NeverPrintsALiquidationPriceOfNothing(t *testing.T) {
 	settings := aPrecisionPlan(1, "50", "0")
 	settings.Leverage = decimal.RequireFromString("1.001")
 

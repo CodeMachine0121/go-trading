@@ -28,7 +28,7 @@ func aBotWriteDto() StrategyBotWriteDto {
 	}
 }
 
-func TestNewStrategyBotDomainAcceptsAWellFormedBot(t *testing.T) {
+func TestStrategyBotDomain_AcceptsAWellFormedBot(t *testing.T) {
 	strategyBot, err := NewStrategyBotDomain(aBotWriteDto())
 	require.NoError(t, err)
 
@@ -42,7 +42,7 @@ func TestNewStrategyBotDomainAcceptsAWellFormedBot(t *testing.T) {
 	assert.Equal(t, string(StrategyBotStopped), botEntity.RunState)
 }
 
-func TestNewStrategyBotDomainKeepsNeitherBlanksNorAnIdentifierItWasNotGiven(t *testing.T) {
+func TestStrategyBotDomain_KeepsNeitherBlanksNorAnIdentifierItWasNotGiven(t *testing.T) {
 	writeDto := aBotWriteDto()
 	writeDto.Name = "  早盤突破  "
 	writeDto.Symbols = []string{"  BTCUSDT  "}
@@ -55,7 +55,7 @@ func TestNewStrategyBotDomainKeepsNeitherBlanksNorAnIdentifierItWasNotGiven(t *t
 	assert.Equal(t, []string{"BTCUSDT"}, botEntity.Symbols())
 }
 
-func TestNewStrategyBotDomainRefusals(t *testing.T) {
+func TestStrategyBotDomain_Refusals(t *testing.T) {
 	testCases := []struct {
 		name            string
 		mutate          func(writeDto *StrategyBotWriteDto)
@@ -140,7 +140,7 @@ func TestNewStrategyBotDomainRefusals(t *testing.T) {
 }
 
 // A bot only names a trading strategy, so several bots can share one set of rules.
-func TestNewStrategyBotDomainCarriesNoRulesOfItsOwn(t *testing.T) {
+func TestStrategyBotDomain_CarriesNoRulesOfItsOwn(t *testing.T) {
 	strategyBot, err := NewStrategyBotDomain(aBotWriteDto())
 	require.NoError(t, err)
 
@@ -151,7 +151,7 @@ func TestNewStrategyBotDomainCarriesNoRulesOfItsOwn(t *testing.T) {
 }
 
 // Lower-case symbols are normalised rather than refused so writes and later reads agree.
-func TestNewStrategyBotDomainStoresTheSymbolInOneCase(t *testing.T) {
+func TestStrategyBotDomain_StoresTheSymbolInOneCase(t *testing.T) {
 	testCases := []struct {
 		name           string
 		writtenSymbol  string
@@ -191,7 +191,7 @@ func aPositionPlannedBotWriteDto() StrategyBotWriteDto {
 	return writeDto
 }
 
-func TestNewStrategyBotDomainKeepsThePositionPlanItWasGiven(t *testing.T) {
+func TestStrategyBotDomain_KeepsThePositionPlanItWasGiven(t *testing.T) {
 	strategyBot, err := NewStrategyBotDomain(aPositionPlannedBotWriteDto())
 	require.NoError(t, err)
 
@@ -206,14 +206,14 @@ func TestNewStrategyBotDomainKeepsThePositionPlanItWasGiven(t *testing.T) {
 }
 
 // Bots stored before position plans existed read as having none.
-func TestNewStrategyBotDomainAcceptsABotWithNoPositionPlan(t *testing.T) {
+func TestStrategyBotDomain_AcceptsABotWithNoPositionPlan(t *testing.T) {
 	strategyBot, err := NewStrategyBotDomain(aBotWriteDto())
 	require.NoError(t, err)
 
 	assert.True(t, strategyBot.ToEntity().PositionPlanCapital.IsZero())
 }
 
-func TestNewStrategyBotDomainRefusesAPositionPlanItCannotUse(t *testing.T) {
+func TestStrategyBotDomain_RefusesAPositionPlanItCannotUse(t *testing.T) {
 	testCases := []struct {
 		name          string
 		adjust        func(settings *PositionPlanSettingsDto)
@@ -258,7 +258,7 @@ func TestNewStrategyBotDomainRefusesAPositionPlanItCannotUse(t *testing.T) {
 	}
 }
 
-func TestNewStrategyBotDomainRefusesBorrowing(t *testing.T) {
+func TestStrategyBotDomain_RefusesBorrowing(t *testing.T) {
 	testCases := []struct {
 		name          string
 		leverage      string
@@ -304,7 +304,7 @@ func TestNewStrategyBotDomainRefusesBorrowing(t *testing.T) {
 
 // A negative multiplier is refused, not read as one, now that bots and replays share the
 // leverage rule.
-func TestNewStrategyBotDomainRefusesANegativeMultiplierRatherThanReadingItAsOne(t *testing.T) {
+func TestStrategyBotDomain_RefusesANegativeMultiplierRatherThanReadingItAsOne(t *testing.T) {
 	writeDto := aPositionPlannedBotWriteDto()
 	writeDto.DeclaredLeverage = decimal.RequireFromString("-2")
 
@@ -325,7 +325,7 @@ func distinctWatchedSymbols(count int) []string {
 	return symbols
 }
 
-func TestNewStrategyBotDomainWatchesEverySymbolItIsGiven(t *testing.T) {
+func TestStrategyBotDomain_WatchesEverySymbolItIsGiven(t *testing.T) {
 	testCases := []struct {
 		name            string
 		writtenSymbols  []string
@@ -356,7 +356,7 @@ func TestNewStrategyBotDomainWatchesEverySymbolItIsGiven(t *testing.T) {
 	}
 }
 
-func TestStrategyBotDomainNamesTheWatchedSymbolsARewriteDrops(t *testing.T) {
+func TestStrategyBotDomain_NamesTheWatchedSymbolsARewriteDrops(t *testing.T) {
 	storedBot := StrategyBot{WatchedSymbols: []StrategyBotWatchedSymbol{
 		{Symbol: "BTCUSDT"}, {Symbol: "ETHUSDT"}, {Symbol: "SOLUSDT"},
 	}}
@@ -387,7 +387,7 @@ func aStoredBot(runState StrategyBotRunStateVo) StrategyBot {
 	}
 }
 
-func TestStrategyBotRunStateStartPutsTheBotToWorkImmediatelyAndForgetsWhatItSaid(t *testing.T) {
+func TestStrategyBotRunStateDomain_StartPutsTheBotToWorkImmediatelyAndForgetsWhatItSaid(t *testing.T) {
 	roundDueAt := time.Date(2026, 9, 16, 12, 0, 0, 0, time.UTC)
 	storedBot := aStoredBot(StrategyBotStopped)
 	storedBot.HaltReason = string(StrategyBotHaltScriptFailed)
@@ -420,7 +420,7 @@ func TestStrategyBotRunStateStartPutsTheBotToWorkImmediatelyAndForgetsWhatItSaid
 	assert.Equal(t, string(position.SignalBuy), storedBot.WatchedSymbols[0].LastSentSignal)
 }
 
-func TestStrategyBotRunStateStopAndHaltDifferOnlyInWhetherAnybodyHasToFixSomething(t *testing.T) {
+func TestStrategyBotRunStateDomain_StopAndHaltDifferOnlyInWhetherAnybodyHasToFixSomething(t *testing.T) {
 	storedBot := aStoredBot(StrategyBotRunning)
 	storedBot.HaltReason = string(StrategyBotHaltScriptFailed)
 
@@ -437,7 +437,7 @@ func TestStrategyBotRunStateStopAndHaltDifferOnlyInWhetherAnybodyHasToFixSomethi
 	assert.Equal(t, haltedAt, haltedBot.NextRunAt)
 }
 
-func TestStrategyBotRunStateRequireEditable(t *testing.T) {
+func TestStrategyBotRunStateDomain_RequireEditable(t *testing.T) {
 	assert.NoError(t,
 		NewStrategyBotRunStateDomain(aStoredBot(StrategyBotStopped)).CheckEditable())
 
@@ -448,7 +448,7 @@ func TestStrategyBotRunStateRequireEditable(t *testing.T) {
 	assert.ErrorContains(t, err, "要先停止它才改得動")
 }
 
-func TestStrategyBotRunStateRequireStartable(t *testing.T) {
+func TestStrategyBotRunStateDomain_RequireStartable(t *testing.T) {
 	testCases := []struct {
 		name               string
 		hasDeliverySetting bool
@@ -494,14 +494,14 @@ func TestStrategyBotRunStateRequireStartable(t *testing.T) {
 	}
 }
 
-func TestStrategyBotRunStateIsRunning(t *testing.T) {
+func TestStrategyBotRunStateDomain_IsRunning(t *testing.T) {
 	assert.True(t,
 		NewStrategyBotRunStateDomain(aStoredBot(StrategyBotRunning)).IsRunning())
 	assert.False(t,
 		NewStrategyBotRunStateDomain(aStoredBot(StrategyBotStopped)).IsRunning())
 }
 
-func TestStrategyBotWatchedSymbolConcluded(t *testing.T) {
+func TestStrategyBotWatchedSymbolDomain_Concluded(t *testing.T) {
 	roundDueAt := time.Date(2026, 9, 16, 12, 59, 0, 0, time.UTC)
 
 	testCases := []struct {
@@ -553,7 +553,7 @@ func TestStrategyBotWatchedSymbolConcluded(t *testing.T) {
 	}
 }
 
-func TestStrategyBotWatchedSymbolRequireRemovable(t *testing.T) {
+func TestStrategyBotWatchedSymbolDomain_RequireRemovable(t *testing.T) {
 	testCases := []struct {
 		name                  string
 		positionDirection     position.TargetPositionVo
@@ -603,7 +603,7 @@ func aWatchedSymbolOutcome(
 	}
 }
 
-func TestStrategyBotRoundOutcomeApplyTo(t *testing.T) {
+func TestStrategyBotRoundOutcomeDomain_ApplyTo(t *testing.T) {
 	now := time.Date(2026, 9, 16, 13, 0, 0, 0, time.UTC)
 	dueAt := now.Add(-time.Minute)
 
@@ -749,7 +749,7 @@ func TestStrategyBotRoundOutcomeApplyTo(t *testing.T) {
 	}
 }
 
-func TestStrategyBotWatchedSymbolRoundOutcomeRecordedResult(t *testing.T) {
+func TestStrategyBotWatchedSymbolRoundOutcomeDomain_RecordedResult(t *testing.T) {
 	testCases := []struct {
 		name           string
 		outcome        StrategyBotWatchedSymbolRoundOutcomeDto
@@ -808,7 +808,7 @@ func TestStrategyBotWatchedSymbolRoundOutcomeRecordedResult(t *testing.T) {
 	}
 }
 
-func TestARefusedMessageHaltsTheBotForTheReasonItsOwnerCanFix(t *testing.T) {
+func TestStrategyBotRunStateDomain_ARefusedMessageHaltsTheBotForTheReasonItsOwnerCanFix(t *testing.T) {
 	haltedAt := time.Date(2026, 10, 2, 8, 0, 0, 0, time.UTC)
 	testCases := []struct {
 		name               string
@@ -837,7 +837,7 @@ func declaring(directions ...string) *[]string {
 	return &directions
 }
 
-func TestStrategyBotTradingDirectionSettlesWhatAContractBotFaces(t *testing.T) {
+func TestStrategyBotTradingDirectionDomain_SettlesWhatAContractBotFaces(t *testing.T) {
 	testCases := []struct {
 		name         string
 		declared     *[]string
@@ -862,7 +862,7 @@ func TestStrategyBotTradingDirectionSettlesWhatAContractBotFaces(t *testing.T) {
 	}
 }
 
-func TestStrategyBotTradingDirectionRefusals(t *testing.T) {
+func TestStrategyBotTradingDirectionDomain_Refusals(t *testing.T) {
 	testCases := []struct {
 		name            string
 		marketDataKind  string
@@ -890,7 +890,7 @@ func TestStrategyBotTradingDirectionRefusals(t *testing.T) {
 	}
 }
 
-func TestStrategyBotTradingDirectionOfASpotBotIsNone(t *testing.T) {
+func TestStrategyBotTradingDirectionDomain_OfASpotBotIsNone(t *testing.T) {
 	spotKind, err := market.NewMarketDataKindDomain("kCandle")
 	require.NoError(t, err)
 
@@ -903,7 +903,7 @@ func TestStrategyBotTradingDirectionOfASpotBotIsNone(t *testing.T) {
 	}
 }
 
-func TestStrategyBotTradingDirectionTellsAChange(t *testing.T) {
+func TestStrategyBotTradingDirectionDomain_TellsAChange(t *testing.T) {
 	testCases := []struct {
 		name         string
 		declared     *[]string
@@ -928,7 +928,7 @@ func TestStrategyBotTradingDirectionTellsAChange(t *testing.T) {
 	}
 }
 
-func TestContractTradingModeFacingTranslatesDirectionsOnce(t *testing.T) {
+func TestContractTradingModeDomain_FacingTranslatesDirectionsOnce(t *testing.T) {
 	testCases := []struct {
 		facesLong    bool
 		facesShort   bool
@@ -947,7 +947,7 @@ func TestContractTradingModeFacingTranslatesDirectionsOnce(t *testing.T) {
 	}
 }
 
-func TestStrategyBotNotificationsSettleOverTheDefaults(t *testing.T) {
+func TestStrategyBotNotificationDomain_NotificationsSettleOverTheDefaults(t *testing.T) {
 	off, on := false, true
 	testCases := []struct {
 		name     string
@@ -978,7 +978,7 @@ func TestStrategyBotNotificationsSettleOverTheDefaults(t *testing.T) {
 	}
 }
 
-func TestStrategyBotVerdictTellsAReturnToHolding(t *testing.T) {
+func TestStrategyBot_VerdictTellsAReturnToHolding(t *testing.T) {
 	testCases := []struct {
 		name            string
 		buyHolds        bool
@@ -1005,7 +1005,7 @@ func TestStrategyBotVerdictTellsAReturnToHolding(t *testing.T) {
 	}
 }
 
-func TestStrategyBotWatchedSymbolRemembersItsLastOpinion(t *testing.T) {
+func TestStrategyBotWatchedSymbolDomain_RemembersItsLastOpinion(t *testing.T) {
 	roundDueAt := time.Date(2026, 11, 11, 12, 0, 0, 0, time.UTC)
 	testCases := []struct {
 		name                string
@@ -1037,7 +1037,7 @@ func TestStrategyBotWatchedSymbolRemembersItsLastOpinion(t *testing.T) {
 	})
 }
 
-func TestStrategyBotWatchedSymbolMustBeFlatForADirectionChange(t *testing.T) {
+func TestStrategyBotWatchedSymbolDomain_MustBeFlatForADirectionChange(t *testing.T) {
 	testCases := []struct {
 		name                  string
 		positionDirection     string
@@ -1069,7 +1069,7 @@ func TestStrategyBotWatchedSymbolMustBeFlatForADirectionChange(t *testing.T) {
 	}
 }
 
-func TestStrategyBotMessageSaysAReturnToHolding(t *testing.T) {
+func TestStrategyBotMessageDomain_SaysAReturnToHolding(t *testing.T) {
 	message := NewStrategyBotMessageDomain(StrategyBotRoundDto{
 		BotName: "突破", Symbol: "BTCUSDT", MarketDataKind: "contractKCandle", ContractTradingMode: "longOnly",
 		ReturnsToHold: true, RunNumber: 7,
@@ -1086,7 +1086,7 @@ func TestStrategyBotMessageSaysAReturnToHolding(t *testing.T) {
 	assert.NotContains(t, message, "記到交易日誌")
 }
 
-func TestStrategyBotRoundOutcomeQueuesItsMessageUnderTheSignalItSpeaksOf(t *testing.T) {
+func TestStrategyBotWatchedSymbolRoundOutcomeDomain_StrategyBotRoundOutcomeQueuesItsMessageUnderTheSignalItSpeaksOf(t *testing.T) {
 	testCases := []struct {
 		name           string
 		sentSignal     string
@@ -1108,7 +1108,7 @@ func TestStrategyBotRoundOutcomeQueuesItsMessageUnderTheSignalItSpeaksOf(t *test
 	}
 }
 
-func TestStrategyBotTradingDirectionKeepsTheRetainedOneWhenNothingIsSaid(t *testing.T) {
+func TestStrategyBotTradingDirectionDomain_KeepsTheRetainedOneWhenNothingIsSaid(t *testing.T) {
 	testCases := []struct {
 		name         string
 		declared     *[]string
@@ -1134,7 +1134,7 @@ func TestStrategyBotTradingDirectionKeepsTheRetainedOneWhenNothingIsSaid(t *test
 	}
 }
 
-func TestStrategyBotNotificationsKeepTheRetainedOnesWhenNothingIsSaid(t *testing.T) {
+func TestStrategyBotNotificationDomain_NotificationsKeepTheRetainedOnesWhenNothingIsSaid(t *testing.T) {
 	on := true
 	retained := StrategyBotNotificationsDto{NotifiesBuy: false, NotifiesSell: false, NotifiesHold: false}
 

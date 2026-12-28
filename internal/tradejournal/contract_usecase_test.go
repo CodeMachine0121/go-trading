@@ -143,7 +143,7 @@ func echoSaved(_ context.Context, record ContractTradeRecord) (ContractTradeReco
 	return record, nil
 }
 
-func TestContractTradeJournalUseCaseRecordTrade(t *testing.T) {
+func TestContractTradeJournalUseCase_RecordTrade(t *testing.T) {
 	t.Run("a long is recorded for the person, priced at their taker rate", func(t *testing.T) {
 		fixture := newContractTradeJournalUseCaseUnderTest(t)
 		fixture.tradeJournalSettingRepository.EXPECT().FindByUser(mock.Anything, journalOwnerID).
@@ -322,7 +322,7 @@ func TestContractTradeJournalUseCaseRecordTrade(t *testing.T) {
 	})
 }
 
-func TestContractTradeJournalUseCaseChangesATrade(t *testing.T) {
+func TestContractTradeJournalUseCase_ChangesATrade(t *testing.T) {
 	t.Run("selling everything back closes the trade", func(t *testing.T) {
 		fixture := newContractTradeJournalUseCaseUnderTest(t)
 		fixture.quietMarket()
@@ -548,7 +548,7 @@ func TestContractTradeJournalUseCaseChangesATrade(t *testing.T) {
 	})
 }
 
-func TestContractTradeJournalUseCaseGetTrade(t *testing.T) {
+func TestContractTradeJournalUseCase_GetTrade(t *testing.T) {
 	t.Run("the detail brings funding, excursions, the floating profit and a liquidation estimate", func(t *testing.T) {
 		fixture := newContractTradeJournalUseCaseUnderTest(t)
 		stored := aStoredOpenTrade()
@@ -639,7 +639,7 @@ func TestContractTradeJournalUseCaseGetTrade(t *testing.T) {
 	})
 }
 
-func TestContractTradeJournalUseCaseListTrades(t *testing.T) {
+func TestContractTradeJournalUseCase_ListTrades(t *testing.T) {
 	t.Run("the list narrows as asked and names the linked strategies", func(t *testing.T) {
 		fixture := newContractTradeJournalUseCaseUnderTest(t)
 		fixture.quietMarket()
@@ -699,7 +699,7 @@ func TestContractTradeJournalUseCaseListTrades(t *testing.T) {
 	})
 }
 
-func TestContractTradeJournalUseCaseGivesEachTradeOnlyItsOwnSettlements(t *testing.T) {
+func TestContractTradeJournalUseCase_GivesEachTradeOnlyItsOwnSettlements(t *testing.T) {
 	fixture := newContractTradeJournalUseCaseUnderTest(t)
 	earlier := aStoredClosedTrade()
 	earlier.ID = 20
@@ -728,7 +728,7 @@ func TestContractTradeJournalUseCaseGivesEachTradeOnlyItsOwnSettlements(t *testi
 	assert.Equal(t, "noSettlementData", page.Trades[1].Outcome.Funding.UnavailableReason)
 }
 
-func TestContractTradeJournalUseCaseGetStatistics(t *testing.T) {
+func TestContractTradeJournalUseCase_GetStatistics(t *testing.T) {
 	t.Run("the last thirty days of closed trades by default", func(t *testing.T) {
 		fixture := newContractTradeJournalUseCaseUnderTest(t)
 		fixture.quietMarket()
@@ -774,7 +774,7 @@ func theBotAndItsRound() (strategybot.StrategyBot, strategybot.StrategyBotRunRec
 		}
 }
 
-func TestContractTradeJournalUseCasePrepareJournalLink(t *testing.T) {
+func TestContractTradeJournalUseCase_PrepareJournalLink(t *testing.T) {
 	t.Run("a spot bot's link does not open in the contract journal", func(t *testing.T) {
 		fixture := newContractTradeJournalUseCaseUnderTest(t)
 		strategyBot, runRecord := theBotAndItsRound()
@@ -892,7 +892,7 @@ func TestContractTradeJournalUseCasePrepareJournalLink(t *testing.T) {
 	})
 }
 
-func TestContractTradeJournalUseCaseRecordsWhereATradeCameFrom(t *testing.T) {
+func TestContractTradeJournalUseCase_RecordsWhereATradeCameFrom(t *testing.T) {
 	t.Run("saving from a link keeps the round's suggestion and measures the slippage", func(t *testing.T) {
 		fixture := newContractTradeJournalUseCaseUnderTest(t)
 		fixture.quietMarket()
@@ -952,7 +952,7 @@ func aClosedTradeOn(id uint, symbol string, openedAt time.Time, closedAt time.Ti
 	return record
 }
 
-func TestContractTradeJournalUseCaseReadsMarketFactsOncePerPage(t *testing.T) {
+func TestContractTradeJournalUseCase_ReadsMarketFactsOncePerPage(t *testing.T) {
 	closedAt := journalEntryAt.Add(26 * time.Hour)
 	testCases := []struct {
 		name    string
@@ -1031,7 +1031,7 @@ func TestContractTradeJournalUseCaseReadsMarketFactsOncePerPage(t *testing.T) {
 	}
 }
 
-func TestContractTradeJournalUseCaseStatisticsReadFundingOverTheWholeHolding(t *testing.T) {
+func TestContractTradeJournalUseCase_StatisticsReadFundingOverTheWholeHolding(t *testing.T) {
 	fixture := newContractTradeJournalUseCaseUnderTest(t)
 	openedAt := journalMoment.AddDate(0, 0, -40)
 	closedAt := journalMoment.AddDate(0, 0, -5)
@@ -1051,7 +1051,7 @@ func TestContractTradeJournalUseCaseStatisticsReadFundingOverTheWholeHolding(t *
 	assert.Equal(t, 1, statistics.ClosedTradeCount)
 }
 
-func TestContractTradeJournalUseCaseRecordsSeveralFillsAtOnce(t *testing.T) {
+func TestContractTradeJournalUseCase_RecordsSeveralFillsAtOnce(t *testing.T) {
 	fillAt := func(offset time.Duration) *time.Time {
 		filledAt := journalEntryAt.Add(offset)
 		return &filledAt
@@ -1115,7 +1115,7 @@ func TestContractTradeJournalUseCaseRecordsSeveralFillsAtOnce(t *testing.T) {
 	}
 }
 
-func TestContractTradeJournalUseCaseAddsSeveralFillsAtOnce(t *testing.T) {
+func TestContractTradeJournalUseCase_AddsSeveralFillsAtOnce(t *testing.T) {
 	addedAt := journalEntryAt.Add(time.Hour)
 	exitAt := journalEntryAt.Add(26 * time.Hour)
 	testCases := []struct {

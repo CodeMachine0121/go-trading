@@ -35,7 +35,7 @@ func savedShares(bot strategybot.StrategyBot) map[string]string {
 	return shares
 }
 
-func TestStrategyBotUseCaseSharesTheCapitalAmongTheWatchedSymbols(t *testing.T) {
+func TestStrategyBotUseCase_SharesTheCapitalAmongTheWatchedSymbols(t *testing.T) {
 	sevenSymbols := []string{"BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT", "ADAUSDT", "DOGEUSDT"}
 	sevenEqualShares := map[string]string{}
 	for _, symbol := range sevenSymbols {
@@ -90,7 +90,7 @@ func TestStrategyBotUseCaseSharesTheCapitalAmongTheWatchedSymbols(t *testing.T) 
 	}
 }
 
-func TestStrategyBotUseCaseRefusesSharesItCannotHonour(t *testing.T) {
+func TestStrategyBotUseCase_RefusesSharesItCannotHonour(t *testing.T) {
 	testCases := []struct {
 		name            string
 		shares          []strategybot.StrategyBotCapitalAllocationDto
@@ -133,7 +133,7 @@ func TestStrategyBotUseCaseRefusesSharesItCannotHonour(t *testing.T) {
 	}
 }
 
-func TestStrategyBotUseCaseRewriteKeepsOrResplitsTheShares(t *testing.T) {
+func TestStrategyBotUseCase_RewriteKeepsOrResplitsTheShares(t *testing.T) {
 	testCases := []struct {
 		name           string
 		symbols        []string
@@ -179,7 +179,7 @@ func TestStrategyBotUseCaseRewriteKeepsOrResplitsTheShares(t *testing.T) {
 	}
 }
 
-func TestStrategyBotUseCaseRefusesToReshareARunningBot(t *testing.T) {
+func TestStrategyBotUseCase_RefusesToReshareARunningBot(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 	underTest.expectTheNamedTradingStrategyIsThisPersons()
 	running := storedBot(strategybot.StrategyBotRunning)

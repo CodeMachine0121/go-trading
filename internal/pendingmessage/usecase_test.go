@@ -122,7 +122,7 @@ func aBotThatIs(runState strategybot.StrategyBotRunStateVo) strategybot.Strategy
 		}}
 }
 
-func TestPendingMessageDispatchSendsAQueuedMessageAndMarksItSent(t *testing.T) {
+func TestPendingMessageUseCase_DispatchSendsAQueuedMessageAndMarksItSent(t *testing.T) {
 	underTest := newPendingMessageDispatchUnderTest(t)
 	underTest.queueHolds(aDueRoundMessage())
 	underTest.claimSucceeds()
@@ -139,7 +139,7 @@ func TestPendingMessageDispatchSendsAQueuedMessageAndMarksItSent(t *testing.T) {
 	assert.Equal(t, 1, deliveredCount)
 }
 
-func TestPendingMessageDispatchLeavesAMessageAnotherReplicaTook(t *testing.T) {
+func TestPendingMessageUseCase_DispatchLeavesAMessageAnotherReplicaTook(t *testing.T) {
 	underTest := newPendingMessageDispatchUnderTest(t)
 	underTest.queueHolds(aDueRoundMessage())
 	underTest.pendingMessageRepository.EXPECT().Claim(mock.Anything, queuedMessageID, mock.Anything, mock.Anything, mock.Anything).
@@ -152,7 +152,7 @@ func TestPendingMessageDispatchLeavesAMessageAnotherReplicaTook(t *testing.T) {
 	assert.Equal(t, 0, deliveredCount)
 }
 
-func TestPendingMessageDispatchPutsATemporaryFailureBackToWait(t *testing.T) {
+func TestPendingMessageUseCase_DispatchPutsATemporaryFailureBackToWait(t *testing.T) {
 	testCases := []struct {
 		name                  string
 		deliveryResult        telegramdelivery.DeliveryResultVo
@@ -182,7 +182,7 @@ func TestPendingMessageDispatchPutsATemporaryFailureBackToWait(t *testing.T) {
 	}
 }
 
-func TestPendingMessageDispatchRetriesWhenThisSideFails(t *testing.T) {
+func TestPendingMessageUseCase_DispatchRetriesWhenThisSideFails(t *testing.T) {
 	underTest := newPendingMessageDispatchUnderTest(t)
 	underTest.queueHolds(aDueRoundMessage())
 	underTest.claimSucceeds()
@@ -198,7 +198,7 @@ func TestPendingMessageDispatchRetriesWhenThisSideFails(t *testing.T) {
 	require.NoError(t, err)
 }
 
-func TestPendingMessageDispatchHaltsTheBotOnARefusalThatWillNotFixItself(t *testing.T) {
+func TestPendingMessageUseCase_DispatchHaltsTheBotOnARefusalThatWillNotFixItself(t *testing.T) {
 	testCases := []struct {
 		name               string
 		deliveryResult     telegramdelivery.DeliveryResultVo
@@ -255,7 +255,7 @@ func TestPendingMessageDispatchHaltsTheBotOnARefusalThatWillNotFixItself(t *test
 	}
 }
 
-func TestPendingMessageDispatchOnlyAbandonsWhenTheBotIsAlreadyStopped(t *testing.T) {
+func TestPendingMessageUseCase_DispatchOnlyAbandonsWhenTheBotIsAlreadyStopped(t *testing.T) {
 	underTest := newPendingMessageDispatchUnderTest(t)
 	underTest.queueHolds(aDueRoundMessage())
 	underTest.claimSucceeds()
@@ -273,7 +273,7 @@ func TestPendingMessageDispatchOnlyAbandonsWhenTheBotIsAlreadyStopped(t *testing
 	require.NoError(t, err)
 }
 
-func TestPendingMessageDispatchLeavesTheMessageWhenTheBotCannotBeHalted(t *testing.T) {
+func TestPendingMessageUseCase_DispatchLeavesTheMessageWhenTheBotCannotBeHalted(t *testing.T) {
 	underTest := newPendingMessageDispatchUnderTest(t)
 	underTest.queueHolds(aDueRoundMessage())
 	underTest.claimSucceeds()
@@ -288,7 +288,7 @@ func TestPendingMessageDispatchLeavesTheMessageWhenTheBotCannotBeHalted(t *testi
 	require.NoError(t, err)
 }
 
-func TestPendingMessageDispatchGivesUpAMessageThatCameTooLate(t *testing.T) {
+func TestPendingMessageUseCase_DispatchGivesUpAMessageThatCameTooLate(t *testing.T) {
 	testCases := []struct {
 		name          string
 		kind          pendingmessage.PendingMessageKindVo
@@ -325,7 +325,7 @@ func TestPendingMessageDispatchGivesUpAMessageThatCameTooLate(t *testing.T) {
 	}
 }
 
-func TestPendingMessageDispatchSendsEachPersonsMessagesInOrder(t *testing.T) {
+func TestPendingMessageUseCase_DispatchSendsEachPersonsMessagesInOrder(t *testing.T) {
 	underTest := newPendingMessageDispatchUnderTest(t)
 	laterForSamePerson := aDueRoundMessage()
 	laterForSamePerson.ID = queuedMessageID + 1
@@ -345,7 +345,7 @@ func TestPendingMessageDispatchSendsEachPersonsMessagesInOrder(t *testing.T) {
 	assert.Equal(t, 1, deliveredCount)
 }
 
-func TestPendingMessageDispatchReportsAQueueItCannotRead(t *testing.T) {
+func TestPendingMessageUseCase_DispatchReportsAQueueItCannotRead(t *testing.T) {
 	underTest := newPendingMessageDispatchUnderTest(t)
 	underTest.pendingMessageRepository.EXPECT().ListDispatchCandidates(mock.Anything, mock.Anything, mock.Anything).
 		Return(nil, errors.New("the database went away")).Once()
@@ -355,7 +355,7 @@ func TestPendingMessageDispatchReportsAQueueItCannotRead(t *testing.T) {
 	assert.Error(t, err)
 }
 
-func TestPendingMessageDispatchCountsAMessageItSentButCouldNotMark(t *testing.T) {
+func TestPendingMessageUseCase_DispatchCountsAMessageItSentButCouldNotMark(t *testing.T) {
 	underTest := newPendingMessageDispatchUnderTest(t)
 	underTest.queueHolds(aDueRoundMessage())
 	underTest.claimSucceeds()
@@ -370,7 +370,7 @@ func TestPendingMessageDispatchCountsAMessageItSentButCouldNotMark(t *testing.T)
 	assert.Equal(t, 1, deliveredCount)
 }
 
-func TestPendingMessageDispatchDropsWhatSettledAWeekAgoOnEveryLook(t *testing.T) {
+func TestPendingMessageUseCase_DispatchDropsWhatSettledAWeekAgoOnEveryLook(t *testing.T) {
 	underTest := newPendingMessageDispatchUnderTest(t)
 	underTest.queueHolds()
 
@@ -382,7 +382,7 @@ func TestPendingMessageDispatchDropsWhatSettledAWeekAgoOnEveryLook(t *testing.T)
 
 var errDispatchStorage = errors.New("the database went away")
 
-func TestPendingMessageDispatchReportsATrimItCannotDo(t *testing.T) {
+func TestPendingMessageUseCase_DispatchReportsATrimItCannotDo(t *testing.T) {
 	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(t)
 	pendingMessageRepository.EXPECT().DeleteSettledBefore(mock.Anything, mock.Anything).Return(errDispatchStorage).Once()
 	now := func() time.Time { return dispatchNow }
@@ -395,7 +395,7 @@ func TestPendingMessageDispatchReportsATrimItCannotDo(t *testing.T) {
 	assert.ErrorIs(t, err, errDispatchStorage)
 }
 
-func TestPendingMessageDispatchLeavesAMessageItCouldNotTake(t *testing.T) {
+func TestPendingMessageUseCase_DispatchLeavesAMessageItCouldNotTake(t *testing.T) {
 	underTest := newPendingMessageDispatchUnderTest(t)
 	underTest.queueHolds(aDueRoundMessage())
 	underTest.pendingMessageRepository.EXPECT().Claim(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
@@ -408,7 +408,7 @@ func TestPendingMessageDispatchLeavesAMessageItCouldNotTake(t *testing.T) {
 	assert.Equal(t, 0, deliveredCount)
 }
 
-func TestPendingMessageDispatchKeepsAnExpiredMessageWhileItsBotCannotForget(t *testing.T) {
+func TestPendingMessageUseCase_DispatchKeepsAnExpiredMessageWhileItsBotCannotForget(t *testing.T) {
 	underTest := newPendingMessageDispatchUnderTest(t)
 	expired := aDueRoundMessage()
 	expired.ExpiresAt = dispatchNow
@@ -423,7 +423,7 @@ func TestPendingMessageDispatchKeepsAnExpiredMessageWhileItsBotCannotForget(t *t
 	require.NoError(t, err)
 }
 
-func TestPendingMessageDispatchCarriesOnWhenAWriteAfterSendingFails(t *testing.T) {
+func TestPendingMessageUseCase_DispatchCarriesOnWhenAWriteAfterSendingFails(t *testing.T) {
 	testCases := []struct {
 		name    string
 		arrange func(underTest pendingMessageDispatchUnderTest)
@@ -482,7 +482,7 @@ func TestPendingMessageDispatchCarriesOnWhenAWriteAfterSendingFails(t *testing.T
 	}
 }
 
-func TestPendingMessageDispatchGivesUpARefusedMessageForABotThatIsGone(t *testing.T) {
+func TestPendingMessageUseCase_DispatchGivesUpARefusedMessageForABotThatIsGone(t *testing.T) {
 	underTest := newPendingMessageDispatchUnderTest(t)
 	underTest.queueHolds(aDueRoundMessage())
 	underTest.claimSucceeds()
@@ -525,7 +525,7 @@ func sequencedDispatch(
 		pendingMessageRepository, &trimmedBefore
 }
 
-func TestPendingMessageDispatchTrimsAtMostOnceAMinute(t *testing.T) {
+func TestPendingMessageUseCase_DispatchTrimsAtMostOnceAMinute(t *testing.T) {
 	dispatchUseCase, pendingMessageRepository, trimmedBefore := sequencedDispatch(t,
 		dispatchNow, dispatchNow.Add(30*time.Second), dispatchNow.Add(time.Minute))
 	pendingMessageRepository.EXPECT().ListDispatchCandidates(mock.Anything, mock.Anything, mock.Anything).
@@ -539,7 +539,7 @@ func TestPendingMessageDispatchTrimsAtMostOnceAMinute(t *testing.T) {
 	assert.Equal(t, []time.Time{sevenDaysBefore, sevenDaysBefore.Add(time.Minute)}, *trimmedBefore)
 }
 
-func TestPendingMessageDispatchTakesEachMessageAtTheMomentItsTurnComes(t *testing.T) {
+func TestPendingMessageUseCase_DispatchTakesEachMessageAtTheMomentItsTurnComes(t *testing.T) {
 	turnCameAt := dispatchNow.Add(3 * time.Minute)
 	dispatchUseCase, pendingMessageRepository, _ := sequencedDispatch(t, dispatchNow, turnCameAt)
 	pendingMessageRepository.EXPECT().ListDispatchCandidates(mock.Anything, dispatchNow, mock.Anything).

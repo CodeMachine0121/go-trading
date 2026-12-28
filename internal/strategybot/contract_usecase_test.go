@@ -70,7 +70,7 @@ func storedContractBot(runState strategybot.StrategyBotRunStateVo) strategybot.S
 	return bot
 }
 
-func TestStrategyBotUseCaseCreatesAContractBot(t *testing.T) {
+func TestStrategyBotUseCase_CreatesAContractBot(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 	underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindContractKCandle)
 	underTest.expectTheContract(true, aLadderAllowing(125))
@@ -93,7 +93,7 @@ func TestStrategyBotUseCaseCreatesAContractBot(t *testing.T) {
 	assert.Equal(t, "5", botDto.PositionPlan.Leverage.String())
 }
 
-func TestStrategyBotUseCaseRefusesAContractBotItCannotSave(t *testing.T) {
+func TestStrategyBotUseCase_RefusesAContractBotItCannotSave(t *testing.T) {
 	testCases := []struct {
 		name            string
 		arrange         func(underTest strategyBotUseCaseUnderTest)
@@ -145,7 +145,7 @@ func TestStrategyBotUseCaseRefusesAContractBotItCannotSave(t *testing.T) {
 }
 
 // A contract with no ladder yet names no ceiling, and saving does not invent one.
-func TestStrategyBotUseCaseSavesAContractBotWhoseContractHasNoLadderYet(t *testing.T) {
+func TestStrategyBotUseCase_SavesAContractBotWhoseContractHasNoLadderYet(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 	underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindContractKCandle)
 	underTest.expectTheContract(true, nil)
@@ -163,7 +163,7 @@ func TestStrategyBotUseCaseSavesAContractBotWhoseContractHasNoLadderYet(t *testi
 
 // A spot bot is not asked about the contract side at all: the two contract readers
 // have no expectations, so reaching either would fail this test.
-func TestStrategyBotUseCaseDoesNotAskTheContractSideAboutASpotBot(t *testing.T) {
+func TestStrategyBotUseCase_DoesNotAskTheContractSideAboutASpotBot(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 	underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindKCandle)
 	underTest.strategyBotRepository.EXPECT().Save(mock.Anything, mock.Anything).
@@ -181,7 +181,7 @@ func TestStrategyBotUseCaseDoesNotAskTheContractSideAboutASpotBot(t *testing.T) 
 	assert.Equal(t, string(market.MarketDataKindKCandle), botDto.MarketDataKind)
 }
 
-func TestStrategyBotUseCaseKeepsABotsKindOnARewrite(t *testing.T) {
+func TestStrategyBotUseCase_KeepsABotsKindOnARewrite(t *testing.T) {
 	t.Run("a spot bot cannot become a contract bot", func(t *testing.T) {
 		underTest := newStrategyBotUseCaseUnderTest(t)
 		underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindContractKCandle)
@@ -225,7 +225,7 @@ func TestStrategyBotUseCaseKeepsABotsKindOnARewrite(t *testing.T) {
 	})
 }
 
-func TestStrategyBotUseCaseListsOneKindOfBotWhenAskedTo(t *testing.T) {
+func TestStrategyBotUseCase_ListsOneKindOfBotWhenAskedTo(t *testing.T) {
 	storedBots := []strategybot.StrategyBot{
 		storedBot(strategybot.StrategyBotStopped), storedBot(strategybot.StrategyBotRunning),
 		storedContractBot(strategybot.StrategyBotStopped),
@@ -263,7 +263,7 @@ func TestStrategyBotUseCaseListsOneKindOfBotWhenAskedTo(t *testing.T) {
 
 // Naming a kind nobody recognises is refused rather than answered with nothing, which
 // would read as "you have none".
-func TestStrategyBotUseCaseRefusesToListAKindNobodyRecognises(t *testing.T) {
+func TestStrategyBotUseCase_RefusesToListAKindNobodyRecognises(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 
 	_, err := underTest.strategyBotUseCase.List(
@@ -274,7 +274,7 @@ func TestStrategyBotUseCaseRefusesToListAKindNobodyRecognises(t *testing.T) {
 
 // The running limit is this person's, not one per line: spot and contract bots count
 // together.
-func TestStrategyBotUseCaseCountsContractBotsTowardsTheRunningLimit(t *testing.T) {
+func TestStrategyBotUseCase_CountsContractBotsTowardsTheRunningLimit(t *testing.T) {
 	testCases := []struct {
 		name           string
 		alreadyRunning int
@@ -319,7 +319,7 @@ func TestStrategyBotUseCaseCountsContractBotsTowardsTheRunningLimit(t *testing.T
 
 // A contract bot being saved whose contract side cannot be read is not saved, and the
 // failure is reported rather than read as a refusal.
-func TestStrategyBotUseCaseReportsAContractSideItCouldNotRead(t *testing.T) {
+func TestStrategyBotUseCase_ReportsAContractSideItCouldNotRead(t *testing.T) {
 	testCases := []struct {
 		name    string
 		arrange func(underTest strategyBotUseCaseUnderTest)
@@ -358,7 +358,7 @@ func TestStrategyBotUseCaseReportsAContractSideItCouldNotRead(t *testing.T) {
 }
 
 // A stored kind nobody recognises is not quietly rewritten into one.
-func TestStrategyBotUseCaseRefusesToRewriteABotOfAnUnreadableKind(t *testing.T) {
+func TestStrategyBotUseCase_RefusesToRewriteABotOfAnUnreadableKind(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 	underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindKCandle)
 	unreadable := storedBot(strategybot.StrategyBotStopped)
@@ -376,7 +376,7 @@ func TestStrategyBotUseCaseRefusesToRewriteABotOfAnUnreadableKind(t *testing.T) 
 }
 
 // Every creation rule is checked again on rewrite, since the rules may have changed.
-func TestStrategyBotUseCaseChecksARewrittenContractBotLikeANewOne(t *testing.T) {
+func TestStrategyBotUseCase_ChecksARewrittenContractBotLikeANewOne(t *testing.T) {
 	testCases := []struct {
 		name            string
 		arrange         func(underTest strategyBotUseCaseUnderTest)
@@ -434,7 +434,7 @@ func TestStrategyBotUseCaseChecksARewrittenContractBotLikeANewOne(t *testing.T) 
 }
 
 // A bot with no kind is a spot bot and may not follow contract rules.
-func TestStrategyBotUseCaseRefusesASpotBotFollowingAContractTradingStrategy(t *testing.T) {
+func TestStrategyBotUseCase_RefusesASpotBotFollowingAContractTradingStrategy(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 	underTest.tradingStrategyRepository.EXPECT().
 		FindByID(mock.Anything, botsTradingStrategyID).
@@ -451,7 +451,7 @@ func TestStrategyBotUseCaseRefusesASpotBotFollowingAContractTradingStrategy(t *t
 	assert.ErrorContains(t, err, "這台機器人吃的是 K 線，那份交易策略吃的是合約行情")
 }
 
-func TestStrategyBotUseCaseRefusesATradingStrategyOfAnUnreadableKind(t *testing.T) {
+func TestStrategyBotUseCase_RefusesATradingStrategyOfAnUnreadableKind(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 	underTest.tradingStrategyRepository.EXPECT().
 		FindByID(mock.Anything, botsTradingStrategyID).
@@ -503,7 +503,7 @@ func aContractBotRewrite() strategybot.StrategyBotWriteDto {
 	return writeDto
 }
 
-func TestStrategyBotUseCaseCreatesABotWithItsDirectionAndNotifications(t *testing.T) {
+func TestStrategyBotUseCase_CreatesABotWithItsDirectionAndNotifications(t *testing.T) {
 	off, on := false, true
 	testCases := []struct {
 		name                  string
@@ -560,7 +560,7 @@ func TestStrategyBotUseCaseCreatesABotWithItsDirectionAndNotifications(t *testin
 	}
 }
 
-func TestStrategyBotUseCaseRefusesADirectionItCannotSettle(t *testing.T) {
+func TestStrategyBotUseCase_RefusesADirectionItCannotSettle(t *testing.T) {
 	testCases := []struct {
 		name            string
 		writeDto        func() strategybot.StrategyBotWriteDto
@@ -600,7 +600,7 @@ func TestStrategyBotUseCaseRefusesADirectionItCannotSettle(t *testing.T) {
 	}
 }
 
-func TestStrategyBotUseCaseTurnsABotAroundOnlyWhenItIsSafe(t *testing.T) {
+func TestStrategyBotUseCase_TurnsABotAroundOnlyWhenItIsSafe(t *testing.T) {
 	testCases := []struct {
 		name               string
 		stored             func() strategybot.StrategyBot
@@ -676,7 +676,7 @@ func TestStrategyBotUseCaseTurnsABotAroundOnlyWhenItIsSafe(t *testing.T) {
 	}
 }
 
-func TestStrategyBotUseCaseKeepsTheNotificationsARewriteLeavesOut(t *testing.T) {
+func TestStrategyBotUseCase_KeepsTheNotificationsARewriteLeavesOut(t *testing.T) {
 	on := true
 	underTest := newStrategyBotUseCaseUnderTest(t)
 	stored := storedBot(strategybot.StrategyBotStopped)
@@ -693,7 +693,7 @@ func TestStrategyBotUseCaseKeepsTheNotificationsARewriteLeavesOut(t *testing.T) 
 	assert.Equal(t, strategybot.StrategyBotNotificationsDto{NotifiesBuy: true, NotifiesSell: false, NotifiesHold: true}, saved.NotificationsDto())
 }
 
-func TestStrategyBotUseCaseReportsAnAutoOrderItCouldNotReadWhenTurningABotAround(t *testing.T) {
+func TestStrategyBotUseCase_ReportsAnAutoOrderItCouldNotReadWhenTurningABotAround(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 	readFailure := errors.New("storage unreachable")
 	*underTest.autoOrderReadFailure = readFailure
@@ -708,7 +708,7 @@ func TestStrategyBotUseCaseReportsAnAutoOrderItCouldNotReadWhenTurningABotAround
 	assert.Zero(t, saved.ID, "nothing was saved")
 }
 
-func TestStrategyBotUseCaseRefusesToTurnOrSilenceARunningBot(t *testing.T) {
+func TestStrategyBotUseCase_RefusesToTurnOrSilenceARunningBot(t *testing.T) {
 	off := false
 	testCases := []struct {
 		name   string
@@ -745,7 +745,7 @@ func TestStrategyBotUseCaseRefusesToTurnOrSilenceARunningBot(t *testing.T) {
 }
 
 // Auto orders are asked about first: switching them off is the one fix that must come before anything else.
-func TestStrategyBotUseCaseNamesAutoOrdersBeforePositionsWhenTurningABotAround(t *testing.T) {
+func TestStrategyBotUseCase_NamesAutoOrdersBeforePositionsWhenTurningABotAround(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 	stored := aStoredContractBotFacing(position.ContractTradingModeLongOnly)
 	stored.AutoOrderEnabled = true
@@ -760,7 +760,7 @@ func TestStrategyBotUseCaseNamesAutoOrdersBeforePositionsWhenTurningABotAround(t
 	require.ErrorIs(t, err, strategybot.ErrStrategyBotTradingDirectionAutoOrderOn)
 }
 
-func TestStrategyBotUseCaseStartsABotThatAnnouncesNoConclusionStillSayingItStarted(t *testing.T) {
+func TestStrategyBotUseCase_StartsABotThatAnnouncesNoConclusionStillSayingItStarted(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 	silent := storedBot(strategybot.StrategyBotStopped)
 	silent.MutesBuyNotification = true
