@@ -14,9 +14,7 @@
 ## 工具
 
 - 斷言：`github.com/stretchr/testify` 的 `assert` / `require`。
-- Mock：由工具產生，不手改；介面改了就跑 `make mock` 並一起 commit，CI 會檢查。正在從 gomock 逐一改成 `testify/mock` + mockery，
-  兩種暫時並存，但**一個 package 的 mock 只有一種**：`.mockery.yml` 裡 `all: true` 的由 mockery 產生，其餘由 `repository.go` 的
-  `go:generate` 產生。
+- Mock：`testify/mock`，由 mockery 產生（設定在 `.mockery.yml`），不手改；介面改了就跑 `make mock` 並一起 commit，CI 會檢查。
 - **testify 的每個預期都要寫次數**：`Once()`、`Times(n)`，真的不限次數才用 `Maybe()`。不寫就是「幾次都可以」。順序有關係時用
   `mock.InOrder` 或 `NotBefore`；不該發生的呼叫就不寫預期，發生了測試會失敗。用 `NewMockXxx(t)` 建立。
 - 寫法：**Table-Driven Tests** + `t.Run()` 子測試。每個子測試自己 new 一份 mock。
@@ -59,7 +57,6 @@ go test ./internal/infrastructure/yaegi/ -count=1  # 算式隔間：記憶體上
 | 共用規則 | 本架構改成 |
 | :--- | :--- |
 | 測試用外部 `<pkg>_test` package（黑箱） | 測試與原始碼**同一個 package**，方便直接取用同目錄的 mock |
-| mock 用 testify/mock | Phase 7 之前用 gomock，由 `mockgen` 產生。之後改 testify/mock，手動建立的必須嵌入 `mock.Mock`、方法內只呼叫 `m.Called(...)` |
 
 同 package 只是為了方便取用，**仍然只呼叫公開 method、只驗業務結果**，不碰私有欄位。
 
@@ -69,15 +66,13 @@ go test ./internal/infrastructure/yaegi/ -count=1  # 算式隔間：記憶體上
 
 ### `internal/telegramdelivery/repository.go`（節錄）
 
-`-mock_names` 讓 mock 叫 `MockTelegramDeliveryRepository`（介面名去掉 `I`），一個介面一項，用逗號分開；
-`-self_package` 避免產生的檔案 import 自己。
+mock 不寫在這裡：在 `.mockery.yml` 列出這個 package，`make mock` 就替每個介面產生 `MockTelegramDeliveryRepository`
+（介面名去掉 `I`，前面加 `Mock`）。
 
 ```go
 package telegramdelivery
 
 import "context"
-
-//go:generate go tool mockgen -source=repository.go -destination=repository_mock.go -package=telegramdelivery -self_package=github.com/CodeMachine0121/go-trading/internal/telegramdelivery -mock_names=ITelegramDeliveryRepository=MockTelegramDeliveryRepository,ISecretSealProxy=MockSecretSealProxy
 
 // ITelegramDeliveryRepository keeps at most one delivery setting per user.
 type ITelegramDeliveryRepository interface {
@@ -102,7 +97,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"go.uber.org/mock/gomock"
+	"github.com/stretchr/testify/mock"
 )
 
 func TestTelegramDeliveryUseCase_GetDeliverySetting(t *testing.T) {
@@ -135,12 +130,11 @@ func TestTelegramDeliveryUseCase_GetDeliverySetting(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			// 1. 每個子測試自己 new mock，並設定預期行為；沒被呼叫到的預期會在測試結束時失敗
-			controller := gomock.NewController(t)
-			repository := NewMockTelegramDeliveryRepository(controller)
-			repository.EXPECT().FindOneByUser(gomock.Any(), uint(7)).Return(tt.stored, tt.findError)
+			repository := NewMockTelegramDeliveryRepository(t)
+			repository.EXPECT().FindOneByUser(mock.Anything, uint(7)).Return(tt.stored, tt.findError).Once()
 
 			// 2. 初始化 UseCase（外部依賴用 mock，內部純邏輯元件傳真實實例）
-			useCase := NewTelegramDeliveryUseCase(repository, NewMockSecretSealProxy(controller))
+			useCase := NewTelegramDeliveryUseCase(repository, NewMockSecretSealProxy(t))
 
 			// 3. 執行
 			setting, err := useCase.GetDeliverySetting(context.Background(), 7)

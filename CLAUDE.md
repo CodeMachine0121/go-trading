@@ -9,7 +9,7 @@
 - 每個 feature 的規格與設計：`.sdd/{yyyy-MM-dd}-{feature-slug}/`
 - 審查政策與敏感路徑：[.sdd/REVIEW.md](.sdd/REVIEW.md)
 
-> **程式碼已經是 Package-by-Feature。** 還沒整理完的幾項（gomock、`singleuse` 的舊帳…）列在架構檔的
+> **程式碼已經是 Package-by-Feature。** 還沒整理完的幾項（超過五件事的 function、跨 feature 的 entity import…）列在架構檔的
 > [「遷移狀態」](.claude/rules/architecture/go-package-by-feature.md#遷移狀態)，動手前先看。
 
 ## 動工前必讀
@@ -48,7 +48,7 @@
 | 新增或改名 entity 欄位、索引、外鍵，或存成 JSON 的 DTO 欄位 | 架構檔（「資料庫與 JSON 的名稱要釘住」：`column:`、`json:` 與名稱都寫明） |
 | 想手寫 SQL | 架構檔（「GORM 做不到的 SQL」：只有列出的那幾句可以） |
 | 加或改 HTTP 路由、JSON 欄位 | 架構檔（`delivery.go`、守衛）；`cmd/server/routes_test.go` 與 `postman/` 一起更新 |
-| 寫單元測試、需要 mock | [testing.md](.claude/rules/testing.md) → [testing/go-package-by-feature.md](.claude/rules/testing/go-package-by-feature.md)（gomock，`make mock`） |
+| 寫單元測試、需要 mock | [testing.md](.claude/rules/testing.md) → [testing/go-package-by-feature.md](.claude/rules/testing/go-package-by-feature.md)（`testify/mock` + mockery，`make mock`） |
 | 寫排程 / 背景工作 | [background-jobs.md](.claude/rules/background-jobs.md) |
 | 寫會活得比請求久的工作 | 架構檔（「長時間工作的輪次記錄」） |
 | 選型別、宣告變數、包錯誤 | [code-style.md](.claude/rules/code-style.md) |

@@ -13,7 +13,6 @@
 
 | 還不一樣的 | 現在 | 目標 |
 | :--- | :--- | :--- |
-| mock | gomock，同資料夾的 `repository_mock.go` | testify/mock（Phase 7） |
 | 一個 function 最多五件事、`private` 門檻 | `private` 門檻的舊帳已清空，`tools/singleuse/exceptions.go` 只剩 owner 同意的例外；超過五件事的 function 列在審查報告 | 逐一整理 |
 | feature 之間 import 彼此的 entity 與 domain model | 既有的幾十對還在 | 只 import DTO、VO 與哨兵錯誤（見差異表） |
 

@@ -22,7 +22,7 @@
 | 資料庫 | PostgreSQL |
 | 數值處理 | [shopspring/decimal](https://github.com/shopspring/decimal)（價格與量值一律精確小數，禁用 float） |
 | 設定 | 環境變數 + [godotenv](https://github.com/joho/godotenv)（`.env`） |
-| 測試 | `testing` + [uber-go/mock](https://github.com/uber-go/mock)（gomock），逐一改成 `testify/mock` + [mockery](https://github.com/vektra/mockery) |
+| 測試 | `testing` + [testify](https://github.com/stretchr/testify)，mock 用 `testify/mock` + [mockery](https://github.com/vektra/mockery) |
 | 指標算式 | [traefik/yaegi](https://github.com/traefik/yaegi)（內嵌 Go 直譯器，白名單控管） |
 | 架構 | Clean / Onion Architecture |
 
@@ -99,12 +99,12 @@ curl localhost:8080/health
 | `make migrate` | 套用 schema 到資料庫（`go run ./cmd/migrate`） |
 | `make build` | 編譯到 `bin/server` 與 `bin/migrate` |
 | `make test` | 跑全部測試（`go test ./... -race`） |
-| `make mock` | 重新產生所有 mock（mockery，設定在 `.mockery.yml`；還沒轉換的功能用 mockgen） |
+| `make mock` | 重新產生所有 mock（mockery，設定在 `.mockery.yml`） |
 | `make lint` | 靜態檢查與格式（`golangci-lint`，與 CI 同版本） |
 | `make singleuse` | 找出只被一處使用的 private function（`go run ./tools/singleuse`）；基準清單只能變短 |
 | `go vet ./...` | 靜態檢查 |
 
-mockery 由 `go run` 以固定版本執行，`mockgen` 用 `tool` 指示詞釘在 `go.mod`，**都不需要另外安裝**。
+mockery 由 `go run` 以固定版本執行，**不需要另外安裝**。
 
 ### CI
 
@@ -790,8 +790,6 @@ type IStockProxy interface {
 stockProxy := NewMockStockProxy(t)
 stockProxy.EXPECT().Fetch("2330").Return(quote, nil).Once()
 ```
-
-還寫著 `go:generate` 的功能仍用 gomock，改到它的介面時照它現在的寫法。
 
 ## 自訂指標計算
 
