@@ -4654,3 +4654,98 @@ CI. No test here needs Docker any more.
 - Build, vet (also with the tag `livecheck`), `golangci-lint` and `singleuse` are clean, and `make mock` makes no difference.
 - No storage or acceptance run: the owner had those tests removed.
 - `TestType_Behaviour` names and merging tests of the same method moved to the naming phase, as the lead decided.
+
+---
+
+## Waves 30 to 34 — review
+
+- **Verdicts:**
+  - **Wave 30 (tooling, `requestadmission`, `user`, `connectorauthorization`, `telegramdelivery`, `binancetradingkey`, `replica`):** **PASS** (0 Important, 0 Nit, 0 Pre-existing)
+  - **Wave 31 (`tradingsymbol`, `kcandle`, `contractkcandle`, `kcandlesummary`, `contractmarketdata`, `contractorderflow`, `livefollow`, `watchlist`, `chartdrawing`, controller cleanup):** **PASS** (0 Important, 0 Nit, 0 Pre-existing)
+  - **Wave 32 (`strategyscript`, `indicator`, `tradingstrategy`, `symbolscreening`, `backtest`, fixture fix `546637db`):** **PASS** (0 Important, 0 Nit, 0 Pre-existing)
+  - **Wave 33 (`pendingmessage`, `autoorder`, `strategybot`, `tradejournal`):** **PASS** (0 Important, 0 Nit, 0 Pre-existing)
+  - **Wave 34 (Part 1: `assistant`, `job`, synctest, benchmark/timing cleanup, `config` test move; Part 2: drop gomock/mockgen):** **PASS** (0 Important, 0 Nit, 0 Pre-existing)
+- **Ranges reviewed:**
+  - **Wave 30:** `79a7e9d8^..312a14fc` (8 commits: tooling `79a7e9d8`, 6 features `e37fdc89..fd309522`, report `312a14fc`)
+  - **Wave 32:** `96893010^..60626ba4` (6 commits: 5 features `96893010..81a4dcc1`, report `60626ba4`) + follow-up `546637db..a3b60865` (2 commits)
+  - **Wave 33:** `b8a01088^..4d5ca0b6` (6 commits: 4 features `b8a01088..46fa5cda`, reports `54ce09df`, `4d5ca0b6`)
+  - **Wave 34 (Part 1):** `a002b99b^..d603877f` (8 commits: `assistant`, `job`, `cd37e7a8`, `a3bf90a6`, `083b1b50`, `edf43603`, `befcccdf`, report `d603877f`)
+  - **Wave 31:** `47b471fa^..4f8ae8a8` (10 commits: 8 mock features + `watchlist` + `8fd69a95`, report `4f8ae8a8`)
+  - **Wave 34 (Part 2, landed during review):** `f6d4c5f0^..3215bf30` (4 commits: `f6d4c5f0`, `95d60c04`, `4ec61ca2`, report `3215bf30`)
+- **Reviewer:** Gemini (independent fresh session, different model from author)
+- **Date:** 2026-12-28
+- **PR #138 CI:**
+  - Run `52207699668` on `4a846bcb` (all of Waves 30–33 + Wave 34 Part 1): **PASS** (`lint`, `unit`, `vulnerabilities`; `publish`/`deploy`/`prune` skipped)
+  - Run `52209136971` on `3215bf30` (including Wave 34 Part 2 dropping gomock): **PASS** (`lint` including `make mock` clean check and Linux script memory-cap proofs, `unit`, `vulnerabilities`)
+- **Ceiling:** Whole-repository Go AST audit over all 3,852 `.EXPECT()` calls (`go/parser` + `go/ast`); per-wave and per-file automated diff audit over every non-mock `.go` file in all 5 waves; full line-by-line diff review of `internal/autoorder/**`, `internal/testsupport/autoordertest/**`, and `internal/strategybot/**`; per-feature diff sampling covering all 26 converted features; full review of every documented deviation and follow-up commit; 35 independent `go test -overlay` mutations across all 5 waves (including all 6 venue order/leverage calls in `autoorder`); local execution of `go build ./...`, `go vet ./...`, `go vet -tags livecheck ./...`, `go run ./tools/singleuse` (baseline `0`), `golangci-lint run --allow-serial-runners` (`0 issues`), and `go test -race ./...` across all packages (`2,816` top-level tests; storage and acceptance suites were intentionally removed by owner decision on `0edfad89..4a846bcb`).
+
+### 1. Translation table & whole-repo structural audit
+
+| Check | Scope | Result |
+|---|---|---|
+| Cardinality on every `.EXPECT()` | All 3,852 `.EXPECT()` calls via `go/ast` | **0 missing cardinality.** Every chain terminates in `.Once()`, `.Times(n)` (125 calls), or `.Maybe()` (955 calls). The 6 helper functions assigning `calls := repository.EXPECT()` (`strategybot/bot_journal_test.go`, `tradejournal/journal_feature_test.go`) were read in full; every `calls.<Method>` ends in `.Maybe()`, matching prior `.AnyTimes()`. **0 raw `.On(...)` calls.** |
+| `.Times(0)` & dynamic `.Times(n)` | Whole repository | **0 `.Times(0)` calls.** All 8 non-literal `.Times(...)` calls audited: `livefollow/follow_persistence_test.go:33` (`1 + closedKCandleQueueSize`, strictly positive) and 7 calls in `tradejournal/{contract,spot}_usecase_test.go` (`testCase.expectedCreates` / `testCase.expectedSaves`, every one guarded by `if ... > 0`). |
+| Mock construction & cleanup | Whole repository | **0 `&MockX{}`, `new(MockX)`, or `NewMockX(nil)` constructions.** Every mock uses mockery's `NewMockX(t)`, which calls `mock.Mock.Test(t)` and registers `t.Cleanup(func() { mock.AssertExpectations(t) })` so unexpected calls fail immediately and missing expected calls fail at test end. |
+| `.Maybe()` vs prior `.AnyTimes()` | Every modified `.go` file across Waves 30–34 | **100% 1-to-1 match** outside the 5 documented `MaxTimes(1)`/`MinTimes(1)` cases (section 3 below). Zero expectations silently weakened from required to `.Maybe()`. |
+| `mock.Anything` vs `gomock.Any()` & matchers | Per-hunk audit across all 5 waves | **0 concrete matchers weakened to `mock.Anything`.** All 50 `gomock.{Len,Cond,Nil,Eq,Not}` hunks translated faithfully (`mock.MatchedBy` or typed `(*time.Time)(nil)`). The only 3 hunks with more `mock.Anything` than `gomock.Any()` are in `contractkcandle/history_syncs_test.go`, where helper `archiveAnswers(day, ...)` (which passed `gomock.Any()` for `ctx`) was inlined with exact `"BTCUSDT"` and `day`. |
+| `DoAndReturn`/`Do` → `RunAndReturn`/`Run` | Per-hunk audit across all 5 waves | **0 dropped argument assertions or checks** across all 238 `RunAndReturn` conversions. |
+| `InOrder` / `After` → `mock.InOrder` / `NotBefore` | Whole repository | **61/61 `mock.InOrder` calls** and all 4 `.NotBefore(...)` calls preserved (`job_leadership_lease_job_test.go:62`, `kcandle/summarized_series_reader_test.go:329`, `pendingmessage/usecase_test.go:247,315`). |
+| Production code & goldens | All 5 waves | **0 production logic lines changed** outside removing `//go:generate` lines from the 25 `repository.go` files and build/tooling/docs files. **0 pre-existing goldens edited** (`every_setting.golden.txt` pure move). |
+| Assertions, test names, counts & gomock removal | All 5 waves | **0 expected values edited.** Only added assertions are stricter guards on former `MaxTimes(1)` sites (`strategybot/contract_usecase_test.go:490`, `contractorderflow/usecase_test.go:232`). Test list changes are solely the two design-mandated Wave 34 items (`a3bf90a6` benchmark drop, `083b1b50` replay timing removal & rename). Reported `EXPECT()` counts verified across all 26 features. **0 `gomock` references** remain outside `.sdd/` after `3215bf30`. All commits use author and committer `CodeMachine0121 <CodeMachine0121@gmail.com>` with no `Co-Authored-By`. |
+
+### 2. Full review of `autoorder` and `strategybot`
+
+- **`internal/autoorder/**` & `internal/testsupport/autoordertest/not_involved.go` (read in full, 1,060 diff lines):** Every `ContractOrderProxy` call (`FindOrder`, `FindMarketOrder`, `FindProtectiveOrder`, `ReadPositionMode`, `ReadPosition`, `PrepareIsolatedLeverage`, `PlaceLimitOrder`, `PlaceMarketOrder`, `PlaceProtectiveOrder`, `CancelOrder`, `CancelProtectiveOrder`) and `VerifyTradingKey` call carries `.Once()` (with `.Times(3)`/`.Times(5)` preserved in `TestAutoOrdersAreCarriedOutSideBySideUpToTheLimit`). All 6 `mock.InOrder` chains (`limit_entry_usecase_test.go:92,267,324`, `usecase_test.go:560,624,643`) and all `RunAndReturn` payload assertions (symbol, side, price, quantity, trigger price, reduceOnly, clientOrderID, inside-transaction checks) are preserved verbatim. Journal fixtures (`step_order_usecase_test.go`, `usecase_test.go`) keep `.Maybe()` strictly where `.AnyTimes()` existed before.
+- **`internal/strategybot/**` (read in full, 4,605 diff lines across all 8 test files):** Every non-`AnyTimes` expectation gained `.Once()` (or kept `.Times(n)`), all 11 `Times(0)` expectations were dropped so unexpected calls fail the mock, every `RunAndReturn` assertion is intact, and `expectsTheRewrite` (`contract_usecase_test.go:481-496`) enforces at-most-once via `assert.Zero(t, saved.ID, "the bot is saved more than once")` on `.Maybe()` (verified every caller passes non-zero `writeDto.ID = strategyBotID`). Stale `gomock` comments in `delivery_test.go` and `round_usecase_test.go` were cleaned up in `95d60c04`.
+
+### 3. Verification of documented deviations & follow-up commits
+
+| Item | File / Commit | Assessment |
+|---|---|---|
+| `MaxTimes(1)` → per-case `Once()` / omitted | `strategyscript/delivery_test.go:609-612`, `kcandlesummary/usecase_test.go:100-103` | **Stricter:** requires 1 call on success/clean-spot cases and 0 calls on refusal/error cases (formerly tolerated 1 write on refusal). |
+| `MinTimes(1)` → `Once()` | `backtest/run_usecase_test.go:614-615` | **Stricter:** pins the single status read on cancellation. |
+| `MaxTimes(1)` → `Maybe()` + explicit `<= 1` assertion | `strategybot/contract_usecase_test.go:481-496`, `contractorderflow/usecase_test.go:210-232` | **Equivalent:** `assert.Zero(t, saved.ID, ...)` and `atomic.Int32` `assert.LessOrEqual(t, timesAsked.Load(), int32(1))` enforce the same 0-or-1 bound testify cannot express directly. |
+| `backtestRunner.String()` | `backtest/run_usecase_test.go` (`7139521e`) | **Equivalent (test-only):** formats immutable `backtestRunID` so testify's argument formatting does not race with concurrent runner state updates under `-race`. |
+| Backtest fixture fix | `backtest/feature_test.go:467-470` (`546637db`) | **Equivalent (fixture bug fix):** requires `len(fixture.heardSoFar()) > len(heardBefore)` before `close(fixture.ended)` so a subsequent no-op queue check transaction after a fast-finishing run does not double-close the channel. Golden assertions untouched. |
+| `Times(expectedCreates/Saves)` guarded by `> 0` | `tradejournal/{contract,spot}_usecase_test.go` | **Equivalent:** avoids testify's `Times(0)` = unlimited trap; unexpected calls fail when expected count is 0. |
+| Explicit `Return(nil)` & typed `(*time.Time)(nil)` | `tradejournal/setting_usecase_test.go`, statistics tests | **Equivalent / stricter:** explicit nil return and typed pointer matching. |
+| Cross-mock `NotBefore` | `pendingmessage/usecase_test.go:247,315`, `job/job_leadership_lease_job_test.go:62`, `kcandle/summarized_series_reader_test.go:329` | **Equivalent:** verified by mutation (swapping `Abandon` before `HaltForRefusedMessage` fails `TestAQueuedMessageIsHandledInOneOrderWhateverComesOfIt`). |
+| `stretchOf` (`mock.MatchedBy`) & `daysBetween` | `{kcandle,contractkcandle}/summarized_series_reader_test.go` | **Equivalent:** same date-range predicate and `.Once()` return values. |
+| `testing/synctest` in `job`, benchmark/timing cleanup, `config` test move | `cd37e7a8`, `a3bf90a6`, `083b1b50`, `edf43603..befcccdf` | **Conforms to `DESIGN.md` Waves 30–34:** identical assertions inside `synctest.Test` bubbles; obsolete benchmark removed; 47,000-bar contract replay correctness/memory-cap check kept without wall-clock flake; all 11 `config` test files verified identical after stripping `config.` qualifier. |
+
+### 4. Independent `go test -overlay` mutation verification (35 / 35 caught)
+
+Every mutation was injected via `go test -overlay` without modifying the worktree; every single one failed the target suite:
+
+| Wave | Feature / Call | Drop | Double / Add | Swap order |
+|---|---|---:|---:|---:|
+| 30 | `user` (`FindOneByEmail`, `InOrder` `FindOne`), `replica` (`Release`), `binancetradingkey` (`VerifyTradingKey`) | 2/2 caught | 2/2 caught | 1/1 caught |
+| 31 | `tradingsymbol` (`Save`), `contractmarketdata` (`InOrder` sync days) | 1/1 caught | 1/1 caught | 1/1 caught |
+| 32 | `strategyscript` (`Delete`), `backtest` (result `Save`, `InOrder` `ReplayAdvanced`), `symbolscreening` (`CancelUnfinished`) | 3/3 caught | 1/1 caught | 1/1 caught |
+| 33 | `autoorder` — **`PlaceMarketOrder`** | caught | caught | — |
+| 33 | `autoorder` — **`PlaceLimitOrder`** | caught | caught | — |
+| 33 | `autoorder` — **`PlaceProtectiveOrder`** | caught | caught | — |
+| 33 | `autoorder` — **`CancelOrder`** | caught | caught | — |
+| 33 | `autoorder` — **`CancelProtectiveOrder`** | caught | caught | — |
+| 33 | `autoorder` — **`PrepareIsolatedLeverage`** | caught | caught | — |
+| 33 | `autoorder` — order swaps (entry before leverage; guards before close; open before close in reverse) | — | — | 3/3 caught |
+| 33 | `strategybot` (`Save`), `pendingmessage` (cross-mock `Abandon` before `HaltForRefusedMessage`), `tradejournal` (tag `Delete`) | 1/1 caught | 1/1 caught | 1/1 caught |
+| 34 | `assistant` (pending revision `Save`, `InOrder` `Reply`), `job` (`JobScheduler.StartAll` / `StopAll`) | 1/1 caught | 2/2 caught | 1/1 caught |
+
+### Review findings (Pass A: integration/bug + Pass B: security)
+
+#### Important
+
+None. No weakened mock expectation, missing cardinality, lost ordering check, production change, edited expected value, or `.sdd/REVIEW.md` fail condition found.
+
+#### Nit
+
+None.
+
+#### Pre-existing
+
+None noted in this diff.
+
+### Next
+
+Waves 30, 31, 32, 33 and 34 **PASS** (0 Important, 0 Nit, 0 Pre-existing; 35/35 independent `go test -overlay` mutations caught; CI green on `52207699668` and `52209136971`; zero `gomock` left outside `.sdd/`). Ready for Wave 35 (rules and documents) and final review.
