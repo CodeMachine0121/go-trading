@@ -60,7 +60,7 @@ func aStoredDelivery() TelegramDelivery {
 	}
 }
 
-func TestTelegramDeliveryUseCaseGetDeliverySetting(t *testing.T) {
+func TestTelegramDeliveryUseCase_GetDeliverySetting(t *testing.T) {
 	t.Run("a stored setting comes back without the token", func(t *testing.T) {
 		fixture := newTelegramDeliveryUseCaseUnderTest(t)
 		fixture.telegramDeliveryRepository.EXPECT().
@@ -122,7 +122,7 @@ func TestTelegramDeliveryUseCaseGetDeliverySetting(t *testing.T) {
 	})
 }
 
-func TestTelegramDeliveryUseCaseSaveDeliverySetting(t *testing.T) {
+func TestTelegramDeliveryUseCase_SaveDeliverySetting(t *testing.T) {
 	t.Run("the token is sealed before anything is written", func(t *testing.T) {
 		fixture := newTelegramDeliveryUseCaseUnderTest(t)
 		fixture.secretSealProxy.EXPECT().
@@ -217,7 +217,7 @@ func TestTelegramDeliveryUseCaseSaveDeliverySetting(t *testing.T) {
 	})
 }
 
-func TestTelegramDeliveryUseCaseRemoveDeliverySetting(t *testing.T) {
+func TestTelegramDeliveryUseCase_RemoveDeliverySetting(t *testing.T) {
 	t.Run("removing takes away this person's setting", func(t *testing.T) {
 		fixture := newTelegramDeliveryUseCaseUnderTest(t)
 		fixture.telegramDeliveryRepository.EXPECT().
@@ -244,7 +244,7 @@ func TestTelegramDeliveryUseCaseRemoveDeliverySetting(t *testing.T) {
 	})
 }
 
-func TestTelegramDeliveryUseCaseSendTestMessage(t *testing.T) {
+func TestTelegramDeliveryUseCase_SendTestMessage(t *testing.T) {
 	t.Run("the message goes out as the stored bot into the stored chat", func(t *testing.T) {
 		fixture := newTelegramDeliveryUseCaseUnderTest(t)
 		fixture.telegramDeliveryRepository.EXPECT().

@@ -63,7 +63,7 @@ func (s streamRouteUnderTest) releaseHeld() {
 	s.streamsEnded.Wait()
 }
 
-func TestLiveStreamLimitRefusesPastTheCapAndFreesAPlaceWhenAStreamEnds(t *testing.T) {
+func TestRequestAdmissionUseCase_LiveStreamLimitRefusesPastTheCapAndFreesAPlaceWhenAStreamEnds(t *testing.T) {
 	testCases := []struct {
 		name           string
 		heldStreams    int

@@ -42,7 +42,7 @@ func newRequestAdmissionUseCase(t *testing.T) *RequestAdmissionUseCase {
 	)
 }
 
-func TestRequestAdmissionCountsEachRequestAgainstTheRightRequester(t *testing.T) {
+func TestRequestAdmissionUseCase_CountsEachRequestAgainstTheRightRequester(t *testing.T) {
 	testCases := []struct {
 		name                string
 		spendGeneral        []RequesterDto
@@ -137,7 +137,7 @@ func TestRequestAdmissionCountsEachRequestAgainstTheRightRequester(t *testing.T)
 	}
 }
 
-func TestRequestAdmissionHoldsALiveStreamPlaceUntilItCloses(t *testing.T) {
+func TestRequestAdmissionUseCase_HoldsALiveStreamPlaceUntilItCloses(t *testing.T) {
 	testCases := []struct {
 		name          string
 		closeOne      bool

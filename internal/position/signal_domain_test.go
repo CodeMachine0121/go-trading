@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestNewSignalDomainCarriesTheSignalItWasGiven(t *testing.T) {
+func TestSignalDomain_CarriesTheSignalItWasGiven(t *testing.T) {
 	for _, signal := range []SignalVo{SignalBuy, SignalSell, SignalHold} {
 		t.Run(string(signal), func(t *testing.T) {
 			assert.Equal(t, signal, NewSignalDomain(signal).Value())
@@ -14,7 +14,7 @@ func TestNewSignalDomainCarriesTheSignalItWasGiven(t *testing.T) {
 	}
 }
 
-func TestSignalDomainInWords(t *testing.T) {
+func TestSignalDomain_InWords(t *testing.T) {
 	testCases := []struct {
 		signal       SignalVo
 		expectedWord string
@@ -36,7 +36,7 @@ func TestSignalDomainInWords(t *testing.T) {
 
 // Cash and no opinion are distinct targets; reading a sell as "leave it" would carry a position the signal asked to
 // exit.
-func TestSignalDomainTargetPosition(t *testing.T) {
+func TestSignalDomain_TargetPosition(t *testing.T) {
 	testCases := []struct {
 		signal         SignalVo
 		expectedTarget TargetPositionVo
@@ -57,7 +57,7 @@ func TestSignalDomainTargetPosition(t *testing.T) {
 }
 
 // Only sell is translated, because the reader is usually flat and can't act on 賣出.
-func TestSignalDomainHeadlineVerb(t *testing.T) {
+func TestSignalDomain_HeadlineVerb(t *testing.T) {
 	testCases := []struct {
 		signal       SignalVo
 		expectedVerb string

@@ -10,7 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
-func TestNewBinanceTradingKeyDomainTrimsBothStrings(t *testing.T) {
+func TestBinanceTradingKeyDomain_TrimsBothStrings(t *testing.T) {
 	tradingKey, err := NewBinanceTradingKeyDomain(BinanceTradingKeyWriteDto{
 		ApiKey: "  the-api-key-a1b2\n", SecretKey: "\tthe-secret-key ",
 	})
@@ -23,7 +23,7 @@ func TestNewBinanceTradingKeyDomainTrimsBothStrings(t *testing.T) {
 		1, "sealed-api", "sealed-secret", NewTradableMarketsDomain(true, false)).ApiKeyTail)
 }
 
-func TestNewBinanceTradingKeyDomainRefusesBlankStrings(t *testing.T) {
+func TestBinanceTradingKeyDomain_RefusesBlankStrings(t *testing.T) {
 	testCases := []struct {
 		name            string
 		apiKey          string
@@ -50,7 +50,7 @@ func TestNewBinanceTradingKeyDomainRefusesBlankStrings(t *testing.T) {
 	}
 }
 
-func TestBinanceTradingKeyDomainToEntityKeepsNoPlainStringAndRecordsMarkets(t *testing.T) {
+func TestBinanceTradingKeyDomain_ToEntityKeepsNoPlainStringAndRecordsMarkets(t *testing.T) {
 	testCases := []struct {
 		name             string
 		apiKey           string
@@ -96,7 +96,7 @@ func TestBinanceTradingKeyDomainToEntityKeepsNoPlainStringAndRecordsMarkets(t *t
 	}
 }
 
-func TestBinanceTradingKeyVerificationDomainRefusesWithTheNamedReason(t *testing.T) {
+func TestBinanceTradingKeyVerificationDomain_RefusesWithTheNamedReason(t *testing.T) {
 	testCases := []struct {
 		name            string
 		verification    TradingKeyVerificationVo
@@ -151,7 +151,7 @@ func TestBinanceTradingKeyVerificationDomainRefusesWithTheNamedReason(t *testing
 	}
 }
 
-func TestBinanceTradingKeyVerificationDomainRecordsTheGrantedMarkets(t *testing.T) {
+func TestBinanceTradingKeyVerificationDomain_RecordsTheGrantedMarkets(t *testing.T) {
 	testCases := []struct {
 		name             string
 		verification     TradingKeyVerificationVo
@@ -174,7 +174,7 @@ func TestBinanceTradingKeyVerificationDomainRecordsTheGrantedMarkets(t *testing.
 	}
 }
 
-func TestTradableMarketsDomainCovers(t *testing.T) {
+func TestTradableMarketsDomain_Covers(t *testing.T) {
 	testCases := []struct {
 		name             string
 		tradableMarkets  TradableMarketsDomain
@@ -200,7 +200,7 @@ func TestTradableMarketsDomainCovers(t *testing.T) {
 	}
 }
 
-func TestTradableMarketsDomainNamesTheBotKindsToSwitchOff(t *testing.T) {
+func TestTradableMarketsDomain_NamesTheBotKindsToSwitchOff(t *testing.T) {
 	testCases := []struct {
 		name            string
 		tradableMarkets TradableMarketsDomain
@@ -219,7 +219,7 @@ func TestTradableMarketsDomainNamesTheBotKindsToSwitchOff(t *testing.T) {
 	}
 }
 
-func TestTradableMarketsDomainRefusesAMarketWithoutNamingTheBot(t *testing.T) {
+func TestTradableMarketsDomain_RefusesAMarketWithoutNamingTheBot(t *testing.T) {
 	noMarkets := NewTradableMarketsDomain(false, false)
 
 	assert.Equal(t, ErrBinanceTradingKeyWithoutSpotTrading, noMarkets.CheckCovering("kCandle"))

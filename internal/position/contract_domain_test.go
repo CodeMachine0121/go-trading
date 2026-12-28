@@ -29,7 +29,7 @@ func heldContractPosition(t *testing.T, direction PositionDirectionVo, exitPrice
 	return heldPosition
 }
 
-func TestContractPositionExitOnTakesTheFirstExitTheBarReaches(t *testing.T) {
+func TestContractPositionDomain_ExitOnTakesTheFirstExitTheBarReaches(t *testing.T) {
 	exitTime := time.Date(2026, 9, 8, 1, 0, 0, 0, time.UTC)
 
 	// bar is open, high and low as traded, then the same three of the mark price.
@@ -133,7 +133,7 @@ func TestContractPositionExitOnTakesTheFirstExitTheBarReaches(t *testing.T) {
 }
 
 // A long opened without borrowing has a liquidation price of zero, which no price may count as reaching.
-func TestAContractLongWithoutLeverageIsNeverLiquidated(t *testing.T) {
+func TestContractPositionDomain_AContractLongWithoutLeverageIsNeverLiquidated(t *testing.T) {
 	unborrowed := NewHeldContractPositionDomain(
 		PositionDirectionLong, decimal.NewFromInt(100), decimal.NewFromInt(1), decimal.NewFromInt(1),
 		contractmarketdata.ContractMaintenanceMarginTierVo{})

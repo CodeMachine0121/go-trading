@@ -51,7 +51,7 @@ func windowBetween(t *testing.T, market MarketVo, startTime string, endTime stri
 		"2330", market, mustParseTime(t, startTime), mustParseTime(t, endTime))
 }
 
-func TestMarketOfReadsWhatWasStored(t *testing.T) {
+func TestMarketCatalogDomain_MarketOfReadsWhatWasStored(t *testing.T) {
 	testCases := []struct {
 		name           string
 		storedMarket   string
@@ -73,7 +73,7 @@ func TestMarketOfReadsWhatWasStored(t *testing.T) {
 	}
 }
 
-func TestIsRecognisedSeparatesANamedMarketFromAnAbsentOne(t *testing.T) {
+func TestMarketCatalogDomain_IsRecognisedSeparatesANamedMarketFromAnAbsentOne(t *testing.T) {
 	catalog := marketCatalog()
 
 	assert.True(t, catalog.IsRecognised("taiwanStock"))
@@ -84,7 +84,7 @@ func TestIsRecognisedSeparatesANamedMarketFromAnAbsentOne(t *testing.T) {
 	assert.Equal(t, []string{"crypto", "taiwanStock"}, catalog.RecognisedMarkets())
 }
 
-func TestTaiwanStockIsOpenOnlyDuringItsTradingSession(t *testing.T) {
+func TestMarketDomain_TaiwanStockIsOpenOnlyDuringItsTradingSession(t *testing.T) {
 	testCases := []struct {
 		name           string
 		moment         string
@@ -109,7 +109,7 @@ func TestTaiwanStockIsOpenOnlyDuringItsTradingSession(t *testing.T) {
 	}
 }
 
-func TestCryptoIsOpenWheneverItIsAsked(t *testing.T) {
+func TestMarketDomain_CryptoIsOpenWheneverItIsAsked(t *testing.T) {
 	testCases := []struct {
 		name   string
 		moment string
@@ -126,7 +126,7 @@ func TestCryptoIsOpenWheneverItIsAsked(t *testing.T) {
 	}
 }
 
-func TestClampToTradingSessionKeepsOnlyWhatCouldHoldCandles(t *testing.T) {
+func TestKCandleFetchWindowVo_ClampToTradingSessionKeepsOnlyWhatCouldHoldCandles(t *testing.T) {
 	testCases := []struct {
 		name              string
 		windowStart       string
@@ -220,7 +220,7 @@ func TestClampToTradingSessionKeepsOnlyWhatCouldHoldCandles(t *testing.T) {
 	}
 }
 
-func TestClampToTradingSessionLeavesARoundTheClockMarketAlone(t *testing.T) {
+func TestMarketDomain_ClampToTradingSessionLeavesARoundTheClockMarketAlone(t *testing.T) {
 	// A never-closing market has nothing to narrow.
 	window := windowBetween(
 		t, MarketCrypto, "2026-09-11T14:00:00+08:00", "2026-09-13T23:00:00+08:00")
@@ -231,7 +231,7 @@ func TestClampToTradingSessionLeavesARoundTheClockMarketAlone(t *testing.T) {
 	assert.False(t, clampedWindow.IsEmpty())
 }
 
-func TestClampToTradingSessionLeavesAnAlreadyEmptyWindowEmpty(t *testing.T) {
+func TestMarketDomain_ClampToTradingSessionLeavesAnAlreadyEmptyWindowEmpty(t *testing.T) {
 	// An empty window must stay empty after narrowing.
 	emptyWindow := windowBetween(
 		t, MarketTaiwanStock, "2026-09-08T10:05:00+08:00", "2026-09-08T10:00:00+08:00")
@@ -240,7 +240,7 @@ func TestClampToTradingSessionLeavesAnAlreadyEmptyWindowEmpty(t *testing.T) {
 }
 
 // The follow ceiling is derived from the two plan numbers (channels × symbols per channel) so it can't contradict them.
-func TestSimultaneousFollowCeilingIsTheTwoPlanNumbersMultiplied(t *testing.T) {
+func TestMarketCatalogDomain_SimultaneousFollowCeilingIsTheTwoPlanNumbersMultiplied(t *testing.T) {
 	testCases := []struct {
 		name            string
 		rules           MarketRulesVo
@@ -284,18 +284,18 @@ func TestSimultaneousFollowCeilingIsTheTwoPlanNumbersMultiplied(t *testing.T) {
 	}
 }
 
-func TestSimultaneousFollowCeilingIsTheMarketsOwn(t *testing.T) {
+func TestMarketDomain_SimultaneousFollowCeilingIsTheMarketsOwn(t *testing.T) {
 	assert.Equal(t, 5, taiwanStockMarket().SimultaneousFollowCeiling())
 	// No ceiling means follows are viewer-driven rather than rostered.
 	assert.Equal(t, 0, cryptoMarket().SimultaneousFollowCeiling())
 }
 
-func TestSymbolsPerLiveChannelIsNeverFewerThanOne(t *testing.T) {
+func TestMarketDomain_SymbolsPerLiveChannelIsNeverFewerThanOne(t *testing.T) {
 	assert.Equal(t, 5, taiwanStockMarket().SymbolsPerLiveChannel())
 	assert.Equal(t, 1, cryptoMarket().SymbolsPerLiveChannel())
 }
 
-func TestTradingDateOfIsTheMarketsOwnDay(t *testing.T) {
+func TestMarketDomain_TradingDateOfIsTheMarketsOwnDay(t *testing.T) {
 	// Both are one Taiwan trading day despite differing UTC dates, so a presumed-closed market lasts until its own
 	// tomorrow.
 	morning := taiwanStockMarket().TradingDateOf(mustParseTime(t, "2026-09-08T10:00:00+08:00"))
@@ -307,14 +307,14 @@ func TestTradingDateOfIsTheMarketsOwnDay(t *testing.T) {
 	assert.Equal(t, mustParseTime(t, "2026-09-08T00:00:00+08:00").UTC(), morning)
 }
 
-func TestTradingDateOfARoundTheClockMarketIsItsUniversalDay(t *testing.T) {
+func TestMarketDomain_TradingDateOfARoundTheClockMarketIsItsUniversalDay(t *testing.T) {
 	// A zoneless market uses the UTC day; it is never presumed closed, so this only needs consistency.
 	tradingDate := cryptoMarket().TradingDateOf(mustParseTime(t, "2026-09-08T10:00:00+08:00"))
 
 	assert.Equal(t, mustParseTime(t, "2026-09-08T00:00:00Z"), tradingDate)
 }
 
-func TestACatalogAlwaysRecognisesTheMarketItFallsBackTo(t *testing.T) {
+func TestMarketCatalogDomain_ACatalogAlwaysRecognisesTheMarketItFallsBackTo(t *testing.T) {
 	// The catalog always restores the crypto fallback so an unnamed stored market resolves to real rules.
 	catalogWithoutCrypto := NewMarketCatalogDomain(map[MarketVo]MarketRulesVo{
 		MarketTaiwanStock: taiwanStockRules(),
@@ -327,7 +327,7 @@ func TestACatalogAlwaysRecognisesTheMarketItFallsBackTo(t *testing.T) {
 	assert.True(t, catalogWithoutCrypto.IsRecognised("crypto"))
 }
 
-func TestASessionKeepsItsClockReadingOnADayThatLosesAnHour(t *testing.T) {
+func TestMarketCatalogDomain_ASessionKeepsItsClockReadingOnADayThatLosesAnHour(t *testing.T) {
 	// A DST zone still opens at 09:00 local on the spring-forward day (London, 2026-03-29, 23 hours long), not midnight
 	// plus nine hours.
 	london, err := time.LoadLocation("Europe/London")
@@ -360,7 +360,7 @@ func TestASessionKeepsItsClockReadingOnADayThatLosesAnHour(t *testing.T) {
 
 // Buckets are counted rather than trading time divided by the interval. Both ends count, so a full hour of a session
 // has 61 one-minute buckets.
-func TestTradingBucketCountCountsOnlyBucketsThatHoldTrading(t *testing.T) {
+func TestMarketDomain_TradingBucketCountCountsOnlyBucketsThatHoldTrading(t *testing.T) {
 	testCases := []struct {
 		name                string
 		startTime           string
@@ -452,7 +452,7 @@ func TestTradingBucketCountCountsOnlyBucketsThatHoldTrading(t *testing.T) {
 	}
 }
 
-func TestTradingBucketCountIsTheWholeStretchForAMarketThatNeverCloses(t *testing.T) {
+func TestMarketDomain_TradingBucketCountIsTheWholeStretchForAMarketThatNeverCloses(t *testing.T) {
 	testCases := []struct {
 		name                string
 		startTime           string
@@ -501,7 +501,7 @@ func TestTradingBucketCountIsTheWholeStretchForAMarketThatNeverCloses(t *testing
 
 // Whether anything trades must be asked directly, not read from the bucket count: thirty seconds of a market that never
 // closes do not fill a one-minute bucket, so the count rounds to zero.
-func TestHoldsTradingAnswersTheQuestionItself(t *testing.T) {
+func TestMarketDomain_HoldsTradingAnswersTheQuestionItself(t *testing.T) {
 	testCases := []struct {
 		name                 string
 		market               MarketDomain
@@ -565,7 +565,7 @@ func TestHoldsTradingAnswersTheQuestionItself(t *testing.T) {
 
 // Counting a century, nine million one-minute buckets, must be arithmetic: walking them would take close to 1 GB before
 // the refusal. This only pins that it answers, not how much memory it takes.
-func TestCountingACenturyIsStillAnswered(t *testing.T) {
+func TestMarketDomain_CountingACenturyIsStillAnswered(t *testing.T) {
 	bucketCount := taiwanStockMarket().TradingBucketCountBetween(
 		mustParseTime(t, "1926-01-01T00:00:00Z"),
 		mustParseTime(t, "2026-01-01T00:00:00Z"),
@@ -575,7 +575,7 @@ func TestCountingACenturyIsStillAnswered(t *testing.T) {
 }
 
 // Whether a market is rostered is its own setting, no longer inferred from its subscription cap.
-func TestAMarketSaysWhetherItIsFollowedFromARoster(t *testing.T) {
+func TestMarketDomain_AMarketSaysWhetherItIsFollowedFromARoster(t *testing.T) {
 	testCases := []struct {
 		name               string
 		rules              MarketRulesVo
@@ -614,7 +614,7 @@ func TestAMarketSaysWhetherItIsFollowedFromARoster(t *testing.T) {
 	}
 }
 
-func TestTradingKCandleCountIncludesBothEnds(t *testing.T) {
+func TestMarketDomain_TradingKCandleCountIncludesBothEnds(t *testing.T) {
 	testCases := []struct {
 		name          string
 		market        MarketDomain
@@ -638,7 +638,7 @@ func TestTradingKCandleCountIncludesBothEnds(t *testing.T) {
 	}
 }
 
-func TestSessionElapsedStaysWithinTheSession(t *testing.T) {
+func TestMarketDomain_SessionElapsedStaysWithinTheSession(t *testing.T) {
 	testCases := []struct {
 		name            string
 		market          MarketDomain
@@ -666,7 +666,7 @@ func TestSessionElapsedStaysWithinTheSession(t *testing.T) {
 }
 
 // A session shorter than one candle holds none of its own; these answers are what a mistyped setting gives today.
-func TestASessionShorterThanOneCandle(t *testing.T) {
+func TestMarketDomain_ASessionShorterThanOneCandle(t *testing.T) {
 	rules := taiwanStockRules()
 	rules.TradingSession.DailyEnd = rules.TradingSession.DailyStart
 	market := NewMarketCatalogDomain(map[MarketVo]MarketRulesVo{MarketTaiwanStock: rules}).MarketOf(string(MarketTaiwanStock))

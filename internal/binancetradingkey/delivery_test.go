@@ -80,7 +80,7 @@ func aStoredBinanceTradingKeyFor(userID uint) BinanceTradingKey {
 	}
 }
 
-func TestBinanceTradingKeyRouterReads(t *testing.T) {
+func TestBinanceTradingKeyHandler_Reads(t *testing.T) {
 	t.Run("the owner reads the tail, markets and time but no sealed string", func(t *testing.T) {
 		fixture := newBinanceTradingKeyRouterUnderTest(t)
 		fixture.binanceTradingKeyRepository.EXPECT().FindByUser(mock.Anything, testsupport.SignedInViewerID).
@@ -140,7 +140,7 @@ func TestBinanceTradingKeyRouterReads(t *testing.T) {
 	})
 }
 
-func TestBinanceTradingKeyRouterSaveTradingKey(t *testing.T) {
+func TestBinanceTradingKeyHandler_SaveTradingKey(t *testing.T) {
 	t.Run("an accepted key answers with its tail and never the secret key", func(t *testing.T) {
 		fixture := newBinanceTradingKeyRouterUnderTest(t)
 		fixture.expectSealing()
@@ -226,7 +226,7 @@ func TestBinanceTradingKeyRouterSaveTradingKey(t *testing.T) {
 	})
 }
 
-func TestBinanceTradingKeyRouterRemoveTradingKey(t *testing.T) {
+func TestBinanceTradingKeyHandler_RemoveTradingKey(t *testing.T) {
 	t.Run("removing answers 204 whether or not a key existed", func(t *testing.T) {
 		fixture := newBinanceTradingKeyRouterUnderTest(t)
 		fixture.binanceTradingKeyRepository.EXPECT().DeleteByUser(mock.Anything, testsupport.SignedInViewerID).Return(nil).Once()

@@ -161,7 +161,7 @@ func aLetInUser(id uint, email string) User {
 	return user
 }
 
-func TestUserUseCaseRegisterUser(t *testing.T) {
+func TestUserUseCase_RegisterUser(t *testing.T) {
 	t.Run("turns the password into a proof and stores what came back", func(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.passwordProofProxy.EXPECT().Prove("correct horse").Return("a-password-proof", nil).Once()
@@ -283,7 +283,7 @@ func aSignInDto() SignInDto {
 	return SignInDto{Email: "　JAMES@Example.com　", Password: "correct horse"}
 }
 
-func TestUserUseCaseSignIn(t *testing.T) {
+func TestUserUseCase_SignIn(t *testing.T) {
 	t.Run("hands back both halves of the session it opened", func(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.userRepository.EXPECT().
@@ -549,7 +549,7 @@ func (u userUseCaseUnderTest) expectDigestLookup() {
 		Return("a-refresh-token-digest").Once()
 }
 
-func TestUserUseCaseRenewSession(t *testing.T) {
+func TestUserUseCase_RenewSession(t *testing.T) {
 	t.Run("trades the proof for a fresh pair", func(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.expectDigestLookup()
@@ -865,7 +865,7 @@ func TestUserUseCaseRenewSession(t *testing.T) {
 	})
 }
 
-func TestUserUseCaseRevokeSession(t *testing.T) {
+func TestUserUseCase_RevokeSession(t *testing.T) {
 	t.Run("ends the whole sign-in, not just the proof presented", func(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.expectDigestLookup()
@@ -944,7 +944,7 @@ func TestUserUseCaseRevokeSession(t *testing.T) {
 	})
 }
 
-func TestUserUseCaseChangePassword(t *testing.T) {
+func TestUserUseCase_ChangePassword(t *testing.T) {
 	const userID = uint(7)
 
 	storedUser := User{
@@ -1130,7 +1130,7 @@ func shutUntilMoment(moment time.Time) *time.Time {
 	return &moment
 }
 
-func TestUserUseCaseSignInLockout(t *testing.T) {
+func TestUserUseCase_SignInLockout(t *testing.T) {
 	t.Run("a wrong password on a clean account is counted and nothing more", func(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.userRepository.EXPECT().
@@ -1310,7 +1310,7 @@ func TestUserUseCaseSignInLockout(t *testing.T) {
 	})
 }
 
-func TestUserUseCaseLockingAnAccountLeavesWhoeverIsAlreadyInsideAlone(t *testing.T) {
+func TestUserUseCase_LockingAnAccountLeavesWhoeverIsAlreadyInsideAlone(t *testing.T) {
 	// The lock only blocks new sign-ins, not existing sessions; these tests guard against someone
 	// later making renewal check the lock.
 	t.Run("a shut account still renews its proof of identity", func(t *testing.T) {
@@ -1354,7 +1354,7 @@ func TestUserUseCaseLockingAnAccountLeavesWhoeverIsAlreadyInsideAlone(t *testing
 	})
 }
 
-func TestUserUseCaseSignInCountsEveryWrongPasswordWhenTheyArriveTogether(t *testing.T) {
+func TestUserUseCase_SignInCountsEveryWrongPasswordWhenTheyArriveTogether(t *testing.T) {
 	t.Run("a streak that moved underneath is counted against what it says now", func(t *testing.T) {
 		// A concurrent attempt lands between reading the streak and writing it; overwriting with
 		// the stale count would lose guesses.

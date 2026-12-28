@@ -20,7 +20,7 @@ func aStoredBinanceTradingKey(spotTradingEnabled bool, contractTradingEnabled bo
 	}
 }
 
-func TestBinanceTradingKeyToDtoShowsTheTailMarketsAndTimeOnly(t *testing.T) {
+func TestBinanceTradingKey_ToDtoShowsTheTailMarketsAndTimeOnly(t *testing.T) {
 	binanceTradingKeyDto := aStoredBinanceTradingKey(true, true).ToDto()
 
 	assert.True(t, binanceTradingKeyDto.Configured)
@@ -34,7 +34,7 @@ func TestBinanceTradingKeyToDtoShowsTheTailMarketsAndTimeOnly(t *testing.T) {
 	assert.NotContains(t, string(serialized), "sealed-api-key")
 }
 
-func TestBinanceTradingKeyToStatusDtoShowsNoPartOfTheKey(t *testing.T) {
+func TestBinanceTradingKey_ToStatusDtoShowsNoPartOfTheKey(t *testing.T) {
 	statusDto := aStoredBinanceTradingKey(false, true).ToStatusDto()
 
 	assert.True(t, statusDto.Configured)
@@ -47,6 +47,6 @@ func TestBinanceTradingKeyToStatusDtoShowsNoPartOfTheKey(t *testing.T) {
 	assert.NotContains(t, string(serialized), "sealed")
 }
 
-func TestBinanceTradingKeyListsSpotOnlyWhenOnlySpotIsAllowed(t *testing.T) {
+func TestBinanceTradingKey_ListsSpotOnlyWhenOnlySpotIsAllowed(t *testing.T) {
 	assert.Equal(t, []string{"spot"}, aStoredBinanceTradingKey(true, false).ToDto().TradableMarkets)
 }

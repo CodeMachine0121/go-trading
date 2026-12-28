@@ -135,7 +135,7 @@ const waitingBody = `{
 	}
 }`
 
-func TestUserRouterRegisterUser(t *testing.T) {
+func TestUserHandler_RegisterUser(t *testing.T) {
 	t.Run("answers created, and the answer carries no trace of the password", func(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
 		fixture.passwordProofProxy.EXPECT().Prove(mock.Anything).Return("a-password-proof", nil).Once()
@@ -192,7 +192,7 @@ func TestUserRouterRegisterUser(t *testing.T) {
 	})
 }
 
-func TestUserRouterSignIn(t *testing.T) {
+func TestUserHandler_SignIn(t *testing.T) {
 	t.Run("answers with both proofs and both moments", func(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
 		fixture.userRepository.EXPECT().
@@ -290,7 +290,7 @@ func TestUserRouterSignIn(t *testing.T) {
 	})
 }
 
-func TestUserRouterGetCurrentUser(t *testing.T) {
+func TestUserHandler_GetCurrentUser(t *testing.T) {
 	t.Run("answers with who the proof belongs to", func(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
 		fixture.accessTokenProxy.EXPECT().
@@ -428,7 +428,7 @@ func aStoredSessionRow() Session {
 	}
 }
 
-func TestUserRouterRenewSession(t *testing.T) {
+func TestUserHandler_RenewSession(t *testing.T) {
 	t.Run("answers with a fresh pair", func(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
 		fixture.refreshTokenProxy.EXPECT().DigestOf("a-refresh-token").Return("a-digest").Once()
@@ -520,7 +520,7 @@ func TestUserRouterRenewSession(t *testing.T) {
 	})
 }
 
-func TestUserRouterRevokeSession(t *testing.T) {
+func TestUserHandler_RevokeSession(t *testing.T) {
 	t.Run("answers no content and says nothing else", func(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
 		fixture.refreshTokenProxy.EXPECT().DigestOf("a-refresh-token").Return("a-digest").Once()
@@ -569,7 +569,7 @@ func TestUserRouterRevokeSession(t *testing.T) {
 	})
 }
 
-func TestUserRouterChangePassword(t *testing.T) {
+func TestUserHandler_ChangePassword(t *testing.T) {
 	// The user the middleware lets through, whose current password is checked.
 	signedInUser := User{
 		ID:            signedInViewerID,

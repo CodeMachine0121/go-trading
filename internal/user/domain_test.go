@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestNewEmailDomainNormalisesTheAddressTheSameWayEveryTime(t *testing.T) {
+func TestEmailDomain_NormalisesTheAddressTheSameWayEveryTime(t *testing.T) {
 	testCases := []struct {
 		name          string
 		email         string
@@ -46,7 +46,7 @@ func TestNewEmailDomainNormalisesTheAddressTheSameWayEveryTime(t *testing.T) {
 	}
 }
 
-func TestNewEmailDomainRefusesAnAddressThatIsNotOne(t *testing.T) {
+func TestEmailDomain_RefusesAnAddressThatIsNotOne(t *testing.T) {
 	testCases := []struct {
 		name             string
 		email            string
@@ -118,7 +118,7 @@ func aRegistration() UserRegistrationDto {
 	return UserRegistrationDto{Email: "James@Example.com", Password: "correct horse"}
 }
 
-func TestNewUserRegistrationDomainBuildsTheRowThatWillBeStored(t *testing.T) {
+func TestUserRegistrationDomain_BuildsTheRowThatWillBeStored(t *testing.T) {
 	registration, err := NewUserRegistrationDomain(aRegistration())
 	require.NoError(t, err)
 
@@ -129,14 +129,14 @@ func TestNewUserRegistrationDomainBuildsTheRowThatWillBeStored(t *testing.T) {
 	assert.Equal(t, uint(0), user.ID, "還不存在的使用者不帶自己的識別碼")
 }
 
-func TestNewUserRegistrationDomainHandsThePasswordOnForTheOneUseItHas(t *testing.T) {
+func TestUserRegistrationDomain_HandsThePasswordOnForTheOneUseItHas(t *testing.T) {
 	registration, err := NewUserRegistrationDomain(aRegistration())
 	require.NoError(t, err)
 
 	assert.Equal(t, "correct horse", registration.Password())
 }
 
-func TestNewUserRegistrationDomainRefusesEitherHalfAndReportsTheAddressFirst(t *testing.T) {
+func TestUserRegistrationDomain_RefusesEitherHalfAndReportsTheAddressFirst(t *testing.T) {
 	testCases := []struct {
 		name             string
 		registrationDto  UserRegistrationDto

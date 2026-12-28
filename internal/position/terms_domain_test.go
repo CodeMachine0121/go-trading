@@ -22,7 +22,7 @@ func transactionCostsOf(
 	return transactionCosts
 }
 
-func TestBacktestTransactionCostsRefuseRatesThatCannotBeCharged(t *testing.T) {
+func TestTransactionCostsDomain_BacktestTransactionCostsRefuseRatesThatCannotBeCharged(t *testing.T) {
 	testCases := []struct {
 		name                string
 		entryCostPercentage string
@@ -68,7 +68,7 @@ func TestBacktestTransactionCostsRefuseRatesThatCannotBeCharged(t *testing.T) {
 }
 
 // A 100% rate is absurd but still arithmetic, and there is no principled cutoff below it.
-func TestBacktestTransactionCostsAllowExactlyAHundred(t *testing.T) {
+func TestTransactionCostsDomain_BacktestTransactionCostsAllowExactlyAHundred(t *testing.T) {
 	transactionCosts := transactionCostsOf(t, "100", "100")
 
 	assert.Equal(t, "5050",
@@ -78,7 +78,7 @@ func TestBacktestTransactionCostsAllowExactlyAHundred(t *testing.T) {
 }
 
 // An omitted exit rate falls back to the entry rate (unlike the two exit distances).
-func TestBacktestTransactionCostsFallBackToTheEntryRateOnTheWayOut(t *testing.T) {
+func TestTransactionCostsDomain_BacktestTransactionCostsFallBackToTheEntryRateOnTheWayOut(t *testing.T) {
 	testCases := []struct {
 		name                string
 		entryCostPercentage string
@@ -131,7 +131,7 @@ func TestBacktestTransactionCostsFallBackToTheEntryRateOnTheWayOut(t *testing.T)
 
 // A stake at or below the ceiling can always pay its own entry charge, which lets every sizing mode share one
 // affordability check.
-func TestBacktestTransactionCostsMaximumStakeLeavesRoomForTheEntryCharge(t *testing.T) {
+func TestTransactionCostsDomain_BacktestTransactionCostsMaximumStakeLeavesRoomForTheEntryCharge(t *testing.T) {
 	testCases := []struct {
 		name                 string
 		entryCostPercentage  string
@@ -178,7 +178,7 @@ func TestBacktestTransactionCostsMaximumStakeLeavesRoomForTheEntryCharge(t *test
 
 // Swept rather than sampled: rounding to nearest could overdraw by a fraction for particular rate/amount pairs when the
 // division never ends.
-func TestBacktestTransactionCostsMaximumStakeStaysAffordableWhenTheDivisionNeverEnds(t *testing.T) {
+func TestTransactionCostsDomain_BacktestTransactionCostsMaximumStakeStaysAffordableWhenTheDivisionNeverEnds(t *testing.T) {
 	for _, entryCostPercentage := range []string{
 		"0.0855", "0.1425", "0.3855", "1", "3", "7", "33.3333", "99.9999", "100",
 	} {
@@ -202,7 +202,7 @@ func TestBacktestTransactionCostsMaximumStakeStaysAffordableWhenTheDivisionNever
 }
 
 // A percentage above the affordable share can never open anything, so it is refused up front like a zero percentage.
-func TestPositionSizingKnowsWhenItCouldNeverStake(t *testing.T) {
+func TestPositionSizingDomain_KnowsWhenItCouldNeverStake(t *testing.T) {
 	testCases := []struct {
 		name                string
 		declaredMode        string
@@ -266,7 +266,7 @@ func TestPositionSizingKnowsWhenItCouldNeverStake(t *testing.T) {
 }
 
 // A negative price must never turn a charge into income.
-func TestBacktestTransactionCostsAreAlwaysACharge(t *testing.T) {
+func TestTransactionCostsDomain_BacktestTransactionCostsAreAlwaysACharge(t *testing.T) {
 	transactionCosts := transactionCostsOf(t, "1", "1")
 
 	assert.Equal(t, "100",
@@ -291,7 +291,7 @@ func exitPricesUnderTest(
 }
 
 // A stop on the wrong side is still a plausible price, so only concrete figures catch it.
-func TestBacktestExitLevelsPlacesTheTwoExitsOnOppositeSides(t *testing.T) {
+func TestExitLevelsDomain_BacktestExitLevelsPlacesTheTwoExitsOnOppositeSides(t *testing.T) {
 	exitPrices := exitPricesUnderTest(t, 2, 5)
 
 	assert.True(t, exitPrices.HasStopLoss)
@@ -301,14 +301,14 @@ func TestBacktestExitLevelsPlacesTheTwoExitsOnOppositeSides(t *testing.T) {
 }
 
 // The zero value simulates no exits.
-func TestBacktestExitLevelsZeroValueHasNoExitsAtAll(t *testing.T) {
+func TestExitLevelsDomain_BacktestExitLevelsZeroValueHasNoExitsAtAll(t *testing.T) {
 	exitPrices := ExitLevelsDomain{}.PricesFrom(anEntryPrice())
 
 	assert.False(t, exitPrices.HasStopLoss)
 	assert.False(t, exitPrices.HasTakeProfit)
 }
 
-func TestBacktestExitLevelsTakesOneDistanceWithoutTheOther(t *testing.T) {
+func TestExitLevelsDomain_BacktestExitLevelsTakesOneDistanceWithoutTheOther(t *testing.T) {
 	stopOnly := exitPricesUnderTest(t, 2, 0)
 	assert.True(t, stopOnly.HasStopLoss)
 	assert.False(t, stopOnly.HasTakeProfit)
@@ -319,7 +319,7 @@ func TestBacktestExitLevelsTakesOneDistanceWithoutTheOther(t *testing.T) {
 }
 
 // A 100% stop prices at exactly zero, matching the bot's position plan.
-func TestBacktestExitLevelsAllowsTheWholePriceAsADistance(t *testing.T) {
+func TestExitLevelsDomain_BacktestExitLevelsAllowsTheWholePriceAsADistance(t *testing.T) {
 	exitPrices := exitPricesUnderTest(t, 100, 100)
 
 	assert.True(t, exitPrices.HasStopLoss)
@@ -327,7 +327,7 @@ func TestBacktestExitLevelsAllowsTheWholePriceAsADistance(t *testing.T) {
 	assert.Equal(t, "200", exitPrices.TakeProfitPrice.String())
 }
 
-func TestBacktestExitLevelsRefusesDistancesThatCannotBePlaced(t *testing.T) {
+func TestExitLevelsDomain_BacktestExitLevelsRefusesDistancesThatCannotBePlaced(t *testing.T) {
 	testCases := []struct {
 		name            string
 		stopLoss        string

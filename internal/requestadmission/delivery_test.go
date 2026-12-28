@@ -77,7 +77,7 @@ func newThrottledRouteUnderTest(t *testing.T) throttledRouteUnderTest {
 	}
 }
 
-func TestRequestRateLimitRefusesASpentAllowanceWithTheWait(t *testing.T) {
+func TestRequestRateLimitMiddleware_RefusesASpentAllowanceWithTheWait(t *testing.T) {
 	testCases := []struct {
 		name               string
 		method             string
@@ -128,7 +128,7 @@ func TestRequestRateLimitRefusesASpentAllowanceWithTheWait(t *testing.T) {
 	}
 }
 
-func TestIntrospectionMiddlewareExtractsFormTokenPreservesBindingAndIsolatesGeneralLedger(t *testing.T) {
+func TestRequestRateLimitMiddleware_IntrospectionMiddlewareExtractsFormTokenPreservesBindingAndIsolatesGeneralLedger(t *testing.T) {
 	routeUnderTest := newThrottledRouteUnderTest(t)
 	newFormIntrospectionRequest := func(token string) *http.Request {
 		form := url.Values{"token": {token}}
@@ -178,7 +178,7 @@ func TestIntrospectionMiddlewareExtractsFormTokenPreservesBindingAndIsolatesGene
 
 const bodyLimitBytes = 1024 << 10
 
-func TestRequestBodyLimitAcceptsUpToTheLimitAndRefusesBeyond(t *testing.T) {
+func TestRequestBodyLimitMiddleware_AcceptsUpToTheLimitAndRefusesBeyond(t *testing.T) {
 	testCases := []struct {
 		name              string
 		bodyBytes         int
@@ -234,7 +234,7 @@ func TestRequestBodyLimitAcceptsUpToTheLimitAndRefusesBeyond(t *testing.T) {
 }
 
 // The same headers are read by the sign-in guard of user; its tests expect the same of each.
-func TestTheLimitTakesTheTokenOutOfTheHeader(t *testing.T) {
+func TestRequestAdmissionUseCase_TheLimitTakesTheTokenOutOfTheHeader(t *testing.T) {
 	tests := []struct {
 		name          string
 		authorization string

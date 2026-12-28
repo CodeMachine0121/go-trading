@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestDeliveryFailureReasonVoToDto(t *testing.T) {
+func TestDeliveryFailureReasonVo_ToDto(t *testing.T) {
 	testCases := []struct {
 		name              string
 		reason            DeliveryFailureReasonVo
@@ -55,7 +55,7 @@ func TestDeliveryFailureReasonVoToDto(t *testing.T) {
 	}
 }
 
-func TestDeliveryFailureReasonVoKeepsTheFourApart(t *testing.T) {
+func TestDeliveryFailureReasonVo_KeepsTheFourApart(t *testing.T) {
 	reasons := []DeliveryFailureReasonVo{
 		DeliveryFailureCredentialRejected,
 		DeliveryFailureDestinationNotFound,

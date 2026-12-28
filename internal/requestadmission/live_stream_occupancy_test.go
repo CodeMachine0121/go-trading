@@ -9,7 +9,7 @@ import (
 
 var liveStreamCapacity = LiveStreamCapacityVo{PerRequester: 20, Total: 1000}
 
-func TestLiveStreamOccupancyRefusesPastEitherCap(t *testing.T) {
+func TestLiveStreamOccupancy_RefusesPastEitherCap(t *testing.T) {
 	testCases := []struct {
 		name          string
 		openedBefore  map[string]int

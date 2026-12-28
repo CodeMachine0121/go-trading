@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestRequesterCountsAgainstTheUserOtherwiseTheAddress(t *testing.T) {
+func TestRequesterDomain_CountsAgainstTheUserOtherwiseTheAddress(t *testing.T) {
 	testCases := []struct {
 		name          string
 		first         RequesterDomain

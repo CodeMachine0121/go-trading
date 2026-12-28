@@ -133,7 +133,7 @@ func (c connectorAuthorizationUseCaseUnderTest) expectConnectorClients(clientIde
 		Return(ConnectorClient{}, ErrConnectorClientNotFound).Maybe()
 }
 
-func TestConnectorAuthorizationUseCaseDescribesItselfAtThePublicAddress(t *testing.T) {
+func TestConnectorAuthorizationUseCase_DescribesItselfAtThePublicAddress(t *testing.T) {
 	fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 
 	metadata := fixture.connectorAuthorizationUseCase.DescribeAuthorizationServer()
@@ -151,7 +151,7 @@ func TestConnectorAuthorizationUseCaseDescribesItselfAtThePublicAddress(t *testi
 	}, metadata)
 }
 
-func TestConnectorAuthorizationUseCaseRegisterConnectorClient(t *testing.T) {
+func TestConnectorAuthorizationUseCase_RegisterConnectorClient(t *testing.T) {
 	t.Run("a loopback connector gets a fresh identifier and the fixed capabilities", func(t *testing.T) {
 		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		fixture.opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{Value: "client-A", Digest: "unused"}, nil).Once()
@@ -303,7 +303,7 @@ func aStartDto() ConnectorAuthorizationStartDto {
 	}
 }
 
-func TestConnectorAuthorizationUseCaseStartConnectorAuthorization(t *testing.T) {
+func TestConnectorAuthorizationUseCase_StartConnectorAuthorization(t *testing.T) {
 	t.Run("a complete request is recorded as sent and the browser goes to the web page", func(t *testing.T) {
 		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		fixture.expectConnectorClients("client-A")
@@ -418,7 +418,7 @@ func (c connectorAuthorizationUseCaseUnderTest) expectAuthorizationRequest(
 		FindByRequestIdentifier(mock.Anything, "request-1").Return(authorizationRequest, nil).Once()
 }
 
-func TestConnectorAuthorizationUseCaseGetConnectorAuthorizationRequest(t *testing.T) {
+func TestConnectorAuthorizationUseCase_GetConnectorAuthorizationRequest(t *testing.T) {
 	decidedAt := connectorMoment.Add(-time.Minute)
 
 	t.Run("a nine-minute-old request shows its connector and expiry", func(t *testing.T) {
@@ -486,7 +486,7 @@ func TestConnectorAuthorizationUseCaseGetConnectorAuthorizationRequest(t *testin
 	})
 }
 
-func TestConnectorAuthorizationUseCaseApproveConnectorAuthorization(t *testing.T) {
+func TestConnectorAuthorizationUseCase_ApproveConnectorAuthorization(t *testing.T) {
 	t.Run("approval issues a code bound to the user and sends it back with the state", func(t *testing.T) {
 		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		fixture.expectAuthorizationRequest(aPendingAuthorizationRequest(connectorMoment.Add(-time.Minute), nil))
@@ -565,7 +565,7 @@ func TestConnectorAuthorizationUseCaseApproveConnectorAuthorization(t *testing.T
 	})
 }
 
-func TestConnectorAuthorizationUseCaseDenyConnectorAuthorization(t *testing.T) {
+func TestConnectorAuthorizationUseCase_DenyConnectorAuthorization(t *testing.T) {
 	t.Run("denial sends the browser back with access_denied and the state", func(t *testing.T) {
 		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		fixture.expectAuthorizationRequest(aPendingAuthorizationRequest(connectorMoment, nil))
@@ -639,7 +639,7 @@ func (c connectorAuthorizationUseCaseUnderTest) expectAuthorizationCode(
 		FindByDigest(mock.Anything, "the-code-digest").Return(authorizationCode, nil).Once()
 }
 
-func TestConnectorAuthorizationUseCaseExchangeAuthorizationCode(t *testing.T) {
+func TestConnectorAuthorizationUseCase_ExchangeAuthorizationCode(t *testing.T) {
 	t.Run("a valid code opens a new chain for the connector with the audience on the token", func(t *testing.T) {
 		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		fixture.expectConnectorClients("client-A")
@@ -857,7 +857,7 @@ func aConnectorSession(clientIdentifier string, revokedAt *time.Time) user.Sessi
 	}
 }
 
-func TestConnectorAuthorizationUseCaseRenewConnectorSession(t *testing.T) {
+func TestConnectorAuthorizationUseCase_RenewConnectorSession(t *testing.T) {
 	t.Run("renewal keeps the connector and audience", func(t *testing.T) {
 		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		fixture.sessionRepository.EXPECT().FindByDigest(mock.Anything, "a-connector-refresh-token-digest").
@@ -959,7 +959,7 @@ func TestConnectorAuthorizationUseCaseRenewConnectorSession(t *testing.T) {
 	}
 }
 
-func TestConnectorAuthorizationUseCaseIntrospectAccessToken(t *testing.T) {
+func TestConnectorAuthorizationUseCase_IntrospectAccessToken(t *testing.T) {
 	t.Run("a connector token reports its user, audience and expiry", func(t *testing.T) {
 		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		fixture.accessTokenProxy.EXPECT().ClaimsOf("a-token").Return(user.AccessTokenClaimsVo{
@@ -1027,7 +1027,7 @@ func TestConnectorAuthorizationUseCaseIntrospectAccessToken(t *testing.T) {
 	})
 }
 
-func TestConnectorAuthorizationUseCaseNeverRedirectsIntoTheFrontEndWithAnUnescapedIdentifier(t *testing.T) {
+func TestConnectorAuthorizationUseCase_NeverRedirectsIntoTheFrontEndWithAnUnescapedIdentifier(t *testing.T) {
 	fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 	fixture.expectConnectorClients("client-A")
 	fixture.opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{Value: "a b&c"}, nil).Once()
@@ -1040,7 +1040,7 @@ func TestConnectorAuthorizationUseCaseNeverRedirectsIntoTheFrontEndWithAnUnescap
 	assert.True(t, strings.HasSuffix(redirect.RedirectTo, "?request=a+b%26c"))
 }
 
-func TestIntrospectionAndTheRequestAfterItReadTheUserOnce(t *testing.T) {
+func TestConnectorAuthorizationUseCase_IntrospectionAndTheRequestAfterItReadTheUserOnce(t *testing.T) {
 	baseTime := time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
 	sessionLifetimes := user.SessionLifetimesVo{
 		AccessToken:  15 * time.Minute,

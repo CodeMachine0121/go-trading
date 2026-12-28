@@ -22,7 +22,7 @@ type admission struct {
 	after        time.Duration
 }
 
-func TestRequestAllowanceLedgerAdmitsUntilTheAllowanceIsSpent(t *testing.T) {
+func TestRequestAllowanceLedger_AdmitsUntilTheAllowanceIsSpent(t *testing.T) {
 	testCases := []struct {
 		name               string
 		budget             RequestBudgetVo
@@ -89,7 +89,7 @@ func TestRequestAllowanceLedgerAdmitsUntilTheAllowanceIsSpent(t *testing.T) {
 	}
 }
 
-func TestRequestAllowanceLedgerForgetsOnlyRequestersWhoseAllowanceHasRefilled(t *testing.T) {
+func TestRequestAllowanceLedger_ForgetsOnlyRequestersWhoseAllowanceHasRefilled(t *testing.T) {
 	t.Run("ten thousand refilled sources are evicted progressively with bounded per-request work", func(t *testing.T) {
 		ledger := NewRequestAllowanceLedger(generalBudget)
 		for _, earlier := range distinct(10000, 0) {
@@ -134,7 +134,7 @@ func TestRequestAllowanceLedgerForgetsOnlyRequestersWhoseAllowanceHasRefilled(t 
 	})
 }
 
-func TestRequestAllowanceLedgerIsSafeUnderConcurrentLoad(t *testing.T) {
+func TestRequestAllowanceLedger_IsSafeUnderConcurrentLoad(t *testing.T) {
 	ledger := NewRequestAllowanceLedger(generalBudget)
 	var waitGroup sync.WaitGroup
 

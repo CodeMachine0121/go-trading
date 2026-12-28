@@ -18,7 +18,7 @@ func mustParseTime(t *testing.T, value string) time.Time {
 	return parsedTime
 }
 
-func TestNewAggregationIntervalDomainReadsWhatWasDeclared(t *testing.T) {
+func TestNewAggregationIntervalDomain_ReadsWhatWasDeclared(t *testing.T) {
 	testCases := []struct {
 		name          string
 		declared      string
@@ -47,7 +47,7 @@ func TestNewAggregationIntervalDomainReadsWhatWasDeclared(t *testing.T) {
 	}
 }
 
-func TestNewAggregationIntervalDomainRefusesAnythingElse(t *testing.T) {
+func TestNewAggregationIntervalDomain_RefusesAnythingElse(t *testing.T) {
 	testCases := []struct {
 		name     string
 		declared string
@@ -68,7 +68,7 @@ func TestNewAggregationIntervalDomainRefusesAnythingElse(t *testing.T) {
 	}
 }
 
-func TestAggregationIntervalDomainBucketStartCutsFromMidnight(t *testing.T) {
+func TestAggregationIntervalDomain_BucketStartCutsFromMidnight(t *testing.T) {
 	testCases := []struct {
 		name                string
 		declared            string
@@ -137,7 +137,7 @@ func everyDeclarableInterval(t *testing.T) []string {
 	return strings.Split(spellings, "、")
 }
 
-func TestTheCoarsestIntervalIsADayAndItsEdgesServeEveryOtherInterval(t *testing.T) {
+func TestAggregationIntervalDomain_TheCoarsestIntervalIsADayAndItsEdgesServeEveryOtherInterval(t *testing.T) {
 	// One day-aligned edge serves every interval only because each declarable length divides a day.
 	t.Run("it is a day", func(t *testing.T) {
 		assert.Equal(t, AggregationIntervalOneDay,
@@ -162,7 +162,7 @@ func TestTheCoarsestIntervalIsADayAndItsEdgesServeEveryOtherInterval(t *testing.
 	})
 }
 
-func TestAggregationIntervalDomainBucketCountIncludesBothEnds(t *testing.T) {
+func TestAggregationIntervalDomain_BucketCountIncludesBothEnds(t *testing.T) {
 	testCases := []struct {
 		name                string
 		declared            string
@@ -205,7 +205,7 @@ func TestAggregationIntervalDomainBucketCountIncludesBothEnds(t *testing.T) {
 	}
 }
 
-func TestAggregationIntervalDomainSourceCandleCountBoundsWhatABucketCanHold(t *testing.T) {
+func TestAggregationIntervalDomain_SourceCandleCountBoundsWhatABucketCanHold(t *testing.T) {
 	testCases := []struct {
 		name                      string
 		declared                  string
@@ -233,7 +233,7 @@ func TestAggregationIntervalDomainSourceCandleCountBoundsWhatABucketCanHold(t *t
 
 // Buckets are counted rather than trading time divided by the interval: one that holds any trading time counts, so a
 // trading day of a Taiwan stock is two four-hour buckets (it crosses 04:00 UTC).
-func TestTradingSlotCountCountsTheBucketsThatHoldTrading(t *testing.T) {
+func TestAggregationIntervalDomain_TradingSlotCountCountsTheBucketsThatHoldTrading(t *testing.T) {
 	testCases := []struct {
 		name              string
 		market            MarketDomain
@@ -363,7 +363,7 @@ func mustParseIntervalTime(t *testing.T, value string) time.Time {
 }
 
 // Judged by buckets rather than trading time, so a market that closes gets the larger answer at coarser intervals.
-func TestFittingAggregationIntervalIsTheFinestThatFits(t *testing.T) {
+func TestAggregationIntervalDomain_FittingAggregationIntervalIsTheFinestThatFits(t *testing.T) {
 	testCases := []struct {
 		name                   string
 		market                 MarketDomain
@@ -453,7 +453,7 @@ func TestFittingAggregationIntervalIsTheFinestThatFits(t *testing.T) {
 // windowNow pins "now" so windows don't depend on when the suite runs.
 var windowNow = time.Date(2026, 9, 9, 10, 0, 0, 0, time.UTC)
 
-func TestObservationWindowSettlesWhereTheStretchEnds(t *testing.T) {
+func TestObservationWindowDomain_SettlesWhereTheStretchEnds(t *testing.T) {
 	testCases := []struct {
 		name            string
 		declaredStart   time.Time
@@ -498,7 +498,7 @@ func TestObservationWindowSettlesWhereTheStretchEnds(t *testing.T) {
 	}
 }
 
-func TestObservationWindowRefusesAStretchNobodyCouldLookAt(t *testing.T) {
+func TestObservationWindowDomain_RefusesAStretchNobodyCouldLookAt(t *testing.T) {
 	testCases := []struct {
 		name           string
 		declaredStart  time.Time

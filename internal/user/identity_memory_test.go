@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestUserIdentityMemoryCachesActivatedUsersAndNeverCachesPendingOrMissing(t *testing.T) {
+func TestUserIdentityMemory_CachesActivatedUsersAndNeverCachesPendingOrMissing(t *testing.T) {
 	baseTime := time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
 
 	t.Run("activated user hits cache until TTL expires", func(t *testing.T) {
@@ -108,7 +108,7 @@ func TestUserIdentityMemoryCachesActivatedUsersAndNeverCachesPendingOrMissing(t 
 	})
 }
 
-func TestUserIdentityMemoryCoalescesConcurrentMissesAndIsolatesCancellation(t *testing.T) {
+func TestUserIdentityMemory_CoalescesConcurrentMissesAndIsolatesCancellation(t *testing.T) {
 	baseTime := time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
 
 	t.Run("N concurrent misses trigger exactly one DB fetch", func(t *testing.T) {
@@ -199,7 +199,7 @@ func TestUserIdentityMemoryCoalescesConcurrentMissesAndIsolatesCancellation(t *t
 	})
 }
 
-func TestUserIdentityMemoryRePanicsInTheCallerWhenTheLookupPanics(t *testing.T) {
+func TestUserIdentityMemory_RePanicsInTheCallerWhenTheLookupPanics(t *testing.T) {
 	now := func() time.Time { return time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC) }
 	memory := NewUserIdentityMemory(now, 30*time.Second, 100)
 	fetchCount := 0
@@ -218,7 +218,7 @@ func TestUserIdentityMemoryRePanicsInTheCallerWhenTheLookupPanics(t *testing.T) 
 	assert.Equal(t, 2, fetchCount)
 }
 
-func TestUserIdentityMemoryStaysWithinItsCapacity(t *testing.T) {
+func TestUserIdentityMemory_StaysWithinItsCapacity(t *testing.T) {
 	baseTime := time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
 	currentTime := baseTime
 	memory := NewUserIdentityMemory(func() time.Time { return currentTime }, 30*time.Second, 2)
@@ -252,7 +252,7 @@ func TestUserIdentityMemoryStaysWithinItsCapacity(t *testing.T) {
 	assert.Greater(t, fetchCount[2]+fetchCount[3], 2)
 }
 
-func TestUserIdentityMemoryLooksNothingUpForACallerWhoHasLeft(t *testing.T) {
+func TestUserIdentityMemory_LooksNothingUpForACallerWhoHasLeft(t *testing.T) {
 	memory := NewUserIdentityMemory(time.Now, 30*time.Second, 100)
 	ctx, leave := context.WithCancel(t.Context())
 	leave()
@@ -266,7 +266,7 @@ func TestUserIdentityMemoryLooksNothingUpForACallerWhoHasLeft(t *testing.T) {
 	require.ErrorIs(t, err, context.Canceled)
 }
 
-func TestAnAbsentUserIdentityMemoryRemembersNothing(t *testing.T) {
+func TestUserIdentityMemory_AnAbsentUserIdentityMemoryRemembersNothing(t *testing.T) {
 	var memory *UserIdentityMemory
 	fetchCount := 0
 	for range 2 {
@@ -282,7 +282,7 @@ func TestAnAbsentUserIdentityMemoryRemembersNothing(t *testing.T) {
 	assert.Equal(t, 2, fetchCount)
 }
 
-func TestUserIdentityMemoryIsSharedByIdentifyingAndSigningIn(t *testing.T) {
+func TestUserIdentityMemory_IsSharedByIdentifyingAndSigningIn(t *testing.T) {
 	baseTime := time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
 	sessionLifetimes := SessionLifetimesVo{
 		AccessToken:  15 * time.Minute,

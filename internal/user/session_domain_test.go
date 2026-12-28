@@ -20,7 +20,7 @@ func aSession(expiresAt time.Time, revokedAt *time.Time) Session {
 	}
 }
 
-func TestSessionDomainTellsRevokedAndExpiredApart(t *testing.T) {
+func TestSessionDomain_TellsRevokedAndExpiredApart(t *testing.T) {
 	revokedAt := sessionNow.Add(-time.Hour)
 
 	testCases := []struct {
@@ -73,7 +73,7 @@ func TestSessionDomainTellsRevokedAndExpiredApart(t *testing.T) {
 	}
 }
 
-func TestSessionDomainHandsOutWhatRotatingNeedsToKnow(t *testing.T) {
+func TestSessionDomain_HandsOutWhatRotatingNeedsToKnow(t *testing.T) {
 	sessionDomain := aSession(sessionNow.Add(24*time.Hour), nil).ToDomain()
 
 	assert.Equal(t, uint(11), sessionDomain.ID())
@@ -81,7 +81,7 @@ func TestSessionDomainHandsOutWhatRotatingNeedsToKnow(t *testing.T) {
 	assert.Equal(t, "a-chain", sessionDomain.ChainID())
 }
 
-func TestSessionDomainRenewedStaysOnTheSameChain(t *testing.T) {
+func TestSessionDomain_RenewedStaysOnTheSameChain(t *testing.T) {
 	sessionDomain := aSession(sessionNow.Add(24*time.Hour), nil).ToDomain()
 
 	next := sessionDomain.Renewed("a-newer-digest", sessionNow, 30*24*time.Hour)
@@ -94,7 +94,7 @@ func TestSessionDomainRenewedStaysOnTheSameChain(t *testing.T) {
 	assert.Equal(t, uint(0), next.ID, "還沒被存下來的那一段不帶自己的識別碼")
 }
 
-func TestSessionDomainRenewedStartsTheClockAgainFromNow(t *testing.T) {
+func TestSessionDomain_RenewedStartsTheClockAgainFromNow(t *testing.T) {
 	// Renewal counts from now, not the old expiry, so an actively used session stays alive.
 	testCases := []struct {
 		name              string

@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestNewTestMessageDomainAcceptsAMessageThatCanBeSent(t *testing.T) {
+func TestTestMessageDomain_AcceptsAMessageThatCanBeSent(t *testing.T) {
 	testCases := []struct {
 		name            string
 		message         string
@@ -47,7 +47,7 @@ func TestNewTestMessageDomainAcceptsAMessageThatCanBeSent(t *testing.T) {
 	}
 }
 
-func TestNewTestMessageDomainRefusesAMessageThatCannotBeSent(t *testing.T) {
+func TestTestMessageDomain_RefusesAMessageThatCannotBeSent(t *testing.T) {
 	testCases := []struct {
 		name            string
 		message         string

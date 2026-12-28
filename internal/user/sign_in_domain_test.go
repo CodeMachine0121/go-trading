@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestNewSignInDomainLooksTheAccountUpByTheSameSpellingItWasStoredAs(t *testing.T) {
+func TestSignInDomain_LooksTheAccountUpByTheSameSpellingItWasStoredAs(t *testing.T) {
 	testCases := []struct {
 		name          string
 		email         string
@@ -40,7 +40,7 @@ func TestNewSignInDomainLooksTheAccountUpByTheSameSpellingItWasStoredAs(t *testi
 	}
 }
 
-func TestNewSignInDomainRefusesEverythingWithTheOneRefusalASignInHas(t *testing.T) {
+func TestSignInDomain_RefusesEverythingWithTheOneRefusalASignInHas(t *testing.T) {
 	testCases := []struct {
 		name      string
 		signInDto SignInDto
@@ -70,7 +70,7 @@ func TestNewSignInDomainRefusesEverythingWithTheOneRefusalASignInHas(t *testing.
 	}
 }
 
-func TestNewSignInDomainSaysTheSameSentenceWhicheverHalfIsWrong(t *testing.T) {
+func TestSignInDomain_SaysTheSameSentenceWhicheverHalfIsWrong(t *testing.T) {
 	_, missingAddressError := NewSignInDomain(
 		SignInDto{Email: "", Password: "correct horse"})
 	_, malformedAddressError := NewSignInDomain(
@@ -85,7 +85,7 @@ func TestNewSignInDomainSaysTheSameSentenceWhicheverHalfIsWrong(t *testing.T) {
 
 // Sign-in doesn't apply the password-setting length rules, which would mislabel a wrong password and lock accounts out
 // if the minimum rose.
-func TestNewSignInDomainDoesNotJudgeThePasswordAgainstTheRulesForSettingOne(t *testing.T) {
+func TestSignInDomain_DoesNotJudgeThePasswordAgainstTheRulesForSettingOne(t *testing.T) {
 	signInDomain, err := NewSignInDomain(
 		SignInDto{Email: "james@example.com", Password: "1234567"})
 
@@ -116,7 +116,7 @@ func shutUntil(moment time.Time) *time.Time {
 	return &moment
 }
 
-func TestSignInLockoutRefusesAnAttemptOnlyWhileTheAccountIsStillShut(t *testing.T) {
+func TestSignInLockoutDomain_RefusesAnAttemptOnlyWhileTheAccountIsStillShut(t *testing.T) {
 	testCases := []struct {
 		name              string
 		failedSignInCount int
@@ -187,7 +187,7 @@ func TestSignInLockoutRefusesAnAttemptOnlyWhileTheAccountIsStillShut(t *testing.
 	}
 }
 
-func TestSignInLockoutSaysWhenARefusedAttemptMayTryAgain(t *testing.T) {
+func TestSignInLockoutDomain_SaysWhenARefusedAttemptMayTryAgain(t *testing.T) {
 	lockout := NewSignInLockoutDomain(
 		anAccount(3, shutUntil(aWeekOn)), tiring, attemptMoment)
 
@@ -200,7 +200,7 @@ func TestSignInLockoutSaysWhenARefusedAttemptMayTryAgain(t *testing.T) {
 		"被鎖住的人要看得到什麼時候能再試，否則他只會每隔幾分鐘回來試一次")
 }
 
-func TestSignInLockoutCountsAWrongPasswordAndShutsTheAccountOnTheThird(t *testing.T) {
+func TestSignInLockoutDomain_CountsAWrongPasswordAndShutsTheAccountOnTheThird(t *testing.T) {
 	testCases := []struct {
 		name                string
 		failedSignInCount   int
@@ -265,7 +265,7 @@ func TestSignInLockoutCountsAWrongPasswordAndShutsTheAccountOnTheThird(t *testin
 	}
 }
 
-func TestSignInLockoutClearsEverythingWhenTheRightPasswordArrives(t *testing.T) {
+func TestSignInLockoutDomain_ClearsEverythingWhenTheRightPasswordArrives(t *testing.T) {
 	testCases := []struct {
 		name              string
 		failedSignInCount int
@@ -294,7 +294,7 @@ func TestSignInLockoutClearsEverythingWhenTheRightPasswordArrives(t *testing.T) 
 	}
 }
 
-func TestSignInLockedErrorIsRecognisedWithoutUnwrappingIt(t *testing.T) {
+func TestSignInLockedError_IsRecognisedWithoutUnwrappingIt(t *testing.T) {
 	// Both errors.Is and errors.As must work so the status code and message stay together.
 	err := error(SignInLockedError{LockedUntil: aWeekOn})
 
@@ -303,7 +303,7 @@ func TestSignInLockedErrorIsRecognisedWithoutUnwrappingIt(t *testing.T) {
 		"被鎖住與密碼不對是兩種拒絕，呼叫端要分得出來")
 }
 
-func TestNewPasswordDomainAcceptsAPasswordWithinBothLimits(t *testing.T) {
+func TestPasswordDomain_AcceptsAPasswordWithinBothLimits(t *testing.T) {
 	testCases := []struct {
 		name     string
 		password string
@@ -332,7 +332,7 @@ func TestNewPasswordDomainAcceptsAPasswordWithinBothLimits(t *testing.T) {
 	}
 }
 
-func TestNewPasswordDomainRefusesAPasswordOutsideEitherLimit(t *testing.T) {
+func TestPasswordDomain_RefusesAPasswordOutsideEitherLimit(t *testing.T) {
 	testCases := []struct {
 		name             string
 		password         string
@@ -375,7 +375,7 @@ func TestNewPasswordDomainRefusesAPasswordOutsideEitherLimit(t *testing.T) {
 	}
 }
 
-func TestNewPasswordChangeDomainJudgesTheNewPasswordByTheSameRulesAsCreatingAnAccount(t *testing.T) {
+func TestPasswordChangeDomain_JudgesTheNewPasswordByTheSameRulesAsCreatingAnAccount(t *testing.T) {
 	testCases := []struct {
 		name        string
 		newPassword string
@@ -412,7 +412,7 @@ func TestNewPasswordChangeDomainJudgesTheNewPasswordByTheSameRulesAsCreatingAnAc
 	}
 }
 
-func TestNewPasswordChangeDomainRefusesANewPasswordThatBreaksARule(t *testing.T) {
+func TestPasswordChangeDomain_RefusesANewPasswordThatBreaksARule(t *testing.T) {
 	testCases := []struct {
 		name            string
 		newPassword     string
@@ -482,7 +482,7 @@ func TestPasswordChangeDomain_RefusesARepeatedPassword(t *testing.T) {
 }
 
 // Passwords are compared exactly, so a case-only difference is a real change.
-func TestNewPasswordChangeDomainTreatsADifferenceInCaseAsADifferentPassword(t *testing.T) {
+func TestPasswordChangeDomain_TreatsADifferenceInCaseAsADifferentPassword(t *testing.T) {
 	passwordChange, err := NewPasswordChangeDomain(PasswordChangeDto{
 		CurrentPassword: "correct horse",
 		NewPassword:     "Correct horse",
@@ -493,7 +493,7 @@ func TestNewPasswordChangeDomainTreatsADifferenceInCaseAsADifferentPassword(t *t
 }
 
 // The current password isn't judged by today's rules, which would lock out users whose password predates a rule change.
-func TestNewPasswordChangeDomainDoesNotJudgeTheCurrentPassword(t *testing.T) {
+func TestPasswordChangeDomain_DoesNotJudgeTheCurrentPassword(t *testing.T) {
 	passwordChange, err := NewPasswordChangeDomain(PasswordChangeDto{
 		CurrentPassword: "old",
 		NewPassword:     "battery staple",

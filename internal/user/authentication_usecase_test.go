@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestAuthenticationUseCaseIdentifyUser(t *testing.T) {
+func TestAuthenticationUseCase_IdentifyUser(t *testing.T) {
 	t.Run("says who a proof belongs to", func(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.accessTokenProxy.EXPECT().UserIdentifiedBy("a-signed-token").Return(uint(7), nil).Once()
@@ -103,7 +103,7 @@ func TestAuthenticationUseCaseIdentifyUser(t *testing.T) {
 	})
 }
 
-func TestAuthenticationUseCaseIdentifyActivatedUser(t *testing.T) {
+func TestAuthenticationUseCase_IdentifyActivatedUser(t *testing.T) {
 	t.Run("hands over somebody who has been let in", func(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.accessTokenProxy.EXPECT().UserIdentifiedBy("a-signed-token").Return(uint(7), nil).Once()
@@ -231,7 +231,7 @@ func TestAuthenticationUseCaseIdentifyActivatedUser(t *testing.T) {
 	})
 }
 
-func TestAuthenticationUseCaseIdentifyActivatedWebUser(t *testing.T) {
+func TestAuthenticationUseCase_IdentifyActivatedWebUser(t *testing.T) {
 	testCases := []struct {
 		name                      string
 		audience                  string

@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestNewTelegramDeliveryDomainKeepsWhatWasMeantAndDropsWhatWasNot(t *testing.T) {
+func TestTelegramDeliveryDomain_KeepsWhatWasMeantAndDropsWhatWasNot(t *testing.T) {
 	testCases := []struct {
 		name           string
 		botToken       string
@@ -56,7 +56,7 @@ func TestNewTelegramDeliveryDomainKeepsWhatWasMeantAndDropsWhatWasNot(t *testing
 	}
 }
 
-func TestNewTelegramDeliveryDomainRefusesAHalfGivenSetting(t *testing.T) {
+func TestTelegramDeliveryDomain_RefusesAHalfGivenSetting(t *testing.T) {
 	testCases := []struct {
 		name            string
 		botToken        string
@@ -110,7 +110,7 @@ func TestNewTelegramDeliveryDomainRefusesAHalfGivenSetting(t *testing.T) {
 }
 
 // Only the last four characters are shown, enough to recognise a token without reconstructing it.
-func TestTelegramDeliveryDomainShowsOnlyTheTailOfTheToken(t *testing.T) {
+func TestTelegramDeliveryDomain_ShowsOnlyTheTailOfTheToken(t *testing.T) {
 	testCases := []struct {
 		name         string
 		botToken     string
@@ -153,7 +153,7 @@ func TestTelegramDeliveryDomainShowsOnlyTheTailOfTheToken(t *testing.T) {
 }
 
 // The entity only ever receives the sealed token.
-func TestTelegramDeliveryDomainToEntityStoresOnlyTheSealedToken(t *testing.T) {
+func TestTelegramDeliveryDomain_ToEntityStoresOnlyTheSealedToken(t *testing.T) {
 	deliverySetting, err := NewTelegramDeliveryDomain(TelegramDeliveryWriteDto{
 		BotToken: "123456:AAHqwertyuiop1234",
 		ChatID:   "987654",

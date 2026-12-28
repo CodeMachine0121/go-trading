@@ -70,7 +70,7 @@ func (b binanceTradingKeyUseCaseUnderTest) expectReplaceHandingBackWhatWasStored
 		}).Once()
 }
 
-func TestBinanceTradingKeyUseCaseSaveTradingKey(t *testing.T) {
+func TestBinanceTradingKeyUseCase_SaveTradingKey(t *testing.T) {
 	t.Run("a first key Binance accepts for spot is stored with its tail and markets", func(t *testing.T) {
 		fixture := newBinanceTradingKeyUseCaseUnderTest(t)
 		fixture.expectSealing()
@@ -268,7 +268,7 @@ func aStoredBinanceTradingKeyOf(userID uint) BinanceTradingKey {
 }
 
 // Reading never opens anything: the lock is not set up, so touching it fails the test.
-func TestBinanceTradingKeyUseCaseReads(t *testing.T) {
+func TestBinanceTradingKeyUseCase_Reads(t *testing.T) {
 	t.Run("the owner reads the tail, markets and time", func(t *testing.T) {
 		fixture := newBinanceTradingKeyUseCaseUnderTest(t)
 		fixture.binanceTradingKeyRepository.EXPECT().FindByUser(mock.Anything, tradingKeyOwnerID).
@@ -339,7 +339,7 @@ func TestBinanceTradingKeyUseCaseReads(t *testing.T) {
 	})
 }
 
-func TestBinanceTradingKeyUseCaseRemoveTradingKey(t *testing.T) {
+func TestBinanceTradingKeyUseCase_RemoveTradingKey(t *testing.T) {
 	t.Run("removing asks the store to drop the key and switch every bot off", func(t *testing.T) {
 		fixture := newBinanceTradingKeyUseCaseUnderTest(t)
 		fixture.binanceTradingKeyRepository.EXPECT().DeleteByUser(mock.Anything, tradingKeyOwnerID).Return(nil).Once()

@@ -89,7 +89,7 @@ func aStoredDeliveryFor(userID uint) TelegramDelivery {
 	}
 }
 
-func TestTelegramDeliveryRouterGetDeliverySetting(t *testing.T) {
+func TestTelegramDeliveryHandler_GetDeliverySetting(t *testing.T) {
 	t.Run("a stored setting answers with the tail and never the token", func(t *testing.T) {
 		fixture := newTelegramDeliveryRouterUnderTest(t)
 		fixture.telegramDeliveryRepository.EXPECT().
@@ -140,7 +140,7 @@ func TestTelegramDeliveryRouterGetDeliverySetting(t *testing.T) {
 	})
 }
 
-func TestTelegramDeliveryRouterSaveDeliverySetting(t *testing.T) {
+func TestTelegramDeliveryHandler_SaveDeliverySetting(t *testing.T) {
 	t.Run("a stored setting answers with what may be shown again", func(t *testing.T) {
 		fixture := newTelegramDeliveryRouterUnderTest(t)
 		fixture.secretSealProxy.EXPECT().
@@ -204,7 +204,7 @@ func TestTelegramDeliveryRouterSaveDeliverySetting(t *testing.T) {
 	})
 }
 
-func TestTelegramDeliveryRouterRemoveDeliverySetting(t *testing.T) {
+func TestTelegramDeliveryHandler_RemoveDeliverySetting(t *testing.T) {
 	// 204 either way: the system can no longer reach them regardless.
 	t.Run("removing answers with no content, with or without a setting", func(t *testing.T) {
 		fixture := newTelegramDeliveryRouterUnderTest(t)
@@ -230,7 +230,7 @@ func TestTelegramDeliveryRouterRemoveDeliverySetting(t *testing.T) {
 	})
 }
 
-func TestTelegramDeliveryRouterSendTestMessage(t *testing.T) {
+func TestTelegramDeliveryHandler_SendTestMessage(t *testing.T) {
 	// expectStoredSettingOpened stubs everything sending touches, for tests about the answer.
 	expectStoredSettingOpened := func(fixture telegramDeliveryRouterUnderTest) {
 		fixture.telegramDeliveryRepository.EXPECT().

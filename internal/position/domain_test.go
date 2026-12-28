@@ -36,7 +36,7 @@ func positionTakenOn(
 		OpenFor(positionEntryTime, entryPrice, availableCash)
 }
 
-func TestPositionOpensOnlyOnAPriceAndAStakeThatMeanSomething(t *testing.T) {
+func TestPositionTermsDomain_PositionOpensOnlyOnAPriceAndAStakeThatMeanSomething(t *testing.T) {
 	testCases := []struct {
 		name          string
 		entryPrice    decimal.Decimal
@@ -80,7 +80,7 @@ func TestPositionOpensOnlyOnAPriceAndAStakeThatMeanSomething(t *testing.T) {
 	}
 }
 
-func TestBacktestPositionDomainValuation(t *testing.T) {
+func TestBacktestPositionDomain_Valuation(t *testing.T) {
 	testCases := []struct {
 		name           string
 		entryPrice     decimal.Decimal
@@ -138,7 +138,7 @@ func TestBacktestPositionDomainValuation(t *testing.T) {
 	}
 }
 
-func TestBacktestPositionDomainClosedAt(t *testing.T) {
+func TestBacktestPositionDomain_ClosedAt(t *testing.T) {
 	t.Run("a closed position reports both ends and what it made", func(t *testing.T) {
 		position, isOpened := positionTakenOn(
 			t, decimal.NewFromInt(100), decimal.NewFromInt(10000),
@@ -181,7 +181,7 @@ func TestBacktestPositionDomainClosedAt(t *testing.T) {
 }
 
 // Empty, "spot" and unleveraged declarations all describe the replay this system performs.
-func TestSpotOnlyReplayDomainAcceptsWhatAlreadyMeansSpot(t *testing.T) {
+func TestSpotOnlyReplayDomain_AcceptsWhatAlreadyMeansSpot(t *testing.T) {
 	testCases := []struct {
 		name                string
 		declaredTradingMode string
@@ -238,7 +238,7 @@ func TestSpotOnlyReplayDomainAcceptsWhatAlreadyMeansSpot(t *testing.T) {
 }
 
 // Every non-spot trading mode is refused with one sentence since the fix is the same.
-func TestSpotOnlyReplayDomainRefusesEveryOtherSetOfRules(t *testing.T) {
+func TestSpotOnlyReplayDomain_RefusesEveryOtherSetOfRules(t *testing.T) {
 	testCases := []struct {
 		name                string
 		declaredTradingMode string
@@ -279,7 +279,7 @@ func TestSpotOnlyReplayDomainRefusesEveryOtherSetOfRules(t *testing.T) {
 }
 
 // Leverage above one is refused as borrowing; below one keeps its older wording.
-func TestSpotOnlyReplayDomainRefusesBorrowing(t *testing.T) {
+func TestSpotOnlyReplayDomain_RefusesBorrowing(t *testing.T) {
 	testCases := []struct {
 		name             string
 		declaredLeverage string
@@ -321,7 +321,7 @@ func TestSpotOnlyReplayDomainRefusesBorrowing(t *testing.T) {
 }
 
 // A maintenance margin rate is refused rather than ignored, since it only means something to a borrowing account.
-func TestSpotOnlyReplayDomainRefusesAMaintenanceMarginRate(t *testing.T) {
+func TestSpotOnlyReplayDomain_RefusesAMaintenanceMarginRate(t *testing.T) {
 	testCases := []struct {
 		name                          string
 		declaredMaintenanceMarginRate string
@@ -366,7 +366,7 @@ func TestSpotOnlyReplayDomainRefusesAMaintenanceMarginRate(t *testing.T) {
 }
 
 // All three wrong at once is still refused; which one is named doesn't matter.
-func TestSpotOnlyReplayDomainRefusesWhenAllThreeAreWrong(t *testing.T) {
+func TestSpotOnlyReplayDomain_RefusesWhenAllThreeAreWrong(t *testing.T) {
 	_, refusal := NewSpotOnlyReplayDomain(
 		"longShort", decimal.NewFromInt(20), decimal.RequireFromString("0.5"))
 

@@ -12,7 +12,7 @@ var gatekeeping = AccountActivationPolicyVo{
 	SubjectPrefix:  "console access request",
 }
 
-func TestAccountActivationTellsWhetherSomebodyIsStillWaiting(t *testing.T) {
+func TestAccountActivationDomain_TellsWhetherSomebodyIsStillWaiting(t *testing.T) {
 	testCases := []struct {
 		name            string
 		isEnabled       bool
@@ -34,7 +34,7 @@ func TestAccountActivationTellsWhetherSomebodyIsStillWaiting(t *testing.T) {
 	}
 }
 
-func TestAccountActivationTellsAWaitingPersonWhereToWriteAndWhatToPutInTheSubject(t *testing.T) {
+func TestAccountActivationDomain_TellsAWaitingPersonWhereToWriteAndWhatToPutInTheSubject(t *testing.T) {
 	activation := NewAccountActivationDomain(
 		User{ID: 7, Email: "alice@example.com"}, gatekeeping)
 
@@ -48,7 +48,7 @@ func TestAccountActivationTellsAWaitingPersonWhereToWriteAndWhatToPutInTheSubjec
 		"console access request：alice@example.com", userDto.ActivationInstruction.Subject)
 }
 
-func TestAccountActivationNamesTheAddressTheAccountIsActuallyUnder(t *testing.T) {
+func TestAccountActivationDomain_NamesTheAddressTheAccountIsActuallyUnder(t *testing.T) {
 	// The subject must carry the stored spelling, not what was typed.
 	activation := NewAccountActivationDomain(
 		User{ID: 7, Email: "alice@example.com"}, gatekeeping)
@@ -60,7 +60,7 @@ func TestAccountActivationNamesTheAddressTheAccountIsActuallyUnder(t *testing.T)
 	assert.Contains(t, userDto.ActivationInstruction.Subject, "alice@example.com")
 }
 
-func TestAccountActivationDropsTheInstructionOnceSomebodyIsLetIn(t *testing.T) {
+func TestAccountActivationDomain_DropsTheInstructionOnceSomebodyIsLetIn(t *testing.T) {
 	activation := NewAccountActivationDomain(
 		User{ID: 7, Email: "alice@example.com", IsEnabled: true}, gatekeeping)
 
@@ -70,7 +70,7 @@ func TestAccountActivationDropsTheInstructionOnceSomebodyIsLetIn(t *testing.T) {
 	assert.Nil(t, userDto.ActivationInstruction)
 }
 
-func TestAccountActivationRefusalCarriesTheSameInstruction(t *testing.T) {
+func TestAccountActivationDomain_RefusalCarriesTheSameInstruction(t *testing.T) {
 	activation := NewAccountActivationDomain(
 		User{ID: 7, Email: "alice@example.com"}, gatekeeping)
 
@@ -84,7 +84,7 @@ func TestAccountActivationRefusalCarriesTheSameInstruction(t *testing.T) {
 	assert.Equal(t, "console access request：alice@example.com", notActivated.Instruction.Subject)
 }
 
-func TestNotBeingLetInIsNotTheSameRefusalAsNotBeingRecognised(t *testing.T) {
+func TestAccountActivationDomain_NotBeingLetInIsNotTheSameRefusalAsNotBeingRecognised(t *testing.T) {
 	// Distinct refusals because they call for opposite actions: a pending user who signs in again lands in the same
 	// place.
 	refusal := NewAccountActivationDomain(

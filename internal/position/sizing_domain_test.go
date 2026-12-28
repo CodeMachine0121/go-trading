@@ -103,7 +103,7 @@ func TestNewPositionSizingDomain(t *testing.T) {
 	}
 }
 
-func TestPositionSizingDomainStakeFor(t *testing.T) {
+func TestPositionSizingDomain_StakeFor(t *testing.T) {
 	testCases := []struct {
 		name           string
 		declaredMode   string

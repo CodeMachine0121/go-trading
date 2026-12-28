@@ -21,7 +21,7 @@ const (
 	rfcCodeChallenge = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"
 )
 
-func TestConnectorClientRegistrationAcceptsLoopbackHttpAndTrustedHttpsAddresses(t *testing.T) {
+func TestConnectorClientRegistrationDomain_AcceptsLoopbackHttpAndTrustedHttpsAddresses(t *testing.T) {
 	testCases := []struct {
 		name          string
 		redirectUris  []string
@@ -67,7 +67,7 @@ func TestConnectorClientRegistrationAcceptsLoopbackHttpAndTrustedHttpsAddresses(
 	}
 }
 
-func TestConnectorClientRegistrationAcceptsTrustedRedirectUriPrefixes(t *testing.T) {
+func TestConnectorClientRegistrationDomain_AcceptsTrustedRedirectUriPrefixes(t *testing.T) {
 	trustedUris := []string{
 		"https://claude.ai/api/mcp/auth_callback",
 		"https://claude.ai/api/mcp/auth_callback/",
@@ -128,7 +128,7 @@ func TestConnectorClientRegistrationAcceptsTrustedRedirectUriPrefixes(t *testing
 	}
 }
 
-func TestConnectorClientRegistrationIgnoresMalformedTrustedRedirectUriPrefixes(t *testing.T) {
+func TestConnectorClientRegistrationDomain_IgnoresMalformedTrustedRedirectUriPrefixes(t *testing.T) {
 	testCases := []struct {
 		name          string
 		trustedUris   []string
@@ -276,7 +276,7 @@ func TestConnectorClientRegistrationIgnoresMalformedTrustedRedirectUriPrefixes(t
 	}
 }
 
-func TestConnectorClientMatchesPrefixRegisteredAddressOnlyVerbatim(t *testing.T) {
+func TestConnectorClientDomain_MatchesPrefixRegisteredAddressOnlyVerbatim(t *testing.T) {
 	trustedUris := []string{"https://oauth-redirect.googleusercontent.com/r/*"}
 	connectorClient := NewConnectorClientDomain(ConnectorClient{
 		RedirectUris: []string{
@@ -308,7 +308,7 @@ func TestConnectorClientMatchesPrefixRegisteredAddressOnlyVerbatim(t *testing.T)
 	}
 }
 
-func TestConnectorAuthorizationRequestRevalidatesTrustedPrefixOnDecision(t *testing.T) {
+func TestConnectorAuthorizationRequestDomain_RevalidatesTrustedPrefixOnDecision(t *testing.T) {
 	prefixTrusted := []string{"https://oauth-redirect.googleusercontent.com/r/*"}
 	prefixRemoved := []string{"https://claude.ai/api/mcp/auth_callback"}
 
@@ -373,7 +373,7 @@ func TestConnectorAuthorizationRequestRevalidatesTrustedPrefixOnDecision(t *test
 	}
 }
 
-func TestConnectorClientRegistrationRefusesMetadataANoSecretConnectorCannotUse(t *testing.T) {
+func TestConnectorClientRegistrationDomain_RefusesMetadataANoSecretConnectorCannotUse(t *testing.T) {
 	testCases := []struct {
 		name            string
 		registrationDto ConnectorClientRegistrationDto
@@ -404,7 +404,7 @@ func TestConnectorClientRegistrationRefusesMetadataANoSecretConnectorCannotUse(t
 	}
 }
 
-func TestConnectorClientRegistrationNamesAnUnnamedConnector(t *testing.T) {
+func TestConnectorClientRegistrationDomain_NamesAnUnnamedConnector(t *testing.T) {
 	testCases := []struct {
 		name         string
 		clientName   string
@@ -432,7 +432,7 @@ func TestConnectorClientRegistrationNamesAnUnnamedConnector(t *testing.T) {
 	}
 }
 
-func TestConnectorClientRecognisesItsAddressesIgnoringOnlyALoopbackPort(t *testing.T) {
+func TestConnectorClientDomain_RecognisesItsAddressesIgnoringOnlyALoopbackPort(t *testing.T) {
 	connectorClient := NewConnectorClientDomain(ConnectorClient{
 		RedirectUris: []string{"http://localhost:33418/callback", "http://127.0.0.1/cb?mode=a", trustedRedirectUris[0]},
 	}, trustedRedirectUris)
@@ -470,7 +470,7 @@ func TestConnectorClientRecognisesItsAddressesIgnoringOnlyALoopbackPort(t *testi
 	}
 }
 
-func TestConnectorAuthorizationStartSendsIncompleteRequestsBackToTheConnector(t *testing.T) {
+func TestConnectorAuthorizationStartDomain_SendsIncompleteRequestsBackToTheConnector(t *testing.T) {
 	complete := ConnectorAuthorizationStartDto{
 		ResponseType: "code", ClientIdentifier: "client-A", RedirectUri: "http://localhost:51000/callback",
 		CodeChallenge: rfcCodeChallenge, CodeChallengeMethod: "S256", State: "abc",
@@ -577,7 +577,7 @@ func TestConnectorAuthorizationStartSendsIncompleteRequestsBackToTheConnector(t 
 	}
 }
 
-func TestConnectorAuthorizationStartEchoesTheStateOnlyWhenGiven(t *testing.T) {
+func TestConnectorAuthorizationStartDomain_EchoesTheStateOnlyWhenGiven(t *testing.T) {
 	testCases := []struct {
 		name     string
 		state    string
@@ -605,7 +605,7 @@ func TestConnectorAuthorizationStartEchoesTheStateOnlyWhenGiven(t *testing.T) {
 	}
 }
 
-func TestConnectorAuthorizationStartRecordsTheRequestAsSent(t *testing.T) {
+func TestConnectorAuthorizationStartDomain_RecordsTheRequestAsSent(t *testing.T) {
 	redirectUri, err := NewConnectorRedirectUriDomain("http://localhost:51000/callback", nil)
 	require.NoError(t, err)
 
@@ -626,7 +626,7 @@ func TestConnectorAuthorizationStartRecordsTheRequestAsSent(t *testing.T) {
 	}, authorizationRequest)
 }
 
-func TestConnectorAuthorizationRequestIsOpenUntilItExpiresOrIsDecided(t *testing.T) {
+func TestConnectorAuthorizationRequestDomain_IsOpenUntilItExpiresOrIsDecided(t *testing.T) {
 	decidedAt := connectorRuleMoment.Add(-time.Minute)
 
 	testCases := []struct {
@@ -655,7 +655,7 @@ func TestConnectorAuthorizationRequestIsOpenUntilItExpiresOrIsDecided(t *testing
 	}
 }
 
-func TestConnectorAuthorizationRequestSendsTheBrowserBackWithTheDecision(t *testing.T) {
+func TestConnectorAuthorizationRequestDomain_SendsTheBrowserBackWithTheDecision(t *testing.T) {
 	testCases := []struct {
 		name        string
 		redirectUri string
@@ -712,7 +712,7 @@ func TestConnectorAuthorizationRequestSendsTheBrowserBackWithTheDecision(t *test
 	}
 }
 
-func TestConnectorAuthorizationRequestRefusesToRedirectToAStoredUntrustedAddress(t *testing.T) {
+func TestConnectorAuthorizationRequestDomain_RefusesToRedirectToAStoredUntrustedAddress(t *testing.T) {
 	_, err := NewConnectorAuthorizationRequestDomain(ConnectorAuthorizationRequest{
 		RedirectUri: "https://evil.example.com/cb",
 	}, trustedRedirectUris).DenialRedirect()
@@ -720,7 +720,7 @@ func TestConnectorAuthorizationRequestRefusesToRedirectToAStoredUntrustedAddress
 	assert.ErrorIs(t, err, ErrConnectorRedirectUriInvalid)
 }
 
-func TestConnectorAuthorizationRequestBindsTheCodeToEverythingItWasAskedWith(t *testing.T) {
+func TestConnectorAuthorizationRequestDomain_BindsTheCodeToEverythingItWasAskedWith(t *testing.T) {
 	authorizationCode := NewConnectorAuthorizationRequestDomain(ConnectorAuthorizationRequest{
 		ConnectorClientIdentifier: "client-A", RedirectUri: "http://localhost:51000/callback",
 		CodeChallenge: rfcCodeChallenge, Resource: "https://mcp.example.com/mcp",
@@ -738,7 +738,7 @@ func TestConnectorAuthorizationRequestBindsTheCodeToEverythingItWasAskedWith(t *
 	}, authorizationCode)
 }
 
-func TestConnectorAuthorizationCodeExchangeNeedsEveryField(t *testing.T) {
+func TestConnectorAuthorizationCodeExchangeDomain_NeedsEveryField(t *testing.T) {
 	complete := ConnectorAuthorizationCodeExchangeDto{
 		Code: "the-code", RedirectUri: "http://localhost:51000/callback", ClientIdentifier: "client-A", CodeVerifier: rfcCodeVerifier,
 	}
@@ -789,7 +789,7 @@ func TestConnectorAuthorizationCodeExchangeNeedsEveryField(t *testing.T) {
 	}
 }
 
-func TestConnectorAuthorizationCodeAcceptsOnlyItsOwnConnectorAddressAndVerifier(t *testing.T) {
+func TestConnectorAuthorizationCode_AcceptsOnlyItsOwnConnectorAddressAndVerifier(t *testing.T) {
 	testCases := []struct {
 		name             string
 		resource         string
@@ -821,7 +821,7 @@ func TestConnectorAuthorizationCodeAcceptsOnlyItsOwnConnectorAddressAndVerifier(
 	}
 }
 
-func TestConnectorAuthorizationCodeExpiresAfterFiveMinutes(t *testing.T) {
+func TestConnectorAuthorizationCode_ExpiresAfterFiveMinutes(t *testing.T) {
 	testCases := []struct {
 		name     string
 		issuedAt time.Time
@@ -842,7 +842,7 @@ func TestConnectorAuthorizationCodeExpiresAfterFiveMinutes(t *testing.T) {
 	}
 }
 
-func TestConnectorAuthorizationCodeOpensAChainRememberingTheConnectorAndAudience(t *testing.T) {
+func TestConnectorAuthorizationCode_OpensAChainRememberingTheConnectorAndAudience(t *testing.T) {
 	session := ConnectorAuthorizationCode{
 		UserID: 7, ConnectorClientIdentifier: "client-A", Resource: "https://mcp.example.com/mcp",
 	}.ToDomain().ToSession("refresh-digest", connectorRuleMoment, 30*24*time.Hour)
@@ -857,7 +857,7 @@ func TestConnectorAuthorizationCodeOpensAChainRememberingTheConnectorAndAudience
 	}, session)
 }
 
-func TestSessionDomainRenewsOnlyThroughTheChannelThatOpenedIt(t *testing.T) {
+func TestSessionDomain_RenewsOnlyThroughTheChannelThatOpenedIt(t *testing.T) {
 	testCases := []struct {
 		name                      string
 		sessionClientIdentifier   string
@@ -880,7 +880,7 @@ func TestSessionDomainRenewsOnlyThroughTheChannelThatOpenedIt(t *testing.T) {
 	}
 }
 
-func TestSessionDomainCarriesTheConnectorAndAudienceIntoTheRenewedSession(t *testing.T) {
+func TestSessionDomain_CarriesTheConnectorAndAudienceIntoTheRenewedSession(t *testing.T) {
 	renewed := user.Session{
 		UserID: 7, ChainID: "chain-1", ConnectorClientIdentifier: "client-A", Audience: "https://mcp.example.com/mcp",
 	}.ToDomain().Renewed("next-digest", connectorRuleMoment, time.Hour)
@@ -889,7 +889,7 @@ func TestSessionDomainCarriesTheConnectorAndAudienceIntoTheRenewedSession(t *tes
 	assert.Equal(t, "https://mcp.example.com/mcp", renewed.Audience)
 }
 
-func TestConnectorResourceMustBeAnAbsoluteSecureAddress(t *testing.T) {
+func TestConnectorResourceDomain_MustBeAnAbsoluteSecureAddress(t *testing.T) {
 	testCases := []struct {
 		name     string
 		resource string
@@ -924,7 +924,7 @@ func TestConnectorResourceMustBeAnAbsoluteSecureAddress(t *testing.T) {
 	}
 }
 
-func TestConnectorAuthorizationStartSendsAMalformedResourceBackAsAnInvalidTarget(t *testing.T) {
+func TestConnectorAuthorizationStartDomain_SendsAMalformedResourceBackAsAnInvalidTarget(t *testing.T) {
 	redirectUri, err := NewConnectorRedirectUriDomain("http://localhost:33418/callback", nil)
 	require.NoError(t, err)
 
@@ -941,7 +941,7 @@ func TestConnectorAuthorizationStartSendsAMalformedResourceBackAsAnInvalidTarget
 	}.Encode(), refusal.RedirectTo)
 }
 
-func TestConnectorAccessTokenClaimsCarryTheAudienceAndTheConnector(t *testing.T) {
+func TestConnectorAuthorizationCode_ConnectorAccessTokenClaimsCarryTheAudienceAndTheConnector(t *testing.T) {
 	expiresAt := connectorRuleMoment.Add(15 * time.Minute)
 	expected := user.AccessTokenClaimsVo{
 		UserID: 7, Audience: "https://mcp.example.com/mcp", ConnectorClientIdentifier: "client-A", ExpiresAt: expiresAt,
@@ -958,7 +958,7 @@ func TestConnectorAccessTokenClaimsCarryTheAudienceAndTheConnector(t *testing.T)
 	assert.Equal(t, expected, fromSession)
 }
 
-func TestSessionDomainSpotsAConnectorChainWithoutAudience(t *testing.T) {
+func TestSessionDomain_SpotsAConnectorChainWithoutAudience(t *testing.T) {
 	testCases := []struct {
 		name                    string
 		sessionClientIdentifier string

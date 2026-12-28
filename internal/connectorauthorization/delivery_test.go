@@ -137,7 +137,7 @@ func oauthErrorOf(t *testing.T, recorder *httptest.ResponseRecorder) string {
 	return oauthError.Error
 }
 
-func TestConnectorAuthorizationControllerDescribesItselfInOAuthTerms(t *testing.T) {
+func TestConnectorAuthorizationHandler_DescribesItselfInOAuthTerms(t *testing.T) {
 	router := newConnectorRouterUnderTest(t)
 
 	recorder := router.send(httptest.NewRequest(http.MethodGet, "/.well-known/oauth-authorization-server", nil))
@@ -156,7 +156,7 @@ func TestConnectorAuthorizationControllerDescribesItselfInOAuthTerms(t *testing.
 	}`, recorder.Body.String())
 }
 
-func TestConnectorAuthorizationControllerIgnoresTheSchemeAProxyClaims(t *testing.T) {
+func TestConnectorAuthorizationHandler_IgnoresTheSchemeAProxyClaims(t *testing.T) {
 	router := newConnectorRouterUnderTest(t)
 	request := httptest.NewRequest(http.MethodGet, "/.well-known/oauth-authorization-server", nil)
 	request.Header.Set("X-Forwarded-Proto", "http")
@@ -167,7 +167,7 @@ func TestConnectorAuthorizationControllerIgnoresTheSchemeAProxyClaims(t *testing
 	assert.Equal(t, `"https://trading-api.example.com"`, string(decodedBody(t, recorder)["issuer"]))
 }
 
-func TestConnectorAuthorizationControllerRefusesApprovalFromAPendingAccount(t *testing.T) {
+func TestConnectorAuthorizationHandler_RefusesApprovalFromAPendingAccount(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	userRepository := user.NewMockUserRepository(t)
 	userRepository.EXPECT().FindByID(mock.Anything, uint(9)).
@@ -191,7 +191,7 @@ func TestConnectorAuthorizationControllerRefusesApprovalFromAPendingAccount(t *t
 	assert.Contains(t, decodedBody(t, recorder), "activationInstruction")
 }
 
-func TestConnectorAuthorizationControllerRegistersConnectors(t *testing.T) {
+func TestConnectorAuthorizationHandler_RegistersConnectors(t *testing.T) {
 	t.Run("a loopback connector is created", func(t *testing.T) {
 		router := newConnectorRouterUnderTest(t)
 		router.opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{Value: "client-A"}, nil).Once()
@@ -259,7 +259,7 @@ func authorizeTarget(change func(query url.Values)) string {
 	return "/oauth/authorize?" + query.Encode()
 }
 
-func TestConnectorAuthorizationControllerStartsAuthorization(t *testing.T) {
+func TestConnectorAuthorizationHandler_StartsAuthorization(t *testing.T) {
 	t.Run("a complete request, scope and all, redirects to the web page", func(t *testing.T) {
 		router := newConnectorRouterUnderTest(t)
 		router.expectConnectorClientA()
@@ -350,7 +350,7 @@ func (c connectorRouterUnderTest) expectPendingRequest(createdAt time.Time) {
 		}, nil).Once()
 }
 
-func TestConnectorAuthorizationControllerShowsAndDecidesRequests(t *testing.T) {
+func TestConnectorAuthorizationHandler_ShowsAndDecidesRequests(t *testing.T) {
 	t.Run("an open request shows its connector and expiry in camelCase", func(t *testing.T) {
 		router := newConnectorRouterUnderTest(t)
 		router.expectConnectorClientA()
@@ -456,7 +456,7 @@ func codeExchangeForm(change func(form url.Values)) url.Values {
 	return form
 }
 
-func TestConnectorAuthorizationControllerIssuesTokens(t *testing.T) {
+func TestConnectorAuthorizationHandler_IssuesTokens(t *testing.T) {
 	t.Run("a valid code is exchanged for a bearer pair that must not be cached", func(t *testing.T) {
 		router := newConnectorRouterUnderTest(t)
 		router.expectConnectorClientA()
@@ -646,7 +646,7 @@ func TestConnectorAuthorizationControllerIssuesTokens(t *testing.T) {
 	})
 }
 
-func TestConnectorAuthorizationControllerIntrospectsTokens(t *testing.T) {
+func TestConnectorAuthorizationHandler_IntrospectsTokens(t *testing.T) {
 	t.Run("an active token", func(t *testing.T) {
 		router := newConnectorRouterUnderTest(t)
 		router.accessTokenProxy.EXPECT().ClaimsOf("a-token").Return(user.AccessTokenClaimsVo{

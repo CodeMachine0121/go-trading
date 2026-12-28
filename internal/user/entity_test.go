@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestUserToDtoHandsOutWhoTheyAreAndNothingElse(t *testing.T) {
+func TestUser_ToDtoHandsOutWhoTheyAreAndNothingElse(t *testing.T) {
 	user := User{
 		ID:            7,
 		Email:         "james@example.com",
@@ -23,7 +23,7 @@ func TestUserToDtoHandsOutWhoTheyAreAndNothingElse(t *testing.T) {
 	assert.True(t, userDto.IsEnabled)
 }
 
-func TestUserToDtoCarriesStillWaitingToBeLetIn(t *testing.T) {
+func TestUser_ToDtoCarriesStillWaitingToBeLetIn(t *testing.T) {
 	user := User{ID: 7, Email: "james@example.com"}
 
 	userDto := user.ToDto()
@@ -32,7 +32,7 @@ func TestUserToDtoCarriesStillWaitingToBeLetIn(t *testing.T) {
 	assert.Nil(t, userDto.ActivationInstruction)
 }
 
-func TestUserDtoCarriesNoTraceOfThePasswordProof(t *testing.T) {
+func TestUserDto_CarriesNoTraceOfThePasswordProof(t *testing.T) {
 	user := User{
 		ID:            7,
 		Email:         "james@example.com",
@@ -47,6 +47,6 @@ func TestUserDtoCarriesNoTraceOfThePasswordProof(t *testing.T) {
 		`{"id":7,"email":"james@example.com","isEnabled":false,"isAdmin":false}`, string(encodedUserDto))
 }
 
-func TestUserIsStoredInItsOwnTable(t *testing.T) {
+func TestUser_IsStoredInItsOwnTable(t *testing.T) {
 	assert.Equal(t, "Users", User{}.TableName())
 }

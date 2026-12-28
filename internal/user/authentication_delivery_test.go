@@ -65,7 +65,7 @@ func (d doorUnderTest) knock(authorization string) *httptest.ResponseRecorder {
 	return recorder
 }
 
-func TestTheDoorLetsInSomebodyWhoHasBeenLetIn(t *testing.T) {
+func TestAuthenticationUseCase_TheDoorLetsInSomebodyWhoHasBeenLetIn(t *testing.T) {
 	door := newDoorUnderTest(t,
 		User{ID: 7, Email: "alice@example.com", IsEnabled: true}, true)
 
@@ -76,7 +76,7 @@ func TestTheDoorLetsInSomebodyWhoHasBeenLetIn(t *testing.T) {
 	assert.JSONEq(t, `{"viewerId":7}`, recorder.Body.String())
 }
 
-func TestTheDoorTurnsAwaySomebodyStillWaitingToBeLetIn(t *testing.T) {
+func TestAuthenticationUseCase_TheDoorTurnsAwaySomebodyStillWaitingToBeLetIn(t *testing.T) {
 	door := newDoorUnderTest(t, User{ID: 7, Email: "alice@example.com"}, true)
 
 	recorder := door.knock("Bearer a-proof")
@@ -86,7 +86,7 @@ func TestTheDoorTurnsAwaySomebodyStillWaitingToBeLetIn(t *testing.T) {
 	assert.Equal(t, 0, *door.handlerRunCount)
 }
 
-func TestTheDoorTellsAWaitingPersonWhereToWriteAndWhatToPutInTheSubject(t *testing.T) {
+func TestAuthenticationUseCase_TheDoorTellsAWaitingPersonWhereToWriteAndWhatToPutInTheSubject(t *testing.T) {
 	door := newDoorUnderTest(t, User{ID: 7, Email: "alice@example.com"}, true)
 
 	recorder := door.knock("Bearer a-proof")
@@ -108,7 +108,7 @@ func TestTheDoorTellsAWaitingPersonWhereToWriteAndWhatToPutInTheSubject(t *testi
 		"console access request：alice@example.com", refusal.ActivationInstruction.Subject)
 }
 
-func TestTheDoorTurnsAwayAnUnprovenRequestWithADifferentAnswer(t *testing.T) {
+func TestAuthenticationUseCase_TheDoorTurnsAwayAnUnprovenRequestWithADifferentAnswer(t *testing.T) {
 	testCases := []struct {
 		name          string
 		authorization string
@@ -131,7 +131,7 @@ func TestTheDoorTurnsAwayAnUnprovenRequestWithADifferentAnswer(t *testing.T) {
 	}
 }
 
-func TestTheDoorReadsTheSchemeWithoutRegardToCase(t *testing.T) {
+func TestAuthenticationUseCase_TheDoorReadsTheSchemeWithoutRegardToCase(t *testing.T) {
 	door := newDoorUnderTest(t,
 		User{ID: 7, Email: "alice@example.com", IsEnabled: true}, true)
 
@@ -141,7 +141,7 @@ func TestTheDoorReadsTheSchemeWithoutRegardToCase(t *testing.T) {
 }
 
 // The same headers are read by request admission; its tests expect the same of each.
-func TestTheDoorTakesTheTokenOutOfTheHeader(t *testing.T) {
+func TestAuthenticationUseCase_TheDoorTakesTheTokenOutOfTheHeader(t *testing.T) {
 	tests := []struct {
 		name          string
 		authorization string
@@ -200,7 +200,7 @@ func TestTheDoorTakesTheTokenOutOfTheHeader(t *testing.T) {
 	}
 }
 
-func TestTheWebOnlyDoorTurnsAwayAConnectorsSignIn(t *testing.T) {
+func TestAuthenticationUseCase_TheWebOnlyDoorTurnsAwayAConnectorsSignIn(t *testing.T) {
 	testCases := []struct {
 		name                      string
 		audience                  string
@@ -273,7 +273,7 @@ func knockOnTheScreeningDoor(engine *gin.Engine) *httptest.ResponseRecorder {
 	return recorder
 }
 
-func TestTheAdministratorDoor(t *testing.T) {
+func TestAuthenticationUseCase_TheAdministratorDoor(t *testing.T) {
 	testCases := []struct {
 		name         string
 		user         User
@@ -298,7 +298,7 @@ func TestTheAdministratorDoor(t *testing.T) {
 	}
 }
 
-func TestTheAdministratorDoorSendsAWaitingAdministratorToActivationFirst(t *testing.T) {
+func TestAuthenticationUseCase_TheAdministratorDoorSendsAWaitingAdministratorToActivationFirst(t *testing.T) {
 	recorder := knockOnTheScreeningDoor(administratorDoorFor(t,
 		User{ID: 7, Email: "admin@example.com", IsAdmin: true}))
 
