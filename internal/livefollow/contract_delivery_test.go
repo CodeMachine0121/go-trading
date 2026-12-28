@@ -126,9 +126,9 @@ func TestWatchingAContractIsRefusedWithTheStatusItsReasonCallsFor(t *testing.T) 
 func TestAContractUpdateIsWrittenAsOneEvent(t *testing.T) {
 	router := newContractFollowRouterUnderTest(t, nil)
 
-	requestContext, endTheRequest := context.WithCancel(context.Background())
+	ctx, endTheRequest := context.WithCancel(context.Background())
 	request := httptest.NewRequest(http.MethodGet, "/contract-k-candles/live?symbol=BTCUSDT", nil).
-		WithContext(requestContext)
+		WithContext(ctx)
 	recorder := newStreamRecorder()
 
 	router.liveKCandles <- LiveKCandleVo{

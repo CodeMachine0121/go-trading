@@ -33,12 +33,12 @@ func NewKCandleSummaryFlight[T any]() *KCandleSummaryFlight[T] {
 
 // Do runs work once per in-flight (symbol, day) key; canceling one caller never interrupts siblings, and canceling the last waiter immediately cancels the underlying work and evicts the key.
 func (k *KCandleSummaryFlight[T]) Do(
-	executionContext context.Context,
+	ctx context.Context,
 	symbol string,
 	day time.Time,
 	work func(context.Context) (T, error),
 ) (T, error) {
-	if contextError := executionContext.Err(); contextError != nil {
+	if contextError := ctx.Err(); contextError != nil {
 		var zero T
 		return zero, contextError
 	}
@@ -51,7 +51,7 @@ func (k *KCandleSummaryFlight[T]) Do(
 		call.waiters++
 		k.mutex.Unlock()
 	} else {
-		workContext, cancelWork := context.WithCancel(context.WithoutCancel(executionContext))
+		workContext, cancelWork := context.WithCancel(context.WithoutCancel(ctx))
 		call = &kCandleSummaryFlightCall[T]{
 			done:       make(chan struct{}),
 			waiters:    1,
@@ -78,7 +78,7 @@ func (k *KCandleSummaryFlight[T]) Do(
 	select {
 	case <-call.done:
 		return call.value, call.err
-	case <-executionContext.Done():
+	case <-ctx.Done():
 		k.mutex.Lock()
 		call.waiters--
 		if call.waiters == 0 {
@@ -90,6 +90,6 @@ func (k *KCandleSummaryFlight[T]) Do(
 		k.mutex.Unlock()
 
 		var zero T
-		return zero, executionContext.Err()
+		return zero, ctx.Err()
 	}
 }

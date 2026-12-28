@@ -48,12 +48,12 @@ func NewKCandleHistorySyncs[Run any](
 
 // Start writes the run down while there is a place for it. Without a findable run nothing can observe or sweep the
 // work, so a caller refused here starts nothing.
-func (k *KCandleHistorySyncs[Run]) Start(executionContext context.Context, syncRun Run) (Run, error) {
+func (k *KCandleHistorySyncs[Run]) Start(ctx context.Context, syncRun Run) (Run, error) {
 	k.startMutex.Lock()
 	defer k.startMutex.Unlock()
 
 	var notStarted Run
-	runningCount, countError := k.runRepository.CountRunning(executionContext)
+	runningCount, countError := k.runRepository.CountRunning(ctx)
 	if countError != nil {
 		return notStarted, countError
 	}
@@ -62,14 +62,14 @@ func (k *KCandleHistorySyncs[Run]) Start(executionContext context.Context, syncR
 		return notStarted, admitError
 	}
 
-	return k.runRepository.Save(executionContext, syncRun)
+	return k.runRepository.Save(ctx, syncRun)
 }
 
 // Carry does the work of a started run and writes down its ending. It deliberately uses a background context, so the
 // work survives the caller disconnecting. An error the work returns is this system breaking; a source that refused is
 // something the run found out, and is on its progress.
 func (k *KCandleHistorySyncs[Run]) Carry(
-	syncRun IHistorySyncRunDomain[Run], work func(executionContext context.Context) error,
+	syncRun IHistorySyncRunDomain[Run], work func(ctx context.Context) error,
 ) {
 	// An unrecovered panic here would crash the whole process; recover and close the run as failed so it does not stay running until restart.
 	defer func() {
@@ -96,9 +96,9 @@ func (k *KCandleHistorySyncs[Run]) SaveProgress(syncRun IHistorySyncRunDomain[Ru
 	k.save(syncRun.ID(), syncRun.InProgress(), progressWriteAttempts)
 }
 
-func (k *KCandleHistorySyncs[Run]) Get(executionContext context.Context, id uint) (Run, error) {
+func (k *KCandleHistorySyncs[Run]) Get(ctx context.Context, id uint) (Run, error) {
 	var notFound Run
-	syncRun, found, findError := k.runRepository.FindByID(executionContext, id)
+	syncRun, found, findError := k.runRepository.FindByID(ctx, id)
 	if findError != nil {
 		return notFound, findError
 	}
@@ -111,10 +111,10 @@ func (k *KCandleHistorySyncs[Run]) Get(executionContext context.Context, id uint
 
 // FailInterrupted fails runs left running by replicas no longer alive, since a run lives only in the replica that started it.
 func (k *KCandleHistorySyncs[Run]) FailInterrupted(
-	executionContext context.Context, liveReplicaNames []string,
+	ctx context.Context, liveReplicaNames []string,
 ) (int, error) {
 	return k.runRepository.FailRunningOutside(
-		executionContext, liveReplicaNames, kCandleHistorySyncInterrupted, k.now())
+		ctx, liveReplicaNames, kCandleHistorySyncInterrupted, k.now())
 }
 
 // end closes the run at what it actually reached, not at the planned total, so an early failure never reads as finished.

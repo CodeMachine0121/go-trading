@@ -42,7 +42,7 @@ func newKCandleFollowPersistence(
 	kCandles IKCandleSaver,
 	liveKCandleSnapshotRepository ILiveKCandleSnapshotRepository,
 ) *kCandleFollowPersistence {
-	workContext, cancelWork := context.WithCancel(context.Background())
+	ctx, cancelWork := context.WithCancel(context.Background())
 	persistence := &kCandleFollowPersistence{
 		kCandles:                      kCandles,
 		liveKCandleSnapshotRepository: liveKCandleSnapshotRepository,
@@ -50,7 +50,7 @@ func newKCandleFollowPersistence(
 		wake:                          make(chan struct{}, 1),
 		stopping:                      make(chan struct{}),
 		done:                          make(chan struct{}),
-		workContext:                   workContext,
+		workContext:                   ctx,
 		cancelWork:                    cancelWork,
 		pendingSnapshots:              newPendingSnapshots(),
 	}
@@ -134,10 +134,10 @@ func (k *kCandleFollowPersistence) run() {
 
 // saveClosedCandle exists to scope the write's timeout with defer; both the normal path and the shutdown drain store through it.
 func (k *kCandleFollowPersistence) saveClosedCandle(kCandle kcandle.KCandle) {
-	writeContext, cancelWrite := context.WithTimeout(k.workContext, persistenceWriteTimeout)
+	ctx, cancelWrite := context.WithTimeout(k.workContext, persistenceWriteTimeout)
 	defer cancelWrite()
 
-	if _, saveError := k.kCandles.Save(writeContext, kCandle); saveError != nil {
+	if _, saveError := k.kCandles.Save(ctx, kCandle); saveError != nil {
 		log.Printf("live k candle follow: %s at %s not stored: %v",
 			kCandle.Symbol, kCandle.OpenTime.UTC(), saveError)
 	}
@@ -146,8 +146,8 @@ func (k *kCandleFollowPersistence) saveClosedCandle(kCandle kcandle.KCandle) {
 // saveSnapshots takes every pending sighting and writes them in arrival order, trimming old ones at most once a minute as minutes close.
 func (k *kCandleFollowPersistence) saveSnapshots() {
 	for _, snapshot := range k.pendingSnapshots.takeAll() {
-		writeContext, cancelWrite := context.WithTimeout(k.workContext, persistenceWriteTimeout)
-		saveError := k.liveKCandleSnapshotRepository.Save(writeContext, snapshot)
+		ctx, cancelWrite := context.WithTimeout(k.workContext, persistenceWriteTimeout)
+		saveError := k.liveKCandleSnapshotRepository.Save(ctx, snapshot)
 		cancelWrite()
 		if saveError != nil {
 			log.Printf("live k candle follow: %s could not be passed on to the other replicas: %v",

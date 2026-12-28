@@ -39,7 +39,7 @@ func newKCandleFollowRegistry(
 // watch joins a viewer to the symbol's follow until their context ends, starting the follow on a line of its own from
 // the given feed when nobody watches it yet.
 func (k *kCandleFollowRegistry) watch(
-	executionContext context.Context, symbol string, symbolMarket market.MarketVo, feed *kCandleFollowFeed,
+	ctx context.Context, symbol string, symbolMarket market.MarketVo, feed *kCandleFollowFeed,
 ) (<-chan KCandleFollowUpdateDto, error) {
 	k.mutex.Lock()
 	defer k.mutex.Unlock()
@@ -53,16 +53,16 @@ func (k *kCandleFollowRegistry) watch(
 		follow = newKCandleFollowSymbol(symbol, symbolMarket, false,
 			NewViewerUpdateThrottleDomain(k.updateIntervalCeiling, k.throttledSince()))
 		k.follows[symbol] = follow
-		k.open(executionContext, tradingsymbol.NewLiveFollowChannelVo(symbolMarket, []string{symbol}),
+		k.open(ctx, tradingsymbol.NewLiveFollowChannelVo(symbolMarket, []string{symbol}),
 			map[string]*kCandleFollowSymbol{symbol: follow}, feed)
 	}
 
-	return k.seat(executionContext, follow), nil
+	return k.seat(ctx, follow), nil
 }
 
 // watchFollowed joins a viewer to a follow that is already there, and returns false when there is none.
 func (k *kCandleFollowRegistry) watchFollowed(
-	executionContext context.Context, symbol string,
+	ctx context.Context, symbol string,
 ) (<-chan KCandleFollowUpdateDto, bool, error) {
 	k.mutex.Lock()
 	defer k.mutex.Unlock()
@@ -76,27 +76,27 @@ func (k *kCandleFollowRegistry) watchFollowed(
 		return nil, false, nil
 	}
 
-	return k.seat(executionContext, follow), true, nil
+	return k.seat(ctx, follow), true, nil
 }
 
 // seat adds a viewer with the lock held; they give the seat up when their context ends.
 func (k *kCandleFollowRegistry) seat(
-	executionContext context.Context, follow *kCandleFollowSymbol,
+	ctx context.Context, follow *kCandleFollowSymbol,
 ) <-chan KCandleFollowUpdateDto {
 	viewer := follow.join()
-	go viewer.leaveWhenDone(executionContext, k)
+	go viewer.leaveWhenDone(ctx, k)
 
 	return viewer.updates
 }
 
 // open starts a line with the lock held; the line outlives its requester, so it must not inherit their cancellable context.
 func (k *kCandleFollowRegistry) open(
-	executionContext context.Context,
+	ctx context.Context,
 	channel tradingsymbol.LiveFollowChannelVo,
 	follows map[string]*kCandleFollowSymbol,
 	feed *kCandleFollowFeed,
 ) {
-	channelContext, cancel := context.WithCancel(context.WithoutCancel(executionContext))
+	channelContext, cancel := context.WithCancel(context.WithoutCancel(ctx))
 	openChannel := newKCandleFollowChannel(channel, follows, cancel, feed)
 	k.channels[channel.Key] = openChannel
 
@@ -170,7 +170,7 @@ func (k *kCandleFollowRegistry) takeUnwanted(
 
 // openMissing opens every wanted line not already open.
 func (k *kCandleFollowRegistry) openMissing(
-	executionContext context.Context, wantedChannels []tradingsymbol.LiveFollowChannelVo, feed *kCandleFollowFeed,
+	ctx context.Context, wantedChannels []tradingsymbol.LiveFollowChannelVo, feed *kCandleFollowFeed,
 ) {
 	k.mutex.Lock()
 	defer k.mutex.Unlock()
@@ -197,7 +197,7 @@ func (k *kCandleFollowRegistry) openMissing(
 			follows[symbol] = follow
 		}
 
-		k.open(executionContext, wantedChannel, follows, feed)
+		k.open(ctx, wantedChannel, follows, feed)
 	}
 }
 

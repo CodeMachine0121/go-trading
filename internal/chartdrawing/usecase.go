@@ -35,14 +35,14 @@ func NewChartDrawingUseCase(
 
 // GetBoard answers an empty board at revision zero for a place never drawn on.
 func (u *ChartDrawingUseCase) GetBoard(
-	executionContext context.Context, placeDto ChartDrawingBoardPlaceDto,
+	ctx context.Context, placeDto ChartDrawingBoardPlaceDto,
 ) (ChartDrawingBoardDto, error) {
 	place, placeError := NewChartDrawingPlaceDomain(placeDto)
 	if placeError != nil {
 		return ChartDrawingBoardDto{}, placeError
 	}
 
-	board, loadError := u.loadBoard(executionContext, place)
+	board, loadError := u.loadBoard(ctx, place)
 	if loadError != nil {
 		return ChartDrawingBoardDto{}, loadError
 	}
@@ -52,14 +52,14 @@ func (u *ChartDrawingUseCase) GetBoard(
 
 // ReplaceBoard never compares hand drawings with candles; a board changed since the given revision is refused with the board as it is now.
 func (u *ChartDrawingUseCase) ReplaceBoard(
-	executionContext context.Context, replaceDto ChartDrawingBoardReplaceDto,
+	ctx context.Context, replaceDto ChartDrawingBoardReplaceDto,
 ) (ChartDrawingBoardDto, error) {
 	place, placeError := NewChartDrawingPlaceDomain(replaceDto.Place)
 	if placeError != nil {
 		return ChartDrawingBoardDto{}, placeError
 	}
 
-	board, loadError := u.loadBoard(executionContext, place)
+	board, loadError := u.loadBoard(ctx, place)
 	if loadError != nil {
 		return ChartDrawingBoardDto{}, loadError
 	}
@@ -70,8 +70,8 @@ func (u *ChartDrawingUseCase) ReplaceBoard(
 	}
 
 	if _, saveError := u.chartDrawingBoardRepository.Save(
-		executionContext, replacedBoard.ToEntity(), board.Revision()); saveError != nil {
-		return ChartDrawingBoardDto{}, u.revisionConflictOr(executionContext, place, saveError)
+		ctx, replacedBoard.ToEntity(), board.Revision()); saveError != nil {
+		return ChartDrawingBoardDto{}, u.revisionConflictOr(ctx, place, saveError)
 	}
 
 	return replacedBoard.ToDto(), nil
@@ -79,7 +79,7 @@ func (u *ChartDrawingUseCase) ReplaceBoard(
 
 // AddAssistantDrawings reads each anchor's candle once, outside the rereads, since the market does not change when the board does.
 func (u *ChartDrawingUseCase) AddAssistantDrawings(
-	executionContext context.Context, batchDto AssistantChartDrawingBatchDto,
+	ctx context.Context, batchDto AssistantChartDrawingBatchDto,
 ) (AssistantChartDrawingAdditionDto, error) {
 	batch, batchError := NewAssistantChartDrawingBatchDomain(batchDto, u.limits)
 	if batchError != nil {
@@ -90,7 +90,7 @@ func (u *ChartDrawingUseCase) AddAssistantDrawings(
 	for _, seriesQueryDto := range batch.AnchorCandleQueries() {
 		if batch.Place().IsContract() {
 			seriesDto, seriesError := u.contractKCandleUseCase.GetSeries(
-				executionContext, seriesQueryDto)
+				ctx, seriesQueryDto)
 			if seriesError != nil {
 				return AssistantChartDrawingAdditionDto{}, seriesError
 			}
@@ -103,7 +103,7 @@ func (u *ChartDrawingUseCase) AddAssistantDrawings(
 			continue
 		}
 
-		seriesDto, seriesError := u.kCandleUseCase.GetSeries(executionContext, seriesQueryDto)
+		seriesDto, seriesError := u.kCandleUseCase.GetSeries(ctx, seriesQueryDto)
 		if seriesError != nil {
 			return AssistantChartDrawingAdditionDto{}, seriesError
 		}
@@ -120,7 +120,7 @@ func (u *ChartDrawingUseCase) AddAssistantDrawings(
 	}
 
 	additionDto := AssistantChartDrawingAdditionDto{}
-	writeError := u.rewriteBoardForAssistant(executionContext, batch.Place(),
+	writeError := u.rewriteBoardForAssistant(ctx, batch.Place(),
 		func(board ChartDrawingBoardDomain) (ChartDrawingBoardDomain, bool, error) {
 			appendedBoard, addedDrawings, appendError := board.AppendAssistantDrawings(drawings)
 			if appendError != nil {
@@ -142,7 +142,7 @@ func (u *ChartDrawingUseCase) AddAssistantDrawings(
 
 // RemoveAssistantDrawings writes nothing when there was nothing of the assistant's to remove.
 func (u *ChartDrawingUseCase) RemoveAssistantDrawings(
-	executionContext context.Context, removalDto AssistantChartDrawingRemovalDto,
+	ctx context.Context, removalDto AssistantChartDrawingRemovalDto,
 ) (AssistantChartDrawingRemovalResultDto, error) {
 	place, placeError := NewChartDrawingPlaceDomain(removalDto.Place)
 	if placeError != nil {
@@ -150,7 +150,7 @@ func (u *ChartDrawingUseCase) RemoveAssistantDrawings(
 	}
 
 	resultDto := AssistantChartDrawingRemovalResultDto{}
-	writeError := u.rewriteBoardForAssistant(executionContext, place,
+	writeError := u.rewriteBoardForAssistant(ctx, place,
 		func(board ChartDrawingBoardDomain) (ChartDrawingBoardDomain, bool, error) {
 			remainingBoard, removedDrawingIDs, removeError := board.RemoveAssistantDrawings(removalDto.DrawingIDs)
 			if removeError != nil {
@@ -173,10 +173,10 @@ func (u *ChartDrawingUseCase) RemoveAssistantDrawings(
 }
 
 func (u *ChartDrawingUseCase) loadBoard(
-	executionContext context.Context, place ChartDrawingPlaceDomain,
+	ctx context.Context, place ChartDrawingPlaceDomain,
 ) (ChartDrawingBoardDomain, error) {
 	storedBoard, _, findError := u.chartDrawingBoardRepository.FindByOwnerAndSymbol(
-		executionContext, place.OwnerID(), place.Market(), place.Symbol())
+		ctx, place.OwnerID(), place.Market(), place.Symbol())
 	if findError != nil {
 		return ChartDrawingBoardDomain{}, findError
 	}
@@ -186,12 +186,12 @@ func (u *ChartDrawingUseCase) loadBoard(
 
 // rewriteBoardForAssistant rereads and reapplies the assistant's relative change when someone wrote the board in between.
 func (u *ChartDrawingUseCase) rewriteBoardForAssistant(
-	executionContext context.Context,
+	ctx context.Context,
 	place ChartDrawingPlaceDomain,
 	change func(board ChartDrawingBoardDomain) (ChartDrawingBoardDomain, bool, error),
 ) error {
 	for attempt := 1; ; attempt++ {
-		board, loadError := u.loadBoard(executionContext, place)
+		board, loadError := u.loadBoard(ctx, place)
 		if loadError != nil {
 			return loadError
 		}
@@ -202,10 +202,10 @@ func (u *ChartDrawingUseCase) rewriteBoardForAssistant(
 		}
 
 		_, saveError := u.chartDrawingBoardRepository.Save(
-			executionContext, changedBoard.ToEntity(), board.Revision())
+			ctx, changedBoard.ToEntity(), board.Revision())
 		if !errors.Is(saveError, ErrChartDrawingBoardRevisionConflict) || attempt == assistantBoardWriteAttempts {
 			if saveError != nil {
-				return u.revisionConflictOr(executionContext, place, saveError)
+				return u.revisionConflictOr(ctx, place, saveError)
 			}
 
 			return nil
@@ -215,13 +215,13 @@ func (u *ChartDrawingUseCase) rewriteBoardForAssistant(
 
 // revisionConflictOr rereads the board for a revision conflict so the caller sees what it is now; other failures pass through.
 func (u *ChartDrawingUseCase) revisionConflictOr(
-	executionContext context.Context, place ChartDrawingPlaceDomain, saveError error,
+	ctx context.Context, place ChartDrawingPlaceDomain, saveError error,
 ) error {
 	if !errors.Is(saveError, ErrChartDrawingBoardRevisionConflict) {
 		return saveError
 	}
 
-	currentBoard, loadError := u.loadBoard(executionContext, place)
+	currentBoard, loadError := u.loadBoard(ctx, place)
 	if loadError != nil {
 		return loadError
 	}

@@ -1106,8 +1106,8 @@ func TestChannelsAreGivenUpBeforeNewOnesAreTaken(t *testing.T) {
 	concurrentFeeds := &feedCounter{}
 	liveMarketDataProxy := NewMockLiveMarketDataProxy(t)
 	liveMarketDataProxy.EXPECT().FollowKCandles(mock.Anything, mock.Anything).RunAndReturn(
-		func(followContext context.Context, _ tradingsymbol.LiveFollowChannelVo) (<-chan LiveKCandleVo, error) {
-			concurrentFeeds.opened(followContext)
+		func(ctx context.Context, _ tradingsymbol.LiveFollowChannelVo) (<-chan LiveKCandleVo, error) {
+			concurrentFeeds.opened(ctx)
 
 			return make(chan LiveKCandleVo), nil
 		}).Maybe()
@@ -1152,10 +1152,10 @@ type feedCounter struct {
 	highest      int
 }
 
-func (f *feedCounter) opened(feedContext context.Context) {
+func (f *feedCounter) opened(ctx context.Context) {
 	f.mutex.Lock()
 	defer f.mutex.Unlock()
-	f.feedContexts = append(f.feedContexts, feedContext)
+	f.feedContexts = append(f.feedContexts, ctx)
 
 	open := 0
 	for _, openedContext := range f.feedContexts {
@@ -1552,9 +1552,9 @@ func TestAChannelThatFellSilentIsLetGoOfBeforeTheNextAttempt(t *testing.T) {
 	concurrentFeeds := &feedCounter{}
 	liveMarketDataProxy := NewMockLiveMarketDataProxy(t)
 	liveMarketDataProxy.EXPECT().FollowKCandles(mock.Anything, mock.Anything).RunAndReturn(
-		func(followContext context.Context, _ tradingsymbol.LiveFollowChannelVo) (<-chan LiveKCandleVo, error) {
+		func(ctx context.Context, _ tradingsymbol.LiveFollowChannelVo) (<-chan LiveKCandleVo, error) {
 			// Never delivers or ends on its own, like a silent line; it closes only when released.
-			concurrentFeeds.opened(followContext)
+			concurrentFeeds.opened(ctx)
 
 			return make(chan LiveKCandleVo), nil
 		}).Maybe()

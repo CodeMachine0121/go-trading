@@ -27,15 +27,15 @@ func NewWatchlistUseCase(
 // closed candles and a symbol added after market close would otherwise stay empty until restart; a
 // failed backfill is only logged since the add itself succeeded.
 func (u *WatchlistUseCase) AddToWatchlist(
-	executionContext context.Context, entryDto tradingsymbol.WatchlistEntryDto,
+	ctx context.Context, entryDto tradingsymbol.WatchlistEntryDto,
 ) error {
 	if addError := u.tradingSymbolUseCase.AddToWatchlist(
-		executionContext, entryDto); addError != nil {
+		ctx, entryDto); addError != nil {
 		return addError
 	}
 
 	if _, catchUpError := u.kCandleIngestionUseCase.CatchUpSymbol(
-		executionContext, entryDto.Symbol); catchUpError != nil {
+		ctx, entryDto.Symbol); catchUpError != nil {
 		log.Printf("watchlist: %s was added but could not be caught up: %v",
 			entryDto.Symbol, catchUpError)
 	}
@@ -45,7 +45,7 @@ func (u *WatchlistUseCase) AddToWatchlist(
 
 // RemoveFromWatchlist stops ingestion but keeps the candles already stored.
 func (u *WatchlistUseCase) RemoveFromWatchlist(
-	executionContext context.Context, symbol string,
+	ctx context.Context, symbol string,
 ) error {
-	return u.tradingSymbolUseCase.RemoveFromWatchlist(executionContext, symbol)
+	return u.tradingSymbolUseCase.RemoveFromWatchlist(ctx, symbol)
 }

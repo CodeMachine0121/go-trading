@@ -50,8 +50,8 @@ func (_m *MockContractFundingRateProxy) EXPECT() *MockContractFundingRateProxy_E
 }
 
 // FetchFundingRateSettlements provides a mock function for the type MockContractFundingRateProxy
-func (_mock *MockContractFundingRateProxy) FetchFundingRateSettlements(executionContext context.Context, symbol string, after time.Time) ([]ContractFundingRateSettlementVo, error) {
-	ret := _mock.Called(executionContext, symbol, after)
+func (_mock *MockContractFundingRateProxy) FetchFundingRateSettlements(ctx context.Context, symbol string, after time.Time) ([]ContractFundingRateSettlementVo, error) {
+	ret := _mock.Called(ctx, symbol, after)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FetchFundingRateSettlements")
@@ -60,17 +60,17 @@ func (_mock *MockContractFundingRateProxy) FetchFundingRateSettlements(execution
 	var r0 []ContractFundingRateSettlementVo
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Time) ([]ContractFundingRateSettlementVo, error)); ok {
-		return returnFunc(executionContext, symbol, after)
+		return returnFunc(ctx, symbol, after)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Time) []ContractFundingRateSettlementVo); ok {
-		r0 = returnFunc(executionContext, symbol, after)
+		r0 = returnFunc(ctx, symbol, after)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]ContractFundingRateSettlementVo)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, time.Time) error); ok {
-		r1 = returnFunc(executionContext, symbol, after)
+		r1 = returnFunc(ctx, symbol, after)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -83,14 +83,14 @@ type MockContractFundingRateProxy_FetchFundingRateSettlements_Call struct {
 }
 
 // FetchFundingRateSettlements is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - symbol string
 //   - after time.Time
-func (_e *MockContractFundingRateProxy_Expecter) FetchFundingRateSettlements(executionContext any, symbol any, after any) *MockContractFundingRateProxy_FetchFundingRateSettlements_Call {
-	return &MockContractFundingRateProxy_FetchFundingRateSettlements_Call{Call: _e.mock.On("FetchFundingRateSettlements", executionContext, symbol, after)}
+func (_e *MockContractFundingRateProxy_Expecter) FetchFundingRateSettlements(ctx any, symbol any, after any) *MockContractFundingRateProxy_FetchFundingRateSettlements_Call {
+	return &MockContractFundingRateProxy_FetchFundingRateSettlements_Call{Call: _e.mock.On("FetchFundingRateSettlements", ctx, symbol, after)}
 }
 
-func (_c *MockContractFundingRateProxy_FetchFundingRateSettlements_Call) Run(run func(executionContext context.Context, symbol string, after time.Time)) *MockContractFundingRateProxy_FetchFundingRateSettlements_Call {
+func (_c *MockContractFundingRateProxy_FetchFundingRateSettlements_Call) Run(run func(ctx context.Context, symbol string, after time.Time)) *MockContractFundingRateProxy_FetchFundingRateSettlements_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -118,7 +118,7 @@ func (_c *MockContractFundingRateProxy_FetchFundingRateSettlements_Call) Return(
 	return _c
 }
 
-func (_c *MockContractFundingRateProxy_FetchFundingRateSettlements_Call) RunAndReturn(run func(executionContext context.Context, symbol string, after time.Time) ([]ContractFundingRateSettlementVo, error)) *MockContractFundingRateProxy_FetchFundingRateSettlements_Call {
+func (_c *MockContractFundingRateProxy_FetchFundingRateSettlements_Call) RunAndReturn(run func(ctx context.Context, symbol string, after time.Time) ([]ContractFundingRateSettlementVo, error)) *MockContractFundingRateProxy_FetchFundingRateSettlements_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -160,8 +160,8 @@ func (_m *MockContractFundingRateSettlementRepository) EXPECT() *MockContractFun
 }
 
 // FindLatest provides a mock function for the type MockContractFundingRateSettlementRepository
-func (_mock *MockContractFundingRateSettlementRepository) FindLatest(executionContext context.Context, symbol string) (ContractFundingRateSettlement, bool, error) {
-	ret := _mock.Called(executionContext, symbol)
+func (_mock *MockContractFundingRateSettlementRepository) FindLatest(ctx context.Context, symbol string) (ContractFundingRateSettlement, bool, error) {
+	ret := _mock.Called(ctx, symbol)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindLatest")
@@ -171,20 +171,20 @@ func (_mock *MockContractFundingRateSettlementRepository) FindLatest(executionCo
 	var r1 bool
 	var r2 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (ContractFundingRateSettlement, bool, error)); ok {
-		return returnFunc(executionContext, symbol)
+		return returnFunc(ctx, symbol)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string) ContractFundingRateSettlement); ok {
-		r0 = returnFunc(executionContext, symbol)
+		r0 = returnFunc(ctx, symbol)
 	} else {
 		r0 = ret.Get(0).(ContractFundingRateSettlement)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string) bool); ok {
-		r1 = returnFunc(executionContext, symbol)
+		r1 = returnFunc(ctx, symbol)
 	} else {
 		r1 = ret.Get(1).(bool)
 	}
 	if returnFunc, ok := ret.Get(2).(func(context.Context, string) error); ok {
-		r2 = returnFunc(executionContext, symbol)
+		r2 = returnFunc(ctx, symbol)
 	} else {
 		r2 = ret.Error(2)
 	}
@@ -197,13 +197,13 @@ type MockContractFundingRateSettlementRepository_FindLatest_Call struct {
 }
 
 // FindLatest is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - symbol string
-func (_e *MockContractFundingRateSettlementRepository_Expecter) FindLatest(executionContext any, symbol any) *MockContractFundingRateSettlementRepository_FindLatest_Call {
-	return &MockContractFundingRateSettlementRepository_FindLatest_Call{Call: _e.mock.On("FindLatest", executionContext, symbol)}
+func (_e *MockContractFundingRateSettlementRepository_Expecter) FindLatest(ctx any, symbol any) *MockContractFundingRateSettlementRepository_FindLatest_Call {
+	return &MockContractFundingRateSettlementRepository_FindLatest_Call{Call: _e.mock.On("FindLatest", ctx, symbol)}
 }
 
-func (_c *MockContractFundingRateSettlementRepository_FindLatest_Call) Run(run func(executionContext context.Context, symbol string)) *MockContractFundingRateSettlementRepository_FindLatest_Call {
+func (_c *MockContractFundingRateSettlementRepository_FindLatest_Call) Run(run func(ctx context.Context, symbol string)) *MockContractFundingRateSettlementRepository_FindLatest_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -226,14 +226,14 @@ func (_c *MockContractFundingRateSettlementRepository_FindLatest_Call) Return(co
 	return _c
 }
 
-func (_c *MockContractFundingRateSettlementRepository_FindLatest_Call) RunAndReturn(run func(executionContext context.Context, symbol string) (ContractFundingRateSettlement, bool, error)) *MockContractFundingRateSettlementRepository_FindLatest_Call {
+func (_c *MockContractFundingRateSettlementRepository_FindLatest_Call) RunAndReturn(run func(ctx context.Context, symbol string) (ContractFundingRateSettlement, bool, error)) *MockContractFundingRateSettlementRepository_FindLatest_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // FindLatestBefore provides a mock function for the type MockContractFundingRateSettlementRepository
-func (_mock *MockContractFundingRateSettlementRepository) FindLatestBefore(executionContext context.Context, symbol string, cutoffTime time.Time) (ContractFundingRateSettlement, bool, error) {
-	ret := _mock.Called(executionContext, symbol, cutoffTime)
+func (_mock *MockContractFundingRateSettlementRepository) FindLatestBefore(ctx context.Context, symbol string, cutoffTime time.Time) (ContractFundingRateSettlement, bool, error) {
+	ret := _mock.Called(ctx, symbol, cutoffTime)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindLatestBefore")
@@ -243,20 +243,20 @@ func (_mock *MockContractFundingRateSettlementRepository) FindLatestBefore(execu
 	var r1 bool
 	var r2 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Time) (ContractFundingRateSettlement, bool, error)); ok {
-		return returnFunc(executionContext, symbol, cutoffTime)
+		return returnFunc(ctx, symbol, cutoffTime)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Time) ContractFundingRateSettlement); ok {
-		r0 = returnFunc(executionContext, symbol, cutoffTime)
+		r0 = returnFunc(ctx, symbol, cutoffTime)
 	} else {
 		r0 = ret.Get(0).(ContractFundingRateSettlement)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, time.Time) bool); ok {
-		r1 = returnFunc(executionContext, symbol, cutoffTime)
+		r1 = returnFunc(ctx, symbol, cutoffTime)
 	} else {
 		r1 = ret.Get(1).(bool)
 	}
 	if returnFunc, ok := ret.Get(2).(func(context.Context, string, time.Time) error); ok {
-		r2 = returnFunc(executionContext, symbol, cutoffTime)
+		r2 = returnFunc(ctx, symbol, cutoffTime)
 	} else {
 		r2 = ret.Error(2)
 	}
@@ -269,14 +269,14 @@ type MockContractFundingRateSettlementRepository_FindLatestBefore_Call struct {
 }
 
 // FindLatestBefore is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - symbol string
 //   - cutoffTime time.Time
-func (_e *MockContractFundingRateSettlementRepository_Expecter) FindLatestBefore(executionContext any, symbol any, cutoffTime any) *MockContractFundingRateSettlementRepository_FindLatestBefore_Call {
-	return &MockContractFundingRateSettlementRepository_FindLatestBefore_Call{Call: _e.mock.On("FindLatestBefore", executionContext, symbol, cutoffTime)}
+func (_e *MockContractFundingRateSettlementRepository_Expecter) FindLatestBefore(ctx any, symbol any, cutoffTime any) *MockContractFundingRateSettlementRepository_FindLatestBefore_Call {
+	return &MockContractFundingRateSettlementRepository_FindLatestBefore_Call{Call: _e.mock.On("FindLatestBefore", ctx, symbol, cutoffTime)}
 }
 
-func (_c *MockContractFundingRateSettlementRepository_FindLatestBefore_Call) Run(run func(executionContext context.Context, symbol string, cutoffTime time.Time)) *MockContractFundingRateSettlementRepository_FindLatestBefore_Call {
+func (_c *MockContractFundingRateSettlementRepository_FindLatestBefore_Call) Run(run func(ctx context.Context, symbol string, cutoffTime time.Time)) *MockContractFundingRateSettlementRepository_FindLatestBefore_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -304,14 +304,14 @@ func (_c *MockContractFundingRateSettlementRepository_FindLatestBefore_Call) Ret
 	return _c
 }
 
-func (_c *MockContractFundingRateSettlementRepository_FindLatestBefore_Call) RunAndReturn(run func(executionContext context.Context, symbol string, cutoffTime time.Time) (ContractFundingRateSettlement, bool, error)) *MockContractFundingRateSettlementRepository_FindLatestBefore_Call {
+func (_c *MockContractFundingRateSettlementRepository_FindLatestBefore_Call) RunAndReturn(run func(ctx context.Context, symbol string, cutoffTime time.Time) (ContractFundingRateSettlement, bool, error)) *MockContractFundingRateSettlementRepository_FindLatestBefore_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListInRange provides a mock function for the type MockContractFundingRateSettlementRepository
-func (_mock *MockContractFundingRateSettlementRepository) ListInRange(executionContext context.Context, query kcandle.KCandleQueryDomain, limit int) ([]ContractFundingRateSettlement, error) {
-	ret := _mock.Called(executionContext, query, limit)
+func (_mock *MockContractFundingRateSettlementRepository) ListInRange(ctx context.Context, query kcandle.KCandleQueryDomain, limit int) ([]ContractFundingRateSettlement, error) {
+	ret := _mock.Called(ctx, query, limit)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListInRange")
@@ -320,17 +320,17 @@ func (_mock *MockContractFundingRateSettlementRepository) ListInRange(executionC
 	var r0 []ContractFundingRateSettlement
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, kcandle.KCandleQueryDomain, int) ([]ContractFundingRateSettlement, error)); ok {
-		return returnFunc(executionContext, query, limit)
+		return returnFunc(ctx, query, limit)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, kcandle.KCandleQueryDomain, int) []ContractFundingRateSettlement); ok {
-		r0 = returnFunc(executionContext, query, limit)
+		r0 = returnFunc(ctx, query, limit)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]ContractFundingRateSettlement)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, kcandle.KCandleQueryDomain, int) error); ok {
-		r1 = returnFunc(executionContext, query, limit)
+		r1 = returnFunc(ctx, query, limit)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -343,14 +343,14 @@ type MockContractFundingRateSettlementRepository_ListInRange_Call struct {
 }
 
 // ListInRange is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - query kcandle.KCandleQueryDomain
 //   - limit int
-func (_e *MockContractFundingRateSettlementRepository_Expecter) ListInRange(executionContext any, query any, limit any) *MockContractFundingRateSettlementRepository_ListInRange_Call {
-	return &MockContractFundingRateSettlementRepository_ListInRange_Call{Call: _e.mock.On("ListInRange", executionContext, query, limit)}
+func (_e *MockContractFundingRateSettlementRepository_Expecter) ListInRange(ctx any, query any, limit any) *MockContractFundingRateSettlementRepository_ListInRange_Call {
+	return &MockContractFundingRateSettlementRepository_ListInRange_Call{Call: _e.mock.On("ListInRange", ctx, query, limit)}
 }
 
-func (_c *MockContractFundingRateSettlementRepository_ListInRange_Call) Run(run func(executionContext context.Context, query kcandle.KCandleQueryDomain, limit int)) *MockContractFundingRateSettlementRepository_ListInRange_Call {
+func (_c *MockContractFundingRateSettlementRepository_ListInRange_Call) Run(run func(ctx context.Context, query kcandle.KCandleQueryDomain, limit int)) *MockContractFundingRateSettlementRepository_ListInRange_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -378,14 +378,14 @@ func (_c *MockContractFundingRateSettlementRepository_ListInRange_Call) Return(c
 	return _c
 }
 
-func (_c *MockContractFundingRateSettlementRepository_ListInRange_Call) RunAndReturn(run func(executionContext context.Context, query kcandle.KCandleQueryDomain, limit int) ([]ContractFundingRateSettlement, error)) *MockContractFundingRateSettlementRepository_ListInRange_Call {
+func (_c *MockContractFundingRateSettlementRepository_ListInRange_Call) RunAndReturn(run func(ctx context.Context, query kcandle.KCandleQueryDomain, limit int) ([]ContractFundingRateSettlement, error)) *MockContractFundingRateSettlementRepository_ListInRange_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListInSymbolWindows provides a mock function for the type MockContractFundingRateSettlementRepository
-func (_mock *MockContractFundingRateSettlementRepository) ListInSymbolWindows(executionContext context.Context, windows []kcandle.SymbolTimeWindowVo) ([]ContractFundingRateSettlement, error) {
-	ret := _mock.Called(executionContext, windows)
+func (_mock *MockContractFundingRateSettlementRepository) ListInSymbolWindows(ctx context.Context, windows []kcandle.SymbolTimeWindowVo) ([]ContractFundingRateSettlement, error) {
+	ret := _mock.Called(ctx, windows)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListInSymbolWindows")
@@ -394,17 +394,17 @@ func (_mock *MockContractFundingRateSettlementRepository) ListInSymbolWindows(ex
 	var r0 []ContractFundingRateSettlement
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, []kcandle.SymbolTimeWindowVo) ([]ContractFundingRateSettlement, error)); ok {
-		return returnFunc(executionContext, windows)
+		return returnFunc(ctx, windows)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, []kcandle.SymbolTimeWindowVo) []ContractFundingRateSettlement); ok {
-		r0 = returnFunc(executionContext, windows)
+		r0 = returnFunc(ctx, windows)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]ContractFundingRateSettlement)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, []kcandle.SymbolTimeWindowVo) error); ok {
-		r1 = returnFunc(executionContext, windows)
+		r1 = returnFunc(ctx, windows)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -417,13 +417,13 @@ type MockContractFundingRateSettlementRepository_ListInSymbolWindows_Call struct
 }
 
 // ListInSymbolWindows is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - windows []kcandle.SymbolTimeWindowVo
-func (_e *MockContractFundingRateSettlementRepository_Expecter) ListInSymbolWindows(executionContext any, windows any) *MockContractFundingRateSettlementRepository_ListInSymbolWindows_Call {
-	return &MockContractFundingRateSettlementRepository_ListInSymbolWindows_Call{Call: _e.mock.On("ListInSymbolWindows", executionContext, windows)}
+func (_e *MockContractFundingRateSettlementRepository_Expecter) ListInSymbolWindows(ctx any, windows any) *MockContractFundingRateSettlementRepository_ListInSymbolWindows_Call {
+	return &MockContractFundingRateSettlementRepository_ListInSymbolWindows_Call{Call: _e.mock.On("ListInSymbolWindows", ctx, windows)}
 }
 
-func (_c *MockContractFundingRateSettlementRepository_ListInSymbolWindows_Call) Run(run func(executionContext context.Context, windows []kcandle.SymbolTimeWindowVo)) *MockContractFundingRateSettlementRepository_ListInSymbolWindows_Call {
+func (_c *MockContractFundingRateSettlementRepository_ListInSymbolWindows_Call) Run(run func(ctx context.Context, windows []kcandle.SymbolTimeWindowVo)) *MockContractFundingRateSettlementRepository_ListInSymbolWindows_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -446,14 +446,14 @@ func (_c *MockContractFundingRateSettlementRepository_ListInSymbolWindows_Call) 
 	return _c
 }
 
-func (_c *MockContractFundingRateSettlementRepository_ListInSymbolWindows_Call) RunAndReturn(run func(executionContext context.Context, windows []kcandle.SymbolTimeWindowVo) ([]ContractFundingRateSettlement, error)) *MockContractFundingRateSettlementRepository_ListInSymbolWindows_Call {
+func (_c *MockContractFundingRateSettlementRepository_ListInSymbolWindows_Call) RunAndReturn(run func(ctx context.Context, windows []kcandle.SymbolTimeWindowVo) ([]ContractFundingRateSettlement, error)) *MockContractFundingRateSettlementRepository_ListInSymbolWindows_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SaveAllIfAbsent provides a mock function for the type MockContractFundingRateSettlementRepository
-func (_mock *MockContractFundingRateSettlementRepository) SaveAllIfAbsent(executionContext context.Context, settlements []ContractFundingRateSettlement) (int, error) {
-	ret := _mock.Called(executionContext, settlements)
+func (_mock *MockContractFundingRateSettlementRepository) SaveAllIfAbsent(ctx context.Context, settlements []ContractFundingRateSettlement) (int, error) {
+	ret := _mock.Called(ctx, settlements)
 
 	if len(ret) == 0 {
 		panic("no return value specified for SaveAllIfAbsent")
@@ -462,15 +462,15 @@ func (_mock *MockContractFundingRateSettlementRepository) SaveAllIfAbsent(execut
 	var r0 int
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, []ContractFundingRateSettlement) (int, error)); ok {
-		return returnFunc(executionContext, settlements)
+		return returnFunc(ctx, settlements)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, []ContractFundingRateSettlement) int); ok {
-		r0 = returnFunc(executionContext, settlements)
+		r0 = returnFunc(ctx, settlements)
 	} else {
 		r0 = ret.Get(0).(int)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, []ContractFundingRateSettlement) error); ok {
-		r1 = returnFunc(executionContext, settlements)
+		r1 = returnFunc(ctx, settlements)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -483,13 +483,13 @@ type MockContractFundingRateSettlementRepository_SaveAllIfAbsent_Call struct {
 }
 
 // SaveAllIfAbsent is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - settlements []ContractFundingRateSettlement
-func (_e *MockContractFundingRateSettlementRepository_Expecter) SaveAllIfAbsent(executionContext any, settlements any) *MockContractFundingRateSettlementRepository_SaveAllIfAbsent_Call {
-	return &MockContractFundingRateSettlementRepository_SaveAllIfAbsent_Call{Call: _e.mock.On("SaveAllIfAbsent", executionContext, settlements)}
+func (_e *MockContractFundingRateSettlementRepository_Expecter) SaveAllIfAbsent(ctx any, settlements any) *MockContractFundingRateSettlementRepository_SaveAllIfAbsent_Call {
+	return &MockContractFundingRateSettlementRepository_SaveAllIfAbsent_Call{Call: _e.mock.On("SaveAllIfAbsent", ctx, settlements)}
 }
 
-func (_c *MockContractFundingRateSettlementRepository_SaveAllIfAbsent_Call) Run(run func(executionContext context.Context, settlements []ContractFundingRateSettlement)) *MockContractFundingRateSettlementRepository_SaveAllIfAbsent_Call {
+func (_c *MockContractFundingRateSettlementRepository_SaveAllIfAbsent_Call) Run(run func(ctx context.Context, settlements []ContractFundingRateSettlement)) *MockContractFundingRateSettlementRepository_SaveAllIfAbsent_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -512,7 +512,7 @@ func (_c *MockContractFundingRateSettlementRepository_SaveAllIfAbsent_Call) Retu
 	return _c
 }
 
-func (_c *MockContractFundingRateSettlementRepository_SaveAllIfAbsent_Call) RunAndReturn(run func(executionContext context.Context, settlements []ContractFundingRateSettlement) (int, error)) *MockContractFundingRateSettlementRepository_SaveAllIfAbsent_Call {
+func (_c *MockContractFundingRateSettlementRepository_SaveAllIfAbsent_Call) RunAndReturn(run func(ctx context.Context, settlements []ContractFundingRateSettlement) (int, error)) *MockContractFundingRateSettlementRepository_SaveAllIfAbsent_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -554,8 +554,8 @@ func (_m *MockContractMaintenanceMarginTierProxy) EXPECT() *MockContractMaintena
 }
 
 // FetchMaintenanceMarginLadders provides a mock function for the type MockContractMaintenanceMarginTierProxy
-func (_mock *MockContractMaintenanceMarginTierProxy) FetchMaintenanceMarginLadders(executionContext context.Context) ([]ContractMaintenanceMarginLadderVo, error) {
-	ret := _mock.Called(executionContext)
+func (_mock *MockContractMaintenanceMarginTierProxy) FetchMaintenanceMarginLadders(ctx context.Context) ([]ContractMaintenanceMarginLadderVo, error) {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FetchMaintenanceMarginLadders")
@@ -564,17 +564,17 @@ func (_mock *MockContractMaintenanceMarginTierProxy) FetchMaintenanceMarginLadde
 	var r0 []ContractMaintenanceMarginLadderVo
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]ContractMaintenanceMarginLadderVo, error)); ok {
-		return returnFunc(executionContext)
+		return returnFunc(ctx)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context) []ContractMaintenanceMarginLadderVo); ok {
-		r0 = returnFunc(executionContext)
+		r0 = returnFunc(ctx)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]ContractMaintenanceMarginLadderVo)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
-		r1 = returnFunc(executionContext)
+		r1 = returnFunc(ctx)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -587,12 +587,12 @@ type MockContractMaintenanceMarginTierProxy_FetchMaintenanceMarginLadders_Call s
 }
 
 // FetchMaintenanceMarginLadders is a helper method to define mock.On call
-//   - executionContext context.Context
-func (_e *MockContractMaintenanceMarginTierProxy_Expecter) FetchMaintenanceMarginLadders(executionContext any) *MockContractMaintenanceMarginTierProxy_FetchMaintenanceMarginLadders_Call {
-	return &MockContractMaintenanceMarginTierProxy_FetchMaintenanceMarginLadders_Call{Call: _e.mock.On("FetchMaintenanceMarginLadders", executionContext)}
+//   - ctx context.Context
+func (_e *MockContractMaintenanceMarginTierProxy_Expecter) FetchMaintenanceMarginLadders(ctx any) *MockContractMaintenanceMarginTierProxy_FetchMaintenanceMarginLadders_Call {
+	return &MockContractMaintenanceMarginTierProxy_FetchMaintenanceMarginLadders_Call{Call: _e.mock.On("FetchMaintenanceMarginLadders", ctx)}
 }
 
-func (_c *MockContractMaintenanceMarginTierProxy_FetchMaintenanceMarginLadders_Call) Run(run func(executionContext context.Context)) *MockContractMaintenanceMarginTierProxy_FetchMaintenanceMarginLadders_Call {
+func (_c *MockContractMaintenanceMarginTierProxy_FetchMaintenanceMarginLadders_Call) Run(run func(ctx context.Context)) *MockContractMaintenanceMarginTierProxy_FetchMaintenanceMarginLadders_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -610,7 +610,7 @@ func (_c *MockContractMaintenanceMarginTierProxy_FetchMaintenanceMarginLadders_C
 	return _c
 }
 
-func (_c *MockContractMaintenanceMarginTierProxy_FetchMaintenanceMarginLadders_Call) RunAndReturn(run func(executionContext context.Context) ([]ContractMaintenanceMarginLadderVo, error)) *MockContractMaintenanceMarginTierProxy_FetchMaintenanceMarginLadders_Call {
+func (_c *MockContractMaintenanceMarginTierProxy_FetchMaintenanceMarginLadders_Call) RunAndReturn(run func(ctx context.Context) ([]ContractMaintenanceMarginLadderVo, error)) *MockContractMaintenanceMarginTierProxy_FetchMaintenanceMarginLadders_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -652,8 +652,8 @@ func (_m *MockContractMaintenanceMarginTierRepository) EXPECT() *MockContractMai
 }
 
 // ListBySymbol provides a mock function for the type MockContractMaintenanceMarginTierRepository
-func (_mock *MockContractMaintenanceMarginTierRepository) ListBySymbol(executionContext context.Context, symbol string) ([]ContractMaintenanceMarginTier, error) {
-	ret := _mock.Called(executionContext, symbol)
+func (_mock *MockContractMaintenanceMarginTierRepository) ListBySymbol(ctx context.Context, symbol string) ([]ContractMaintenanceMarginTier, error) {
+	ret := _mock.Called(ctx, symbol)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListBySymbol")
@@ -662,17 +662,17 @@ func (_mock *MockContractMaintenanceMarginTierRepository) ListBySymbol(execution
 	var r0 []ContractMaintenanceMarginTier
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string) ([]ContractMaintenanceMarginTier, error)); ok {
-		return returnFunc(executionContext, symbol)
+		return returnFunc(ctx, symbol)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string) []ContractMaintenanceMarginTier); ok {
-		r0 = returnFunc(executionContext, symbol)
+		r0 = returnFunc(ctx, symbol)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]ContractMaintenanceMarginTier)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
-		r1 = returnFunc(executionContext, symbol)
+		r1 = returnFunc(ctx, symbol)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -685,13 +685,13 @@ type MockContractMaintenanceMarginTierRepository_ListBySymbol_Call struct {
 }
 
 // ListBySymbol is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - symbol string
-func (_e *MockContractMaintenanceMarginTierRepository_Expecter) ListBySymbol(executionContext any, symbol any) *MockContractMaintenanceMarginTierRepository_ListBySymbol_Call {
-	return &MockContractMaintenanceMarginTierRepository_ListBySymbol_Call{Call: _e.mock.On("ListBySymbol", executionContext, symbol)}
+func (_e *MockContractMaintenanceMarginTierRepository_Expecter) ListBySymbol(ctx any, symbol any) *MockContractMaintenanceMarginTierRepository_ListBySymbol_Call {
+	return &MockContractMaintenanceMarginTierRepository_ListBySymbol_Call{Call: _e.mock.On("ListBySymbol", ctx, symbol)}
 }
 
-func (_c *MockContractMaintenanceMarginTierRepository_ListBySymbol_Call) Run(run func(executionContext context.Context, symbol string)) *MockContractMaintenanceMarginTierRepository_ListBySymbol_Call {
+func (_c *MockContractMaintenanceMarginTierRepository_ListBySymbol_Call) Run(run func(ctx context.Context, symbol string)) *MockContractMaintenanceMarginTierRepository_ListBySymbol_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -714,14 +714,14 @@ func (_c *MockContractMaintenanceMarginTierRepository_ListBySymbol_Call) Return(
 	return _c
 }
 
-func (_c *MockContractMaintenanceMarginTierRepository_ListBySymbol_Call) RunAndReturn(run func(executionContext context.Context, symbol string) ([]ContractMaintenanceMarginTier, error)) *MockContractMaintenanceMarginTierRepository_ListBySymbol_Call {
+func (_c *MockContractMaintenanceMarginTierRepository_ListBySymbol_Call) RunAndReturn(run func(ctx context.Context, symbol string) ([]ContractMaintenanceMarginTier, error)) *MockContractMaintenanceMarginTierRepository_ListBySymbol_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ReplaceLadders provides a mock function for the type MockContractMaintenanceMarginTierRepository
-func (_mock *MockContractMaintenanceMarginTierRepository) ReplaceLadders(executionContext context.Context, laddersBySymbol map[string][]ContractMaintenanceMarginTier) error {
-	ret := _mock.Called(executionContext, laddersBySymbol)
+func (_mock *MockContractMaintenanceMarginTierRepository) ReplaceLadders(ctx context.Context, laddersBySymbol map[string][]ContractMaintenanceMarginTier) error {
+	ret := _mock.Called(ctx, laddersBySymbol)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ReplaceLadders")
@@ -729,7 +729,7 @@ func (_mock *MockContractMaintenanceMarginTierRepository) ReplaceLadders(executi
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, map[string][]ContractMaintenanceMarginTier) error); ok {
-		r0 = returnFunc(executionContext, laddersBySymbol)
+		r0 = returnFunc(ctx, laddersBySymbol)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -742,13 +742,13 @@ type MockContractMaintenanceMarginTierRepository_ReplaceLadders_Call struct {
 }
 
 // ReplaceLadders is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - laddersBySymbol map[string][]ContractMaintenanceMarginTier
-func (_e *MockContractMaintenanceMarginTierRepository_Expecter) ReplaceLadders(executionContext any, laddersBySymbol any) *MockContractMaintenanceMarginTierRepository_ReplaceLadders_Call {
-	return &MockContractMaintenanceMarginTierRepository_ReplaceLadders_Call{Call: _e.mock.On("ReplaceLadders", executionContext, laddersBySymbol)}
+func (_e *MockContractMaintenanceMarginTierRepository_Expecter) ReplaceLadders(ctx any, laddersBySymbol any) *MockContractMaintenanceMarginTierRepository_ReplaceLadders_Call {
+	return &MockContractMaintenanceMarginTierRepository_ReplaceLadders_Call{Call: _e.mock.On("ReplaceLadders", ctx, laddersBySymbol)}
 }
 
-func (_c *MockContractMaintenanceMarginTierRepository_ReplaceLadders_Call) Run(run func(executionContext context.Context, laddersBySymbol map[string][]ContractMaintenanceMarginTier)) *MockContractMaintenanceMarginTierRepository_ReplaceLadders_Call {
+func (_c *MockContractMaintenanceMarginTierRepository_ReplaceLadders_Call) Run(run func(ctx context.Context, laddersBySymbol map[string][]ContractMaintenanceMarginTier)) *MockContractMaintenanceMarginTierRepository_ReplaceLadders_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -771,7 +771,7 @@ func (_c *MockContractMaintenanceMarginTierRepository_ReplaceLadders_Call) Retur
 	return _c
 }
 
-func (_c *MockContractMaintenanceMarginTierRepository_ReplaceLadders_Call) RunAndReturn(run func(executionContext context.Context, laddersBySymbol map[string][]ContractMaintenanceMarginTier) error) *MockContractMaintenanceMarginTierRepository_ReplaceLadders_Call {
+func (_c *MockContractMaintenanceMarginTierRepository_ReplaceLadders_Call) RunAndReturn(run func(ctx context.Context, laddersBySymbol map[string][]ContractMaintenanceMarginTier) error) *MockContractMaintenanceMarginTierRepository_ReplaceLadders_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -813,8 +813,8 @@ func (_m *MockContractPositionStatisticArchiveProxy) EXPECT() *MockContractPosit
 }
 
 // FetchDailyPositionStatistics provides a mock function for the type MockContractPositionStatisticArchiveProxy
-func (_mock *MockContractPositionStatisticArchiveProxy) FetchDailyPositionStatistics(executionContext context.Context, symbol string, day time.Time) ([]ContractPositionStatisticArchiveVo, bool, error) {
-	ret := _mock.Called(executionContext, symbol, day)
+func (_mock *MockContractPositionStatisticArchiveProxy) FetchDailyPositionStatistics(ctx context.Context, symbol string, day time.Time) ([]ContractPositionStatisticArchiveVo, bool, error) {
+	ret := _mock.Called(ctx, symbol, day)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FetchDailyPositionStatistics")
@@ -824,22 +824,22 @@ func (_mock *MockContractPositionStatisticArchiveProxy) FetchDailyPositionStatis
 	var r1 bool
 	var r2 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Time) ([]ContractPositionStatisticArchiveVo, bool, error)); ok {
-		return returnFunc(executionContext, symbol, day)
+		return returnFunc(ctx, symbol, day)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Time) []ContractPositionStatisticArchiveVo); ok {
-		r0 = returnFunc(executionContext, symbol, day)
+		r0 = returnFunc(ctx, symbol, day)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]ContractPositionStatisticArchiveVo)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, time.Time) bool); ok {
-		r1 = returnFunc(executionContext, symbol, day)
+		r1 = returnFunc(ctx, symbol, day)
 	} else {
 		r1 = ret.Get(1).(bool)
 	}
 	if returnFunc, ok := ret.Get(2).(func(context.Context, string, time.Time) error); ok {
-		r2 = returnFunc(executionContext, symbol, day)
+		r2 = returnFunc(ctx, symbol, day)
 	} else {
 		r2 = ret.Error(2)
 	}
@@ -852,14 +852,14 @@ type MockContractPositionStatisticArchiveProxy_FetchDailyPositionStatistics_Call
 }
 
 // FetchDailyPositionStatistics is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - symbol string
 //   - day time.Time
-func (_e *MockContractPositionStatisticArchiveProxy_Expecter) FetchDailyPositionStatistics(executionContext any, symbol any, day any) *MockContractPositionStatisticArchiveProxy_FetchDailyPositionStatistics_Call {
-	return &MockContractPositionStatisticArchiveProxy_FetchDailyPositionStatistics_Call{Call: _e.mock.On("FetchDailyPositionStatistics", executionContext, symbol, day)}
+func (_e *MockContractPositionStatisticArchiveProxy_Expecter) FetchDailyPositionStatistics(ctx any, symbol any, day any) *MockContractPositionStatisticArchiveProxy_FetchDailyPositionStatistics_Call {
+	return &MockContractPositionStatisticArchiveProxy_FetchDailyPositionStatistics_Call{Call: _e.mock.On("FetchDailyPositionStatistics", ctx, symbol, day)}
 }
 
-func (_c *MockContractPositionStatisticArchiveProxy_FetchDailyPositionStatistics_Call) Run(run func(executionContext context.Context, symbol string, day time.Time)) *MockContractPositionStatisticArchiveProxy_FetchDailyPositionStatistics_Call {
+func (_c *MockContractPositionStatisticArchiveProxy_FetchDailyPositionStatistics_Call) Run(run func(ctx context.Context, symbol string, day time.Time)) *MockContractPositionStatisticArchiveProxy_FetchDailyPositionStatistics_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -887,7 +887,7 @@ func (_c *MockContractPositionStatisticArchiveProxy_FetchDailyPositionStatistics
 	return _c
 }
 
-func (_c *MockContractPositionStatisticArchiveProxy_FetchDailyPositionStatistics_Call) RunAndReturn(run func(executionContext context.Context, symbol string, day time.Time) ([]ContractPositionStatisticArchiveVo, bool, error)) *MockContractPositionStatisticArchiveProxy_FetchDailyPositionStatistics_Call {
+func (_c *MockContractPositionStatisticArchiveProxy_FetchDailyPositionStatistics_Call) RunAndReturn(run func(ctx context.Context, symbol string, day time.Time) ([]ContractPositionStatisticArchiveVo, bool, error)) *MockContractPositionStatisticArchiveProxy_FetchDailyPositionStatistics_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -929,8 +929,8 @@ func (_m *MockContractPositionStatisticProxy) EXPECT() *MockContractPositionStat
 }
 
 // FetchPositionStatistics provides a mock function for the type MockContractPositionStatisticProxy
-func (_mock *MockContractPositionStatisticProxy) FetchPositionStatistics(executionContext context.Context, symbol string, startTime time.Time, endTime time.Time) ([]ContractPositionStatisticVo, error) {
-	ret := _mock.Called(executionContext, symbol, startTime, endTime)
+func (_mock *MockContractPositionStatisticProxy) FetchPositionStatistics(ctx context.Context, symbol string, startTime time.Time, endTime time.Time) ([]ContractPositionStatisticVo, error) {
+	ret := _mock.Called(ctx, symbol, startTime, endTime)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FetchPositionStatistics")
@@ -939,17 +939,17 @@ func (_mock *MockContractPositionStatisticProxy) FetchPositionStatistics(executi
 	var r0 []ContractPositionStatisticVo
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Time, time.Time) ([]ContractPositionStatisticVo, error)); ok {
-		return returnFunc(executionContext, symbol, startTime, endTime)
+		return returnFunc(ctx, symbol, startTime, endTime)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Time, time.Time) []ContractPositionStatisticVo); ok {
-		r0 = returnFunc(executionContext, symbol, startTime, endTime)
+		r0 = returnFunc(ctx, symbol, startTime, endTime)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]ContractPositionStatisticVo)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, time.Time, time.Time) error); ok {
-		r1 = returnFunc(executionContext, symbol, startTime, endTime)
+		r1 = returnFunc(ctx, symbol, startTime, endTime)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -962,15 +962,15 @@ type MockContractPositionStatisticProxy_FetchPositionStatistics_Call struct {
 }
 
 // FetchPositionStatistics is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - symbol string
 //   - startTime time.Time
 //   - endTime time.Time
-func (_e *MockContractPositionStatisticProxy_Expecter) FetchPositionStatistics(executionContext any, symbol any, startTime any, endTime any) *MockContractPositionStatisticProxy_FetchPositionStatistics_Call {
-	return &MockContractPositionStatisticProxy_FetchPositionStatistics_Call{Call: _e.mock.On("FetchPositionStatistics", executionContext, symbol, startTime, endTime)}
+func (_e *MockContractPositionStatisticProxy_Expecter) FetchPositionStatistics(ctx any, symbol any, startTime any, endTime any) *MockContractPositionStatisticProxy_FetchPositionStatistics_Call {
+	return &MockContractPositionStatisticProxy_FetchPositionStatistics_Call{Call: _e.mock.On("FetchPositionStatistics", ctx, symbol, startTime, endTime)}
 }
 
-func (_c *MockContractPositionStatisticProxy_FetchPositionStatistics_Call) Run(run func(executionContext context.Context, symbol string, startTime time.Time, endTime time.Time)) *MockContractPositionStatisticProxy_FetchPositionStatistics_Call {
+func (_c *MockContractPositionStatisticProxy_FetchPositionStatistics_Call) Run(run func(ctx context.Context, symbol string, startTime time.Time, endTime time.Time)) *MockContractPositionStatisticProxy_FetchPositionStatistics_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1003,7 +1003,7 @@ func (_c *MockContractPositionStatisticProxy_FetchPositionStatistics_Call) Retur
 	return _c
 }
 
-func (_c *MockContractPositionStatisticProxy_FetchPositionStatistics_Call) RunAndReturn(run func(executionContext context.Context, symbol string, startTime time.Time, endTime time.Time) ([]ContractPositionStatisticVo, error)) *MockContractPositionStatisticProxy_FetchPositionStatistics_Call {
+func (_c *MockContractPositionStatisticProxy_FetchPositionStatistics_Call) RunAndReturn(run func(ctx context.Context, symbol string, startTime time.Time, endTime time.Time) ([]ContractPositionStatisticVo, error)) *MockContractPositionStatisticProxy_FetchPositionStatistics_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1045,8 +1045,8 @@ func (_m *MockContractPositionStatisticRepository) EXPECT() *MockContractPositio
 }
 
 // CountInRange provides a mock function for the type MockContractPositionStatisticRepository
-func (_mock *MockContractPositionStatisticRepository) CountInRange(executionContext context.Context, symbol string, startTime time.Time, endTime time.Time) (int, error) {
-	ret := _mock.Called(executionContext, symbol, startTime, endTime)
+func (_mock *MockContractPositionStatisticRepository) CountInRange(ctx context.Context, symbol string, startTime time.Time, endTime time.Time) (int, error) {
+	ret := _mock.Called(ctx, symbol, startTime, endTime)
 
 	if len(ret) == 0 {
 		panic("no return value specified for CountInRange")
@@ -1055,15 +1055,15 @@ func (_mock *MockContractPositionStatisticRepository) CountInRange(executionCont
 	var r0 int
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Time, time.Time) (int, error)); ok {
-		return returnFunc(executionContext, symbol, startTime, endTime)
+		return returnFunc(ctx, symbol, startTime, endTime)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Time, time.Time) int); ok {
-		r0 = returnFunc(executionContext, symbol, startTime, endTime)
+		r0 = returnFunc(ctx, symbol, startTime, endTime)
 	} else {
 		r0 = ret.Get(0).(int)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, time.Time, time.Time) error); ok {
-		r1 = returnFunc(executionContext, symbol, startTime, endTime)
+		r1 = returnFunc(ctx, symbol, startTime, endTime)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1076,15 +1076,15 @@ type MockContractPositionStatisticRepository_CountInRange_Call struct {
 }
 
 // CountInRange is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - symbol string
 //   - startTime time.Time
 //   - endTime time.Time
-func (_e *MockContractPositionStatisticRepository_Expecter) CountInRange(executionContext any, symbol any, startTime any, endTime any) *MockContractPositionStatisticRepository_CountInRange_Call {
-	return &MockContractPositionStatisticRepository_CountInRange_Call{Call: _e.mock.On("CountInRange", executionContext, symbol, startTime, endTime)}
+func (_e *MockContractPositionStatisticRepository_Expecter) CountInRange(ctx any, symbol any, startTime any, endTime any) *MockContractPositionStatisticRepository_CountInRange_Call {
+	return &MockContractPositionStatisticRepository_CountInRange_Call{Call: _e.mock.On("CountInRange", ctx, symbol, startTime, endTime)}
 }
 
-func (_c *MockContractPositionStatisticRepository_CountInRange_Call) Run(run func(executionContext context.Context, symbol string, startTime time.Time, endTime time.Time)) *MockContractPositionStatisticRepository_CountInRange_Call {
+func (_c *MockContractPositionStatisticRepository_CountInRange_Call) Run(run func(ctx context.Context, symbol string, startTime time.Time, endTime time.Time)) *MockContractPositionStatisticRepository_CountInRange_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1117,14 +1117,14 @@ func (_c *MockContractPositionStatisticRepository_CountInRange_Call) Return(n in
 	return _c
 }
 
-func (_c *MockContractPositionStatisticRepository_CountInRange_Call) RunAndReturn(run func(executionContext context.Context, symbol string, startTime time.Time, endTime time.Time) (int, error)) *MockContractPositionStatisticRepository_CountInRange_Call {
+func (_c *MockContractPositionStatisticRepository_CountInRange_Call) RunAndReturn(run func(ctx context.Context, symbol string, startTime time.Time, endTime time.Time) (int, error)) *MockContractPositionStatisticRepository_CountInRange_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // FindLatest provides a mock function for the type MockContractPositionStatisticRepository
-func (_mock *MockContractPositionStatisticRepository) FindLatest(executionContext context.Context, symbol string) (ContractPositionStatistic, bool, error) {
-	ret := _mock.Called(executionContext, symbol)
+func (_mock *MockContractPositionStatisticRepository) FindLatest(ctx context.Context, symbol string) (ContractPositionStatistic, bool, error) {
+	ret := _mock.Called(ctx, symbol)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindLatest")
@@ -1134,20 +1134,20 @@ func (_mock *MockContractPositionStatisticRepository) FindLatest(executionContex
 	var r1 bool
 	var r2 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (ContractPositionStatistic, bool, error)); ok {
-		return returnFunc(executionContext, symbol)
+		return returnFunc(ctx, symbol)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string) ContractPositionStatistic); ok {
-		r0 = returnFunc(executionContext, symbol)
+		r0 = returnFunc(ctx, symbol)
 	} else {
 		r0 = ret.Get(0).(ContractPositionStatistic)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string) bool); ok {
-		r1 = returnFunc(executionContext, symbol)
+		r1 = returnFunc(ctx, symbol)
 	} else {
 		r1 = ret.Get(1).(bool)
 	}
 	if returnFunc, ok := ret.Get(2).(func(context.Context, string) error); ok {
-		r2 = returnFunc(executionContext, symbol)
+		r2 = returnFunc(ctx, symbol)
 	} else {
 		r2 = ret.Error(2)
 	}
@@ -1160,13 +1160,13 @@ type MockContractPositionStatisticRepository_FindLatest_Call struct {
 }
 
 // FindLatest is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - symbol string
-func (_e *MockContractPositionStatisticRepository_Expecter) FindLatest(executionContext any, symbol any) *MockContractPositionStatisticRepository_FindLatest_Call {
-	return &MockContractPositionStatisticRepository_FindLatest_Call{Call: _e.mock.On("FindLatest", executionContext, symbol)}
+func (_e *MockContractPositionStatisticRepository_Expecter) FindLatest(ctx any, symbol any) *MockContractPositionStatisticRepository_FindLatest_Call {
+	return &MockContractPositionStatisticRepository_FindLatest_Call{Call: _e.mock.On("FindLatest", ctx, symbol)}
 }
 
-func (_c *MockContractPositionStatisticRepository_FindLatest_Call) Run(run func(executionContext context.Context, symbol string)) *MockContractPositionStatisticRepository_FindLatest_Call {
+func (_c *MockContractPositionStatisticRepository_FindLatest_Call) Run(run func(ctx context.Context, symbol string)) *MockContractPositionStatisticRepository_FindLatest_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1189,14 +1189,14 @@ func (_c *MockContractPositionStatisticRepository_FindLatest_Call) Return(contra
 	return _c
 }
 
-func (_c *MockContractPositionStatisticRepository_FindLatest_Call) RunAndReturn(run func(executionContext context.Context, symbol string) (ContractPositionStatistic, bool, error)) *MockContractPositionStatisticRepository_FindLatest_Call {
+func (_c *MockContractPositionStatisticRepository_FindLatest_Call) RunAndReturn(run func(ctx context.Context, symbol string) (ContractPositionStatistic, bool, error)) *MockContractPositionStatisticRepository_FindLatest_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListAtTimes provides a mock function for the type MockContractPositionStatisticRepository
-func (_mock *MockContractPositionStatisticRepository) ListAtTimes(executionContext context.Context, symbol string, statisticTimes []time.Time) ([]ContractPositionStatistic, error) {
-	ret := _mock.Called(executionContext, symbol, statisticTimes)
+func (_mock *MockContractPositionStatisticRepository) ListAtTimes(ctx context.Context, symbol string, statisticTimes []time.Time) ([]ContractPositionStatistic, error) {
+	ret := _mock.Called(ctx, symbol, statisticTimes)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListAtTimes")
@@ -1205,17 +1205,17 @@ func (_mock *MockContractPositionStatisticRepository) ListAtTimes(executionConte
 	var r0 []ContractPositionStatistic
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, []time.Time) ([]ContractPositionStatistic, error)); ok {
-		return returnFunc(executionContext, symbol, statisticTimes)
+		return returnFunc(ctx, symbol, statisticTimes)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, []time.Time) []ContractPositionStatistic); ok {
-		r0 = returnFunc(executionContext, symbol, statisticTimes)
+		r0 = returnFunc(ctx, symbol, statisticTimes)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]ContractPositionStatistic)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, []time.Time) error); ok {
-		r1 = returnFunc(executionContext, symbol, statisticTimes)
+		r1 = returnFunc(ctx, symbol, statisticTimes)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1228,14 +1228,14 @@ type MockContractPositionStatisticRepository_ListAtTimes_Call struct {
 }
 
 // ListAtTimes is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - symbol string
 //   - statisticTimes []time.Time
-func (_e *MockContractPositionStatisticRepository_Expecter) ListAtTimes(executionContext any, symbol any, statisticTimes any) *MockContractPositionStatisticRepository_ListAtTimes_Call {
-	return &MockContractPositionStatisticRepository_ListAtTimes_Call{Call: _e.mock.On("ListAtTimes", executionContext, symbol, statisticTimes)}
+func (_e *MockContractPositionStatisticRepository_Expecter) ListAtTimes(ctx any, symbol any, statisticTimes any) *MockContractPositionStatisticRepository_ListAtTimes_Call {
+	return &MockContractPositionStatisticRepository_ListAtTimes_Call{Call: _e.mock.On("ListAtTimes", ctx, symbol, statisticTimes)}
 }
 
-func (_c *MockContractPositionStatisticRepository_ListAtTimes_Call) Run(run func(executionContext context.Context, symbol string, statisticTimes []time.Time)) *MockContractPositionStatisticRepository_ListAtTimes_Call {
+func (_c *MockContractPositionStatisticRepository_ListAtTimes_Call) Run(run func(ctx context.Context, symbol string, statisticTimes []time.Time)) *MockContractPositionStatisticRepository_ListAtTimes_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1263,14 +1263,14 @@ func (_c *MockContractPositionStatisticRepository_ListAtTimes_Call) Return(contr
 	return _c
 }
 
-func (_c *MockContractPositionStatisticRepository_ListAtTimes_Call) RunAndReturn(run func(executionContext context.Context, symbol string, statisticTimes []time.Time) ([]ContractPositionStatistic, error)) *MockContractPositionStatisticRepository_ListAtTimes_Call {
+func (_c *MockContractPositionStatisticRepository_ListAtTimes_Call) RunAndReturn(run func(ctx context.Context, symbol string, statisticTimes []time.Time) ([]ContractPositionStatistic, error)) *MockContractPositionStatisticRepository_ListAtTimes_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListInRange provides a mock function for the type MockContractPositionStatisticRepository
-func (_mock *MockContractPositionStatisticRepository) ListInRange(executionContext context.Context, query kcandle.KCandleQueryDomain, limit int) ([]ContractPositionStatistic, error) {
-	ret := _mock.Called(executionContext, query, limit)
+func (_mock *MockContractPositionStatisticRepository) ListInRange(ctx context.Context, query kcandle.KCandleQueryDomain, limit int) ([]ContractPositionStatistic, error) {
+	ret := _mock.Called(ctx, query, limit)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListInRange")
@@ -1279,17 +1279,17 @@ func (_mock *MockContractPositionStatisticRepository) ListInRange(executionConte
 	var r0 []ContractPositionStatistic
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, kcandle.KCandleQueryDomain, int) ([]ContractPositionStatistic, error)); ok {
-		return returnFunc(executionContext, query, limit)
+		return returnFunc(ctx, query, limit)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, kcandle.KCandleQueryDomain, int) []ContractPositionStatistic); ok {
-		r0 = returnFunc(executionContext, query, limit)
+		r0 = returnFunc(ctx, query, limit)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]ContractPositionStatistic)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, kcandle.KCandleQueryDomain, int) error); ok {
-		r1 = returnFunc(executionContext, query, limit)
+		r1 = returnFunc(ctx, query, limit)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1302,14 +1302,14 @@ type MockContractPositionStatisticRepository_ListInRange_Call struct {
 }
 
 // ListInRange is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - query kcandle.KCandleQueryDomain
 //   - limit int
-func (_e *MockContractPositionStatisticRepository_Expecter) ListInRange(executionContext any, query any, limit any) *MockContractPositionStatisticRepository_ListInRange_Call {
-	return &MockContractPositionStatisticRepository_ListInRange_Call{Call: _e.mock.On("ListInRange", executionContext, query, limit)}
+func (_e *MockContractPositionStatisticRepository_Expecter) ListInRange(ctx any, query any, limit any) *MockContractPositionStatisticRepository_ListInRange_Call {
+	return &MockContractPositionStatisticRepository_ListInRange_Call{Call: _e.mock.On("ListInRange", ctx, query, limit)}
 }
 
-func (_c *MockContractPositionStatisticRepository_ListInRange_Call) Run(run func(executionContext context.Context, query kcandle.KCandleQueryDomain, limit int)) *MockContractPositionStatisticRepository_ListInRange_Call {
+func (_c *MockContractPositionStatisticRepository_ListInRange_Call) Run(run func(ctx context.Context, query kcandle.KCandleQueryDomain, limit int)) *MockContractPositionStatisticRepository_ListInRange_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1337,14 +1337,14 @@ func (_c *MockContractPositionStatisticRepository_ListInRange_Call) Return(contr
 	return _c
 }
 
-func (_c *MockContractPositionStatisticRepository_ListInRange_Call) RunAndReturn(run func(executionContext context.Context, query kcandle.KCandleQueryDomain, limit int) ([]ContractPositionStatistic, error)) *MockContractPositionStatisticRepository_ListInRange_Call {
+func (_c *MockContractPositionStatisticRepository_ListInRange_Call) RunAndReturn(run func(ctx context.Context, query kcandle.KCandleQueryDomain, limit int) ([]ContractPositionStatistic, error)) *MockContractPositionStatisticRepository_ListInRange_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListStatisticTimesInRange provides a mock function for the type MockContractPositionStatisticRepository
-func (_mock *MockContractPositionStatisticRepository) ListStatisticTimesInRange(executionContext context.Context, query kcandle.KCandleQueryDomain, limit int) ([]time.Time, error) {
-	ret := _mock.Called(executionContext, query, limit)
+func (_mock *MockContractPositionStatisticRepository) ListStatisticTimesInRange(ctx context.Context, query kcandle.KCandleQueryDomain, limit int) ([]time.Time, error) {
+	ret := _mock.Called(ctx, query, limit)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListStatisticTimesInRange")
@@ -1353,17 +1353,17 @@ func (_mock *MockContractPositionStatisticRepository) ListStatisticTimesInRange(
 	var r0 []time.Time
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, kcandle.KCandleQueryDomain, int) ([]time.Time, error)); ok {
-		return returnFunc(executionContext, query, limit)
+		return returnFunc(ctx, query, limit)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, kcandle.KCandleQueryDomain, int) []time.Time); ok {
-		r0 = returnFunc(executionContext, query, limit)
+		r0 = returnFunc(ctx, query, limit)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]time.Time)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, kcandle.KCandleQueryDomain, int) error); ok {
-		r1 = returnFunc(executionContext, query, limit)
+		r1 = returnFunc(ctx, query, limit)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1376,14 +1376,14 @@ type MockContractPositionStatisticRepository_ListStatisticTimesInRange_Call stru
 }
 
 // ListStatisticTimesInRange is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - query kcandle.KCandleQueryDomain
 //   - limit int
-func (_e *MockContractPositionStatisticRepository_Expecter) ListStatisticTimesInRange(executionContext any, query any, limit any) *MockContractPositionStatisticRepository_ListStatisticTimesInRange_Call {
-	return &MockContractPositionStatisticRepository_ListStatisticTimesInRange_Call{Call: _e.mock.On("ListStatisticTimesInRange", executionContext, query, limit)}
+func (_e *MockContractPositionStatisticRepository_Expecter) ListStatisticTimesInRange(ctx any, query any, limit any) *MockContractPositionStatisticRepository_ListStatisticTimesInRange_Call {
+	return &MockContractPositionStatisticRepository_ListStatisticTimesInRange_Call{Call: _e.mock.On("ListStatisticTimesInRange", ctx, query, limit)}
 }
 
-func (_c *MockContractPositionStatisticRepository_ListStatisticTimesInRange_Call) Run(run func(executionContext context.Context, query kcandle.KCandleQueryDomain, limit int)) *MockContractPositionStatisticRepository_ListStatisticTimesInRange_Call {
+func (_c *MockContractPositionStatisticRepository_ListStatisticTimesInRange_Call) Run(run func(ctx context.Context, query kcandle.KCandleQueryDomain, limit int)) *MockContractPositionStatisticRepository_ListStatisticTimesInRange_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1411,14 +1411,14 @@ func (_c *MockContractPositionStatisticRepository_ListStatisticTimesInRange_Call
 	return _c
 }
 
-func (_c *MockContractPositionStatisticRepository_ListStatisticTimesInRange_Call) RunAndReturn(run func(executionContext context.Context, query kcandle.KCandleQueryDomain, limit int) ([]time.Time, error)) *MockContractPositionStatisticRepository_ListStatisticTimesInRange_Call {
+func (_c *MockContractPositionStatisticRepository_ListStatisticTimesInRange_Call) RunAndReturn(run func(ctx context.Context, query kcandle.KCandleQueryDomain, limit int) ([]time.Time, error)) *MockContractPositionStatisticRepository_ListStatisticTimesInRange_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SaveAllIfAbsent provides a mock function for the type MockContractPositionStatisticRepository
-func (_mock *MockContractPositionStatisticRepository) SaveAllIfAbsent(executionContext context.Context, statistics []ContractPositionStatistic) (int, error) {
-	ret := _mock.Called(executionContext, statistics)
+func (_mock *MockContractPositionStatisticRepository) SaveAllIfAbsent(ctx context.Context, statistics []ContractPositionStatistic) (int, error) {
+	ret := _mock.Called(ctx, statistics)
 
 	if len(ret) == 0 {
 		panic("no return value specified for SaveAllIfAbsent")
@@ -1427,15 +1427,15 @@ func (_mock *MockContractPositionStatisticRepository) SaveAllIfAbsent(executionC
 	var r0 int
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, []ContractPositionStatistic) (int, error)); ok {
-		return returnFunc(executionContext, statistics)
+		return returnFunc(ctx, statistics)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, []ContractPositionStatistic) int); ok {
-		r0 = returnFunc(executionContext, statistics)
+		r0 = returnFunc(ctx, statistics)
 	} else {
 		r0 = ret.Get(0).(int)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, []ContractPositionStatistic) error); ok {
-		r1 = returnFunc(executionContext, statistics)
+		r1 = returnFunc(ctx, statistics)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1448,13 +1448,13 @@ type MockContractPositionStatisticRepository_SaveAllIfAbsent_Call struct {
 }
 
 // SaveAllIfAbsent is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - statistics []ContractPositionStatistic
-func (_e *MockContractPositionStatisticRepository_Expecter) SaveAllIfAbsent(executionContext any, statistics any) *MockContractPositionStatisticRepository_SaveAllIfAbsent_Call {
-	return &MockContractPositionStatisticRepository_SaveAllIfAbsent_Call{Call: _e.mock.On("SaveAllIfAbsent", executionContext, statistics)}
+func (_e *MockContractPositionStatisticRepository_Expecter) SaveAllIfAbsent(ctx any, statistics any) *MockContractPositionStatisticRepository_SaveAllIfAbsent_Call {
+	return &MockContractPositionStatisticRepository_SaveAllIfAbsent_Call{Call: _e.mock.On("SaveAllIfAbsent", ctx, statistics)}
 }
 
-func (_c *MockContractPositionStatisticRepository_SaveAllIfAbsent_Call) Run(run func(executionContext context.Context, statistics []ContractPositionStatistic)) *MockContractPositionStatisticRepository_SaveAllIfAbsent_Call {
+func (_c *MockContractPositionStatisticRepository_SaveAllIfAbsent_Call) Run(run func(ctx context.Context, statistics []ContractPositionStatistic)) *MockContractPositionStatisticRepository_SaveAllIfAbsent_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1477,7 +1477,7 @@ func (_c *MockContractPositionStatisticRepository_SaveAllIfAbsent_Call) Return(n
 	return _c
 }
 
-func (_c *MockContractPositionStatisticRepository_SaveAllIfAbsent_Call) RunAndReturn(run func(executionContext context.Context, statistics []ContractPositionStatistic) (int, error)) *MockContractPositionStatisticRepository_SaveAllIfAbsent_Call {
+func (_c *MockContractPositionStatisticRepository_SaveAllIfAbsent_Call) RunAndReturn(run func(ctx context.Context, statistics []ContractPositionStatistic) (int, error)) *MockContractPositionStatisticRepository_SaveAllIfAbsent_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1519,8 +1519,8 @@ func (_m *MockContractTradingSymbolReader) EXPECT() *MockContractTradingSymbolRe
 }
 
 // FindBySymbol provides a mock function for the type MockContractTradingSymbolReader
-func (_mock *MockContractTradingSymbolReader) FindBySymbol(executionContext context.Context, symbol string) (tradingsymbol.ContractTradingSymbol, bool, error) {
-	ret := _mock.Called(executionContext, symbol)
+func (_mock *MockContractTradingSymbolReader) FindBySymbol(ctx context.Context, symbol string) (tradingsymbol.ContractTradingSymbol, bool, error) {
+	ret := _mock.Called(ctx, symbol)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindBySymbol")
@@ -1530,20 +1530,20 @@ func (_mock *MockContractTradingSymbolReader) FindBySymbol(executionContext cont
 	var r1 bool
 	var r2 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (tradingsymbol.ContractTradingSymbol, bool, error)); ok {
-		return returnFunc(executionContext, symbol)
+		return returnFunc(ctx, symbol)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string) tradingsymbol.ContractTradingSymbol); ok {
-		r0 = returnFunc(executionContext, symbol)
+		r0 = returnFunc(ctx, symbol)
 	} else {
 		r0 = ret.Get(0).(tradingsymbol.ContractTradingSymbol)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string) bool); ok {
-		r1 = returnFunc(executionContext, symbol)
+		r1 = returnFunc(ctx, symbol)
 	} else {
 		r1 = ret.Get(1).(bool)
 	}
 	if returnFunc, ok := ret.Get(2).(func(context.Context, string) error); ok {
-		r2 = returnFunc(executionContext, symbol)
+		r2 = returnFunc(ctx, symbol)
 	} else {
 		r2 = ret.Error(2)
 	}
@@ -1556,13 +1556,13 @@ type MockContractTradingSymbolReader_FindBySymbol_Call struct {
 }
 
 // FindBySymbol is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - symbol string
-func (_e *MockContractTradingSymbolReader_Expecter) FindBySymbol(executionContext any, symbol any) *MockContractTradingSymbolReader_FindBySymbol_Call {
-	return &MockContractTradingSymbolReader_FindBySymbol_Call{Call: _e.mock.On("FindBySymbol", executionContext, symbol)}
+func (_e *MockContractTradingSymbolReader_Expecter) FindBySymbol(ctx any, symbol any) *MockContractTradingSymbolReader_FindBySymbol_Call {
+	return &MockContractTradingSymbolReader_FindBySymbol_Call{Call: _e.mock.On("FindBySymbol", ctx, symbol)}
 }
 
-func (_c *MockContractTradingSymbolReader_FindBySymbol_Call) Run(run func(executionContext context.Context, symbol string)) *MockContractTradingSymbolReader_FindBySymbol_Call {
+func (_c *MockContractTradingSymbolReader_FindBySymbol_Call) Run(run func(ctx context.Context, symbol string)) *MockContractTradingSymbolReader_FindBySymbol_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1585,14 +1585,14 @@ func (_c *MockContractTradingSymbolReader_FindBySymbol_Call) Return(contractTrad
 	return _c
 }
 
-func (_c *MockContractTradingSymbolReader_FindBySymbol_Call) RunAndReturn(run func(executionContext context.Context, symbol string) (tradingsymbol.ContractTradingSymbol, bool, error)) *MockContractTradingSymbolReader_FindBySymbol_Call {
+func (_c *MockContractTradingSymbolReader_FindBySymbol_Call) RunAndReturn(run func(ctx context.Context, symbol string) (tradingsymbol.ContractTradingSymbol, bool, error)) *MockContractTradingSymbolReader_FindBySymbol_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // List provides a mock function for the type MockContractTradingSymbolReader
-func (_mock *MockContractTradingSymbolReader) List(executionContext context.Context) ([]tradingsymbol.ContractTradingSymbol, error) {
-	ret := _mock.Called(executionContext)
+func (_mock *MockContractTradingSymbolReader) List(ctx context.Context) ([]tradingsymbol.ContractTradingSymbol, error) {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for List")
@@ -1601,17 +1601,17 @@ func (_mock *MockContractTradingSymbolReader) List(executionContext context.Cont
 	var r0 []tradingsymbol.ContractTradingSymbol
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]tradingsymbol.ContractTradingSymbol, error)); ok {
-		return returnFunc(executionContext)
+		return returnFunc(ctx)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context) []tradingsymbol.ContractTradingSymbol); ok {
-		r0 = returnFunc(executionContext)
+		r0 = returnFunc(ctx)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]tradingsymbol.ContractTradingSymbol)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
-		r1 = returnFunc(executionContext)
+		r1 = returnFunc(ctx)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1624,12 +1624,12 @@ type MockContractTradingSymbolReader_List_Call struct {
 }
 
 // List is a helper method to define mock.On call
-//   - executionContext context.Context
-func (_e *MockContractTradingSymbolReader_Expecter) List(executionContext any) *MockContractTradingSymbolReader_List_Call {
-	return &MockContractTradingSymbolReader_List_Call{Call: _e.mock.On("List", executionContext)}
+//   - ctx context.Context
+func (_e *MockContractTradingSymbolReader_Expecter) List(ctx any) *MockContractTradingSymbolReader_List_Call {
+	return &MockContractTradingSymbolReader_List_Call{Call: _e.mock.On("List", ctx)}
 }
 
-func (_c *MockContractTradingSymbolReader_List_Call) Run(run func(executionContext context.Context)) *MockContractTradingSymbolReader_List_Call {
+func (_c *MockContractTradingSymbolReader_List_Call) Run(run func(ctx context.Context)) *MockContractTradingSymbolReader_List_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1647,14 +1647,14 @@ func (_c *MockContractTradingSymbolReader_List_Call) Return(contractTradingSymbo
 	return _c
 }
 
-func (_c *MockContractTradingSymbolReader_List_Call) RunAndReturn(run func(executionContext context.Context) ([]tradingsymbol.ContractTradingSymbol, error)) *MockContractTradingSymbolReader_List_Call {
+func (_c *MockContractTradingSymbolReader_List_Call) RunAndReturn(run func(ctx context.Context) ([]tradingsymbol.ContractTradingSymbol, error)) *MockContractTradingSymbolReader_List_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListWatched provides a mock function for the type MockContractTradingSymbolReader
-func (_mock *MockContractTradingSymbolReader) ListWatched(executionContext context.Context) ([]tradingsymbol.ContractTradingSymbol, error) {
-	ret := _mock.Called(executionContext)
+func (_mock *MockContractTradingSymbolReader) ListWatched(ctx context.Context) ([]tradingsymbol.ContractTradingSymbol, error) {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListWatched")
@@ -1663,17 +1663,17 @@ func (_mock *MockContractTradingSymbolReader) ListWatched(executionContext conte
 	var r0 []tradingsymbol.ContractTradingSymbol
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]tradingsymbol.ContractTradingSymbol, error)); ok {
-		return returnFunc(executionContext)
+		return returnFunc(ctx)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context) []tradingsymbol.ContractTradingSymbol); ok {
-		r0 = returnFunc(executionContext)
+		r0 = returnFunc(ctx)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]tradingsymbol.ContractTradingSymbol)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
-		r1 = returnFunc(executionContext)
+		r1 = returnFunc(ctx)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1686,12 +1686,12 @@ type MockContractTradingSymbolReader_ListWatched_Call struct {
 }
 
 // ListWatched is a helper method to define mock.On call
-//   - executionContext context.Context
-func (_e *MockContractTradingSymbolReader_Expecter) ListWatched(executionContext any) *MockContractTradingSymbolReader_ListWatched_Call {
-	return &MockContractTradingSymbolReader_ListWatched_Call{Call: _e.mock.On("ListWatched", executionContext)}
+//   - ctx context.Context
+func (_e *MockContractTradingSymbolReader_Expecter) ListWatched(ctx any) *MockContractTradingSymbolReader_ListWatched_Call {
+	return &MockContractTradingSymbolReader_ListWatched_Call{Call: _e.mock.On("ListWatched", ctx)}
 }
 
-func (_c *MockContractTradingSymbolReader_ListWatched_Call) Run(run func(executionContext context.Context)) *MockContractTradingSymbolReader_ListWatched_Call {
+func (_c *MockContractTradingSymbolReader_ListWatched_Call) Run(run func(ctx context.Context)) *MockContractTradingSymbolReader_ListWatched_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1709,7 +1709,7 @@ func (_c *MockContractTradingSymbolReader_ListWatched_Call) Return(contractTradi
 	return _c
 }
 
-func (_c *MockContractTradingSymbolReader_ListWatched_Call) RunAndReturn(run func(executionContext context.Context) ([]tradingsymbol.ContractTradingSymbol, error)) *MockContractTradingSymbolReader_ListWatched_Call {
+func (_c *MockContractTradingSymbolReader_ListWatched_Call) RunAndReturn(run func(ctx context.Context) ([]tradingsymbol.ContractTradingSymbol, error)) *MockContractTradingSymbolReader_ListWatched_Call {
 	_c.Call.Return(run)
 	return _c
 }

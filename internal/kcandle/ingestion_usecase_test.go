@@ -663,9 +663,9 @@ func TestTheContextARoundIsGivenIsTheOneItsSourceIsCalledUnder(t *testing.T) {
 
 	underTest.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
 		RunAndReturn(func(
-			executionContext context.Context, _ market.KCandleFetchWindowVo,
+			ctx context.Context, _ market.KCandleFetchWindowVo,
 		) ([]MarketKCandleVo, error) {
-			assert.ErrorIs(t, executionContext.Err(), context.Canceled)
+			assert.ErrorIs(t, ctx.Err(), context.Canceled)
 			return []MarketKCandleVo{}, nil
 		}).Once()
 

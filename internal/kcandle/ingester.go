@@ -23,9 +23,9 @@ func NewKCandleIngester[Reported IReportedKCandle[Candle], Candle IOpenedCandle]
 
 // BackfillWindow asks from the target's latest stored candle, bounded by the lookback.
 func (k KCandleIngester[Reported, Candle]) BackfillWindow(
-	executionContext context.Context, ingestionDomain KCandleIngestionDomain, target KCandleIngestionTargetVo,
+	ctx context.Context, ingestionDomain KCandleIngestionDomain, target KCandleIngestionTargetVo,
 ) (market.KCandleFetchWindowVo, error) {
-	latestStored, findError := k.candleRepository.ListLatest(executionContext, target.Symbol, 1)
+	latestStored, findError := k.candleRepository.ListLatest(ctx, target.Symbol, 1)
 	if findError != nil {
 		return market.KCandleFetchWindowVo{}, findError
 	}
@@ -42,7 +42,7 @@ func (k KCandleIngester[Reported, Candle]) BackfillWindow(
 // and replaces what is stored of it. A source or window failure ends only this target; a candle that breaks its rules
 // or cannot be stored only skips itself.
 func (k KCandleIngester[Reported, Candle]) IngestWindow(
-	executionContext context.Context,
+	ctx context.Context,
 	ingestionDomain KCandleIngestionDomain,
 	target KCandleIngestionTargetVo,
 	windowOf func(target KCandleIngestionTargetVo) (market.KCandleFetchWindowVo, error),
@@ -61,7 +61,7 @@ func (k KCandleIngester[Reported, Candle]) IngestWindow(
 		return symbolReport.ToDto()
 	}
 
-	candles, fetchError := k.fetch(executionContext, ingestionDomain, tradableWindow, symbolReport)
+	candles, fetchError := k.fetch(ctx, ingestionDomain, tradableWindow, symbolReport)
 	if fetchError != nil {
 		symbolReport.NoteFetchFailure(fetchError.Error())
 
@@ -69,7 +69,7 @@ func (k KCandleIngester[Reported, Candle]) IngestWindow(
 	}
 
 	for _, candle := range candles {
-		if _, saveError := k.candleRepository.Save(executionContext, candle); saveError != nil {
+		if _, saveError := k.candleRepository.Save(ctx, candle); saveError != nil {
 			symbolReport.NoteSkipped(SkippedKCandleDto{
 				OpenTime: candle.OpenedAt().UTC(),
 				Reason:   saveError.Error(),
@@ -88,7 +88,7 @@ func (k KCandleIngester[Reported, Candle]) IngestWindow(
 // Progress is reported through recordProgress, not the return, so partial work is recorded even when the walk stops
 // early; the error is only this system breaking, never the source refusing.
 func (k KCandleIngester[Reported, Candle]) WalkHistory(
-	executionContext context.Context,
+	ctx context.Context,
 	ingestionDomain KCandleIngestionDomain,
 	target KCandleIngestionTargetVo,
 	chunks []market.KCandleFetchWindowVo,
@@ -105,7 +105,7 @@ func (k KCandleIngester[Reported, Candle]) WalkHistory(
 		}
 
 		alreadyHeld, countError := k.candleRepository.CountInRange(
-			executionContext, target.Symbol, tradableChunk.StartTime, tradableChunk.EndTime)
+			ctx, target.Symbol, tradableChunk.StartTime, tradableChunk.EndTime)
 		if countError != nil {
 			recordProgress(chunkIndex, symbolReport.ToDto())
 
@@ -117,7 +117,7 @@ func (k KCandleIngester[Reported, Candle]) WalkHistory(
 			continue
 		}
 
-		candles, fetchError := k.fetch(executionContext, ingestionDomain, tradableChunk, symbolReport)
+		candles, fetchError := k.fetch(ctx, ingestionDomain, tradableChunk, symbolReport)
 		if fetchError != nil {
 			// A chunk is one trading day, so a source holding nothing for it is a closed day the calendar did not
 			// know; skip it rather than give up on the years after it.
@@ -136,7 +136,7 @@ func (k KCandleIngester[Reported, Candle]) WalkHistory(
 			return nil
 		}
 
-		storedCount, saveError := k.candleRepository.SaveAllIfAbsent(executionContext, candles)
+		storedCount, saveError := k.candleRepository.SaveAllIfAbsent(ctx, candles)
 		if saveError != nil {
 			recordProgress(chunkIndex, symbolReport.ToDto())
 
@@ -154,12 +154,12 @@ func (k KCandleIngester[Reported, Candle]) WalkHistory(
 // fetch returns the candles worth storing and notes the ones that broke their rules; the still-running minute is
 // dropped without a word, because its figures are provisional. A refusal is returned without being noted.
 func (k KCandleIngester[Reported, Candle]) fetch(
-	executionContext context.Context,
+	ctx context.Context,
 	ingestionDomain KCandleIngestionDomain,
 	window market.KCandleFetchWindowVo,
 	symbolReport *KCandleSymbolIngestionReportDomain,
 ) ([]Candle, error) {
-	reportedCandles, fetchError := k.candleSource.FetchKCandles(executionContext, window)
+	reportedCandles, fetchError := k.candleSource.FetchKCandles(ctx, window)
 	if fetchError != nil {
 		return nil, fetchError
 	}

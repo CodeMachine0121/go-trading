@@ -13,7 +13,7 @@ import (
 
 // contractCatchUp brings one contract's series up to date as of the given moment.
 type contractCatchUp func(
-	executionContext context.Context, contractSymbol tradingsymbol.ContractTradingSymbol, currentTime time.Time,
+	ctx context.Context, contractSymbol tradingsymbol.ContractTradingSymbol, currentTime time.Time,
 ) ContractSeriesSymbolReportDto
 
 // contractSeriesRounds decides which contracts a series is caught up for; how one is caught up is the series' own.
@@ -24,11 +24,11 @@ type contractSeriesRounds struct {
 
 // runForWatched catches every watched contract up at once, reporting per-contract failures instead of returning an error.
 func (c contractSeriesRounds) runForWatched(
-	executionContext context.Context, catchUp contractCatchUp,
+	ctx context.Context, catchUp contractCatchUp,
 ) (ContractSeriesIngestionReportDto, error) {
 	currentTime := c.now()
 
-	watchedSymbols, findError := c.contractTradingSymbols.ListWatched(executionContext)
+	watchedSymbols, findError := c.contractTradingSymbols.ListWatched(ctx)
 	if findError != nil {
 		return ContractSeriesIngestionReportDto{}, findError
 	}
@@ -39,7 +39,7 @@ func (c contractSeriesRounds) runForWatched(
 	var waitGroup sync.WaitGroup
 	for index, watchedSymbol := range watchedSymbols {
 		waitGroup.Go(func() {
-			symbolReports[index] = catchUp(executionContext, watchedSymbol, currentTime)
+			symbolReports[index] = catchUp(ctx, watchedSymbol, currentTime)
 		})
 	}
 	waitGroup.Wait()
@@ -49,7 +49,7 @@ func (c contractSeriesRounds) runForWatched(
 
 // runForOne catches one registered contract up, watched or not.
 func (c contractSeriesRounds) runForOne(
-	executionContext context.Context, symbol string, catchUp contractCatchUp,
+	ctx context.Context, symbol string, catchUp contractCatchUp,
 ) (ContractSeriesSymbolReportDto, error) {
 	contractSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
 	if symbolError != nil {
@@ -58,7 +58,7 @@ func (c contractSeriesRounds) runForOne(
 	}
 
 	registeredSymbol, isRegistered, findError := c.contractTradingSymbols.FindBySymbol(
-		executionContext, contractSymbol.Value())
+		ctx, contractSymbol.Value())
 	if findError != nil {
 		return ContractSeriesSymbolReportDto{}, findError
 	}
@@ -67,5 +67,5 @@ func (c contractSeriesRounds) runForOne(
 			"%w: %s", tradingsymbol.ErrTradingSymbolNotRegistered, contractSymbol.Value())
 	}
 
-	return catchUp(executionContext, registeredSymbol, c.now()), nil
+	return catchUp(ctx, registeredSymbol, c.now()), nil
 }

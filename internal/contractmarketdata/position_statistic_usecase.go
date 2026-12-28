@@ -40,22 +40,22 @@ func NewContractPositionStatisticUseCase(
 
 // RunRound records new statistics for every watched contract, reporting per-contract failures instead of returning an error.
 func (u *ContractPositionStatisticUseCase) RunRound(
-	executionContext context.Context,
+	ctx context.Context,
 ) (ContractSeriesIngestionReportDto, error) {
-	return u.seriesRounds.runForWatched(executionContext, u.recordSymbol)
+	return u.seriesRounds.runForWatched(ctx, u.recordSymbol)
 }
 
 // RunRoundFor records new statistics for one contract, e.g. one that just joined the watchlist.
 func (u *ContractPositionStatisticUseCase) RunRoundFor(
-	executionContext context.Context, symbol string,
+	ctx context.Context, symbol string,
 ) (ContractSeriesSymbolReportDto, error) {
 	return u.seriesRounds.runForOne(
-		executionContext, symbol, u.recordSymbol)
+		ctx, symbol, u.recordSymbol)
 }
 
 // ListInRange returns one contract's statistics in range, earliest first; a range over the maximum is refused rather than truncated.
 func (u *ContractPositionStatisticUseCase) ListInRange(
-	executionContext context.Context, queryDto kcandle.KCandleQueryDto,
+	ctx context.Context, queryDto kcandle.KCandleQueryDto,
 ) ([]ContractPositionStatisticDto, error) {
 	queryDomain, validationError := kcandle.NewKCandleQueryDomain(queryDto)
 	if validationError != nil {
@@ -63,7 +63,7 @@ func (u *ContractPositionStatisticUseCase) ListInRange(
 	}
 
 	statistics, findError := u.statisticRepository.ListInRange(
-		executionContext, queryDomain, u.queryMaxResults+1)
+		ctx, queryDomain, u.queryMaxResults+1)
 	if findError != nil {
 		return nil, findError
 	}
@@ -83,7 +83,7 @@ func (u *ContractPositionStatisticUseCase) ListInRange(
 
 // SyncHistory is the statistics half of a contract history sync: it walks the archive day by day, skipping complete days and missing files; an archive refusal is recorded rather than returned, and only internal failures are errors.
 func (u *ContractPositionStatisticUseCase) SyncHistory(
-	executionContext context.Context,
+	ctx context.Context,
 	symbol string,
 	historyDomain ContractPositionStatisticHistoryDomain,
 	recordProgress func(progress ContractPositionStatisticSyncProgressDto),
@@ -107,7 +107,7 @@ func (u *ContractPositionStatisticUseCase) SyncHistory(
 		recordProgress(progressAt(dayIndex))
 
 		heldCount, countError := u.statisticRepository.CountInRange(
-			executionContext, symbol, day.FirstStatisticTime, day.LastStatisticTime)
+			ctx, symbol, day.FirstStatisticTime, day.LastStatisticTime)
 		if countError != nil {
 			return countError
 		}
@@ -116,7 +116,7 @@ func (u *ContractPositionStatisticUseCase) SyncHistory(
 		}
 
 		archivedStatistics, found, fetchError := u.
-			positionStatisticArchiveProxy.FetchDailyPositionStatistics(executionContext, symbol, day.Day)
+			positionStatisticArchiveProxy.FetchDailyPositionStatistics(ctx, symbol, day.Day)
 		if fetchError != nil {
 			// Abandon the remaining days: an archive that refused one will refuse the rest.
 			symbolReport.NoteFetchFailure(fetchError.Error())
@@ -140,7 +140,7 @@ func (u *ContractPositionStatisticUseCase) SyncHistory(
 		}
 
 		storedCount, saveError := u.statisticRepository.SaveAllIfAbsent(
-			executionContext, judgedStatistics)
+			ctx, judgedStatistics)
 		if saveError != nil {
 			return saveError
 		}
@@ -154,14 +154,14 @@ func (u *ContractPositionStatisticUseCase) SyncHistory(
 
 // recordSymbol brings one contract up to date; venue or storage errors end its turn, while a rule-breaking statistic only skips itself and is retried by the next round's one-hour overlap.
 func (u *ContractPositionStatisticUseCase) recordSymbol(
-	executionContext context.Context,
+	ctx context.Context,
 	contractSymbol tradingsymbol.ContractTradingSymbol,
 	currentTime time.Time,
 ) ContractSeriesSymbolReportDto {
 	symbolReport := NewContractSeriesSymbolReportDomain(contractSymbol.Symbol)
 
 	latestStatistic, hasLatest, findError := u.statisticRepository.
-		FindLatest(executionContext, contractSymbol.Symbol)
+		FindLatest(ctx, contractSymbol.Symbol)
 	if findError != nil {
 		symbolReport.NoteFetchFailure(findError.Error())
 
@@ -175,7 +175,7 @@ func (u *ContractPositionStatisticUseCase) recordSymbol(
 	}
 
 	reportedStatistics, fetchError := u.positionStatisticProxy.
-		FetchPositionStatistics(executionContext, contractSymbol.Symbol, window.StartTime(), window.EndTime())
+		FetchPositionStatistics(ctx, contractSymbol.Symbol, window.StartTime(), window.EndTime())
 	if fetchError != nil {
 		symbolReport.NoteFetchFailure(fetchError.Error())
 
@@ -194,7 +194,7 @@ func (u *ContractPositionStatisticUseCase) recordSymbol(
 	}
 
 	storedCount, saveError := u.statisticRepository.SaveAllIfAbsent(
-		executionContext, judgedStatistics)
+		ctx, judgedStatistics)
 	if saveError != nil {
 		symbolReport.NoteFetchFailure(saveError.Error())
 

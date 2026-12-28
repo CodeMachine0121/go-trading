@@ -37,7 +37,7 @@ func newKCandleFollowFeed(
 
 // keep retries the line forever, telling viewers each time it stalls, until its context is ended on purpose.
 func (k *kCandleFollowFeed) keep(
-	executionContext context.Context, openChannel *kCandleFollowChannel,
+	ctx context.Context, openChannel *kCandleFollowChannel,
 ) {
 	defer close(openChannel.finished)
 
@@ -49,7 +49,7 @@ func (k *kCandleFollowFeed) keep(
 
 	for {
 		// A per-attempt context ensures an abandoned (e.g. silent) connection is really closed before the next dial, so there is never more than one line.
-		attemptContext, abandonAttempt := context.WithCancel(executionContext)
+		attemptContext, abandonAttempt := context.WithCancel(ctx)
 
 		liveKCandles, followError := k.liveMarketDataProxy.
 			FollowKCandles(attemptContext, openChannel.channel)
@@ -64,7 +64,7 @@ func (k *kCandleFollowFeed) keep(
 		abandonAttempt()
 
 		// A done context means the channel was ended on purpose; saying "stalled" would promise a recovery and overwrite the real reason.
-		if executionContext.Err() != nil {
+		if ctx.Err() != nil {
 			return
 		}
 
@@ -76,7 +76,7 @@ func (k *kCandleFollowFeed) keep(
 			k.feedName, openChannel.channel.Key, retryDelay)
 
 		select {
-		case <-executionContext.Done():
+		case <-ctx.Done():
 			return
 		case <-time.After(retryDelay):
 		}

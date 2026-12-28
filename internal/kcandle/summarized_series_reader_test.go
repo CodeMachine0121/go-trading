@@ -245,11 +245,11 @@ func TestSummaryFlightCancelingOneWaiterDoesNotCancelSibling(t *testing.T) {
 	releaseFlight := make(chan struct{})
 	underTest.kCandleRepository.EXPECT().
 		ListInRange(mock.Anything, stretchOf(octoberDay(11), octoberDay(11).Add(lastMicrosecondOfADay)), minutesInADay).
-		RunAndReturn(func(workContext context.Context, _ KCandleQueryDomain, _ int) ([]KCandle, error) {
+		RunAndReturn(func(ctx context.Context, _ KCandleQueryDomain, _ int) ([]KCandle, error) {
 			close(inFlightEntered)
 			<-releaseFlight
-			if workContext.Err() != nil {
-				return nil, workContext.Err()
+			if ctx.Err() != nil {
+				return nil, ctx.Err()
 			}
 			return dayMinutes, nil
 		}).Once()
@@ -259,11 +259,11 @@ func TestSummaryFlightCancelingOneWaiterDoesNotCancelSibling(t *testing.T) {
 		ListInRange(mock.Anything, stretchOf(octoberDay(12), octoberDay(12)), 1).
 		Return(nil, nil).Once()
 
-	leaderContext, cancelLeader := context.WithCancel(t.Context())
+	ctx, cancelLeader := context.WithCancel(t.Context())
 	defer cancelLeader()
 	leaderErrCh := make(chan error, 1)
 	go func() {
-		_, err := underTest.useCase.GetSeries(leaderContext, KCandleSeriesQueryDto{
+		_, err := underTest.useCase.GetSeries(ctx, KCandleSeriesQueryDto{
 			Symbol: "BTCUSDT", StartTime: octoberDay(11), EndTime: octoberDay(12), Interval: "1d",
 		})
 		leaderErrCh <- err
@@ -316,11 +316,11 @@ func TestSummaryFlightCancelingAllWaitersAbortsUnderlyingWorkAndEvictsKey(t *tes
 	workCanceled := make(chan struct{})
 	firstCall := underTest.kCandleRepository.EXPECT().
 		ListInRange(mock.Anything, stretchOf(octoberDay(11), octoberDay(11).Add(lastMicrosecondOfADay)), minutesInADay).
-		RunAndReturn(func(workContext context.Context, _ KCandleQueryDomain, _ int) ([]KCandle, error) {
+		RunAndReturn(func(ctx context.Context, _ KCandleQueryDomain, _ int) ([]KCandle, error) {
 			close(inFlightEntered)
-			<-workContext.Done()
+			<-ctx.Done()
 			close(workCanceled)
-			return nil, workContext.Err()
+			return nil, ctx.Err()
 		}).Once()
 
 	// A third caller arriving after all waiters canceled starts a fresh flight and succeeds.

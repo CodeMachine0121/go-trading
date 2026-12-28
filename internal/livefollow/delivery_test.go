@@ -156,9 +156,9 @@ func TestFollowingAfterShutdownIsTurnedAway(t *testing.T) {
 func TestEachUpdateIsWrittenAsOneEvent(t *testing.T) {
 	router := newFollowRouterUnderTest(t, nil)
 
-	requestContext, endTheRequest := context.WithCancel(context.Background())
+	ctx, endTheRequest := context.WithCancel(context.Background())
 	request := httptest.NewRequest(http.MethodGet, "/k-candles/live?symbol=BTCUSDT", nil).
-		WithContext(requestContext)
+		WithContext(ctx)
 	recorder := newStreamRecorder()
 
 	router.liveKCandles <- LiveKCandleVo{
@@ -196,9 +196,9 @@ func TestEachUpdateIsWrittenAsOneEvent(t *testing.T) {
 func serveFollow(t *testing.T, router followRouterUnderTest) (*streamRecorder, func()) {
 	t.Helper()
 
-	requestContext, endTheRequest := context.WithCancel(context.Background())
+	ctx, endTheRequest := context.WithCancel(context.Background())
 	request := httptest.NewRequest(http.MethodGet, "/k-candles/live?symbol=BTCUSDT", nil).
-		WithContext(requestContext)
+		WithContext(ctx)
 	recorder := newStreamRecorder()
 
 	served := make(chan struct{})
@@ -302,10 +302,10 @@ func TestAPingThatCannotBeWrittenEndsTheStream(t *testing.T) {
 	recorder := newStreamRecorder()
 	recorder.refusesWrites.Store(true)
 
-	requestContext, endTheRequest := context.WithCancel(context.Background())
+	ctx, endTheRequest := context.WithCancel(context.Background())
 	t.Cleanup(endTheRequest)
 	request := httptest.NewRequest(http.MethodGet, "/k-candles/live?symbol=BTCUSDT", nil).
-		WithContext(requestContext)
+		WithContext(ctx)
 
 	served := make(chan struct{})
 	go func() {
@@ -323,9 +323,9 @@ func TestAPingThatCannotBeWrittenEndsTheStream(t *testing.T) {
 func TestTheRequestEndsWhenTheViewerLeaves(t *testing.T) {
 	router := newFollowRouterUnderTest(t, nil)
 
-	requestContext, viewerLeaves := context.WithCancel(context.Background())
+	ctx, viewerLeaves := context.WithCancel(context.Background())
 	request := httptest.NewRequest(http.MethodGet, "/k-candles/live?symbol=BTCUSDT", nil).
-		WithContext(requestContext)
+		WithContext(ctx)
 
 	served := make(chan struct{})
 	go func() {
@@ -346,9 +346,9 @@ func TestTheRequestEndsWhenTheViewerLeaves(t *testing.T) {
 func TestASourceThatRefusesStillOpensTheStream(t *testing.T) {
 	router := newFollowRouterUnderTest(t, errors.New("行情來源拒絕連線"))
 
-	requestContext, endTheRequest := context.WithCancel(context.Background())
+	ctx, endTheRequest := context.WithCancel(context.Background())
 	request := httptest.NewRequest(http.MethodGet, "/k-candles/live?symbol=BTCUSDT", nil).
-		WithContext(requestContext)
+		WithContext(ctx)
 	recorder := newStreamRecorder()
 
 	served := make(chan struct{})
@@ -424,13 +424,13 @@ func TestAnEventThatCannotBeWrittenWholeEndsTheStream(t *testing.T) {
 			}
 			recorder := &refusingRecorder{streamRecorder: newStreamRecorder()}
 			recorder.writesLeft.Store(testCase.writesAccepted)
-			requestContext, endTheRequest := context.WithCancel(context.Background())
+			ctx, endTheRequest := context.WithCancel(context.Background())
 			t.Cleanup(endTheRequest)
 
 			served := make(chan struct{})
 			go func() {
 				router.engine.ServeHTTP(recorder, httptest.NewRequest(
-					http.MethodGet, "/k-candles/live?symbol=BTCUSDT", nil).WithContext(requestContext))
+					http.MethodGet, "/k-candles/live?symbol=BTCUSDT", nil).WithContext(ctx))
 				close(served)
 			}()
 
@@ -455,13 +455,13 @@ func TestAViewerWithoutAPlaceIsToldInOneEventAndTheStreamStaysOpen(t *testing.T)
 	engine := gin.New()
 	engine.GET("/k-candles/live",
 		NewKCandleFollowHandler(testBed.useCase, nil).WatchKCandles)
-	requestContext, endTheRequest := context.WithCancel(context.Background())
+	ctx, endTheRequest := context.WithCancel(context.Background())
 	t.Cleanup(endTheRequest)
 	recorder := newStreamRecorder()
 	served := make(chan struct{})
 	go func() {
 		engine.ServeHTTP(recorder, httptest.NewRequest(
-			http.MethodGet, "/k-candles/live?symbol=2454", nil).WithContext(requestContext))
+			http.MethodGet, "/k-candles/live?symbol=2454", nil).WithContext(ctx))
 		close(served)
 	}()
 

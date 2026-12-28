@@ -82,8 +82,8 @@ func TestListTradingSymbolsResponses(t *testing.T) {
 func TestTheRequestsOwnContextReachesStorage(t *testing.T) {
 	fixture := newTradingSymbolRouterUnderTest(t)
 	fixture.tradingSymbolRepository.EXPECT().List(mock.Anything).
-		RunAndReturn(func(executionContext context.Context) ([]TradingSymbol, error) {
-			assert.ErrorIs(t, executionContext.Err(), context.Canceled)
+		RunAndReturn(func(ctx context.Context) ([]TradingSymbol, error) {
+			assert.ErrorIs(t, ctx.Err(), context.Canceled)
 			return []TradingSymbol{}, nil
 		}).Once()
 

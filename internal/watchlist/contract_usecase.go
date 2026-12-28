@@ -37,31 +37,31 @@ func NewContractWatchlistUseCase(
 // AddToWatchlist also catches the contract up at once, sequentially since the series share a venue allowance; position statistics can't wait because the venue forgets them after thirty days.
 // A failed catch-up does not fail the add, since the add itself succeeded and regular rounds will catch up.
 func (u *ContractWatchlistUseCase) AddToWatchlist(
-	executionContext context.Context, symbol string,
+	ctx context.Context, symbol string,
 ) error {
 	if addError := u.contractTradingSymbolUseCase.AddToWatchlist(
-		executionContext, symbol); addError != nil {
+		ctx, symbol); addError != nil {
 		return addError
 	}
 
 	if _, catchUpError := u.contractKCandleIngestionUseCase.
-		CatchUpSymbol(executionContext, symbol); catchUpError != nil {
+		CatchUpSymbol(ctx, symbol); catchUpError != nil {
 		log.Printf("contract watchlist: %s was added but its candles could not be caught up: %v",
 			symbol, catchUpError)
 	}
 
 	fundingRateReport, fundingRateError := u.contractFundingRateUseCase.
-		RunRoundFor(executionContext, symbol)
+		RunRoundFor(ctx, symbol)
 	u.noteCatchUpFailure(symbol, "funding rates", fundingRateReport, fundingRateError)
 
 	positionStatisticReport, positionStatisticError := u.
-		contractPositionStatisticUseCase.RunRoundFor(executionContext, symbol)
+		contractPositionStatisticUseCase.RunRoundFor(ctx, symbol)
 	u.noteCatchUpFailure(
 		symbol, "position statistics", positionStatisticReport, positionStatisticError)
 
 	// The venue returns every contract's ladder at once, so refresh them all; without an account there is nothing to ask.
 	marginReport, marginError := u.maintenanceMarginTierUseCase.
-		RefreshLadders(executionContext)
+		RefreshLadders(ctx)
 	switch {
 	case errors.Is(marginError, contractmarketdata.ErrContractAccountCredentialsMissing):
 	case marginError != nil:
@@ -79,10 +79,10 @@ func (u *ContractWatchlistUseCase) AddToWatchlist(
 
 // RemoveFromWatchlist keeps all data already stored for the contract.
 func (u *ContractWatchlistUseCase) RemoveFromWatchlist(
-	executionContext context.Context, symbol string,
+	ctx context.Context, symbol string,
 ) error {
 	return u.contractTradingSymbolUseCase.RemoveFromWatchlist(
-		executionContext, symbol)
+		ctx, symbol)
 }
 
 // noteCatchUpFailure logs both an outright error and a report of venue/storage failures, since a round reports per-contract failures instead of erroring.

@@ -205,7 +205,7 @@ func TestRunningOutOfTimeIsToldApartByWhoseTimeItWas(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			callerContext, leave := context.WithCancel(t.Context())
+			ctx, leave := context.WithCancel(t.Context())
 			defer leave()
 			proxy := NewMockContractTradeHistoryProxy(t)
 			timesAsked := atomic.Int32{}
@@ -224,7 +224,7 @@ func TestRunningOutOfTimeIsToldApartByWhoseTimeItWas(t *testing.T) {
 			require.NoError(t, reachError)
 
 			_, attachError := contractOrderFlowAt(proxy, testCase.now, NewContractOrderFlowMemory(roomyOrderFlowBudget)).
-				AttachFootprints(callerContext, reach, held.bars, testCase.allowance)
+				AttachFootprints(ctx, reach, held.bars, testCase.allowance)
 
 			require.EqualError(t, attachError, testCase.expectedText)
 			assert.ErrorIs(t, attachError, testCase.expectedError)

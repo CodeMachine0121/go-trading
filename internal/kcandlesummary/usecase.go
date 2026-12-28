@@ -49,15 +49,15 @@ func NewKCandleSummaryUseCase(
 }
 
 // RunRound keeps going past a symbol that fails, so one unreadable symbol does not starve the rest, and reports every failure together.
-func (u *KCandleSummaryUseCase) RunRound(executionContext context.Context) error {
+func (u *KCandleSummaryUseCase) RunRound(ctx context.Context) error {
 	todayStart := u.now().UTC().Truncate(kcandle.KCandleSummaryDayLength)
 
-	watchedSymbols, findError := u.watchedTradingSymbolLister.ListWatched(executionContext)
+	watchedSymbols, findError := u.watchedTradingSymbolLister.ListWatched(ctx)
 	if findError != nil {
 		return findError
 	}
 	watchedContracts, findContractsError := u.watchedContractTradingSymbolLister.
-		ListWatched(executionContext)
+		ListWatched(ctx)
 	if findContractsError != nil {
 		return findContractsError
 	}
@@ -67,7 +67,7 @@ func (u *KCandleSummaryUseCase) RunRound(executionContext context.Context) error
 		planDomain, summarizeError := u.recentDaysOf(
 			watchedSymbol.Symbol, watchedSymbol.Market, todayStart)
 		if summarizeError == nil {
-			_, summarizeError = u.summarizedSeriesReader.Summaries(executionContext, planDomain)
+			_, summarizeError = u.summarizedSeriesReader.Summaries(ctx, planDomain)
 		}
 		if summarizeError != nil {
 			symbolErrors = append(symbolErrors, fmt.Errorf("summarize %s: %w", watchedSymbol.Symbol, summarizeError))
@@ -78,7 +78,7 @@ func (u *KCandleSummaryUseCase) RunRound(executionContext context.Context) error
 			watchedContract.Symbol, string(market.MarketCrypto), todayStart)
 		if summarizeError == nil {
 			_, summarizeError = u.contractSummarizedSeriesReader.Summaries(
-				executionContext, planDomain)
+				ctx, planDomain)
 		}
 		if summarizeError != nil {
 			symbolErrors = append(symbolErrors,

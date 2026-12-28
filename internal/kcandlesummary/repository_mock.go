@@ -48,8 +48,8 @@ func (_m *MockWatchedTradingSymbolLister) EXPECT() *MockWatchedTradingSymbolList
 }
 
 // ListWatched provides a mock function for the type MockWatchedTradingSymbolLister
-func (_mock *MockWatchedTradingSymbolLister) ListWatched(executionContext context.Context) ([]tradingsymbol.TradingSymbol, error) {
-	ret := _mock.Called(executionContext)
+func (_mock *MockWatchedTradingSymbolLister) ListWatched(ctx context.Context) ([]tradingsymbol.TradingSymbol, error) {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListWatched")
@@ -58,17 +58,17 @@ func (_mock *MockWatchedTradingSymbolLister) ListWatched(executionContext contex
 	var r0 []tradingsymbol.TradingSymbol
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]tradingsymbol.TradingSymbol, error)); ok {
-		return returnFunc(executionContext)
+		return returnFunc(ctx)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context) []tradingsymbol.TradingSymbol); ok {
-		r0 = returnFunc(executionContext)
+		r0 = returnFunc(ctx)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]tradingsymbol.TradingSymbol)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
-		r1 = returnFunc(executionContext)
+		r1 = returnFunc(ctx)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -81,12 +81,12 @@ type MockWatchedTradingSymbolLister_ListWatched_Call struct {
 }
 
 // ListWatched is a helper method to define mock.On call
-//   - executionContext context.Context
-func (_e *MockWatchedTradingSymbolLister_Expecter) ListWatched(executionContext any) *MockWatchedTradingSymbolLister_ListWatched_Call {
-	return &MockWatchedTradingSymbolLister_ListWatched_Call{Call: _e.mock.On("ListWatched", executionContext)}
+//   - ctx context.Context
+func (_e *MockWatchedTradingSymbolLister_Expecter) ListWatched(ctx any) *MockWatchedTradingSymbolLister_ListWatched_Call {
+	return &MockWatchedTradingSymbolLister_ListWatched_Call{Call: _e.mock.On("ListWatched", ctx)}
 }
 
-func (_c *MockWatchedTradingSymbolLister_ListWatched_Call) Run(run func(executionContext context.Context)) *MockWatchedTradingSymbolLister_ListWatched_Call {
+func (_c *MockWatchedTradingSymbolLister_ListWatched_Call) Run(run func(ctx context.Context)) *MockWatchedTradingSymbolLister_ListWatched_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -104,7 +104,7 @@ func (_c *MockWatchedTradingSymbolLister_ListWatched_Call) Return(tradingSymbols
 	return _c
 }
 
-func (_c *MockWatchedTradingSymbolLister_ListWatched_Call) RunAndReturn(run func(executionContext context.Context) ([]tradingsymbol.TradingSymbol, error)) *MockWatchedTradingSymbolLister_ListWatched_Call {
+func (_c *MockWatchedTradingSymbolLister_ListWatched_Call) RunAndReturn(run func(ctx context.Context) ([]tradingsymbol.TradingSymbol, error)) *MockWatchedTradingSymbolLister_ListWatched_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -146,8 +146,8 @@ func (_m *MockWatchedContractTradingSymbolLister) EXPECT() *MockWatchedContractT
 }
 
 // ListWatched provides a mock function for the type MockWatchedContractTradingSymbolLister
-func (_mock *MockWatchedContractTradingSymbolLister) ListWatched(executionContext context.Context) ([]tradingsymbol.ContractTradingSymbol, error) {
-	ret := _mock.Called(executionContext)
+func (_mock *MockWatchedContractTradingSymbolLister) ListWatched(ctx context.Context) ([]tradingsymbol.ContractTradingSymbol, error) {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListWatched")
@@ -156,17 +156,17 @@ func (_mock *MockWatchedContractTradingSymbolLister) ListWatched(executionContex
 	var r0 []tradingsymbol.ContractTradingSymbol
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]tradingsymbol.ContractTradingSymbol, error)); ok {
-		return returnFunc(executionContext)
+		return returnFunc(ctx)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context) []tradingsymbol.ContractTradingSymbol); ok {
-		r0 = returnFunc(executionContext)
+		r0 = returnFunc(ctx)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]tradingsymbol.ContractTradingSymbol)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
-		r1 = returnFunc(executionContext)
+		r1 = returnFunc(ctx)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -179,12 +179,12 @@ type MockWatchedContractTradingSymbolLister_ListWatched_Call struct {
 }
 
 // ListWatched is a helper method to define mock.On call
-//   - executionContext context.Context
-func (_e *MockWatchedContractTradingSymbolLister_Expecter) ListWatched(executionContext any) *MockWatchedContractTradingSymbolLister_ListWatched_Call {
-	return &MockWatchedContractTradingSymbolLister_ListWatched_Call{Call: _e.mock.On("ListWatched", executionContext)}
+//   - ctx context.Context
+func (_e *MockWatchedContractTradingSymbolLister_Expecter) ListWatched(ctx any) *MockWatchedContractTradingSymbolLister_ListWatched_Call {
+	return &MockWatchedContractTradingSymbolLister_ListWatched_Call{Call: _e.mock.On("ListWatched", ctx)}
 }
 
-func (_c *MockWatchedContractTradingSymbolLister_ListWatched_Call) Run(run func(executionContext context.Context)) *MockWatchedContractTradingSymbolLister_ListWatched_Call {
+func (_c *MockWatchedContractTradingSymbolLister_ListWatched_Call) Run(run func(ctx context.Context)) *MockWatchedContractTradingSymbolLister_ListWatched_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -202,7 +202,7 @@ func (_c *MockWatchedContractTradingSymbolLister_ListWatched_Call) Return(contra
 	return _c
 }
 
-func (_c *MockWatchedContractTradingSymbolLister_ListWatched_Call) RunAndReturn(run func(executionContext context.Context) ([]tradingsymbol.ContractTradingSymbol, error)) *MockWatchedContractTradingSymbolLister_ListWatched_Call {
+func (_c *MockWatchedContractTradingSymbolLister_ListWatched_Call) RunAndReturn(run func(ctx context.Context) ([]tradingsymbol.ContractTradingSymbol, error)) *MockWatchedContractTradingSymbolLister_ListWatched_Call {
 	_c.Call.Return(run)
 	return _c
 }

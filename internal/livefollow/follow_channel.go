@@ -46,7 +46,7 @@ func (k *kCandleFollowChannel) isRostered() bool {
 
 // deliver hands the line's candles to their symbols until the connection ends or goes quiet, since an open-looking but silent connection is a feed's usual failure mode.
 func (k *kCandleFollowChannel) deliver(
-	attemptContext context.Context, healthDomain *LiveChannelHealthDomain, liveKCandles <-chan LiveKCandleVo,
+	ctx context.Context, healthDomain *LiveChannelHealthDomain, liveKCandles <-chan LiveKCandleVo,
 ) {
 	feed := k.feed
 	quietCheck := time.NewTicker(healthDomain.QuietCheckInterval())
@@ -54,7 +54,7 @@ func (k *kCandleFollowChannel) deliver(
 
 	for {
 		select {
-		case <-attemptContext.Done():
+		case <-ctx.Done():
 			return
 
 		case liveKCandle, isDelivering := <-liveKCandles:

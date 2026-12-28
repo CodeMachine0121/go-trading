@@ -44,7 +44,7 @@ func NewContractKCandleFollowUseCase(
 // WatchContractKCandles joins the viewer to the contract's live follow; only watchlisted contracts are served because closed candles are stored only by the watchlist round.
 // Watch status is checked once on arrival, and the returned channel closes when the viewer's context ends or the live follow stops.
 func (u *ContractKCandleFollowUseCase) WatchContractKCandles(
-	executionContext context.Context, symbol string,
+	ctx context.Context, symbol string,
 ) (<-chan KCandleFollowUpdateDto, error) {
 	contractSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
 	if symbolError != nil {
@@ -52,7 +52,7 @@ func (u *ContractKCandleFollowUseCase) WatchContractKCandles(
 	}
 
 	contractTradingSymbol, isRegistered, findError := u.
-		contractTradingSymbols.FindBySymbol(executionContext, contractSymbol.Value())
+		contractTradingSymbols.FindBySymbol(ctx, contractSymbol.Value())
 	if findError != nil {
 		return nil, findError
 	}
@@ -66,7 +66,7 @@ func (u *ContractKCandleFollowUseCase) WatchContractKCandles(
 	}
 
 	return u.registry.watch(
-		executionContext, contractSymbol.Value(), market.MarketCrypto, u.feed)
+		ctx, contractSymbol.Value(), market.MarketCrypto, u.feed)
 }
 
 // Stop ends every follow and closes all viewers' updates; viewers arriving afterwards are turned away.

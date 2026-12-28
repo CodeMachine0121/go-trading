@@ -35,9 +35,9 @@ func NewContractMaintenanceMarginTierUseCase(
 
 // RefreshLadders replaces each contract's ladder when the venue reports a valid one; unreported or invalid ladders are kept (invalid ones are named in the report), and a venue failure changes nothing.
 func (u *ContractMaintenanceMarginTierUseCase) RefreshLadders(
-	executionContext context.Context,
+	ctx context.Context,
 ) (ContractMaintenanceMarginRefreshReportDto, error) {
-	reportedLadders, fetchError := u.tierProxy.FetchMaintenanceMarginLadders(executionContext)
+	reportedLadders, fetchError := u.tierProxy.FetchMaintenanceMarginLadders(ctx)
 	if errors.Is(fetchError, ErrContractAccountCredentialsMissing) {
 		return ContractMaintenanceMarginRefreshReportDto{}, fetchError
 	}
@@ -46,7 +46,7 @@ func (u *ContractMaintenanceMarginTierUseCase) RefreshLadders(
 			"%w: %w", tradingsymbol.ErrMarketDataSourceUnavailable, fetchError)
 	}
 
-	registeredSymbols, findError := u.contractTradingSymbolRepository.List(executionContext)
+	registeredSymbols, findError := u.contractTradingSymbolRepository.List(ctx)
 	if findError != nil {
 		return ContractMaintenanceMarginRefreshReportDto{}, findError
 	}
@@ -75,7 +75,7 @@ func (u *ContractMaintenanceMarginTierUseCase) RefreshLadders(
 
 	if len(laddersBySymbol) > 0 {
 		if replaceError := u.tierRepository.ReplaceLadders(
-			executionContext, laddersBySymbol); replaceError != nil {
+			ctx, laddersBySymbol); replaceError != nil {
 			return ContractMaintenanceMarginRefreshReportDto{}, replaceError
 		}
 	}
@@ -88,14 +88,14 @@ func (u *ContractMaintenanceMarginTierUseCase) RefreshLadders(
 
 // List returns one contract's ladder, first tier first; none held is not an error.
 func (u *ContractMaintenanceMarginTierUseCase) List(
-	executionContext context.Context, symbol string,
+	ctx context.Context, symbol string,
 ) ([]ContractMaintenanceMarginTierDto, error) {
 	contractSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
 	if symbolError != nil {
 		return nil, fmt.Errorf("%w: %w", ErrContractMaintenanceMarginTierValidation, symbolError)
 	}
 
-	tiers, findError := u.tierRepository.ListBySymbol(executionContext, contractSymbol.Value())
+	tiers, findError := u.tierRepository.ListBySymbol(ctx, contractSymbol.Value())
 	if findError != nil {
 		return nil, findError
 	}

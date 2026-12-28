@@ -41,10 +41,10 @@ func NewTradingSymbolUseCase(
 
 // List returns registered symbols sorted by name, computing the live-follow roster from the same snapshot to avoid redundant storage scans.
 func (u *TradingSymbolUseCase) List(
-	executionContext context.Context,
+	ctx context.Context,
 ) ([]TradingSymbolDto, error) {
 	registeredSymbols, findRegisteredError := u.tradingSymbolRepository.List(
-		executionContext)
+		ctx)
 	if findRegisteredError != nil {
 		return nil, findRegisteredError
 	}
@@ -93,14 +93,14 @@ func (u *TradingSymbolUseCase) List(
 
 // RegisterHeld backfills any unregistered symbols that already hold candles as unwatched so list reads need not scan the candle table.
 func (u *TradingSymbolUseCase) RegisterHeld(
-	executionContext context.Context,
+	ctx context.Context,
 ) ([]string, error) {
-	registeredSymbols, findRegisteredError := u.tradingSymbolRepository.List(executionContext)
+	registeredSymbols, findRegisteredError := u.tradingSymbolRepository.List(ctx)
 	if findRegisteredError != nil {
 		return nil, findRegisteredError
 	}
 
-	heldSymbols, findHeldError := u.kCandleSymbolLister.ListDistinctSymbols(executionContext)
+	heldSymbols, findHeldError := u.kCandleSymbolLister.ListDistinctSymbols(ctx)
 	if findHeldError != nil {
 		return nil, findHeldError
 	}
@@ -125,7 +125,7 @@ func (u *TradingSymbolUseCase) RegisterHeld(
 	}
 
 	if registerError := u.tradingSymbolRepository.RegisterAll(
-		executionContext, newcomers); registerError != nil {
+		ctx, newcomers); registerError != nil {
 		return nil, registerError
 	}
 
@@ -136,9 +136,9 @@ func (u *TradingSymbolUseCase) RegisterHeld(
 // RegisterDefaults registers any missing default symbols as watched and returns the new ones, so reruns do nothing.
 // They start watched so fresh installs and upgrades from settings-based watchlists keep fetching them.
 func (u *TradingSymbolUseCase) RegisterDefaults(
-	executionContext context.Context,
+	ctx context.Context,
 ) ([]string, error) {
-	registeredSymbols, findError := u.tradingSymbolRepository.List(executionContext)
+	registeredSymbols, findError := u.tradingSymbolRepository.List(ctx)
 	if findError != nil {
 		return nil, findError
 	}
@@ -161,7 +161,7 @@ func (u *TradingSymbolUseCase) RegisterDefaults(
 	}
 
 	if registerError := u.tradingSymbolRepository.RegisterAll(
-		executionContext, newcomers); registerError != nil {
+		ctx, newcomers); registerError != nil {
 		return nil, registerError
 	}
 
@@ -170,7 +170,7 @@ func (u *TradingSymbolUseCase) RegisterDefaults(
 
 // AddToWatchlist verifies the code with the market before saving, so a typo is caught now instead of failing every round; re-adding is idempotent.
 func (u *TradingSymbolUseCase) AddToWatchlist(
-	executionContext context.Context, entryDto WatchlistEntryDto,
+	ctx context.Context, entryDto WatchlistEntryDto,
 ) error {
 	watchlistEntryDomain, validationError := NewWatchlistEntryDomain(
 		entryDto, u.marketCatalogDomain)
@@ -179,7 +179,7 @@ func (u *TradingSymbolUseCase) AddToWatchlist(
 	}
 
 	listing, lookupError := u.symbolLookupProxy.LookUpSymbol(
-		executionContext, watchlistEntryDomain.Market(), watchlistEntryDomain.Symbol())
+		ctx, watchlistEntryDomain.Market(), watchlistEntryDomain.Symbol())
 	if lookupError != nil {
 		return fmt.Errorf("%w: %w", ErrMarketDataSourceUnavailable, lookupError)
 	}
@@ -191,21 +191,21 @@ func (u *TradingSymbolUseCase) AddToWatchlist(
 	}
 
 	previouslyRegistered, _, findError := u.tradingSymbolRepository.FindBySymbol(
-		executionContext, watchlistEntryDomain.Symbol())
+		ctx, watchlistEntryDomain.Symbol())
 	if findError != nil {
 		return findError
 	}
 
 	// The display name is rewritten every time, so re-adding picks up a company rename.
 	return u.tradingSymbolRepository.Save(
-		executionContext,
+		ctx,
 		watchlistEntryDomain.ToEntity(
 			listing, previouslyRegistered.RegisteredAt, u.now()))
 }
 
 // RemoveFromWatchlist only stops fetching; the registration and all stored candles are kept, and removing an unwatched symbol is not a failure.
 func (u *TradingSymbolUseCase) RemoveFromWatchlist(
-	executionContext context.Context, symbol string,
+	ctx context.Context, symbol string,
 ) error {
 	tradingSymbolDomain, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
 	if symbolError != nil {
@@ -213,7 +213,7 @@ func (u *TradingSymbolUseCase) RemoveFromWatchlist(
 	}
 
 	registeredSymbol, isRegistered, findError := u.tradingSymbolRepository.
-		FindBySymbol(executionContext, tradingSymbolDomain.Value())
+		FindBySymbol(ctx, tradingSymbolDomain.Value())
 	if findError != nil {
 		return findError
 	}
@@ -224,7 +224,7 @@ func (u *TradingSymbolUseCase) RemoveFromWatchlist(
 
 	registeredSymbol.IsWatched = false
 
-	return u.tradingSymbolRepository.Save(executionContext, registeredSymbol)
+	return u.tradingSymbolRepository.Save(ctx, registeredSymbol)
 }
 
 // namesOf is the set of registered names.

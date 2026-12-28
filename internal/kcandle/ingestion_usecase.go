@@ -55,14 +55,14 @@ func NewKCandleIngestionUseCase(
 
 // RunScheduledRound fetches and upserts the newest closed candles for every watched symbol, reporting per-symbol failures rather than failing the round.
 func (u *KCandleIngestionUseCase) RunScheduledRound(
-	executionContext context.Context,
+	ctx context.Context,
 ) (KCandleIngestionReportDto, error) {
-	watchedSymbols, ingestionDomain, prepareError := u.prepareRun(executionContext)
+	watchedSymbols, ingestionDomain, prepareError := u.prepareRun(ctx)
 	if prepareError != nil {
 		return KCandleIngestionReportDto{}, prepareError
 	}
 
-	report := u.ingestSymbols(executionContext, watchedSymbols, ingestionDomain,
+	report := u.ingestSymbols(ctx, watchedSymbols, ingestionDomain,
 		func(target KCandleIngestionTargetVo) (market.KCandleFetchWindowVo, error) {
 			return ingestionDomain.ScheduledWindow(target.Symbol, target.Market.Value()), nil
 		})
@@ -73,15 +73,15 @@ func (u *KCandleIngestionUseCase) RunScheduledRound(
 
 // RunBackfill closes each watched symbol's gap within the lookback, skipping symbols already up to date.
 func (u *KCandleIngestionUseCase) RunBackfill(
-	executionContext context.Context,
+	ctx context.Context,
 ) (KCandleIngestionReportDto, error) {
-	watchedSymbols, ingestionDomain, prepareError := u.prepareRun(executionContext)
+	watchedSymbols, ingestionDomain, prepareError := u.prepareRun(ctx)
 	if prepareError != nil {
 		return KCandleIngestionReportDto{}, prepareError
 	}
 
-	report := u.ingestSymbols(executionContext, watchedSymbols, ingestionDomain,
-		u.backfillWindowOf(executionContext, ingestionDomain))
+	report := u.ingestSymbols(ctx, watchedSymbols, ingestionDomain,
+		u.backfillWindowOf(ctx, ingestionDomain))
 	u.marketClosureLedger.judge(report, ingestionDomain)
 
 	return report, nil
@@ -90,26 +90,26 @@ func (u *KCandleIngestionUseCase) RunBackfill(
 // CatchUpSymbol closes one symbol's gap on demand, by name rather than via the watchlist, so a chart opened after the close still gets the day's candles.
 // It never presumes a market shut, since one symbol's silence is not evidence about the whole market.
 func (u *KCandleIngestionUseCase) CatchUpSymbol(
-	executionContext context.Context, symbol string,
+	ctx context.Context, symbol string,
 ) (KCandleIngestionReportDto, error) {
 	registeredSymbol, ingestionDomain, reachError := u.reachSymbolOnDemand(
-		executionContext, symbol)
+		ctx, symbol)
 	if reachError != nil {
 		return KCandleIngestionReportDto{}, reachError
 	}
 
 	return u.ingestSymbols(
-		executionContext,
+		ctx,
 		[]tradingsymbol.TradingSymbol{registeredSymbol},
 		ingestionDomain,
-		u.backfillWindowOf(executionContext, ingestionDomain),
+		u.backfillWindowOf(ctx, ingestionDomain),
 	), nil
 }
 
 // StartSymbolHistorySync records a run and fetches the whole stretch in the background, filling holes a backfill (which starts after the latest stored candle) can never reach.
 // It writes only absent candles, validates everything before recording the run, and returns immediately because a multi-year fetch outlives any request.
 func (u *KCandleIngestionUseCase) StartSymbolHistorySync(
-	executionContext context.Context, syncDto KCandleHistorySyncDto, ceilingDays int,
+	ctx context.Context, syncDto KCandleHistorySyncDto, ceilingDays int,
 ) (KCandleHistorySyncRunDto, error) {
 	// Validated before any read, so a bad lookback is reported as such.
 	lookback, lookbackError := NewKCandleHistoryLookbackDomain(
@@ -119,7 +119,7 @@ func (u *KCandleIngestionUseCase) StartSymbolHistorySync(
 	}
 
 	registeredSymbol, ingestionDomain, reachError := u.reachSymbolOnDemand(
-		executionContext, syncDto.Symbol)
+		ctx, syncDto.Symbol)
 	if reachError != nil {
 		return KCandleHistorySyncRunDto{}, reachError
 	}
@@ -130,7 +130,7 @@ func (u *KCandleIngestionUseCase) StartSymbolHistorySync(
 	}
 	chunks := ingestionDomain.HistoryChunks(target.Symbol, target.Market.Value(), lookback.Duration())
 
-	syncRun, startError := u.historySyncs.Start(executionContext, KCandleHistorySyncRun{
+	syncRun, startError := u.historySyncs.Start(ctx, KCandleHistorySyncRun{
 		Symbol:       target.Symbol,
 		LookbackDays: syncDto.LookbackDays,
 		Status:       string(KCandleHistorySyncRunning),
@@ -155,9 +155,9 @@ func (u *KCandleIngestionUseCase) StartSymbolHistorySync(
 }
 
 func (u *KCandleIngestionUseCase) GetSymbolHistorySync(
-	executionContext context.Context, id uint,
+	ctx context.Context, id uint,
 ) (KCandleHistorySyncRunDto, error) {
-	syncRun, findError := u.historySyncs.Get(executionContext, id)
+	syncRun, findError := u.historySyncs.Get(ctx, id)
 	if findError != nil {
 		return KCandleHistorySyncRunDto{}, findError
 	}
@@ -167,14 +167,14 @@ func (u *KCandleIngestionUseCase) GetSymbolHistorySync(
 
 // FailInterruptedWork fails the spot runs cut off by a replica that is gone and returns how many.
 func (u *KCandleIngestionUseCase) FailInterruptedWork(
-	executionContext context.Context, liveReplicaNames []string,
+	ctx context.Context, liveReplicaNames []string,
 ) (int, error) {
-	return u.historySyncs.FailInterrupted(executionContext, liveReplicaNames)
+	return u.historySyncs.FailInterrupted(ctx, liveReplicaNames)
 }
 
 // reachSymbolOnDemand validates and finds the symbol for the manual fetches and drops any presumed closure, since a manual request means the source should really be asked.
 func (u *KCandleIngestionUseCase) reachSymbolOnDemand(
-	executionContext context.Context, symbol string,
+	ctx context.Context, symbol string,
 ) (tradingsymbol.TradingSymbol, KCandleIngestionDomain, error) {
 	tradingSymbolDomain, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
 	if symbolError != nil {
@@ -188,7 +188,7 @@ func (u *KCandleIngestionUseCase) reachSymbolOnDemand(
 	}
 
 	registeredSymbol, isRegistered, findError := u.tradingSymbolReader.
-		FindBySymbol(executionContext, tradingSymbolDomain.Value())
+		FindBySymbol(ctx, tradingSymbolDomain.Value())
 	if findError != nil {
 		return tradingsymbol.TradingSymbol{}, KCandleIngestionDomain{}, findError
 	}
@@ -207,7 +207,7 @@ func (u *KCandleIngestionUseCase) reachSymbolOnDemand(
 
 // prepareRun reads the clock and watchlist once so the whole run shares one list and one "now"; rules are validated before storage is touched.
 func (u *KCandleIngestionUseCase) prepareRun(
-	executionContext context.Context,
+	ctx context.Context,
 ) ([]tradingsymbol.TradingSymbol, KCandleIngestionDomain, error) {
 	ingestionDomain, buildError := u.buildIngestionDomain()
 	if buildError != nil {
@@ -215,7 +215,7 @@ func (u *KCandleIngestionUseCase) prepareRun(
 	}
 
 	watchedSymbols, findError := u.tradingSymbolReader.ListWatched(
-		executionContext)
+		ctx)
 	if findError != nil {
 		return nil, KCandleIngestionDomain{}, findError
 	}
@@ -236,17 +236,17 @@ func (u *KCandleIngestionUseCase) buildIngestionDomain() (
 
 // backfillWindowOf asks from each symbol's latest stored candle, bounded by the lookback.
 func (u *KCandleIngestionUseCase) backfillWindowOf(
-	executionContext context.Context, ingestionDomain KCandleIngestionDomain,
+	ctx context.Context, ingestionDomain KCandleIngestionDomain,
 ) func(KCandleIngestionTargetVo) (market.KCandleFetchWindowVo, error) {
 	return func(target KCandleIngestionTargetVo) (market.KCandleFetchWindowVo, error) {
-		return u.ingester.BackfillWindow(executionContext, ingestionDomain, target)
+		return u.ingester.BackfillWindow(ctx, ingestionDomain, target)
 	}
 }
 
 // ingestSymbols runs every symbol concurrently with a plain WaitGroup, since an errgroup would cancel the others on one failure; each goroutine writes only its own result slot.
 // A symbol whose market is presumed closed for the day is reported without being asked about.
 func (u *KCandleIngestionUseCase) ingestSymbols(
-	executionContext context.Context,
+	ctx context.Context,
 	symbols []tradingsymbol.TradingSymbol,
 	ingestionDomain KCandleIngestionDomain,
 	windowOf func(target KCandleIngestionTargetVo) (market.KCandleFetchWindowVo, error),
@@ -268,7 +268,7 @@ func (u *KCandleIngestionUseCase) ingestSymbols(
 			}
 
 			symbolReports[index] = u.ingester.IngestWindow(
-				executionContext, ingestionDomain, target, windowOf)
+				ctx, ingestionDomain, target, windowOf)
 		})
 	}
 	waitGroup.Wait()

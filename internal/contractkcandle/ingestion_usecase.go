@@ -60,15 +60,15 @@ func NewContractKCandleIngestionUseCase(
 
 // RunScheduledRound fetches and upserts the newest closed candles for every watched contract, reporting per-contract failures instead of returning an error.
 func (u *ContractKCandleIngestionUseCase) RunScheduledRound(
-	executionContext context.Context,
+	ctx context.Context,
 ) (kcandle.KCandleIngestionReportDto, error) {
 	watchedSymbols, ingestionDomain, prepareError := u.prepareRun(
-		executionContext)
+		ctx)
 	if prepareError != nil {
 		return kcandle.KCandleIngestionReportDto{}, prepareError
 	}
 
-	return u.ingestSymbols(executionContext, watchedSymbols, ingestionDomain,
+	return u.ingestSymbols(ctx, watchedSymbols, ingestionDomain,
 		func(target kcandle.KCandleIngestionTargetVo) (market.KCandleFetchWindowVo, error) {
 			return ingestionDomain.ScheduledWindow(target.Symbol, target.Market.Value()), nil
 		}), nil
@@ -76,39 +76,39 @@ func (u *ContractKCandleIngestionUseCase) RunScheduledRound(
 
 // RunBackfill closes each watched contract's gap within the lookback; up-to-date contracts are not fetched.
 func (u *ContractKCandleIngestionUseCase) RunBackfill(
-	executionContext context.Context,
+	ctx context.Context,
 ) (kcandle.KCandleIngestionReportDto, error) {
 	watchedSymbols, ingestionDomain, prepareError := u.prepareRun(
-		executionContext)
+		ctx)
 	if prepareError != nil {
 		return kcandle.KCandleIngestionReportDto{}, prepareError
 	}
 
-	return u.ingestSymbols(executionContext, watchedSymbols, ingestionDomain,
-		u.backfillWindowOf(executionContext, ingestionDomain)), nil
+	return u.ingestSymbols(ctx, watchedSymbols, ingestionDomain,
+		u.backfillWindowOf(ctx, ingestionDomain)), nil
 }
 
 // CatchUpSymbol closes one contract's gap on demand; it looks the contract up by name because charts can open unwatched contracts.
 func (u *ContractKCandleIngestionUseCase) CatchUpSymbol(
-	executionContext context.Context, symbol string,
+	ctx context.Context, symbol string,
 ) (kcandle.KCandleIngestionReportDto, error) {
 	registeredSymbol, ingestionDomain, reachError := u.
-		reachSymbolOnDemand(executionContext, symbol)
+		reachSymbolOnDemand(ctx, symbol)
 	if reachError != nil {
 		return kcandle.KCandleIngestionReportDto{}, reachError
 	}
 
 	return u.ingestSymbols(
-		executionContext,
+		ctx,
 		[]tradingsymbol.ContractTradingSymbol{registeredSymbol},
 		ingestionDomain,
-		u.backfillWindowOf(executionContext, ingestionDomain),
+		u.backfillWindowOf(ctx, ingestionDomain),
 	), nil
 }
 
 // StartSymbolHistorySync validates and records a history sync (candles, then position statistics) and returns the run before fetching starts, since years of paced requests cannot hold a connection.
 func (u *ContractKCandleIngestionUseCase) StartSymbolHistorySync(
-	executionContext context.Context, syncDto kcandle.KCandleHistorySyncDto, ceilingDays int,
+	ctx context.Context, syncDto kcandle.KCandleHistorySyncDto, ceilingDays int,
 ) (ContractKCandleHistorySyncRunDto, error) {
 	lookback, lookbackError := kcandle.NewKCandleHistoryLookbackDomain(
 		syncDto.LookbackDays, ceilingDays)
@@ -117,7 +117,7 @@ func (u *ContractKCandleIngestionUseCase) StartSymbolHistorySync(
 	}
 
 	registeredSymbol, ingestionDomain, reachError := u.
-		reachSymbolOnDemand(executionContext, syncDto.Symbol)
+		reachSymbolOnDemand(ctx, syncDto.Symbol)
 	if reachError != nil {
 		return ContractKCandleHistorySyncRunDto{}, reachError
 	}
@@ -131,7 +131,7 @@ func (u *ContractKCandleIngestionUseCase) StartSymbolHistorySync(
 		ingestionDomain.CurrentTime(), lookback.Duration())
 
 	syncRun, startError := u.historySyncs.Start(
-		executionContext, ContractKCandleHistorySyncRun{
+		ctx, ContractKCandleHistorySyncRun{
 			Symbol:                     target.Symbol,
 			LookbackDays:               syncDto.LookbackDays,
 			Status:                     string(kcandle.KCandleHistorySyncRunning),
@@ -168,9 +168,9 @@ func (u *ContractKCandleIngestionUseCase) StartSymbolHistorySync(
 }
 
 func (u *ContractKCandleIngestionUseCase) GetSymbolHistorySync(
-	executionContext context.Context, id uint,
+	ctx context.Context, id uint,
 ) (ContractKCandleHistorySyncRunDto, error) {
-	syncRun, findError := u.historySyncs.Get(executionContext, id)
+	syncRun, findError := u.historySyncs.Get(ctx, id)
 	if findError != nil {
 		return ContractKCandleHistorySyncRunDto{}, findError
 	}
@@ -180,14 +180,14 @@ func (u *ContractKCandleIngestionUseCase) GetSymbolHistorySync(
 
 // FailInterruptedWork fails the contract runs cut off by a replica that is gone and returns how many.
 func (u *ContractKCandleIngestionUseCase) FailInterruptedWork(
-	executionContext context.Context, liveReplicaNames []string,
+	ctx context.Context, liveReplicaNames []string,
 ) (int, error) {
-	return u.historySyncs.FailInterrupted(executionContext, liveReplicaNames)
+	return u.historySyncs.FailInterrupted(ctx, liveReplicaNames)
 }
 
 // reachSymbolOnDemand validates the name, settles the rules and finds the registration for the on-demand fetches.
 func (u *ContractKCandleIngestionUseCase) reachSymbolOnDemand(
-	executionContext context.Context, symbol string,
+	ctx context.Context, symbol string,
 ) (tradingsymbol.ContractTradingSymbol, kcandle.KCandleIngestionDomain, error) {
 	contractSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
 	if symbolError != nil {
@@ -201,7 +201,7 @@ func (u *ContractKCandleIngestionUseCase) reachSymbolOnDemand(
 	}
 
 	registeredSymbol, isRegistered, findError := u.
-		contractTradingSymbolReader.FindBySymbol(executionContext, contractSymbol.Value())
+		contractTradingSymbolReader.FindBySymbol(ctx, contractSymbol.Value())
 	if findError != nil {
 		return tradingsymbol.ContractTradingSymbol{}, kcandle.KCandleIngestionDomain{}, findError
 	}
@@ -216,7 +216,7 @@ func (u *ContractKCandleIngestionUseCase) reachSymbolOnDemand(
 
 // prepareRun reads the clock and watchlist once so the whole run shares them.
 func (u *ContractKCandleIngestionUseCase) prepareRun(
-	executionContext context.Context,
+	ctx context.Context,
 ) ([]tradingsymbol.ContractTradingSymbol, kcandle.KCandleIngestionDomain, error) {
 	ingestionDomain, buildError := u.buildIngestionDomain()
 	if buildError != nil {
@@ -224,7 +224,7 @@ func (u *ContractKCandleIngestionUseCase) prepareRun(
 	}
 
 	watchedSymbols, findError := u.contractTradingSymbolReader.
-		ListWatched(executionContext)
+		ListWatched(ctx)
 	if findError != nil {
 		return nil, kcandle.KCandleIngestionDomain{}, findError
 	}
@@ -244,16 +244,16 @@ func (u *ContractKCandleIngestionUseCase) buildIngestionDomain() (
 
 // backfillWindowOf starts where each contract's history left off, capped by the lookback.
 func (u *ContractKCandleIngestionUseCase) backfillWindowOf(
-	executionContext context.Context, ingestionDomain kcandle.KCandleIngestionDomain,
+	ctx context.Context, ingestionDomain kcandle.KCandleIngestionDomain,
 ) func(kcandle.KCandleIngestionTargetVo) (market.KCandleFetchWindowVo, error) {
 	return func(target kcandle.KCandleIngestionTargetVo) (market.KCandleFetchWindowVo, error) {
-		return u.ingester.BackfillWindow(executionContext, ingestionDomain, target)
+		return u.ingester.BackfillWindow(ctx, ingestionDomain, target)
 	}
 }
 
 // ingestSymbols uses a plain WaitGroup, not errgroup, so one failing contract does not cancel the rest.
 func (u *ContractKCandleIngestionUseCase) ingestSymbols(
-	executionContext context.Context,
+	ctx context.Context,
 	symbols []tradingsymbol.ContractTradingSymbol,
 	ingestionDomain kcandle.KCandleIngestionDomain,
 	windowOf func(target kcandle.KCandleIngestionTargetVo) (market.KCandleFetchWindowVo, error),
@@ -264,7 +264,7 @@ func (u *ContractKCandleIngestionUseCase) ingestSymbols(
 	for index, symbol := range symbols {
 		waitGroup.Go(func() {
 			symbolReports[index] = u.ingester.IngestWindow(
-				executionContext, ingestionDomain, kcandle.KCandleIngestionTargetVo{
+				ctx, ingestionDomain, kcandle.KCandleIngestionTargetVo{
 					Symbol: symbol.Symbol, Market: u.roundTheClockMarket,
 				}, windowOf)
 		})

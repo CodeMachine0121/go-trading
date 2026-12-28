@@ -47,8 +47,8 @@ func (_m *MockChartDrawingBoardRepository) EXPECT() *MockChartDrawingBoardReposi
 }
 
 // FindByOwnerAndSymbol provides a mock function for the type MockChartDrawingBoardRepository
-func (_mock *MockChartDrawingBoardRepository) FindByOwnerAndSymbol(executionContext context.Context, ownerID uint, market string, symbol string) (ChartDrawingBoard, bool, error) {
-	ret := _mock.Called(executionContext, ownerID, market, symbol)
+func (_mock *MockChartDrawingBoardRepository) FindByOwnerAndSymbol(ctx context.Context, ownerID uint, market string, symbol string) (ChartDrawingBoard, bool, error) {
+	ret := _mock.Called(ctx, ownerID, market, symbol)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindByOwnerAndSymbol")
@@ -58,20 +58,20 @@ func (_mock *MockChartDrawingBoardRepository) FindByOwnerAndSymbol(executionCont
 	var r1 bool
 	var r2 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string, string) (ChartDrawingBoard, bool, error)); ok {
-		return returnFunc(executionContext, ownerID, market, symbol)
+		return returnFunc(ctx, ownerID, market, symbol)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string, string) ChartDrawingBoard); ok {
-		r0 = returnFunc(executionContext, ownerID, market, symbol)
+		r0 = returnFunc(ctx, ownerID, market, symbol)
 	} else {
 		r0 = ret.Get(0).(ChartDrawingBoard)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint, string, string) bool); ok {
-		r1 = returnFunc(executionContext, ownerID, market, symbol)
+		r1 = returnFunc(ctx, ownerID, market, symbol)
 	} else {
 		r1 = ret.Get(1).(bool)
 	}
 	if returnFunc, ok := ret.Get(2).(func(context.Context, uint, string, string) error); ok {
-		r2 = returnFunc(executionContext, ownerID, market, symbol)
+		r2 = returnFunc(ctx, ownerID, market, symbol)
 	} else {
 		r2 = ret.Error(2)
 	}
@@ -84,15 +84,15 @@ type MockChartDrawingBoardRepository_FindByOwnerAndSymbol_Call struct {
 }
 
 // FindByOwnerAndSymbol is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - ownerID uint
 //   - market string
 //   - symbol string
-func (_e *MockChartDrawingBoardRepository_Expecter) FindByOwnerAndSymbol(executionContext any, ownerID any, market any, symbol any) *MockChartDrawingBoardRepository_FindByOwnerAndSymbol_Call {
-	return &MockChartDrawingBoardRepository_FindByOwnerAndSymbol_Call{Call: _e.mock.On("FindByOwnerAndSymbol", executionContext, ownerID, market, symbol)}
+func (_e *MockChartDrawingBoardRepository_Expecter) FindByOwnerAndSymbol(ctx any, ownerID any, market any, symbol any) *MockChartDrawingBoardRepository_FindByOwnerAndSymbol_Call {
+	return &MockChartDrawingBoardRepository_FindByOwnerAndSymbol_Call{Call: _e.mock.On("FindByOwnerAndSymbol", ctx, ownerID, market, symbol)}
 }
 
-func (_c *MockChartDrawingBoardRepository_FindByOwnerAndSymbol_Call) Run(run func(executionContext context.Context, ownerID uint, market string, symbol string)) *MockChartDrawingBoardRepository_FindByOwnerAndSymbol_Call {
+func (_c *MockChartDrawingBoardRepository_FindByOwnerAndSymbol_Call) Run(run func(ctx context.Context, ownerID uint, market string, symbol string)) *MockChartDrawingBoardRepository_FindByOwnerAndSymbol_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -125,14 +125,14 @@ func (_c *MockChartDrawingBoardRepository_FindByOwnerAndSymbol_Call) Return(char
 	return _c
 }
 
-func (_c *MockChartDrawingBoardRepository_FindByOwnerAndSymbol_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint, market string, symbol string) (ChartDrawingBoard, bool, error)) *MockChartDrawingBoardRepository_FindByOwnerAndSymbol_Call {
+func (_c *MockChartDrawingBoardRepository_FindByOwnerAndSymbol_Call) RunAndReturn(run func(ctx context.Context, ownerID uint, market string, symbol string) (ChartDrawingBoard, bool, error)) *MockChartDrawingBoardRepository_FindByOwnerAndSymbol_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Save provides a mock function for the type MockChartDrawingBoardRepository
-func (_mock *MockChartDrawingBoardRepository) Save(executionContext context.Context, board ChartDrawingBoard, expectedRevision int64) (ChartDrawingBoard, error) {
-	ret := _mock.Called(executionContext, board, expectedRevision)
+func (_mock *MockChartDrawingBoardRepository) Save(ctx context.Context, board ChartDrawingBoard, expectedRevision int64) (ChartDrawingBoard, error) {
+	ret := _mock.Called(ctx, board, expectedRevision)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Save")
@@ -141,15 +141,15 @@ func (_mock *MockChartDrawingBoardRepository) Save(executionContext context.Cont
 	var r0 ChartDrawingBoard
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, ChartDrawingBoard, int64) (ChartDrawingBoard, error)); ok {
-		return returnFunc(executionContext, board, expectedRevision)
+		return returnFunc(ctx, board, expectedRevision)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, ChartDrawingBoard, int64) ChartDrawingBoard); ok {
-		r0 = returnFunc(executionContext, board, expectedRevision)
+		r0 = returnFunc(ctx, board, expectedRevision)
 	} else {
 		r0 = ret.Get(0).(ChartDrawingBoard)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, ChartDrawingBoard, int64) error); ok {
-		r1 = returnFunc(executionContext, board, expectedRevision)
+		r1 = returnFunc(ctx, board, expectedRevision)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -162,14 +162,14 @@ type MockChartDrawingBoardRepository_Save_Call struct {
 }
 
 // Save is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - board ChartDrawingBoard
 //   - expectedRevision int64
-func (_e *MockChartDrawingBoardRepository_Expecter) Save(executionContext any, board any, expectedRevision any) *MockChartDrawingBoardRepository_Save_Call {
-	return &MockChartDrawingBoardRepository_Save_Call{Call: _e.mock.On("Save", executionContext, board, expectedRevision)}
+func (_e *MockChartDrawingBoardRepository_Expecter) Save(ctx any, board any, expectedRevision any) *MockChartDrawingBoardRepository_Save_Call {
+	return &MockChartDrawingBoardRepository_Save_Call{Call: _e.mock.On("Save", ctx, board, expectedRevision)}
 }
 
-func (_c *MockChartDrawingBoardRepository_Save_Call) Run(run func(executionContext context.Context, board ChartDrawingBoard, expectedRevision int64)) *MockChartDrawingBoardRepository_Save_Call {
+func (_c *MockChartDrawingBoardRepository_Save_Call) Run(run func(ctx context.Context, board ChartDrawingBoard, expectedRevision int64)) *MockChartDrawingBoardRepository_Save_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -197,7 +197,7 @@ func (_c *MockChartDrawingBoardRepository_Save_Call) Return(chartDrawingBoard Ch
 	return _c
 }
 
-func (_c *MockChartDrawingBoardRepository_Save_Call) RunAndReturn(run func(executionContext context.Context, board ChartDrawingBoard, expectedRevision int64) (ChartDrawingBoard, error)) *MockChartDrawingBoardRepository_Save_Call {
+func (_c *MockChartDrawingBoardRepository_Save_Call) RunAndReturn(run func(ctx context.Context, board ChartDrawingBoard, expectedRevision int64) (ChartDrawingBoard, error)) *MockChartDrawingBoardRepository_Save_Call {
 	_c.Call.Return(run)
 	return _c
 }

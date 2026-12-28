@@ -34,7 +34,7 @@ func NewContractOrderFlowUseCase(
 
 // AttachFootprints returns the bars unchanged when the reach needs no order flow; otherwise every bar carries its footprint. A positive preparation allowance bounds the gathering: running out is ErrContractOrderFlowNotReady, and what was gathered is kept for next time.
 func (u *ContractOrderFlowUseCase) AttachFootprints(
-	executionContext context.Context,
+	ctx context.Context,
 	reach OrderFlowReachDomain,
 	bars []contractkcandle.ContractKCandleVo,
 	preparationAllowance time.Duration,
@@ -43,9 +43,9 @@ func (u *ContractOrderFlowUseCase) AttachFootprints(
 		return bars, nil
 	}
 
-	gatheringContext := executionContext
+	gatheringContext := ctx
 	if preparationAllowance > 0 {
-		boundedContext, stopGathering := context.WithTimeout(executionContext, preparationAllowance)
+		boundedContext, stopGathering := context.WithTimeout(ctx, preparationAllowance)
 		defer stopGathering()
 		gatheringContext = boundedContext
 	}
@@ -83,8 +83,8 @@ func (u *ContractOrderFlowUseCase) AttachFootprints(
 		// Judged by whose time ran out, never by the error's own kind: a venue connection timing out also reads as a deadline, and that is the venue failing, not the allowance.
 		switch {
 		// The caller's own deadline or cancellation is the caller's to report, e.g. a replay out of time.
-		case executionContext.Err() != nil:
-			return nil, executionContext.Err()
+		case ctx.Err() != nil:
+			return nil, ctx.Err()
 		case gatheringContext.Err() != nil:
 			return nil, fmt.Errorf("%w：%s 內沒能備齊", ErrContractOrderFlowNotReady, preparationAllowance)
 		case errors.Is(gatherError, ErrContractOrderFlowUnavailable):

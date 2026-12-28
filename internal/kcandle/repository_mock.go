@@ -50,8 +50,8 @@ func (_m *MockKCandleRepository) EXPECT() *MockKCandleRepository_Expecter {
 }
 
 // CountInRange provides a mock function for the type MockKCandleRepository
-func (_mock *MockKCandleRepository) CountInRange(executionContext context.Context, symbol string, startTime time.Time, endTime time.Time) (int, error) {
-	ret := _mock.Called(executionContext, symbol, startTime, endTime)
+func (_mock *MockKCandleRepository) CountInRange(ctx context.Context, symbol string, startTime time.Time, endTime time.Time) (int, error) {
+	ret := _mock.Called(ctx, symbol, startTime, endTime)
 
 	if len(ret) == 0 {
 		panic("no return value specified for CountInRange")
@@ -60,15 +60,15 @@ func (_mock *MockKCandleRepository) CountInRange(executionContext context.Contex
 	var r0 int
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Time, time.Time) (int, error)); ok {
-		return returnFunc(executionContext, symbol, startTime, endTime)
+		return returnFunc(ctx, symbol, startTime, endTime)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Time, time.Time) int); ok {
-		r0 = returnFunc(executionContext, symbol, startTime, endTime)
+		r0 = returnFunc(ctx, symbol, startTime, endTime)
 	} else {
 		r0 = ret.Get(0).(int)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, time.Time, time.Time) error); ok {
-		r1 = returnFunc(executionContext, symbol, startTime, endTime)
+		r1 = returnFunc(ctx, symbol, startTime, endTime)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -81,15 +81,15 @@ type MockKCandleRepository_CountInRange_Call struct {
 }
 
 // CountInRange is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - symbol string
 //   - startTime time.Time
 //   - endTime time.Time
-func (_e *MockKCandleRepository_Expecter) CountInRange(executionContext any, symbol any, startTime any, endTime any) *MockKCandleRepository_CountInRange_Call {
-	return &MockKCandleRepository_CountInRange_Call{Call: _e.mock.On("CountInRange", executionContext, symbol, startTime, endTime)}
+func (_e *MockKCandleRepository_Expecter) CountInRange(ctx any, symbol any, startTime any, endTime any) *MockKCandleRepository_CountInRange_Call {
+	return &MockKCandleRepository_CountInRange_Call{Call: _e.mock.On("CountInRange", ctx, symbol, startTime, endTime)}
 }
 
-func (_c *MockKCandleRepository_CountInRange_Call) Run(run func(executionContext context.Context, symbol string, startTime time.Time, endTime time.Time)) *MockKCandleRepository_CountInRange_Call {
+func (_c *MockKCandleRepository_CountInRange_Call) Run(run func(ctx context.Context, symbol string, startTime time.Time, endTime time.Time)) *MockKCandleRepository_CountInRange_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -122,14 +122,14 @@ func (_c *MockKCandleRepository_CountInRange_Call) Return(n int, err error) *Moc
 	return _c
 }
 
-func (_c *MockKCandleRepository_CountInRange_Call) RunAndReturn(run func(executionContext context.Context, symbol string, startTime time.Time, endTime time.Time) (int, error)) *MockKCandleRepository_CountInRange_Call {
+func (_c *MockKCandleRepository_CountInRange_Call) RunAndReturn(run func(ctx context.Context, symbol string, startTime time.Time, endTime time.Time) (int, error)) *MockKCandleRepository_CountInRange_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Delete provides a mock function for the type MockKCandleRepository
-func (_mock *MockKCandleRepository) Delete(executionContext context.Context, symbol string, openTime time.Time) error {
-	ret := _mock.Called(executionContext, symbol, openTime)
+func (_mock *MockKCandleRepository) Delete(ctx context.Context, symbol string, openTime time.Time) error {
+	ret := _mock.Called(ctx, symbol, openTime)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Delete")
@@ -137,7 +137,7 @@ func (_mock *MockKCandleRepository) Delete(executionContext context.Context, sym
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Time) error); ok {
-		r0 = returnFunc(executionContext, symbol, openTime)
+		r0 = returnFunc(ctx, symbol, openTime)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -150,14 +150,14 @@ type MockKCandleRepository_Delete_Call struct {
 }
 
 // Delete is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - symbol string
 //   - openTime time.Time
-func (_e *MockKCandleRepository_Expecter) Delete(executionContext any, symbol any, openTime any) *MockKCandleRepository_Delete_Call {
-	return &MockKCandleRepository_Delete_Call{Call: _e.mock.On("Delete", executionContext, symbol, openTime)}
+func (_e *MockKCandleRepository_Expecter) Delete(ctx any, symbol any, openTime any) *MockKCandleRepository_Delete_Call {
+	return &MockKCandleRepository_Delete_Call{Call: _e.mock.On("Delete", ctx, symbol, openTime)}
 }
 
-func (_c *MockKCandleRepository_Delete_Call) Run(run func(executionContext context.Context, symbol string, openTime time.Time)) *MockKCandleRepository_Delete_Call {
+func (_c *MockKCandleRepository_Delete_Call) Run(run func(ctx context.Context, symbol string, openTime time.Time)) *MockKCandleRepository_Delete_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -185,14 +185,14 @@ func (_c *MockKCandleRepository_Delete_Call) Return(err error) *MockKCandleRepos
 	return _c
 }
 
-func (_c *MockKCandleRepository_Delete_Call) RunAndReturn(run func(executionContext context.Context, symbol string, openTime time.Time) error) *MockKCandleRepository_Delete_Call {
+func (_c *MockKCandleRepository_Delete_Call) RunAndReturn(run func(ctx context.Context, symbol string, openTime time.Time) error) *MockKCandleRepository_Delete_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // FindBySymbolAndOpenTime provides a mock function for the type MockKCandleRepository
-func (_mock *MockKCandleRepository) FindBySymbolAndOpenTime(executionContext context.Context, symbol string, openTime time.Time) (KCandle, error) {
-	ret := _mock.Called(executionContext, symbol, openTime)
+func (_mock *MockKCandleRepository) FindBySymbolAndOpenTime(ctx context.Context, symbol string, openTime time.Time) (KCandle, error) {
+	ret := _mock.Called(ctx, symbol, openTime)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindBySymbolAndOpenTime")
@@ -201,15 +201,15 @@ func (_mock *MockKCandleRepository) FindBySymbolAndOpenTime(executionContext con
 	var r0 KCandle
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Time) (KCandle, error)); ok {
-		return returnFunc(executionContext, symbol, openTime)
+		return returnFunc(ctx, symbol, openTime)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Time) KCandle); ok {
-		r0 = returnFunc(executionContext, symbol, openTime)
+		r0 = returnFunc(ctx, symbol, openTime)
 	} else {
 		r0 = ret.Get(0).(KCandle)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, time.Time) error); ok {
-		r1 = returnFunc(executionContext, symbol, openTime)
+		r1 = returnFunc(ctx, symbol, openTime)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -222,14 +222,14 @@ type MockKCandleRepository_FindBySymbolAndOpenTime_Call struct {
 }
 
 // FindBySymbolAndOpenTime is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - symbol string
 //   - openTime time.Time
-func (_e *MockKCandleRepository_Expecter) FindBySymbolAndOpenTime(executionContext any, symbol any, openTime any) *MockKCandleRepository_FindBySymbolAndOpenTime_Call {
-	return &MockKCandleRepository_FindBySymbolAndOpenTime_Call{Call: _e.mock.On("FindBySymbolAndOpenTime", executionContext, symbol, openTime)}
+func (_e *MockKCandleRepository_Expecter) FindBySymbolAndOpenTime(ctx any, symbol any, openTime any) *MockKCandleRepository_FindBySymbolAndOpenTime_Call {
+	return &MockKCandleRepository_FindBySymbolAndOpenTime_Call{Call: _e.mock.On("FindBySymbolAndOpenTime", ctx, symbol, openTime)}
 }
 
-func (_c *MockKCandleRepository_FindBySymbolAndOpenTime_Call) Run(run func(executionContext context.Context, symbol string, openTime time.Time)) *MockKCandleRepository_FindBySymbolAndOpenTime_Call {
+func (_c *MockKCandleRepository_FindBySymbolAndOpenTime_Call) Run(run func(ctx context.Context, symbol string, openTime time.Time)) *MockKCandleRepository_FindBySymbolAndOpenTime_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -257,14 +257,14 @@ func (_c *MockKCandleRepository_FindBySymbolAndOpenTime_Call) Return(kCandle KCa
 	return _c
 }
 
-func (_c *MockKCandleRepository_FindBySymbolAndOpenTime_Call) RunAndReturn(run func(executionContext context.Context, symbol string, openTime time.Time) (KCandle, error)) *MockKCandleRepository_FindBySymbolAndOpenTime_Call {
+func (_c *MockKCandleRepository_FindBySymbolAndOpenTime_Call) RunAndReturn(run func(ctx context.Context, symbol string, openTime time.Time) (KCandle, error)) *MockKCandleRepository_FindBySymbolAndOpenTime_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // FindPriceExtremesInRange provides a mock function for the type MockKCandleRepository
-func (_mock *MockKCandleRepository) FindPriceExtremesInRange(executionContext context.Context, symbol string, startTime time.Time, endTime time.Time) (PriceExtremesVo, error) {
-	ret := _mock.Called(executionContext, symbol, startTime, endTime)
+func (_mock *MockKCandleRepository) FindPriceExtremesInRange(ctx context.Context, symbol string, startTime time.Time, endTime time.Time) (PriceExtremesVo, error) {
+	ret := _mock.Called(ctx, symbol, startTime, endTime)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindPriceExtremesInRange")
@@ -273,15 +273,15 @@ func (_mock *MockKCandleRepository) FindPriceExtremesInRange(executionContext co
 	var r0 PriceExtremesVo
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Time, time.Time) (PriceExtremesVo, error)); ok {
-		return returnFunc(executionContext, symbol, startTime, endTime)
+		return returnFunc(ctx, symbol, startTime, endTime)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Time, time.Time) PriceExtremesVo); ok {
-		r0 = returnFunc(executionContext, symbol, startTime, endTime)
+		r0 = returnFunc(ctx, symbol, startTime, endTime)
 	} else {
 		r0 = ret.Get(0).(PriceExtremesVo)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, time.Time, time.Time) error); ok {
-		r1 = returnFunc(executionContext, symbol, startTime, endTime)
+		r1 = returnFunc(ctx, symbol, startTime, endTime)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -294,15 +294,15 @@ type MockKCandleRepository_FindPriceExtremesInRange_Call struct {
 }
 
 // FindPriceExtremesInRange is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - symbol string
 //   - startTime time.Time
 //   - endTime time.Time
-func (_e *MockKCandleRepository_Expecter) FindPriceExtremesInRange(executionContext any, symbol any, startTime any, endTime any) *MockKCandleRepository_FindPriceExtremesInRange_Call {
-	return &MockKCandleRepository_FindPriceExtremesInRange_Call{Call: _e.mock.On("FindPriceExtremesInRange", executionContext, symbol, startTime, endTime)}
+func (_e *MockKCandleRepository_Expecter) FindPriceExtremesInRange(ctx any, symbol any, startTime any, endTime any) *MockKCandleRepository_FindPriceExtremesInRange_Call {
+	return &MockKCandleRepository_FindPriceExtremesInRange_Call{Call: _e.mock.On("FindPriceExtremesInRange", ctx, symbol, startTime, endTime)}
 }
 
-func (_c *MockKCandleRepository_FindPriceExtremesInRange_Call) Run(run func(executionContext context.Context, symbol string, startTime time.Time, endTime time.Time)) *MockKCandleRepository_FindPriceExtremesInRange_Call {
+func (_c *MockKCandleRepository_FindPriceExtremesInRange_Call) Run(run func(ctx context.Context, symbol string, startTime time.Time, endTime time.Time)) *MockKCandleRepository_FindPriceExtremesInRange_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -335,14 +335,14 @@ func (_c *MockKCandleRepository_FindPriceExtremesInRange_Call) Return(priceExtre
 	return _c
 }
 
-func (_c *MockKCandleRepository_FindPriceExtremesInRange_Call) RunAndReturn(run func(executionContext context.Context, symbol string, startTime time.Time, endTime time.Time) (PriceExtremesVo, error)) *MockKCandleRepository_FindPriceExtremesInRange_Call {
+func (_c *MockKCandleRepository_FindPriceExtremesInRange_Call) RunAndReturn(run func(ctx context.Context, symbol string, startTime time.Time, endTime time.Time) (PriceExtremesVo, error)) *MockKCandleRepository_FindPriceExtremesInRange_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListDistinctSymbols provides a mock function for the type MockKCandleRepository
-func (_mock *MockKCandleRepository) ListDistinctSymbols(executionContext context.Context) ([]string, error) {
-	ret := _mock.Called(executionContext)
+func (_mock *MockKCandleRepository) ListDistinctSymbols(ctx context.Context) ([]string, error) {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListDistinctSymbols")
@@ -351,17 +351,17 @@ func (_mock *MockKCandleRepository) ListDistinctSymbols(executionContext context
 	var r0 []string
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]string, error)); ok {
-		return returnFunc(executionContext)
+		return returnFunc(ctx)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context) []string); ok {
-		r0 = returnFunc(executionContext)
+		r0 = returnFunc(ctx)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]string)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
-		r1 = returnFunc(executionContext)
+		r1 = returnFunc(ctx)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -374,12 +374,12 @@ type MockKCandleRepository_ListDistinctSymbols_Call struct {
 }
 
 // ListDistinctSymbols is a helper method to define mock.On call
-//   - executionContext context.Context
-func (_e *MockKCandleRepository_Expecter) ListDistinctSymbols(executionContext any) *MockKCandleRepository_ListDistinctSymbols_Call {
-	return &MockKCandleRepository_ListDistinctSymbols_Call{Call: _e.mock.On("ListDistinctSymbols", executionContext)}
+//   - ctx context.Context
+func (_e *MockKCandleRepository_Expecter) ListDistinctSymbols(ctx any) *MockKCandleRepository_ListDistinctSymbols_Call {
+	return &MockKCandleRepository_ListDistinctSymbols_Call{Call: _e.mock.On("ListDistinctSymbols", ctx)}
 }
 
-func (_c *MockKCandleRepository_ListDistinctSymbols_Call) Run(run func(executionContext context.Context)) *MockKCandleRepository_ListDistinctSymbols_Call {
+func (_c *MockKCandleRepository_ListDistinctSymbols_Call) Run(run func(ctx context.Context)) *MockKCandleRepository_ListDistinctSymbols_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -397,14 +397,14 @@ func (_c *MockKCandleRepository_ListDistinctSymbols_Call) Return(strings []strin
 	return _c
 }
 
-func (_c *MockKCandleRepository_ListDistinctSymbols_Call) RunAndReturn(run func(executionContext context.Context) ([]string, error)) *MockKCandleRepository_ListDistinctSymbols_Call {
+func (_c *MockKCandleRepository_ListDistinctSymbols_Call) RunAndReturn(run func(ctx context.Context) ([]string, error)) *MockKCandleRepository_ListDistinctSymbols_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListInRange provides a mock function for the type MockKCandleRepository
-func (_mock *MockKCandleRepository) ListInRange(executionContext context.Context, query KCandleQueryDomain, limit int) ([]KCandle, error) {
-	ret := _mock.Called(executionContext, query, limit)
+func (_mock *MockKCandleRepository) ListInRange(ctx context.Context, query KCandleQueryDomain, limit int) ([]KCandle, error) {
+	ret := _mock.Called(ctx, query, limit)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListInRange")
@@ -413,17 +413,17 @@ func (_mock *MockKCandleRepository) ListInRange(executionContext context.Context
 	var r0 []KCandle
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, KCandleQueryDomain, int) ([]KCandle, error)); ok {
-		return returnFunc(executionContext, query, limit)
+		return returnFunc(ctx, query, limit)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, KCandleQueryDomain, int) []KCandle); ok {
-		r0 = returnFunc(executionContext, query, limit)
+		r0 = returnFunc(ctx, query, limit)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]KCandle)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, KCandleQueryDomain, int) error); ok {
-		r1 = returnFunc(executionContext, query, limit)
+		r1 = returnFunc(ctx, query, limit)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -436,14 +436,14 @@ type MockKCandleRepository_ListInRange_Call struct {
 }
 
 // ListInRange is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - query KCandleQueryDomain
 //   - limit int
-func (_e *MockKCandleRepository_Expecter) ListInRange(executionContext any, query any, limit any) *MockKCandleRepository_ListInRange_Call {
-	return &MockKCandleRepository_ListInRange_Call{Call: _e.mock.On("ListInRange", executionContext, query, limit)}
+func (_e *MockKCandleRepository_Expecter) ListInRange(ctx any, query any, limit any) *MockKCandleRepository_ListInRange_Call {
+	return &MockKCandleRepository_ListInRange_Call{Call: _e.mock.On("ListInRange", ctx, query, limit)}
 }
 
-func (_c *MockKCandleRepository_ListInRange_Call) Run(run func(executionContext context.Context, query KCandleQueryDomain, limit int)) *MockKCandleRepository_ListInRange_Call {
+func (_c *MockKCandleRepository_ListInRange_Call) Run(run func(ctx context.Context, query KCandleQueryDomain, limit int)) *MockKCandleRepository_ListInRange_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -471,14 +471,14 @@ func (_c *MockKCandleRepository_ListInRange_Call) Return(kCandles []KCandle, err
 	return _c
 }
 
-func (_c *MockKCandleRepository_ListInRange_Call) RunAndReturn(run func(executionContext context.Context, query KCandleQueryDomain, limit int) ([]KCandle, error)) *MockKCandleRepository_ListInRange_Call {
+func (_c *MockKCandleRepository_ListInRange_Call) RunAndReturn(run func(ctx context.Context, query KCandleQueryDomain, limit int) ([]KCandle, error)) *MockKCandleRepository_ListInRange_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListLatest provides a mock function for the type MockKCandleRepository
-func (_mock *MockKCandleRepository) ListLatest(executionContext context.Context, symbol string, limit int) ([]KCandle, error) {
-	ret := _mock.Called(executionContext, symbol, limit)
+func (_mock *MockKCandleRepository) ListLatest(ctx context.Context, symbol string, limit int) ([]KCandle, error) {
+	ret := _mock.Called(ctx, symbol, limit)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListLatest")
@@ -487,17 +487,17 @@ func (_mock *MockKCandleRepository) ListLatest(executionContext context.Context,
 	var r0 []KCandle
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, int) ([]KCandle, error)); ok {
-		return returnFunc(executionContext, symbol, limit)
+		return returnFunc(ctx, symbol, limit)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, int) []KCandle); ok {
-		r0 = returnFunc(executionContext, symbol, limit)
+		r0 = returnFunc(ctx, symbol, limit)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]KCandle)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, int) error); ok {
-		r1 = returnFunc(executionContext, symbol, limit)
+		r1 = returnFunc(ctx, symbol, limit)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -510,14 +510,14 @@ type MockKCandleRepository_ListLatest_Call struct {
 }
 
 // ListLatest is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - symbol string
 //   - limit int
-func (_e *MockKCandleRepository_Expecter) ListLatest(executionContext any, symbol any, limit any) *MockKCandleRepository_ListLatest_Call {
-	return &MockKCandleRepository_ListLatest_Call{Call: _e.mock.On("ListLatest", executionContext, symbol, limit)}
+func (_e *MockKCandleRepository_Expecter) ListLatest(ctx any, symbol any, limit any) *MockKCandleRepository_ListLatest_Call {
+	return &MockKCandleRepository_ListLatest_Call{Call: _e.mock.On("ListLatest", ctx, symbol, limit)}
 }
 
-func (_c *MockKCandleRepository_ListLatest_Call) Run(run func(executionContext context.Context, symbol string, limit int)) *MockKCandleRepository_ListLatest_Call {
+func (_c *MockKCandleRepository_ListLatest_Call) Run(run func(ctx context.Context, symbol string, limit int)) *MockKCandleRepository_ListLatest_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -545,14 +545,14 @@ func (_c *MockKCandleRepository_ListLatest_Call) Return(kCandles []KCandle, err 
 	return _c
 }
 
-func (_c *MockKCandleRepository_ListLatest_Call) RunAndReturn(run func(executionContext context.Context, symbol string, limit int) ([]KCandle, error)) *MockKCandleRepository_ListLatest_Call {
+func (_c *MockKCandleRepository_ListLatest_Call) RunAndReturn(run func(ctx context.Context, symbol string, limit int) ([]KCandle, error)) *MockKCandleRepository_ListLatest_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListLatestBefore provides a mock function for the type MockKCandleRepository
-func (_mock *MockKCandleRepository) ListLatestBefore(executionContext context.Context, symbol string, cutoffTime time.Time, limit int) ([]KCandle, error) {
-	ret := _mock.Called(executionContext, symbol, cutoffTime, limit)
+func (_mock *MockKCandleRepository) ListLatestBefore(ctx context.Context, symbol string, cutoffTime time.Time, limit int) ([]KCandle, error) {
+	ret := _mock.Called(ctx, symbol, cutoffTime, limit)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListLatestBefore")
@@ -561,17 +561,17 @@ func (_mock *MockKCandleRepository) ListLatestBefore(executionContext context.Co
 	var r0 []KCandle
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Time, int) ([]KCandle, error)); ok {
-		return returnFunc(executionContext, symbol, cutoffTime, limit)
+		return returnFunc(ctx, symbol, cutoffTime, limit)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Time, int) []KCandle); ok {
-		r0 = returnFunc(executionContext, symbol, cutoffTime, limit)
+		r0 = returnFunc(ctx, symbol, cutoffTime, limit)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]KCandle)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, time.Time, int) error); ok {
-		r1 = returnFunc(executionContext, symbol, cutoffTime, limit)
+		r1 = returnFunc(ctx, symbol, cutoffTime, limit)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -584,15 +584,15 @@ type MockKCandleRepository_ListLatestBefore_Call struct {
 }
 
 // ListLatestBefore is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - symbol string
 //   - cutoffTime time.Time
 //   - limit int
-func (_e *MockKCandleRepository_Expecter) ListLatestBefore(executionContext any, symbol any, cutoffTime any, limit any) *MockKCandleRepository_ListLatestBefore_Call {
-	return &MockKCandleRepository_ListLatestBefore_Call{Call: _e.mock.On("ListLatestBefore", executionContext, symbol, cutoffTime, limit)}
+func (_e *MockKCandleRepository_Expecter) ListLatestBefore(ctx any, symbol any, cutoffTime any, limit any) *MockKCandleRepository_ListLatestBefore_Call {
+	return &MockKCandleRepository_ListLatestBefore_Call{Call: _e.mock.On("ListLatestBefore", ctx, symbol, cutoffTime, limit)}
 }
 
-func (_c *MockKCandleRepository_ListLatestBefore_Call) Run(run func(executionContext context.Context, symbol string, cutoffTime time.Time, limit int)) *MockKCandleRepository_ListLatestBefore_Call {
+func (_c *MockKCandleRepository_ListLatestBefore_Call) Run(run func(ctx context.Context, symbol string, cutoffTime time.Time, limit int)) *MockKCandleRepository_ListLatestBefore_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -625,14 +625,14 @@ func (_c *MockKCandleRepository_ListLatestBefore_Call) Return(kCandles []KCandle
 	return _c
 }
 
-func (_c *MockKCandleRepository_ListLatestBefore_Call) RunAndReturn(run func(executionContext context.Context, symbol string, cutoffTime time.Time, limit int) ([]KCandle, error)) *MockKCandleRepository_ListLatestBefore_Call {
+func (_c *MockKCandleRepository_ListLatestBefore_Call) RunAndReturn(run func(ctx context.Context, symbol string, cutoffTime time.Time, limit int) ([]KCandle, error)) *MockKCandleRepository_ListLatestBefore_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListLatestBySymbols provides a mock function for the type MockKCandleRepository
-func (_mock *MockKCandleRepository) ListLatestBySymbols(executionContext context.Context, symbols []string) ([]KCandle, error) {
-	ret := _mock.Called(executionContext, symbols)
+func (_mock *MockKCandleRepository) ListLatestBySymbols(ctx context.Context, symbols []string) ([]KCandle, error) {
+	ret := _mock.Called(ctx, symbols)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListLatestBySymbols")
@@ -641,17 +641,17 @@ func (_mock *MockKCandleRepository) ListLatestBySymbols(executionContext context
 	var r0 []KCandle
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) ([]KCandle, error)); ok {
-		return returnFunc(executionContext, symbols)
+		return returnFunc(ctx, symbols)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) []KCandle); ok {
-		r0 = returnFunc(executionContext, symbols)
+		r0 = returnFunc(ctx, symbols)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]KCandle)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, []string) error); ok {
-		r1 = returnFunc(executionContext, symbols)
+		r1 = returnFunc(ctx, symbols)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -664,13 +664,13 @@ type MockKCandleRepository_ListLatestBySymbols_Call struct {
 }
 
 // ListLatestBySymbols is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - symbols []string
-func (_e *MockKCandleRepository_Expecter) ListLatestBySymbols(executionContext any, symbols any) *MockKCandleRepository_ListLatestBySymbols_Call {
-	return &MockKCandleRepository_ListLatestBySymbols_Call{Call: _e.mock.On("ListLatestBySymbols", executionContext, symbols)}
+func (_e *MockKCandleRepository_Expecter) ListLatestBySymbols(ctx any, symbols any) *MockKCandleRepository_ListLatestBySymbols_Call {
+	return &MockKCandleRepository_ListLatestBySymbols_Call{Call: _e.mock.On("ListLatestBySymbols", ctx, symbols)}
 }
 
-func (_c *MockKCandleRepository_ListLatestBySymbols_Call) Run(run func(executionContext context.Context, symbols []string)) *MockKCandleRepository_ListLatestBySymbols_Call {
+func (_c *MockKCandleRepository_ListLatestBySymbols_Call) Run(run func(ctx context.Context, symbols []string)) *MockKCandleRepository_ListLatestBySymbols_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -693,14 +693,14 @@ func (_c *MockKCandleRepository_ListLatestBySymbols_Call) Return(kCandles []KCan
 	return _c
 }
 
-func (_c *MockKCandleRepository_ListLatestBySymbols_Call) RunAndReturn(run func(executionContext context.Context, symbols []string) ([]KCandle, error)) *MockKCandleRepository_ListLatestBySymbols_Call {
+func (_c *MockKCandleRepository_ListLatestBySymbols_Call) RunAndReturn(run func(ctx context.Context, symbols []string) ([]KCandle, error)) *MockKCandleRepository_ListLatestBySymbols_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Save provides a mock function for the type MockKCandleRepository
-func (_mock *MockKCandleRepository) Save(executionContext context.Context, kCandle KCandle) (KCandle, error) {
-	ret := _mock.Called(executionContext, kCandle)
+func (_mock *MockKCandleRepository) Save(ctx context.Context, kCandle KCandle) (KCandle, error) {
+	ret := _mock.Called(ctx, kCandle)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Save")
@@ -709,15 +709,15 @@ func (_mock *MockKCandleRepository) Save(executionContext context.Context, kCand
 	var r0 KCandle
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, KCandle) (KCandle, error)); ok {
-		return returnFunc(executionContext, kCandle)
+		return returnFunc(ctx, kCandle)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, KCandle) KCandle); ok {
-		r0 = returnFunc(executionContext, kCandle)
+		r0 = returnFunc(ctx, kCandle)
 	} else {
 		r0 = ret.Get(0).(KCandle)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, KCandle) error); ok {
-		r1 = returnFunc(executionContext, kCandle)
+		r1 = returnFunc(ctx, kCandle)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -730,13 +730,13 @@ type MockKCandleRepository_Save_Call struct {
 }
 
 // Save is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - kCandle KCandle
-func (_e *MockKCandleRepository_Expecter) Save(executionContext any, kCandle any) *MockKCandleRepository_Save_Call {
-	return &MockKCandleRepository_Save_Call{Call: _e.mock.On("Save", executionContext, kCandle)}
+func (_e *MockKCandleRepository_Expecter) Save(ctx any, kCandle any) *MockKCandleRepository_Save_Call {
+	return &MockKCandleRepository_Save_Call{Call: _e.mock.On("Save", ctx, kCandle)}
 }
 
-func (_c *MockKCandleRepository_Save_Call) Run(run func(executionContext context.Context, kCandle KCandle)) *MockKCandleRepository_Save_Call {
+func (_c *MockKCandleRepository_Save_Call) Run(run func(ctx context.Context, kCandle KCandle)) *MockKCandleRepository_Save_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -759,14 +759,14 @@ func (_c *MockKCandleRepository_Save_Call) Return(kCandle1 KCandle, err error) *
 	return _c
 }
 
-func (_c *MockKCandleRepository_Save_Call) RunAndReturn(run func(executionContext context.Context, kCandle KCandle) (KCandle, error)) *MockKCandleRepository_Save_Call {
+func (_c *MockKCandleRepository_Save_Call) RunAndReturn(run func(ctx context.Context, kCandle KCandle) (KCandle, error)) *MockKCandleRepository_Save_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SaveAllIfAbsent provides a mock function for the type MockKCandleRepository
-func (_mock *MockKCandleRepository) SaveAllIfAbsent(executionContext context.Context, kCandles []KCandle) (int, error) {
-	ret := _mock.Called(executionContext, kCandles)
+func (_mock *MockKCandleRepository) SaveAllIfAbsent(ctx context.Context, kCandles []KCandle) (int, error) {
+	ret := _mock.Called(ctx, kCandles)
 
 	if len(ret) == 0 {
 		panic("no return value specified for SaveAllIfAbsent")
@@ -775,15 +775,15 @@ func (_mock *MockKCandleRepository) SaveAllIfAbsent(executionContext context.Con
 	var r0 int
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, []KCandle) (int, error)); ok {
-		return returnFunc(executionContext, kCandles)
+		return returnFunc(ctx, kCandles)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, []KCandle) int); ok {
-		r0 = returnFunc(executionContext, kCandles)
+		r0 = returnFunc(ctx, kCandles)
 	} else {
 		r0 = ret.Get(0).(int)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, []KCandle) error); ok {
-		r1 = returnFunc(executionContext, kCandles)
+		r1 = returnFunc(ctx, kCandles)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -796,13 +796,13 @@ type MockKCandleRepository_SaveAllIfAbsent_Call struct {
 }
 
 // SaveAllIfAbsent is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - kCandles []KCandle
-func (_e *MockKCandleRepository_Expecter) SaveAllIfAbsent(executionContext any, kCandles any) *MockKCandleRepository_SaveAllIfAbsent_Call {
-	return &MockKCandleRepository_SaveAllIfAbsent_Call{Call: _e.mock.On("SaveAllIfAbsent", executionContext, kCandles)}
+func (_e *MockKCandleRepository_Expecter) SaveAllIfAbsent(ctx any, kCandles any) *MockKCandleRepository_SaveAllIfAbsent_Call {
+	return &MockKCandleRepository_SaveAllIfAbsent_Call{Call: _e.mock.On("SaveAllIfAbsent", ctx, kCandles)}
 }
 
-func (_c *MockKCandleRepository_SaveAllIfAbsent_Call) Run(run func(executionContext context.Context, kCandles []KCandle)) *MockKCandleRepository_SaveAllIfAbsent_Call {
+func (_c *MockKCandleRepository_SaveAllIfAbsent_Call) Run(run func(ctx context.Context, kCandles []KCandle)) *MockKCandleRepository_SaveAllIfAbsent_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -825,14 +825,14 @@ func (_c *MockKCandleRepository_SaveAllIfAbsent_Call) Return(n int, err error) *
 	return _c
 }
 
-func (_c *MockKCandleRepository_SaveAllIfAbsent_Call) RunAndReturn(run func(executionContext context.Context, kCandles []KCandle) (int, error)) *MockKCandleRepository_SaveAllIfAbsent_Call {
+func (_c *MockKCandleRepository_SaveAllIfAbsent_Call) RunAndReturn(run func(ctx context.Context, kCandles []KCandle) (int, error)) *MockKCandleRepository_SaveAllIfAbsent_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Update provides a mock function for the type MockKCandleRepository
-func (_mock *MockKCandleRepository) Update(executionContext context.Context, kCandle KCandle) (KCandle, error) {
-	ret := _mock.Called(executionContext, kCandle)
+func (_mock *MockKCandleRepository) Update(ctx context.Context, kCandle KCandle) (KCandle, error) {
+	ret := _mock.Called(ctx, kCandle)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Update")
@@ -841,15 +841,15 @@ func (_mock *MockKCandleRepository) Update(executionContext context.Context, kCa
 	var r0 KCandle
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, KCandle) (KCandle, error)); ok {
-		return returnFunc(executionContext, kCandle)
+		return returnFunc(ctx, kCandle)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, KCandle) KCandle); ok {
-		r0 = returnFunc(executionContext, kCandle)
+		r0 = returnFunc(ctx, kCandle)
 	} else {
 		r0 = ret.Get(0).(KCandle)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, KCandle) error); ok {
-		r1 = returnFunc(executionContext, kCandle)
+		r1 = returnFunc(ctx, kCandle)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -862,13 +862,13 @@ type MockKCandleRepository_Update_Call struct {
 }
 
 // Update is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - kCandle KCandle
-func (_e *MockKCandleRepository_Expecter) Update(executionContext any, kCandle any) *MockKCandleRepository_Update_Call {
-	return &MockKCandleRepository_Update_Call{Call: _e.mock.On("Update", executionContext, kCandle)}
+func (_e *MockKCandleRepository_Expecter) Update(ctx any, kCandle any) *MockKCandleRepository_Update_Call {
+	return &MockKCandleRepository_Update_Call{Call: _e.mock.On("Update", ctx, kCandle)}
 }
 
-func (_c *MockKCandleRepository_Update_Call) Run(run func(executionContext context.Context, kCandle KCandle)) *MockKCandleRepository_Update_Call {
+func (_c *MockKCandleRepository_Update_Call) Run(run func(ctx context.Context, kCandle KCandle)) *MockKCandleRepository_Update_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -891,7 +891,7 @@ func (_c *MockKCandleRepository_Update_Call) Return(kCandle1 KCandle, err error)
 	return _c
 }
 
-func (_c *MockKCandleRepository_Update_Call) RunAndReturn(run func(executionContext context.Context, kCandle KCandle) (KCandle, error)) *MockKCandleRepository_Update_Call {
+func (_c *MockKCandleRepository_Update_Call) RunAndReturn(run func(ctx context.Context, kCandle KCandle) (KCandle, error)) *MockKCandleRepository_Update_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -933,8 +933,8 @@ func (_m *MockKCandleSummaryDayRepository) EXPECT() *MockKCandleSummaryDayReposi
 }
 
 // ListDaysInRange provides a mock function for the type MockKCandleSummaryDayRepository
-func (_mock *MockKCandleSummaryDayRepository) ListDaysInRange(executionContext context.Context, symbol string, interval market.AggregationIntervalVo, startTime time.Time, endTime time.Time) ([]KCandleSummaryDay, error) {
-	ret := _mock.Called(executionContext, symbol, interval, startTime, endTime)
+func (_mock *MockKCandleSummaryDayRepository) ListDaysInRange(ctx context.Context, symbol string, interval market.AggregationIntervalVo, startTime time.Time, endTime time.Time) ([]KCandleSummaryDay, error) {
+	ret := _mock.Called(ctx, symbol, interval, startTime, endTime)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListDaysInRange")
@@ -943,17 +943,17 @@ func (_mock *MockKCandleSummaryDayRepository) ListDaysInRange(executionContext c
 	var r0 []KCandleSummaryDay
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, market.AggregationIntervalVo, time.Time, time.Time) ([]KCandleSummaryDay, error)); ok {
-		return returnFunc(executionContext, symbol, interval, startTime, endTime)
+		return returnFunc(ctx, symbol, interval, startTime, endTime)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, market.AggregationIntervalVo, time.Time, time.Time) []KCandleSummaryDay); ok {
-		r0 = returnFunc(executionContext, symbol, interval, startTime, endTime)
+		r0 = returnFunc(ctx, symbol, interval, startTime, endTime)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]KCandleSummaryDay)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, market.AggregationIntervalVo, time.Time, time.Time) error); ok {
-		r1 = returnFunc(executionContext, symbol, interval, startTime, endTime)
+		r1 = returnFunc(ctx, symbol, interval, startTime, endTime)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -966,16 +966,16 @@ type MockKCandleSummaryDayRepository_ListDaysInRange_Call struct {
 }
 
 // ListDaysInRange is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - symbol string
 //   - interval market.AggregationIntervalVo
 //   - startTime time.Time
 //   - endTime time.Time
-func (_e *MockKCandleSummaryDayRepository_Expecter) ListDaysInRange(executionContext any, symbol any, interval any, startTime any, endTime any) *MockKCandleSummaryDayRepository_ListDaysInRange_Call {
-	return &MockKCandleSummaryDayRepository_ListDaysInRange_Call{Call: _e.mock.On("ListDaysInRange", executionContext, symbol, interval, startTime, endTime)}
+func (_e *MockKCandleSummaryDayRepository_Expecter) ListDaysInRange(ctx any, symbol any, interval any, startTime any, endTime any) *MockKCandleSummaryDayRepository_ListDaysInRange_Call {
+	return &MockKCandleSummaryDayRepository_ListDaysInRange_Call{Call: _e.mock.On("ListDaysInRange", ctx, symbol, interval, startTime, endTime)}
 }
 
-func (_c *MockKCandleSummaryDayRepository_ListDaysInRange_Call) Run(run func(executionContext context.Context, symbol string, interval market.AggregationIntervalVo, startTime time.Time, endTime time.Time)) *MockKCandleSummaryDayRepository_ListDaysInRange_Call {
+func (_c *MockKCandleSummaryDayRepository_ListDaysInRange_Call) Run(run func(ctx context.Context, symbol string, interval market.AggregationIntervalVo, startTime time.Time, endTime time.Time)) *MockKCandleSummaryDayRepository_ListDaysInRange_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1013,14 +1013,14 @@ func (_c *MockKCandleSummaryDayRepository_ListDaysInRange_Call) Return(kCandleSu
 	return _c
 }
 
-func (_c *MockKCandleSummaryDayRepository_ListDaysInRange_Call) RunAndReturn(run func(executionContext context.Context, symbol string, interval market.AggregationIntervalVo, startTime time.Time, endTime time.Time) ([]KCandleSummaryDay, error)) *MockKCandleSummaryDayRepository_ListDaysInRange_Call {
+func (_c *MockKCandleSummaryDayRepository_ListDaysInRange_Call) RunAndReturn(run func(ctx context.Context, symbol string, interval market.AggregationIntervalVo, startTime time.Time, endTime time.Time) ([]KCandleSummaryDay, error)) *MockKCandleSummaryDayRepository_ListDaysInRange_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SaveSummarized provides a mock function for the type MockKCandleSummaryDayRepository
-func (_mock *MockKCandleSummaryDayRepository) SaveSummarized(executionContext context.Context, summaryDay KCandleSummaryDay) (bool, error) {
-	ret := _mock.Called(executionContext, summaryDay)
+func (_mock *MockKCandleSummaryDayRepository) SaveSummarized(ctx context.Context, summaryDay KCandleSummaryDay) (bool, error) {
+	ret := _mock.Called(ctx, summaryDay)
 
 	if len(ret) == 0 {
 		panic("no return value specified for SaveSummarized")
@@ -1029,15 +1029,15 @@ func (_mock *MockKCandleSummaryDayRepository) SaveSummarized(executionContext co
 	var r0 bool
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, KCandleSummaryDay) (bool, error)); ok {
-		return returnFunc(executionContext, summaryDay)
+		return returnFunc(ctx, summaryDay)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, KCandleSummaryDay) bool); ok {
-		r0 = returnFunc(executionContext, summaryDay)
+		r0 = returnFunc(ctx, summaryDay)
 	} else {
 		r0 = ret.Get(0).(bool)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, KCandleSummaryDay) error); ok {
-		r1 = returnFunc(executionContext, summaryDay)
+		r1 = returnFunc(ctx, summaryDay)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1050,13 +1050,13 @@ type MockKCandleSummaryDayRepository_SaveSummarized_Call struct {
 }
 
 // SaveSummarized is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - summaryDay KCandleSummaryDay
-func (_e *MockKCandleSummaryDayRepository_Expecter) SaveSummarized(executionContext any, summaryDay any) *MockKCandleSummaryDayRepository_SaveSummarized_Call {
-	return &MockKCandleSummaryDayRepository_SaveSummarized_Call{Call: _e.mock.On("SaveSummarized", executionContext, summaryDay)}
+func (_e *MockKCandleSummaryDayRepository_Expecter) SaveSummarized(ctx any, summaryDay any) *MockKCandleSummaryDayRepository_SaveSummarized_Call {
+	return &MockKCandleSummaryDayRepository_SaveSummarized_Call{Call: _e.mock.On("SaveSummarized", ctx, summaryDay)}
 }
 
-func (_c *MockKCandleSummaryDayRepository_SaveSummarized_Call) Run(run func(executionContext context.Context, summaryDay KCandleSummaryDay)) *MockKCandleSummaryDayRepository_SaveSummarized_Call {
+func (_c *MockKCandleSummaryDayRepository_SaveSummarized_Call) Run(run func(ctx context.Context, summaryDay KCandleSummaryDay)) *MockKCandleSummaryDayRepository_SaveSummarized_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1079,7 +1079,7 @@ func (_c *MockKCandleSummaryDayRepository_SaveSummarized_Call) Return(b bool, er
 	return _c
 }
 
-func (_c *MockKCandleSummaryDayRepository_SaveSummarized_Call) RunAndReturn(run func(executionContext context.Context, summaryDay KCandleSummaryDay) (bool, error)) *MockKCandleSummaryDayRepository_SaveSummarized_Call {
+func (_c *MockKCandleSummaryDayRepository_SaveSummarized_Call) RunAndReturn(run func(ctx context.Context, summaryDay KCandleSummaryDay) (bool, error)) *MockKCandleSummaryDayRepository_SaveSummarized_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1281,8 +1281,8 @@ func (_m *MockSummarizedCandleRepository[Candle]) EXPECT() *MockSummarizedCandle
 }
 
 // ListInRange provides a mock function for the type MockSummarizedCandleRepository
-func (_mock *MockSummarizedCandleRepository[Candle]) ListInRange(executionContext context.Context, query KCandleQueryDomain, limit int) ([]Candle, error) {
-	ret := _mock.Called(executionContext, query, limit)
+func (_mock *MockSummarizedCandleRepository[Candle]) ListInRange(ctx context.Context, query KCandleQueryDomain, limit int) ([]Candle, error) {
+	ret := _mock.Called(ctx, query, limit)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListInRange")
@@ -1291,17 +1291,17 @@ func (_mock *MockSummarizedCandleRepository[Candle]) ListInRange(executionContex
 	var r0 []Candle
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, KCandleQueryDomain, int) ([]Candle, error)); ok {
-		return returnFunc(executionContext, query, limit)
+		return returnFunc(ctx, query, limit)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, KCandleQueryDomain, int) []Candle); ok {
-		r0 = returnFunc(executionContext, query, limit)
+		r0 = returnFunc(ctx, query, limit)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]Candle)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, KCandleQueryDomain, int) error); ok {
-		r1 = returnFunc(executionContext, query, limit)
+		r1 = returnFunc(ctx, query, limit)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1314,14 +1314,14 @@ type MockSummarizedCandleRepository_ListInRange_Call[Candle IOpenedCandle] struc
 }
 
 // ListInRange is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - query KCandleQueryDomain
 //   - limit int
-func (_e *MockSummarizedCandleRepository_Expecter[Candle]) ListInRange(executionContext any, query any, limit any) *MockSummarizedCandleRepository_ListInRange_Call[Candle] {
-	return &MockSummarizedCandleRepository_ListInRange_Call[Candle]{Call: _e.mock.On("ListInRange", executionContext, query, limit)}
+func (_e *MockSummarizedCandleRepository_Expecter[Candle]) ListInRange(ctx any, query any, limit any) *MockSummarizedCandleRepository_ListInRange_Call[Candle] {
+	return &MockSummarizedCandleRepository_ListInRange_Call[Candle]{Call: _e.mock.On("ListInRange", ctx, query, limit)}
 }
 
-func (_c *MockSummarizedCandleRepository_ListInRange_Call[Candle]) Run(run func(executionContext context.Context, query KCandleQueryDomain, limit int)) *MockSummarizedCandleRepository_ListInRange_Call[Candle] {
+func (_c *MockSummarizedCandleRepository_ListInRange_Call[Candle]) Run(run func(ctx context.Context, query KCandleQueryDomain, limit int)) *MockSummarizedCandleRepository_ListInRange_Call[Candle] {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1349,14 +1349,14 @@ func (_c *MockSummarizedCandleRepository_ListInRange_Call[Candle]) Return(vs []C
 	return _c
 }
 
-func (_c *MockSummarizedCandleRepository_ListInRange_Call[Candle]) RunAndReturn(run func(executionContext context.Context, query KCandleQueryDomain, limit int) ([]Candle, error)) *MockSummarizedCandleRepository_ListInRange_Call[Candle] {
+func (_c *MockSummarizedCandleRepository_ListInRange_Call[Candle]) RunAndReturn(run func(ctx context.Context, query KCandleQueryDomain, limit int) ([]Candle, error)) *MockSummarizedCandleRepository_ListInRange_Call[Candle] {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListLatestBefore provides a mock function for the type MockSummarizedCandleRepository
-func (_mock *MockSummarizedCandleRepository[Candle]) ListLatestBefore(executionContext context.Context, symbol string, cutoffTime time.Time, limit int) ([]Candle, error) {
-	ret := _mock.Called(executionContext, symbol, cutoffTime, limit)
+func (_mock *MockSummarizedCandleRepository[Candle]) ListLatestBefore(ctx context.Context, symbol string, cutoffTime time.Time, limit int) ([]Candle, error) {
+	ret := _mock.Called(ctx, symbol, cutoffTime, limit)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListLatestBefore")
@@ -1365,17 +1365,17 @@ func (_mock *MockSummarizedCandleRepository[Candle]) ListLatestBefore(executionC
 	var r0 []Candle
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Time, int) ([]Candle, error)); ok {
-		return returnFunc(executionContext, symbol, cutoffTime, limit)
+		return returnFunc(ctx, symbol, cutoffTime, limit)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Time, int) []Candle); ok {
-		r0 = returnFunc(executionContext, symbol, cutoffTime, limit)
+		r0 = returnFunc(ctx, symbol, cutoffTime, limit)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]Candle)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, time.Time, int) error); ok {
-		r1 = returnFunc(executionContext, symbol, cutoffTime, limit)
+		r1 = returnFunc(ctx, symbol, cutoffTime, limit)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1388,15 +1388,15 @@ type MockSummarizedCandleRepository_ListLatestBefore_Call[Candle IOpenedCandle] 
 }
 
 // ListLatestBefore is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - symbol string
 //   - cutoffTime time.Time
 //   - limit int
-func (_e *MockSummarizedCandleRepository_Expecter[Candle]) ListLatestBefore(executionContext any, symbol any, cutoffTime any, limit any) *MockSummarizedCandleRepository_ListLatestBefore_Call[Candle] {
-	return &MockSummarizedCandleRepository_ListLatestBefore_Call[Candle]{Call: _e.mock.On("ListLatestBefore", executionContext, symbol, cutoffTime, limit)}
+func (_e *MockSummarizedCandleRepository_Expecter[Candle]) ListLatestBefore(ctx any, symbol any, cutoffTime any, limit any) *MockSummarizedCandleRepository_ListLatestBefore_Call[Candle] {
+	return &MockSummarizedCandleRepository_ListLatestBefore_Call[Candle]{Call: _e.mock.On("ListLatestBefore", ctx, symbol, cutoffTime, limit)}
 }
 
-func (_c *MockSummarizedCandleRepository_ListLatestBefore_Call[Candle]) Run(run func(executionContext context.Context, symbol string, cutoffTime time.Time, limit int)) *MockSummarizedCandleRepository_ListLatestBefore_Call[Candle] {
+func (_c *MockSummarizedCandleRepository_ListLatestBefore_Call[Candle]) Run(run func(ctx context.Context, symbol string, cutoffTime time.Time, limit int)) *MockSummarizedCandleRepository_ListLatestBefore_Call[Candle] {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1429,7 +1429,7 @@ func (_c *MockSummarizedCandleRepository_ListLatestBefore_Call[Candle]) Return(v
 	return _c
 }
 
-func (_c *MockSummarizedCandleRepository_ListLatestBefore_Call[Candle]) RunAndReturn(run func(executionContext context.Context, symbol string, cutoffTime time.Time, limit int) ([]Candle, error)) *MockSummarizedCandleRepository_ListLatestBefore_Call[Candle] {
+func (_c *MockSummarizedCandleRepository_ListLatestBefore_Call[Candle]) RunAndReturn(run func(ctx context.Context, symbol string, cutoffTime time.Time, limit int) ([]Candle, error)) *MockSummarizedCandleRepository_ListLatestBefore_Call[Candle] {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1471,8 +1471,8 @@ func (_m *MockSummaryDayRepository[SummaryDay]) EXPECT() *MockSummaryDayReposito
 }
 
 // ListDaysInRange provides a mock function for the type MockSummaryDayRepository
-func (_mock *MockSummaryDayRepository[SummaryDay]) ListDaysInRange(executionContext context.Context, symbol string, interval market.AggregationIntervalVo, startTime time.Time, endTime time.Time) ([]SummaryDay, error) {
-	ret := _mock.Called(executionContext, symbol, interval, startTime, endTime)
+func (_mock *MockSummaryDayRepository[SummaryDay]) ListDaysInRange(ctx context.Context, symbol string, interval market.AggregationIntervalVo, startTime time.Time, endTime time.Time) ([]SummaryDay, error) {
+	ret := _mock.Called(ctx, symbol, interval, startTime, endTime)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListDaysInRange")
@@ -1481,17 +1481,17 @@ func (_mock *MockSummaryDayRepository[SummaryDay]) ListDaysInRange(executionCont
 	var r0 []SummaryDay
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, market.AggregationIntervalVo, time.Time, time.Time) ([]SummaryDay, error)); ok {
-		return returnFunc(executionContext, symbol, interval, startTime, endTime)
+		return returnFunc(ctx, symbol, interval, startTime, endTime)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, market.AggregationIntervalVo, time.Time, time.Time) []SummaryDay); ok {
-		r0 = returnFunc(executionContext, symbol, interval, startTime, endTime)
+		r0 = returnFunc(ctx, symbol, interval, startTime, endTime)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]SummaryDay)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, market.AggregationIntervalVo, time.Time, time.Time) error); ok {
-		r1 = returnFunc(executionContext, symbol, interval, startTime, endTime)
+		r1 = returnFunc(ctx, symbol, interval, startTime, endTime)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1504,16 +1504,16 @@ type MockSummaryDayRepository_ListDaysInRange_Call[SummaryDay any] struct {
 }
 
 // ListDaysInRange is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - symbol string
 //   - interval market.AggregationIntervalVo
 //   - startTime time.Time
 //   - endTime time.Time
-func (_e *MockSummaryDayRepository_Expecter[SummaryDay]) ListDaysInRange(executionContext any, symbol any, interval any, startTime any, endTime any) *MockSummaryDayRepository_ListDaysInRange_Call[SummaryDay] {
-	return &MockSummaryDayRepository_ListDaysInRange_Call[SummaryDay]{Call: _e.mock.On("ListDaysInRange", executionContext, symbol, interval, startTime, endTime)}
+func (_e *MockSummaryDayRepository_Expecter[SummaryDay]) ListDaysInRange(ctx any, symbol any, interval any, startTime any, endTime any) *MockSummaryDayRepository_ListDaysInRange_Call[SummaryDay] {
+	return &MockSummaryDayRepository_ListDaysInRange_Call[SummaryDay]{Call: _e.mock.On("ListDaysInRange", ctx, symbol, interval, startTime, endTime)}
 }
 
-func (_c *MockSummaryDayRepository_ListDaysInRange_Call[SummaryDay]) Run(run func(executionContext context.Context, symbol string, interval market.AggregationIntervalVo, startTime time.Time, endTime time.Time)) *MockSummaryDayRepository_ListDaysInRange_Call[SummaryDay] {
+func (_c *MockSummaryDayRepository_ListDaysInRange_Call[SummaryDay]) Run(run func(ctx context.Context, symbol string, interval market.AggregationIntervalVo, startTime time.Time, endTime time.Time)) *MockSummaryDayRepository_ListDaysInRange_Call[SummaryDay] {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1551,14 +1551,14 @@ func (_c *MockSummaryDayRepository_ListDaysInRange_Call[SummaryDay]) Return(vs [
 	return _c
 }
 
-func (_c *MockSummaryDayRepository_ListDaysInRange_Call[SummaryDay]) RunAndReturn(run func(executionContext context.Context, symbol string, interval market.AggregationIntervalVo, startTime time.Time, endTime time.Time) ([]SummaryDay, error)) *MockSummaryDayRepository_ListDaysInRange_Call[SummaryDay] {
+func (_c *MockSummaryDayRepository_ListDaysInRange_Call[SummaryDay]) RunAndReturn(run func(ctx context.Context, symbol string, interval market.AggregationIntervalVo, startTime time.Time, endTime time.Time) ([]SummaryDay, error)) *MockSummaryDayRepository_ListDaysInRange_Call[SummaryDay] {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SaveSummarized provides a mock function for the type MockSummaryDayRepository
-func (_mock *MockSummaryDayRepository[SummaryDay]) SaveSummarized(executionContext context.Context, summaryDay SummaryDay) (bool, error) {
-	ret := _mock.Called(executionContext, summaryDay)
+func (_mock *MockSummaryDayRepository[SummaryDay]) SaveSummarized(ctx context.Context, summaryDay SummaryDay) (bool, error) {
+	ret := _mock.Called(ctx, summaryDay)
 
 	if len(ret) == 0 {
 		panic("no return value specified for SaveSummarized")
@@ -1567,15 +1567,15 @@ func (_mock *MockSummaryDayRepository[SummaryDay]) SaveSummarized(executionConte
 	var r0 bool
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, SummaryDay) (bool, error)); ok {
-		return returnFunc(executionContext, summaryDay)
+		return returnFunc(ctx, summaryDay)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, SummaryDay) bool); ok {
-		r0 = returnFunc(executionContext, summaryDay)
+		r0 = returnFunc(ctx, summaryDay)
 	} else {
 		r0 = ret.Get(0).(bool)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, SummaryDay) error); ok {
-		r1 = returnFunc(executionContext, summaryDay)
+		r1 = returnFunc(ctx, summaryDay)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1588,13 +1588,13 @@ type MockSummaryDayRepository_SaveSummarized_Call[SummaryDay any] struct {
 }
 
 // SaveSummarized is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - summaryDay SummaryDay
-func (_e *MockSummaryDayRepository_Expecter[SummaryDay]) SaveSummarized(executionContext any, summaryDay any) *MockSummaryDayRepository_SaveSummarized_Call[SummaryDay] {
-	return &MockSummaryDayRepository_SaveSummarized_Call[SummaryDay]{Call: _e.mock.On("SaveSummarized", executionContext, summaryDay)}
+func (_e *MockSummaryDayRepository_Expecter[SummaryDay]) SaveSummarized(ctx any, summaryDay any) *MockSummaryDayRepository_SaveSummarized_Call[SummaryDay] {
+	return &MockSummaryDayRepository_SaveSummarized_Call[SummaryDay]{Call: _e.mock.On("SaveSummarized", ctx, summaryDay)}
 }
 
-func (_c *MockSummaryDayRepository_SaveSummarized_Call[SummaryDay]) Run(run func(executionContext context.Context, summaryDay SummaryDay)) *MockSummaryDayRepository_SaveSummarized_Call[SummaryDay] {
+func (_c *MockSummaryDayRepository_SaveSummarized_Call[SummaryDay]) Run(run func(ctx context.Context, summaryDay SummaryDay)) *MockSummaryDayRepository_SaveSummarized_Call[SummaryDay] {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1617,7 +1617,7 @@ func (_c *MockSummaryDayRepository_SaveSummarized_Call[SummaryDay]) Return(b boo
 	return _c
 }
 
-func (_c *MockSummaryDayRepository_SaveSummarized_Call[SummaryDay]) RunAndReturn(run func(executionContext context.Context, summaryDay SummaryDay) (bool, error)) *MockSummaryDayRepository_SaveSummarized_Call[SummaryDay] {
+func (_c *MockSummaryDayRepository_SaveSummarized_Call[SummaryDay]) RunAndReturn(run func(ctx context.Context, summaryDay SummaryDay) (bool, error)) *MockSummaryDayRepository_SaveSummarized_Call[SummaryDay] {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1801,8 +1801,8 @@ func (_m *MockReportedKCandleSource[Reported]) EXPECT() *MockReportedKCandleSour
 }
 
 // FetchKCandles provides a mock function for the type MockReportedKCandleSource
-func (_mock *MockReportedKCandleSource[Reported]) FetchKCandles(executionContext context.Context, window market.KCandleFetchWindowVo) ([]Reported, error) {
-	ret := _mock.Called(executionContext, window)
+func (_mock *MockReportedKCandleSource[Reported]) FetchKCandles(ctx context.Context, window market.KCandleFetchWindowVo) ([]Reported, error) {
+	ret := _mock.Called(ctx, window)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FetchKCandles")
@@ -1811,17 +1811,17 @@ func (_mock *MockReportedKCandleSource[Reported]) FetchKCandles(executionContext
 	var r0 []Reported
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, market.KCandleFetchWindowVo) ([]Reported, error)); ok {
-		return returnFunc(executionContext, window)
+		return returnFunc(ctx, window)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, market.KCandleFetchWindowVo) []Reported); ok {
-		r0 = returnFunc(executionContext, window)
+		r0 = returnFunc(ctx, window)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]Reported)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, market.KCandleFetchWindowVo) error); ok {
-		r1 = returnFunc(executionContext, window)
+		r1 = returnFunc(ctx, window)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1834,13 +1834,13 @@ type MockReportedKCandleSource_FetchKCandles_Call[Reported any] struct {
 }
 
 // FetchKCandles is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - window market.KCandleFetchWindowVo
-func (_e *MockReportedKCandleSource_Expecter[Reported]) FetchKCandles(executionContext any, window any) *MockReportedKCandleSource_FetchKCandles_Call[Reported] {
-	return &MockReportedKCandleSource_FetchKCandles_Call[Reported]{Call: _e.mock.On("FetchKCandles", executionContext, window)}
+func (_e *MockReportedKCandleSource_Expecter[Reported]) FetchKCandles(ctx any, window any) *MockReportedKCandleSource_FetchKCandles_Call[Reported] {
+	return &MockReportedKCandleSource_FetchKCandles_Call[Reported]{Call: _e.mock.On("FetchKCandles", ctx, window)}
 }
 
-func (_c *MockReportedKCandleSource_FetchKCandles_Call[Reported]) Run(run func(executionContext context.Context, window market.KCandleFetchWindowVo)) *MockReportedKCandleSource_FetchKCandles_Call[Reported] {
+func (_c *MockReportedKCandleSource_FetchKCandles_Call[Reported]) Run(run func(ctx context.Context, window market.KCandleFetchWindowVo)) *MockReportedKCandleSource_FetchKCandles_Call[Reported] {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1863,7 +1863,7 @@ func (_c *MockReportedKCandleSource_FetchKCandles_Call[Reported]) Return(vs []Re
 	return _c
 }
 
-func (_c *MockReportedKCandleSource_FetchKCandles_Call[Reported]) RunAndReturn(run func(executionContext context.Context, window market.KCandleFetchWindowVo) ([]Reported, error)) *MockReportedKCandleSource_FetchKCandles_Call[Reported] {
+func (_c *MockReportedKCandleSource_FetchKCandles_Call[Reported]) RunAndReturn(run func(ctx context.Context, window market.KCandleFetchWindowVo) ([]Reported, error)) *MockReportedKCandleSource_FetchKCandles_Call[Reported] {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1905,8 +1905,8 @@ func (_m *MockIngestedCandleRepository[Candle]) EXPECT() *MockIngestedCandleRepo
 }
 
 // CountInRange provides a mock function for the type MockIngestedCandleRepository
-func (_mock *MockIngestedCandleRepository[Candle]) CountInRange(executionContext context.Context, symbol string, startTime time.Time, endTime time.Time) (int, error) {
-	ret := _mock.Called(executionContext, symbol, startTime, endTime)
+func (_mock *MockIngestedCandleRepository[Candle]) CountInRange(ctx context.Context, symbol string, startTime time.Time, endTime time.Time) (int, error) {
+	ret := _mock.Called(ctx, symbol, startTime, endTime)
 
 	if len(ret) == 0 {
 		panic("no return value specified for CountInRange")
@@ -1915,15 +1915,15 @@ func (_mock *MockIngestedCandleRepository[Candle]) CountInRange(executionContext
 	var r0 int
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Time, time.Time) (int, error)); ok {
-		return returnFunc(executionContext, symbol, startTime, endTime)
+		return returnFunc(ctx, symbol, startTime, endTime)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Time, time.Time) int); ok {
-		r0 = returnFunc(executionContext, symbol, startTime, endTime)
+		r0 = returnFunc(ctx, symbol, startTime, endTime)
 	} else {
 		r0 = ret.Get(0).(int)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, time.Time, time.Time) error); ok {
-		r1 = returnFunc(executionContext, symbol, startTime, endTime)
+		r1 = returnFunc(ctx, symbol, startTime, endTime)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1936,15 +1936,15 @@ type MockIngestedCandleRepository_CountInRange_Call[Candle IOpenedCandle] struct
 }
 
 // CountInRange is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - symbol string
 //   - startTime time.Time
 //   - endTime time.Time
-func (_e *MockIngestedCandleRepository_Expecter[Candle]) CountInRange(executionContext any, symbol any, startTime any, endTime any) *MockIngestedCandleRepository_CountInRange_Call[Candle] {
-	return &MockIngestedCandleRepository_CountInRange_Call[Candle]{Call: _e.mock.On("CountInRange", executionContext, symbol, startTime, endTime)}
+func (_e *MockIngestedCandleRepository_Expecter[Candle]) CountInRange(ctx any, symbol any, startTime any, endTime any) *MockIngestedCandleRepository_CountInRange_Call[Candle] {
+	return &MockIngestedCandleRepository_CountInRange_Call[Candle]{Call: _e.mock.On("CountInRange", ctx, symbol, startTime, endTime)}
 }
 
-func (_c *MockIngestedCandleRepository_CountInRange_Call[Candle]) Run(run func(executionContext context.Context, symbol string, startTime time.Time, endTime time.Time)) *MockIngestedCandleRepository_CountInRange_Call[Candle] {
+func (_c *MockIngestedCandleRepository_CountInRange_Call[Candle]) Run(run func(ctx context.Context, symbol string, startTime time.Time, endTime time.Time)) *MockIngestedCandleRepository_CountInRange_Call[Candle] {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1977,14 +1977,14 @@ func (_c *MockIngestedCandleRepository_CountInRange_Call[Candle]) Return(n int, 
 	return _c
 }
 
-func (_c *MockIngestedCandleRepository_CountInRange_Call[Candle]) RunAndReturn(run func(executionContext context.Context, symbol string, startTime time.Time, endTime time.Time) (int, error)) *MockIngestedCandleRepository_CountInRange_Call[Candle] {
+func (_c *MockIngestedCandleRepository_CountInRange_Call[Candle]) RunAndReturn(run func(ctx context.Context, symbol string, startTime time.Time, endTime time.Time) (int, error)) *MockIngestedCandleRepository_CountInRange_Call[Candle] {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListLatest provides a mock function for the type MockIngestedCandleRepository
-func (_mock *MockIngestedCandleRepository[Candle]) ListLatest(executionContext context.Context, symbol string, limit int) ([]Candle, error) {
-	ret := _mock.Called(executionContext, symbol, limit)
+func (_mock *MockIngestedCandleRepository[Candle]) ListLatest(ctx context.Context, symbol string, limit int) ([]Candle, error) {
+	ret := _mock.Called(ctx, symbol, limit)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListLatest")
@@ -1993,17 +1993,17 @@ func (_mock *MockIngestedCandleRepository[Candle]) ListLatest(executionContext c
 	var r0 []Candle
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, int) ([]Candle, error)); ok {
-		return returnFunc(executionContext, symbol, limit)
+		return returnFunc(ctx, symbol, limit)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, int) []Candle); ok {
-		r0 = returnFunc(executionContext, symbol, limit)
+		r0 = returnFunc(ctx, symbol, limit)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]Candle)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, int) error); ok {
-		r1 = returnFunc(executionContext, symbol, limit)
+		r1 = returnFunc(ctx, symbol, limit)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -2016,14 +2016,14 @@ type MockIngestedCandleRepository_ListLatest_Call[Candle IOpenedCandle] struct {
 }
 
 // ListLatest is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - symbol string
 //   - limit int
-func (_e *MockIngestedCandleRepository_Expecter[Candle]) ListLatest(executionContext any, symbol any, limit any) *MockIngestedCandleRepository_ListLatest_Call[Candle] {
-	return &MockIngestedCandleRepository_ListLatest_Call[Candle]{Call: _e.mock.On("ListLatest", executionContext, symbol, limit)}
+func (_e *MockIngestedCandleRepository_Expecter[Candle]) ListLatest(ctx any, symbol any, limit any) *MockIngestedCandleRepository_ListLatest_Call[Candle] {
+	return &MockIngestedCandleRepository_ListLatest_Call[Candle]{Call: _e.mock.On("ListLatest", ctx, symbol, limit)}
 }
 
-func (_c *MockIngestedCandleRepository_ListLatest_Call[Candle]) Run(run func(executionContext context.Context, symbol string, limit int)) *MockIngestedCandleRepository_ListLatest_Call[Candle] {
+func (_c *MockIngestedCandleRepository_ListLatest_Call[Candle]) Run(run func(ctx context.Context, symbol string, limit int)) *MockIngestedCandleRepository_ListLatest_Call[Candle] {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -2051,14 +2051,14 @@ func (_c *MockIngestedCandleRepository_ListLatest_Call[Candle]) Return(vs []Cand
 	return _c
 }
 
-func (_c *MockIngestedCandleRepository_ListLatest_Call[Candle]) RunAndReturn(run func(executionContext context.Context, symbol string, limit int) ([]Candle, error)) *MockIngestedCandleRepository_ListLatest_Call[Candle] {
+func (_c *MockIngestedCandleRepository_ListLatest_Call[Candle]) RunAndReturn(run func(ctx context.Context, symbol string, limit int) ([]Candle, error)) *MockIngestedCandleRepository_ListLatest_Call[Candle] {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Save provides a mock function for the type MockIngestedCandleRepository
-func (_mock *MockIngestedCandleRepository[Candle]) Save(executionContext context.Context, candle Candle) (Candle, error) {
-	ret := _mock.Called(executionContext, candle)
+func (_mock *MockIngestedCandleRepository[Candle]) Save(ctx context.Context, candle Candle) (Candle, error) {
+	ret := _mock.Called(ctx, candle)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Save")
@@ -2067,17 +2067,17 @@ func (_mock *MockIngestedCandleRepository[Candle]) Save(executionContext context
 	var r0 Candle
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, Candle) (Candle, error)); ok {
-		return returnFunc(executionContext, candle)
+		return returnFunc(ctx, candle)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, Candle) Candle); ok {
-		r0 = returnFunc(executionContext, candle)
+		r0 = returnFunc(ctx, candle)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(Candle)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, Candle) error); ok {
-		r1 = returnFunc(executionContext, candle)
+		r1 = returnFunc(ctx, candle)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -2090,13 +2090,13 @@ type MockIngestedCandleRepository_Save_Call[Candle IOpenedCandle] struct {
 }
 
 // Save is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - candle Candle
-func (_e *MockIngestedCandleRepository_Expecter[Candle]) Save(executionContext any, candle any) *MockIngestedCandleRepository_Save_Call[Candle] {
-	return &MockIngestedCandleRepository_Save_Call[Candle]{Call: _e.mock.On("Save", executionContext, candle)}
+func (_e *MockIngestedCandleRepository_Expecter[Candle]) Save(ctx any, candle any) *MockIngestedCandleRepository_Save_Call[Candle] {
+	return &MockIngestedCandleRepository_Save_Call[Candle]{Call: _e.mock.On("Save", ctx, candle)}
 }
 
-func (_c *MockIngestedCandleRepository_Save_Call[Candle]) Run(run func(executionContext context.Context, candle Candle)) *MockIngestedCandleRepository_Save_Call[Candle] {
+func (_c *MockIngestedCandleRepository_Save_Call[Candle]) Run(run func(ctx context.Context, candle Candle)) *MockIngestedCandleRepository_Save_Call[Candle] {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -2119,14 +2119,14 @@ func (_c *MockIngestedCandleRepository_Save_Call[Candle]) Return(v Candle, err e
 	return _c
 }
 
-func (_c *MockIngestedCandleRepository_Save_Call[Candle]) RunAndReturn(run func(executionContext context.Context, candle Candle) (Candle, error)) *MockIngestedCandleRepository_Save_Call[Candle] {
+func (_c *MockIngestedCandleRepository_Save_Call[Candle]) RunAndReturn(run func(ctx context.Context, candle Candle) (Candle, error)) *MockIngestedCandleRepository_Save_Call[Candle] {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SaveAllIfAbsent provides a mock function for the type MockIngestedCandleRepository
-func (_mock *MockIngestedCandleRepository[Candle]) SaveAllIfAbsent(executionContext context.Context, candles []Candle) (int, error) {
-	ret := _mock.Called(executionContext, candles)
+func (_mock *MockIngestedCandleRepository[Candle]) SaveAllIfAbsent(ctx context.Context, candles []Candle) (int, error) {
+	ret := _mock.Called(ctx, candles)
 
 	if len(ret) == 0 {
 		panic("no return value specified for SaveAllIfAbsent")
@@ -2135,15 +2135,15 @@ func (_mock *MockIngestedCandleRepository[Candle]) SaveAllIfAbsent(executionCont
 	var r0 int
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, []Candle) (int, error)); ok {
-		return returnFunc(executionContext, candles)
+		return returnFunc(ctx, candles)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, []Candle) int); ok {
-		r0 = returnFunc(executionContext, candles)
+		r0 = returnFunc(ctx, candles)
 	} else {
 		r0 = ret.Get(0).(int)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, []Candle) error); ok {
-		r1 = returnFunc(executionContext, candles)
+		r1 = returnFunc(ctx, candles)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -2156,13 +2156,13 @@ type MockIngestedCandleRepository_SaveAllIfAbsent_Call[Candle IOpenedCandle] str
 }
 
 // SaveAllIfAbsent is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - candles []Candle
-func (_e *MockIngestedCandleRepository_Expecter[Candle]) SaveAllIfAbsent(executionContext any, candles any) *MockIngestedCandleRepository_SaveAllIfAbsent_Call[Candle] {
-	return &MockIngestedCandleRepository_SaveAllIfAbsent_Call[Candle]{Call: _e.mock.On("SaveAllIfAbsent", executionContext, candles)}
+func (_e *MockIngestedCandleRepository_Expecter[Candle]) SaveAllIfAbsent(ctx any, candles any) *MockIngestedCandleRepository_SaveAllIfAbsent_Call[Candle] {
+	return &MockIngestedCandleRepository_SaveAllIfAbsent_Call[Candle]{Call: _e.mock.On("SaveAllIfAbsent", ctx, candles)}
 }
 
-func (_c *MockIngestedCandleRepository_SaveAllIfAbsent_Call[Candle]) Run(run func(executionContext context.Context, candles []Candle)) *MockIngestedCandleRepository_SaveAllIfAbsent_Call[Candle] {
+func (_c *MockIngestedCandleRepository_SaveAllIfAbsent_Call[Candle]) Run(run func(ctx context.Context, candles []Candle)) *MockIngestedCandleRepository_SaveAllIfAbsent_Call[Candle] {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -2185,7 +2185,7 @@ func (_c *MockIngestedCandleRepository_SaveAllIfAbsent_Call[Candle]) Return(n in
 	return _c
 }
 
-func (_c *MockIngestedCandleRepository_SaveAllIfAbsent_Call[Candle]) RunAndReturn(run func(executionContext context.Context, candles []Candle) (int, error)) *MockIngestedCandleRepository_SaveAllIfAbsent_Call[Candle] {
+func (_c *MockIngestedCandleRepository_SaveAllIfAbsent_Call[Candle]) RunAndReturn(run func(ctx context.Context, candles []Candle) (int, error)) *MockIngestedCandleRepository_SaveAllIfAbsent_Call[Candle] {
 	_c.Call.Return(run)
 	return _c
 }
@@ -2227,8 +2227,8 @@ func (_m *MockKCandleHistorySyncRunRepository) EXPECT() *MockKCandleHistorySyncR
 }
 
 // CountRunning provides a mock function for the type MockKCandleHistorySyncRunRepository
-func (_mock *MockKCandleHistorySyncRunRepository) CountRunning(executionContext context.Context) (int, error) {
-	ret := _mock.Called(executionContext)
+func (_mock *MockKCandleHistorySyncRunRepository) CountRunning(ctx context.Context) (int, error) {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for CountRunning")
@@ -2237,15 +2237,15 @@ func (_mock *MockKCandleHistorySyncRunRepository) CountRunning(executionContext 
 	var r0 int
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context) (int, error)); ok {
-		return returnFunc(executionContext)
+		return returnFunc(ctx)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context) int); ok {
-		r0 = returnFunc(executionContext)
+		r0 = returnFunc(ctx)
 	} else {
 		r0 = ret.Get(0).(int)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
-		r1 = returnFunc(executionContext)
+		r1 = returnFunc(ctx)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -2258,12 +2258,12 @@ type MockKCandleHistorySyncRunRepository_CountRunning_Call struct {
 }
 
 // CountRunning is a helper method to define mock.On call
-//   - executionContext context.Context
-func (_e *MockKCandleHistorySyncRunRepository_Expecter) CountRunning(executionContext any) *MockKCandleHistorySyncRunRepository_CountRunning_Call {
-	return &MockKCandleHistorySyncRunRepository_CountRunning_Call{Call: _e.mock.On("CountRunning", executionContext)}
+//   - ctx context.Context
+func (_e *MockKCandleHistorySyncRunRepository_Expecter) CountRunning(ctx any) *MockKCandleHistorySyncRunRepository_CountRunning_Call {
+	return &MockKCandleHistorySyncRunRepository_CountRunning_Call{Call: _e.mock.On("CountRunning", ctx)}
 }
 
-func (_c *MockKCandleHistorySyncRunRepository_CountRunning_Call) Run(run func(executionContext context.Context)) *MockKCandleHistorySyncRunRepository_CountRunning_Call {
+func (_c *MockKCandleHistorySyncRunRepository_CountRunning_Call) Run(run func(ctx context.Context)) *MockKCandleHistorySyncRunRepository_CountRunning_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -2281,14 +2281,14 @@ func (_c *MockKCandleHistorySyncRunRepository_CountRunning_Call) Return(n int, e
 	return _c
 }
 
-func (_c *MockKCandleHistorySyncRunRepository_CountRunning_Call) RunAndReturn(run func(executionContext context.Context) (int, error)) *MockKCandleHistorySyncRunRepository_CountRunning_Call {
+func (_c *MockKCandleHistorySyncRunRepository_CountRunning_Call) RunAndReturn(run func(ctx context.Context) (int, error)) *MockKCandleHistorySyncRunRepository_CountRunning_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // FailRunningOutside provides a mock function for the type MockKCandleHistorySyncRunRepository
-func (_mock *MockKCandleHistorySyncRunRepository) FailRunningOutside(executionContext context.Context, liveReplicaNames []string, reason string, finishedAt time.Time) (int, error) {
-	ret := _mock.Called(executionContext, liveReplicaNames, reason, finishedAt)
+func (_mock *MockKCandleHistorySyncRunRepository) FailRunningOutside(ctx context.Context, liveReplicaNames []string, reason string, finishedAt time.Time) (int, error) {
+	ret := _mock.Called(ctx, liveReplicaNames, reason, finishedAt)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FailRunningOutside")
@@ -2297,15 +2297,15 @@ func (_mock *MockKCandleHistorySyncRunRepository) FailRunningOutside(executionCo
 	var r0 int
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, []string, string, time.Time) (int, error)); ok {
-		return returnFunc(executionContext, liveReplicaNames, reason, finishedAt)
+		return returnFunc(ctx, liveReplicaNames, reason, finishedAt)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, []string, string, time.Time) int); ok {
-		r0 = returnFunc(executionContext, liveReplicaNames, reason, finishedAt)
+		r0 = returnFunc(ctx, liveReplicaNames, reason, finishedAt)
 	} else {
 		r0 = ret.Get(0).(int)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, []string, string, time.Time) error); ok {
-		r1 = returnFunc(executionContext, liveReplicaNames, reason, finishedAt)
+		r1 = returnFunc(ctx, liveReplicaNames, reason, finishedAt)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -2318,15 +2318,15 @@ type MockKCandleHistorySyncRunRepository_FailRunningOutside_Call struct {
 }
 
 // FailRunningOutside is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - liveReplicaNames []string
 //   - reason string
 //   - finishedAt time.Time
-func (_e *MockKCandleHistorySyncRunRepository_Expecter) FailRunningOutside(executionContext any, liveReplicaNames any, reason any, finishedAt any) *MockKCandleHistorySyncRunRepository_FailRunningOutside_Call {
-	return &MockKCandleHistorySyncRunRepository_FailRunningOutside_Call{Call: _e.mock.On("FailRunningOutside", executionContext, liveReplicaNames, reason, finishedAt)}
+func (_e *MockKCandleHistorySyncRunRepository_Expecter) FailRunningOutside(ctx any, liveReplicaNames any, reason any, finishedAt any) *MockKCandleHistorySyncRunRepository_FailRunningOutside_Call {
+	return &MockKCandleHistorySyncRunRepository_FailRunningOutside_Call{Call: _e.mock.On("FailRunningOutside", ctx, liveReplicaNames, reason, finishedAt)}
 }
 
-func (_c *MockKCandleHistorySyncRunRepository_FailRunningOutside_Call) Run(run func(executionContext context.Context, liveReplicaNames []string, reason string, finishedAt time.Time)) *MockKCandleHistorySyncRunRepository_FailRunningOutside_Call {
+func (_c *MockKCandleHistorySyncRunRepository_FailRunningOutside_Call) Run(run func(ctx context.Context, liveReplicaNames []string, reason string, finishedAt time.Time)) *MockKCandleHistorySyncRunRepository_FailRunningOutside_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -2359,14 +2359,14 @@ func (_c *MockKCandleHistorySyncRunRepository_FailRunningOutside_Call) Return(n 
 	return _c
 }
 
-func (_c *MockKCandleHistorySyncRunRepository_FailRunningOutside_Call) RunAndReturn(run func(executionContext context.Context, liveReplicaNames []string, reason string, finishedAt time.Time) (int, error)) *MockKCandleHistorySyncRunRepository_FailRunningOutside_Call {
+func (_c *MockKCandleHistorySyncRunRepository_FailRunningOutside_Call) RunAndReturn(run func(ctx context.Context, liveReplicaNames []string, reason string, finishedAt time.Time) (int, error)) *MockKCandleHistorySyncRunRepository_FailRunningOutside_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // FindByID provides a mock function for the type MockKCandleHistorySyncRunRepository
-func (_mock *MockKCandleHistorySyncRunRepository) FindByID(executionContext context.Context, id uint) (KCandleHistorySyncRun, bool, error) {
-	ret := _mock.Called(executionContext, id)
+func (_mock *MockKCandleHistorySyncRunRepository) FindByID(ctx context.Context, id uint) (KCandleHistorySyncRun, bool, error) {
+	ret := _mock.Called(ctx, id)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindByID")
@@ -2376,20 +2376,20 @@ func (_mock *MockKCandleHistorySyncRunRepository) FindByID(executionContext cont
 	var r1 bool
 	var r2 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) (KCandleHistorySyncRun, bool, error)); ok {
-		return returnFunc(executionContext, id)
+		return returnFunc(ctx, id)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) KCandleHistorySyncRun); ok {
-		r0 = returnFunc(executionContext, id)
+		r0 = returnFunc(ctx, id)
 	} else {
 		r0 = ret.Get(0).(KCandleHistorySyncRun)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) bool); ok {
-		r1 = returnFunc(executionContext, id)
+		r1 = returnFunc(ctx, id)
 	} else {
 		r1 = ret.Get(1).(bool)
 	}
 	if returnFunc, ok := ret.Get(2).(func(context.Context, uint) error); ok {
-		r2 = returnFunc(executionContext, id)
+		r2 = returnFunc(ctx, id)
 	} else {
 		r2 = ret.Error(2)
 	}
@@ -2402,13 +2402,13 @@ type MockKCandleHistorySyncRunRepository_FindByID_Call struct {
 }
 
 // FindByID is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - id uint
-func (_e *MockKCandleHistorySyncRunRepository_Expecter) FindByID(executionContext any, id any) *MockKCandleHistorySyncRunRepository_FindByID_Call {
-	return &MockKCandleHistorySyncRunRepository_FindByID_Call{Call: _e.mock.On("FindByID", executionContext, id)}
+func (_e *MockKCandleHistorySyncRunRepository_Expecter) FindByID(ctx any, id any) *MockKCandleHistorySyncRunRepository_FindByID_Call {
+	return &MockKCandleHistorySyncRunRepository_FindByID_Call{Call: _e.mock.On("FindByID", ctx, id)}
 }
 
-func (_c *MockKCandleHistorySyncRunRepository_FindByID_Call) Run(run func(executionContext context.Context, id uint)) *MockKCandleHistorySyncRunRepository_FindByID_Call {
+func (_c *MockKCandleHistorySyncRunRepository_FindByID_Call) Run(run func(ctx context.Context, id uint)) *MockKCandleHistorySyncRunRepository_FindByID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -2431,14 +2431,14 @@ func (_c *MockKCandleHistorySyncRunRepository_FindByID_Call) Return(kCandleHisto
 	return _c
 }
 
-func (_c *MockKCandleHistorySyncRunRepository_FindByID_Call) RunAndReturn(run func(executionContext context.Context, id uint) (KCandleHistorySyncRun, bool, error)) *MockKCandleHistorySyncRunRepository_FindByID_Call {
+func (_c *MockKCandleHistorySyncRunRepository_FindByID_Call) RunAndReturn(run func(ctx context.Context, id uint) (KCandleHistorySyncRun, bool, error)) *MockKCandleHistorySyncRunRepository_FindByID_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Save provides a mock function for the type MockKCandleHistorySyncRunRepository
-func (_mock *MockKCandleHistorySyncRunRepository) Save(executionContext context.Context, syncRun KCandleHistorySyncRun) (KCandleHistorySyncRun, error) {
-	ret := _mock.Called(executionContext, syncRun)
+func (_mock *MockKCandleHistorySyncRunRepository) Save(ctx context.Context, syncRun KCandleHistorySyncRun) (KCandleHistorySyncRun, error) {
+	ret := _mock.Called(ctx, syncRun)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Save")
@@ -2447,15 +2447,15 @@ func (_mock *MockKCandleHistorySyncRunRepository) Save(executionContext context.
 	var r0 KCandleHistorySyncRun
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, KCandleHistorySyncRun) (KCandleHistorySyncRun, error)); ok {
-		return returnFunc(executionContext, syncRun)
+		return returnFunc(ctx, syncRun)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, KCandleHistorySyncRun) KCandleHistorySyncRun); ok {
-		r0 = returnFunc(executionContext, syncRun)
+		r0 = returnFunc(ctx, syncRun)
 	} else {
 		r0 = ret.Get(0).(KCandleHistorySyncRun)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, KCandleHistorySyncRun) error); ok {
-		r1 = returnFunc(executionContext, syncRun)
+		r1 = returnFunc(ctx, syncRun)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -2468,13 +2468,13 @@ type MockKCandleHistorySyncRunRepository_Save_Call struct {
 }
 
 // Save is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - syncRun KCandleHistorySyncRun
-func (_e *MockKCandleHistorySyncRunRepository_Expecter) Save(executionContext any, syncRun any) *MockKCandleHistorySyncRunRepository_Save_Call {
-	return &MockKCandleHistorySyncRunRepository_Save_Call{Call: _e.mock.On("Save", executionContext, syncRun)}
+func (_e *MockKCandleHistorySyncRunRepository_Expecter) Save(ctx any, syncRun any) *MockKCandleHistorySyncRunRepository_Save_Call {
+	return &MockKCandleHistorySyncRunRepository_Save_Call{Call: _e.mock.On("Save", ctx, syncRun)}
 }
 
-func (_c *MockKCandleHistorySyncRunRepository_Save_Call) Run(run func(executionContext context.Context, syncRun KCandleHistorySyncRun)) *MockKCandleHistorySyncRunRepository_Save_Call {
+func (_c *MockKCandleHistorySyncRunRepository_Save_Call) Run(run func(ctx context.Context, syncRun KCandleHistorySyncRun)) *MockKCandleHistorySyncRunRepository_Save_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -2497,7 +2497,7 @@ func (_c *MockKCandleHistorySyncRunRepository_Save_Call) Return(kCandleHistorySy
 	return _c
 }
 
-func (_c *MockKCandleHistorySyncRunRepository_Save_Call) RunAndReturn(run func(executionContext context.Context, syncRun KCandleHistorySyncRun) (KCandleHistorySyncRun, error)) *MockKCandleHistorySyncRunRepository_Save_Call {
+func (_c *MockKCandleHistorySyncRunRepository_Save_Call) RunAndReturn(run func(ctx context.Context, syncRun KCandleHistorySyncRun) (KCandleHistorySyncRun, error)) *MockKCandleHistorySyncRunRepository_Save_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -2718,8 +2718,8 @@ func (_m *MockHistorySyncRunRepository[Run]) EXPECT() *MockHistorySyncRunReposit
 }
 
 // CountRunning provides a mock function for the type MockHistorySyncRunRepository
-func (_mock *MockHistorySyncRunRepository[Run]) CountRunning(executionContext context.Context) (int, error) {
-	ret := _mock.Called(executionContext)
+func (_mock *MockHistorySyncRunRepository[Run]) CountRunning(ctx context.Context) (int, error) {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for CountRunning")
@@ -2728,15 +2728,15 @@ func (_mock *MockHistorySyncRunRepository[Run]) CountRunning(executionContext co
 	var r0 int
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context) (int, error)); ok {
-		return returnFunc(executionContext)
+		return returnFunc(ctx)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context) int); ok {
-		r0 = returnFunc(executionContext)
+		r0 = returnFunc(ctx)
 	} else {
 		r0 = ret.Get(0).(int)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
-		r1 = returnFunc(executionContext)
+		r1 = returnFunc(ctx)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -2749,12 +2749,12 @@ type MockHistorySyncRunRepository_CountRunning_Call[Run any] struct {
 }
 
 // CountRunning is a helper method to define mock.On call
-//   - executionContext context.Context
-func (_e *MockHistorySyncRunRepository_Expecter[Run]) CountRunning(executionContext any) *MockHistorySyncRunRepository_CountRunning_Call[Run] {
-	return &MockHistorySyncRunRepository_CountRunning_Call[Run]{Call: _e.mock.On("CountRunning", executionContext)}
+//   - ctx context.Context
+func (_e *MockHistorySyncRunRepository_Expecter[Run]) CountRunning(ctx any) *MockHistorySyncRunRepository_CountRunning_Call[Run] {
+	return &MockHistorySyncRunRepository_CountRunning_Call[Run]{Call: _e.mock.On("CountRunning", ctx)}
 }
 
-func (_c *MockHistorySyncRunRepository_CountRunning_Call[Run]) Run(run func(executionContext context.Context)) *MockHistorySyncRunRepository_CountRunning_Call[Run] {
+func (_c *MockHistorySyncRunRepository_CountRunning_Call[Run]) Run(run func(ctx context.Context)) *MockHistorySyncRunRepository_CountRunning_Call[Run] {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -2772,14 +2772,14 @@ func (_c *MockHistorySyncRunRepository_CountRunning_Call[Run]) Return(n int, err
 	return _c
 }
 
-func (_c *MockHistorySyncRunRepository_CountRunning_Call[Run]) RunAndReturn(run func(executionContext context.Context) (int, error)) *MockHistorySyncRunRepository_CountRunning_Call[Run] {
+func (_c *MockHistorySyncRunRepository_CountRunning_Call[Run]) RunAndReturn(run func(ctx context.Context) (int, error)) *MockHistorySyncRunRepository_CountRunning_Call[Run] {
 	_c.Call.Return(run)
 	return _c
 }
 
 // FailRunningOutside provides a mock function for the type MockHistorySyncRunRepository
-func (_mock *MockHistorySyncRunRepository[Run]) FailRunningOutside(executionContext context.Context, liveReplicaNames []string, reason string, finishedAt time.Time) (int, error) {
-	ret := _mock.Called(executionContext, liveReplicaNames, reason, finishedAt)
+func (_mock *MockHistorySyncRunRepository[Run]) FailRunningOutside(ctx context.Context, liveReplicaNames []string, reason string, finishedAt time.Time) (int, error) {
+	ret := _mock.Called(ctx, liveReplicaNames, reason, finishedAt)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FailRunningOutside")
@@ -2788,15 +2788,15 @@ func (_mock *MockHistorySyncRunRepository[Run]) FailRunningOutside(executionCont
 	var r0 int
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, []string, string, time.Time) (int, error)); ok {
-		return returnFunc(executionContext, liveReplicaNames, reason, finishedAt)
+		return returnFunc(ctx, liveReplicaNames, reason, finishedAt)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, []string, string, time.Time) int); ok {
-		r0 = returnFunc(executionContext, liveReplicaNames, reason, finishedAt)
+		r0 = returnFunc(ctx, liveReplicaNames, reason, finishedAt)
 	} else {
 		r0 = ret.Get(0).(int)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, []string, string, time.Time) error); ok {
-		r1 = returnFunc(executionContext, liveReplicaNames, reason, finishedAt)
+		r1 = returnFunc(ctx, liveReplicaNames, reason, finishedAt)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -2809,15 +2809,15 @@ type MockHistorySyncRunRepository_FailRunningOutside_Call[Run any] struct {
 }
 
 // FailRunningOutside is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - liveReplicaNames []string
 //   - reason string
 //   - finishedAt time.Time
-func (_e *MockHistorySyncRunRepository_Expecter[Run]) FailRunningOutside(executionContext any, liveReplicaNames any, reason any, finishedAt any) *MockHistorySyncRunRepository_FailRunningOutside_Call[Run] {
-	return &MockHistorySyncRunRepository_FailRunningOutside_Call[Run]{Call: _e.mock.On("FailRunningOutside", executionContext, liveReplicaNames, reason, finishedAt)}
+func (_e *MockHistorySyncRunRepository_Expecter[Run]) FailRunningOutside(ctx any, liveReplicaNames any, reason any, finishedAt any) *MockHistorySyncRunRepository_FailRunningOutside_Call[Run] {
+	return &MockHistorySyncRunRepository_FailRunningOutside_Call[Run]{Call: _e.mock.On("FailRunningOutside", ctx, liveReplicaNames, reason, finishedAt)}
 }
 
-func (_c *MockHistorySyncRunRepository_FailRunningOutside_Call[Run]) Run(run func(executionContext context.Context, liveReplicaNames []string, reason string, finishedAt time.Time)) *MockHistorySyncRunRepository_FailRunningOutside_Call[Run] {
+func (_c *MockHistorySyncRunRepository_FailRunningOutside_Call[Run]) Run(run func(ctx context.Context, liveReplicaNames []string, reason string, finishedAt time.Time)) *MockHistorySyncRunRepository_FailRunningOutside_Call[Run] {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -2850,14 +2850,14 @@ func (_c *MockHistorySyncRunRepository_FailRunningOutside_Call[Run]) Return(n in
 	return _c
 }
 
-func (_c *MockHistorySyncRunRepository_FailRunningOutside_Call[Run]) RunAndReturn(run func(executionContext context.Context, liveReplicaNames []string, reason string, finishedAt time.Time) (int, error)) *MockHistorySyncRunRepository_FailRunningOutside_Call[Run] {
+func (_c *MockHistorySyncRunRepository_FailRunningOutside_Call[Run]) RunAndReturn(run func(ctx context.Context, liveReplicaNames []string, reason string, finishedAt time.Time) (int, error)) *MockHistorySyncRunRepository_FailRunningOutside_Call[Run] {
 	_c.Call.Return(run)
 	return _c
 }
 
 // FindByID provides a mock function for the type MockHistorySyncRunRepository
-func (_mock *MockHistorySyncRunRepository[Run]) FindByID(executionContext context.Context, id uint) (Run, bool, error) {
-	ret := _mock.Called(executionContext, id)
+func (_mock *MockHistorySyncRunRepository[Run]) FindByID(ctx context.Context, id uint) (Run, bool, error) {
+	ret := _mock.Called(ctx, id)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindByID")
@@ -2867,22 +2867,22 @@ func (_mock *MockHistorySyncRunRepository[Run]) FindByID(executionContext contex
 	var r1 bool
 	var r2 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) (Run, bool, error)); ok {
-		return returnFunc(executionContext, id)
+		return returnFunc(ctx, id)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) Run); ok {
-		r0 = returnFunc(executionContext, id)
+		r0 = returnFunc(ctx, id)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(Run)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) bool); ok {
-		r1 = returnFunc(executionContext, id)
+		r1 = returnFunc(ctx, id)
 	} else {
 		r1 = ret.Get(1).(bool)
 	}
 	if returnFunc, ok := ret.Get(2).(func(context.Context, uint) error); ok {
-		r2 = returnFunc(executionContext, id)
+		r2 = returnFunc(ctx, id)
 	} else {
 		r2 = ret.Error(2)
 	}
@@ -2895,13 +2895,13 @@ type MockHistorySyncRunRepository_FindByID_Call[Run any] struct {
 }
 
 // FindByID is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - id uint
-func (_e *MockHistorySyncRunRepository_Expecter[Run]) FindByID(executionContext any, id any) *MockHistorySyncRunRepository_FindByID_Call[Run] {
-	return &MockHistorySyncRunRepository_FindByID_Call[Run]{Call: _e.mock.On("FindByID", executionContext, id)}
+func (_e *MockHistorySyncRunRepository_Expecter[Run]) FindByID(ctx any, id any) *MockHistorySyncRunRepository_FindByID_Call[Run] {
+	return &MockHistorySyncRunRepository_FindByID_Call[Run]{Call: _e.mock.On("FindByID", ctx, id)}
 }
 
-func (_c *MockHistorySyncRunRepository_FindByID_Call[Run]) Run(run func(executionContext context.Context, id uint)) *MockHistorySyncRunRepository_FindByID_Call[Run] {
+func (_c *MockHistorySyncRunRepository_FindByID_Call[Run]) Run(run func(ctx context.Context, id uint)) *MockHistorySyncRunRepository_FindByID_Call[Run] {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -2924,14 +2924,14 @@ func (_c *MockHistorySyncRunRepository_FindByID_Call[Run]) Return(v Run, b bool,
 	return _c
 }
 
-func (_c *MockHistorySyncRunRepository_FindByID_Call[Run]) RunAndReturn(run func(executionContext context.Context, id uint) (Run, bool, error)) *MockHistorySyncRunRepository_FindByID_Call[Run] {
+func (_c *MockHistorySyncRunRepository_FindByID_Call[Run]) RunAndReturn(run func(ctx context.Context, id uint) (Run, bool, error)) *MockHistorySyncRunRepository_FindByID_Call[Run] {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Save provides a mock function for the type MockHistorySyncRunRepository
-func (_mock *MockHistorySyncRunRepository[Run]) Save(executionContext context.Context, syncRun Run) (Run, error) {
-	ret := _mock.Called(executionContext, syncRun)
+func (_mock *MockHistorySyncRunRepository[Run]) Save(ctx context.Context, syncRun Run) (Run, error) {
+	ret := _mock.Called(ctx, syncRun)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Save")
@@ -2940,17 +2940,17 @@ func (_mock *MockHistorySyncRunRepository[Run]) Save(executionContext context.Co
 	var r0 Run
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, Run) (Run, error)); ok {
-		return returnFunc(executionContext, syncRun)
+		return returnFunc(ctx, syncRun)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, Run) Run); ok {
-		r0 = returnFunc(executionContext, syncRun)
+		r0 = returnFunc(ctx, syncRun)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(Run)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, Run) error); ok {
-		r1 = returnFunc(executionContext, syncRun)
+		r1 = returnFunc(ctx, syncRun)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -2963,13 +2963,13 @@ type MockHistorySyncRunRepository_Save_Call[Run any] struct {
 }
 
 // Save is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - syncRun Run
-func (_e *MockHistorySyncRunRepository_Expecter[Run]) Save(executionContext any, syncRun any) *MockHistorySyncRunRepository_Save_Call[Run] {
-	return &MockHistorySyncRunRepository_Save_Call[Run]{Call: _e.mock.On("Save", executionContext, syncRun)}
+func (_e *MockHistorySyncRunRepository_Expecter[Run]) Save(ctx any, syncRun any) *MockHistorySyncRunRepository_Save_Call[Run] {
+	return &MockHistorySyncRunRepository_Save_Call[Run]{Call: _e.mock.On("Save", ctx, syncRun)}
 }
 
-func (_c *MockHistorySyncRunRepository_Save_Call[Run]) Run(run func(executionContext context.Context, syncRun Run)) *MockHistorySyncRunRepository_Save_Call[Run] {
+func (_c *MockHistorySyncRunRepository_Save_Call[Run]) Run(run func(ctx context.Context, syncRun Run)) *MockHistorySyncRunRepository_Save_Call[Run] {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -2992,7 +2992,7 @@ func (_c *MockHistorySyncRunRepository_Save_Call[Run]) Return(v Run, err error) 
 	return _c
 }
 
-func (_c *MockHistorySyncRunRepository_Save_Call[Run]) RunAndReturn(run func(executionContext context.Context, syncRun Run) (Run, error)) *MockHistorySyncRunRepository_Save_Call[Run] {
+func (_c *MockHistorySyncRunRepository_Save_Call[Run]) RunAndReturn(run func(ctx context.Context, syncRun Run) (Run, error)) *MockHistorySyncRunRepository_Save_Call[Run] {
 	_c.Call.Return(run)
 	return _c
 }
@@ -3034,8 +3034,8 @@ func (_m *MockMarketDataProxy) EXPECT() *MockMarketDataProxy_Expecter {
 }
 
 // FetchKCandles provides a mock function for the type MockMarketDataProxy
-func (_mock *MockMarketDataProxy) FetchKCandles(executionContext context.Context, window market.KCandleFetchWindowVo) ([]MarketKCandleVo, error) {
-	ret := _mock.Called(executionContext, window)
+func (_mock *MockMarketDataProxy) FetchKCandles(ctx context.Context, window market.KCandleFetchWindowVo) ([]MarketKCandleVo, error) {
+	ret := _mock.Called(ctx, window)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FetchKCandles")
@@ -3044,17 +3044,17 @@ func (_mock *MockMarketDataProxy) FetchKCandles(executionContext context.Context
 	var r0 []MarketKCandleVo
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, market.KCandleFetchWindowVo) ([]MarketKCandleVo, error)); ok {
-		return returnFunc(executionContext, window)
+		return returnFunc(ctx, window)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, market.KCandleFetchWindowVo) []MarketKCandleVo); ok {
-		r0 = returnFunc(executionContext, window)
+		r0 = returnFunc(ctx, window)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]MarketKCandleVo)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, market.KCandleFetchWindowVo) error); ok {
-		r1 = returnFunc(executionContext, window)
+		r1 = returnFunc(ctx, window)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -3067,13 +3067,13 @@ type MockMarketDataProxy_FetchKCandles_Call struct {
 }
 
 // FetchKCandles is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - window market.KCandleFetchWindowVo
-func (_e *MockMarketDataProxy_Expecter) FetchKCandles(executionContext any, window any) *MockMarketDataProxy_FetchKCandles_Call {
-	return &MockMarketDataProxy_FetchKCandles_Call{Call: _e.mock.On("FetchKCandles", executionContext, window)}
+func (_e *MockMarketDataProxy_Expecter) FetchKCandles(ctx any, window any) *MockMarketDataProxy_FetchKCandles_Call {
+	return &MockMarketDataProxy_FetchKCandles_Call{Call: _e.mock.On("FetchKCandles", ctx, window)}
 }
 
-func (_c *MockMarketDataProxy_FetchKCandles_Call) Run(run func(executionContext context.Context, window market.KCandleFetchWindowVo)) *MockMarketDataProxy_FetchKCandles_Call {
+func (_c *MockMarketDataProxy_FetchKCandles_Call) Run(run func(ctx context.Context, window market.KCandleFetchWindowVo)) *MockMarketDataProxy_FetchKCandles_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -3096,7 +3096,7 @@ func (_c *MockMarketDataProxy_FetchKCandles_Call) Return(marketKCandleVos []Mark
 	return _c
 }
 
-func (_c *MockMarketDataProxy_FetchKCandles_Call) RunAndReturn(run func(executionContext context.Context, window market.KCandleFetchWindowVo) ([]MarketKCandleVo, error)) *MockMarketDataProxy_FetchKCandles_Call {
+func (_c *MockMarketDataProxy_FetchKCandles_Call) RunAndReturn(run func(ctx context.Context, window market.KCandleFetchWindowVo) ([]MarketKCandleVo, error)) *MockMarketDataProxy_FetchKCandles_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -3138,8 +3138,8 @@ func (_m *MockTradingSymbolReader) EXPECT() *MockTradingSymbolReader_Expecter {
 }
 
 // FindBySymbol provides a mock function for the type MockTradingSymbolReader
-func (_mock *MockTradingSymbolReader) FindBySymbol(executionContext context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error) {
-	ret := _mock.Called(executionContext, symbol)
+func (_mock *MockTradingSymbolReader) FindBySymbol(ctx context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error) {
+	ret := _mock.Called(ctx, symbol)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindBySymbol")
@@ -3149,20 +3149,20 @@ func (_mock *MockTradingSymbolReader) FindBySymbol(executionContext context.Cont
 	var r1 bool
 	var r2 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (tradingsymbol.TradingSymbol, bool, error)); ok {
-		return returnFunc(executionContext, symbol)
+		return returnFunc(ctx, symbol)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string) tradingsymbol.TradingSymbol); ok {
-		r0 = returnFunc(executionContext, symbol)
+		r0 = returnFunc(ctx, symbol)
 	} else {
 		r0 = ret.Get(0).(tradingsymbol.TradingSymbol)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string) bool); ok {
-		r1 = returnFunc(executionContext, symbol)
+		r1 = returnFunc(ctx, symbol)
 	} else {
 		r1 = ret.Get(1).(bool)
 	}
 	if returnFunc, ok := ret.Get(2).(func(context.Context, string) error); ok {
-		r2 = returnFunc(executionContext, symbol)
+		r2 = returnFunc(ctx, symbol)
 	} else {
 		r2 = ret.Error(2)
 	}
@@ -3175,13 +3175,13 @@ type MockTradingSymbolReader_FindBySymbol_Call struct {
 }
 
 // FindBySymbol is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - symbol string
-func (_e *MockTradingSymbolReader_Expecter) FindBySymbol(executionContext any, symbol any) *MockTradingSymbolReader_FindBySymbol_Call {
-	return &MockTradingSymbolReader_FindBySymbol_Call{Call: _e.mock.On("FindBySymbol", executionContext, symbol)}
+func (_e *MockTradingSymbolReader_Expecter) FindBySymbol(ctx any, symbol any) *MockTradingSymbolReader_FindBySymbol_Call {
+	return &MockTradingSymbolReader_FindBySymbol_Call{Call: _e.mock.On("FindBySymbol", ctx, symbol)}
 }
 
-func (_c *MockTradingSymbolReader_FindBySymbol_Call) Run(run func(executionContext context.Context, symbol string)) *MockTradingSymbolReader_FindBySymbol_Call {
+func (_c *MockTradingSymbolReader_FindBySymbol_Call) Run(run func(ctx context.Context, symbol string)) *MockTradingSymbolReader_FindBySymbol_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -3204,14 +3204,14 @@ func (_c *MockTradingSymbolReader_FindBySymbol_Call) Return(tradingSymbol tradin
 	return _c
 }
 
-func (_c *MockTradingSymbolReader_FindBySymbol_Call) RunAndReturn(run func(executionContext context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error)) *MockTradingSymbolReader_FindBySymbol_Call {
+func (_c *MockTradingSymbolReader_FindBySymbol_Call) RunAndReturn(run func(ctx context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error)) *MockTradingSymbolReader_FindBySymbol_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListWatched provides a mock function for the type MockTradingSymbolReader
-func (_mock *MockTradingSymbolReader) ListWatched(executionContext context.Context) ([]tradingsymbol.TradingSymbol, error) {
-	ret := _mock.Called(executionContext)
+func (_mock *MockTradingSymbolReader) ListWatched(ctx context.Context) ([]tradingsymbol.TradingSymbol, error) {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListWatched")
@@ -3220,17 +3220,17 @@ func (_mock *MockTradingSymbolReader) ListWatched(executionContext context.Conte
 	var r0 []tradingsymbol.TradingSymbol
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]tradingsymbol.TradingSymbol, error)); ok {
-		return returnFunc(executionContext)
+		return returnFunc(ctx)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context) []tradingsymbol.TradingSymbol); ok {
-		r0 = returnFunc(executionContext)
+		r0 = returnFunc(ctx)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]tradingsymbol.TradingSymbol)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
-		r1 = returnFunc(executionContext)
+		r1 = returnFunc(ctx)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -3243,12 +3243,12 @@ type MockTradingSymbolReader_ListWatched_Call struct {
 }
 
 // ListWatched is a helper method to define mock.On call
-//   - executionContext context.Context
-func (_e *MockTradingSymbolReader_Expecter) ListWatched(executionContext any) *MockTradingSymbolReader_ListWatched_Call {
-	return &MockTradingSymbolReader_ListWatched_Call{Call: _e.mock.On("ListWatched", executionContext)}
+//   - ctx context.Context
+func (_e *MockTradingSymbolReader_Expecter) ListWatched(ctx any) *MockTradingSymbolReader_ListWatched_Call {
+	return &MockTradingSymbolReader_ListWatched_Call{Call: _e.mock.On("ListWatched", ctx)}
 }
 
-func (_c *MockTradingSymbolReader_ListWatched_Call) Run(run func(executionContext context.Context)) *MockTradingSymbolReader_ListWatched_Call {
+func (_c *MockTradingSymbolReader_ListWatched_Call) Run(run func(ctx context.Context)) *MockTradingSymbolReader_ListWatched_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -3266,7 +3266,7 @@ func (_c *MockTradingSymbolReader_ListWatched_Call) Return(tradingSymbols []trad
 	return _c
 }
 
-func (_c *MockTradingSymbolReader_ListWatched_Call) RunAndReturn(run func(executionContext context.Context) ([]tradingsymbol.TradingSymbol, error)) *MockTradingSymbolReader_ListWatched_Call {
+func (_c *MockTradingSymbolReader_ListWatched_Call) RunAndReturn(run func(ctx context.Context) ([]tradingsymbol.TradingSymbol, error)) *MockTradingSymbolReader_ListWatched_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -3308,8 +3308,8 @@ func (_m *MockTradingSymbolRegistrar) EXPECT() *MockTradingSymbolRegistrar_Expec
 }
 
 // RegisterAll provides a mock function for the type MockTradingSymbolRegistrar
-func (_mock *MockTradingSymbolRegistrar) RegisterAll(executionContext context.Context, tradingSymbols []tradingsymbol.TradingSymbol) error {
-	ret := _mock.Called(executionContext, tradingSymbols)
+func (_mock *MockTradingSymbolRegistrar) RegisterAll(ctx context.Context, tradingSymbols []tradingsymbol.TradingSymbol) error {
+	ret := _mock.Called(ctx, tradingSymbols)
 
 	if len(ret) == 0 {
 		panic("no return value specified for RegisterAll")
@@ -3317,7 +3317,7 @@ func (_mock *MockTradingSymbolRegistrar) RegisterAll(executionContext context.Co
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, []tradingsymbol.TradingSymbol) error); ok {
-		r0 = returnFunc(executionContext, tradingSymbols)
+		r0 = returnFunc(ctx, tradingSymbols)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -3330,13 +3330,13 @@ type MockTradingSymbolRegistrar_RegisterAll_Call struct {
 }
 
 // RegisterAll is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - tradingSymbols []tradingsymbol.TradingSymbol
-func (_e *MockTradingSymbolRegistrar_Expecter) RegisterAll(executionContext any, tradingSymbols any) *MockTradingSymbolRegistrar_RegisterAll_Call {
-	return &MockTradingSymbolRegistrar_RegisterAll_Call{Call: _e.mock.On("RegisterAll", executionContext, tradingSymbols)}
+func (_e *MockTradingSymbolRegistrar_Expecter) RegisterAll(ctx any, tradingSymbols any) *MockTradingSymbolRegistrar_RegisterAll_Call {
+	return &MockTradingSymbolRegistrar_RegisterAll_Call{Call: _e.mock.On("RegisterAll", ctx, tradingSymbols)}
 }
 
-func (_c *MockTradingSymbolRegistrar_RegisterAll_Call) Run(run func(executionContext context.Context, tradingSymbols []tradingsymbol.TradingSymbol)) *MockTradingSymbolRegistrar_RegisterAll_Call {
+func (_c *MockTradingSymbolRegistrar_RegisterAll_Call) Run(run func(ctx context.Context, tradingSymbols []tradingsymbol.TradingSymbol)) *MockTradingSymbolRegistrar_RegisterAll_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -3359,7 +3359,7 @@ func (_c *MockTradingSymbolRegistrar_RegisterAll_Call) Return(err error) *MockTr
 	return _c
 }
 
-func (_c *MockTradingSymbolRegistrar_RegisterAll_Call) RunAndReturn(run func(executionContext context.Context, tradingSymbols []tradingsymbol.TradingSymbol) error) *MockTradingSymbolRegistrar_RegisterAll_Call {
+func (_c *MockTradingSymbolRegistrar_RegisterAll_Call) RunAndReturn(run func(ctx context.Context, tradingSymbols []tradingsymbol.TradingSymbol) error) *MockTradingSymbolRegistrar_RegisterAll_Call {
 	_c.Call.Return(run)
 	return _c
 }

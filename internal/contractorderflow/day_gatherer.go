@@ -16,12 +16,12 @@ type contractOrderFlowDayGatherer struct {
 
 // gather holds the day's gathering lock from the recall that finds it missing to the keep that fills it, so two runs never fetch the same day at once. The day's clock is read after the lock is won, so a long wait never leaves it stale.
 func (c *contractOrderFlowDayGatherer) gather(
-	executionContext context.Context, reach OrderFlowReachDomain, dayStart time.Time,
+	ctx context.Context, reach OrderFlowReachDomain, dayStart time.Time,
 ) (ContractOrderFlowDayDomain, error) {
 	symbol := reach.Symbol()
 	priceStep := reach.PriceStep()
 
-	releaseGathering, waitError := c.memory.Gathering(executionContext, symbol, dayStart, priceStep)
+	releaseGathering, waitError := c.memory.Gathering(ctx, symbol, dayStart, priceStep)
 	if waitError != nil {
 		return ContractOrderFlowDayDomain{}, waitError
 	}
@@ -40,7 +40,7 @@ func (c *contractOrderFlowDayGatherer) gather(
 	if day.ReadsFromArchive(now) {
 		ledger := NewOrderFlowMinuteLedgerDomain(priceStep)
 		isPublished, archiveError := c.contractTradeHistoryProxy.VisitDailyTrades(
-			executionContext, symbol, dayStart, ledger.Record)
+			ctx, symbol, dayStart, ledger.Record)
 		if archiveError != nil {
 			return ContractOrderFlowDayDomain{}, archiveError
 		}
@@ -60,7 +60,7 @@ func (c *contractOrderFlowDayGatherer) gather(
 	from := day.CoveredUntil()
 	ledger := NewOrderFlowMinuteLedgerDomain(priceStep)
 	liveError := c.contractTradeHistoryProxy.VisitTradesBetween(
-		executionContext, symbol, from, neededUntil, ledger.Record)
+		ctx, symbol, from, neededUntil, ledger.Record)
 	if liveError != nil {
 		// Whole minutes read before the interruption are kept, so the next attempt only asks for the rest.
 		c.memory.Keep(symbol, day.Extending(ledger, ledger.CompleteUntil(from)))

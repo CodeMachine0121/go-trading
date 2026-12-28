@@ -65,10 +65,10 @@ func NewKCandleFollowUseCase(
 
 // WatchKCandles joins the viewer to the symbol's follow, starting it if needed; the viewer leaves when their context ends, and the returned channel closes then or when the live follow stops.
 func (u *KCandleFollowUseCase) WatchKCandles(
-	executionContext context.Context, symbol string,
+	ctx context.Context, symbol string,
 ) (<-chan KCandleFollowUpdateDto, error) {
 	registeredSymbol, isRegistered, findError := u.tradingSymbols.
-		FindBySymbol(executionContext, symbol)
+		FindBySymbol(ctx, symbol)
 	if findError != nil {
 		return nil, findError
 	}
@@ -82,10 +82,10 @@ func (u *KCandleFollowUseCase) WatchKCandles(
 
 	if !marketDomain.FollowsFixedRoster() {
 		return u.registry.watch(
-			executionContext, symbol, marketDomain.Value(), u.feed)
+			ctx, symbol, marketDomain.Value(), u.feed)
 	}
 
-	rosteredUpdates, isOnRoster, watchError := u.registry.watchFollowed(executionContext, symbol)
+	rosteredUpdates, isOnRoster, watchError := u.registry.watchFollowed(ctx, symbol)
 	if watchError != nil || isOnRoster {
 		return rosteredUpdates, watchError
 	}
@@ -98,7 +98,7 @@ func (u *KCandleFollowUseCase) WatchKCandles(
 		Status: u.statusWithoutPlace(marketDomain, u.now()),
 	}
 	go func() {
-		<-executionContext.Done()
+		<-ctx.Done()
 		close(updates)
 	}()
 
@@ -108,24 +108,24 @@ func (u *KCandleFollowUseCase) WatchKCandles(
 // RefreshFixedFollows gives the live places of ceiling-limited markets to the earliest-registered watched symbols, followed from the source; only the replica on duty does this.
 // Places are released before new ones are taken, because exceeding the source's limit even briefly drops every place.
 func (u *KCandleFollowUseCase) RefreshFixedFollows(
-	executionContext context.Context,
+	ctx context.Context,
 ) error {
-	return u.followRoster(executionContext, u.feed)
+	return u.followRoster(ctx, u.feed)
 }
 
 // RefreshRelayedFollows follows the same roster from what the replica on duty saw, for a replica off duty, so its viewers see live updates without spending a place.
 func (u *KCandleFollowUseCase) RefreshRelayedFollows(
-	executionContext context.Context,
+	ctx context.Context,
 ) error {
-	return u.followRoster(executionContext, u.relayFeed)
+	return u.followRoster(ctx, u.relayFeed)
 }
 
 // followRoster follows the roster from the given feed, swapping any line of the other feed for one of this one.
 func (u *KCandleFollowUseCase) followRoster(
-	executionContext context.Context, feed *kCandleFollowFeed,
+	ctx context.Context, feed *kCandleFollowFeed,
 ) error {
 	watchedSymbols, findError := u.tradingSymbols.ListWatched(
-		executionContext)
+		ctx)
 	if findError != nil {
 		return findError
 	}
@@ -155,7 +155,7 @@ func (u *KCandleFollowUseCase) followRoster(
 		retiredFollow.end()
 	}
 
-	u.registry.openMissing(executionContext, wantedChannels, feed)
+	u.registry.openMissing(ctx, wantedChannels, feed)
 
 	return nil
 }

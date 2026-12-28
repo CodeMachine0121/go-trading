@@ -101,7 +101,7 @@ func (c *ContractOrderFlowMemory) Keep(symbol string, day ContractOrderFlowDayDo
 
 // Gathering waits until no one else gathers that day, or until the caller's own time runs out, and returns the release; hold it from the recall that found the day missing to the keep that fills it.
 func (c *ContractOrderFlowMemory) Gathering(
-	executionContext context.Context, symbol string, day time.Time, priceStep OrderFlowPriceStepDomain,
+	ctx context.Context, symbol string, day time.Time, priceStep OrderFlowPriceStepDomain,
 ) (func(), error) {
 	key := contractOrderFlowMemoryKey{symbol: symbol, dayStart: day.UTC().Unix(), priceStep: priceStep.Key()}
 
@@ -125,10 +125,10 @@ func (c *ContractOrderFlowMemory) Gathering(
 
 	select {
 	case gatherer.token <- struct{}{}:
-	case <-executionContext.Done():
+	case <-ctx.Done():
 		leaving()
 
-		return nil, executionContext.Err()
+		return nil, ctx.Err()
 	}
 
 	return func() {

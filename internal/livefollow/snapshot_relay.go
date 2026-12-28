@@ -35,7 +35,7 @@ func newKCandleSnapshotRelay(
 }
 
 func (k kCandleSnapshotRelay) FollowKCandles(
-	executionContext context.Context, channel tradingsymbol.LiveFollowChannelVo,
+	ctx context.Context, channel tradingsymbol.LiveFollowChannelVo,
 ) (<-chan LiveKCandleVo, error) {
 	liveKCandles := make(chan LiveKCandleVo, len(channel.Symbols))
 
@@ -49,7 +49,7 @@ func (k kCandleSnapshotRelay) FollowKCandles(
 			since := k.cursor.of(
 				channel.Key, k.now().Add(-k.freshFor))
 			snapshots, findError := k.liveKCandleSnapshotRepository.ListObservedAfter(
-				executionContext, channel.Symbols, since)
+				ctx, channel.Symbols, since)
 			// A read that fails ends the line, so the feed reconnects with its usual back-off.
 			if findError != nil {
 				return
@@ -60,13 +60,13 @@ func (k kCandleSnapshotRelay) FollowKCandles(
 
 				select {
 				case liveKCandles <- snapshot.ToLiveKCandleVo():
-				case <-executionContext.Done():
+				case <-ctx.Done():
 					return
 				}
 			}
 
 			select {
-			case <-executionContext.Done():
+			case <-ctx.Done():
 				return
 			case <-ticker.C:
 			}

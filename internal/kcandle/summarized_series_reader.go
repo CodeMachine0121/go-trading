@@ -51,22 +51,22 @@ func NewKCandleSummarizedSeriesReader(
 // Read returns candles in the shape of stored minutes for any interval, so the series merges summaries exactly as it
 // merges minutes.
 func (s SummarizedSeriesReader[Candle, SummaryDay]) Read(
-	executionContext context.Context, seriesQueryDomain KCandleSeriesQueryDomain, now time.Time,
+	ctx context.Context, seriesQueryDomain KCandleSeriesQueryDomain, now time.Time,
 ) ([]Candle, error) {
 	planDomain := NewKCandleSummaryPlanDomain(seriesQueryDomain, now)
 	if !planDomain.UsesSummaries() {
 		return s.candleRepository.ListInRange(
-			executionContext, seriesQueryDomain.RangeQuery(), seriesQueryDomain.SourceCandleLimit())
+			ctx, seriesQueryDomain.RangeQuery(), seriesQueryDomain.SourceCandleLimit())
 	}
 
-	sourceCandles, summariesError := s.Summaries(executionContext, planDomain)
+	sourceCandles, summariesError := s.Summaries(ctx, planDomain)
 	if summariesError != nil {
 		return nil, summariesError
 	}
 
 	for _, minuteStretch := range planDomain.MinuteStretches() {
 		minutes, findError := s.candleRepository.ListInRange(
-			executionContext, minuteStretch, minuteStretch.MinuteCapacity())
+			ctx, minuteStretch, minuteStretch.MinuteCapacity())
 		if findError != nil {
 			return nil, findError
 		}
@@ -80,9 +80,9 @@ func (s SummarizedSeriesReader[Candle, SummaryDay]) Read(
 // theirs. A day that changed while it was merged is used for this answer, but storing it is left to the next request,
 // which will see the change.
 func (s SummarizedSeriesReader[Candle, SummaryDay]) Summaries(
-	executionContext context.Context, planDomain KCandleSummaryPlanDomain,
+	ctx context.Context, planDomain KCandleSummaryPlanDomain,
 ) ([]Candle, error) {
-	storedDays, findError := s.summaryDayRepository.ListDaysInRange(executionContext,
+	storedDays, findError := s.summaryDayRepository.ListDaysInRange(ctx,
 		planDomain.Symbol(), planDomain.SummaryInterval(), planDomain.SummarizedStart(), planDomain.SummarizedEnd())
 	if findError != nil {
 		return nil, findError
@@ -103,7 +103,7 @@ func (s SummarizedSeriesReader[Candle, SummaryDay]) Summaries(
 	daysToSummarize := planDomain.DaysToSummarize(summarizedDays)
 	if len(daysToSummarize) > 0 {
 		anyMinute, probeError := s.candleRepository.ListInRange(
-			executionContext, planDomain.StretchFromDay(daysToSummarize[0]), 1)
+			ctx, planDomain.StretchFromDay(daysToSummarize[0]), 1)
 		if probeError != nil {
 			return nil, probeError
 		}
@@ -115,7 +115,7 @@ func (s SummarizedSeriesReader[Candle, SummaryDay]) Summaries(
 	}
 
 	for _, day := range daysToSummarize {
-		mergedDay, mergeError := s.summaryFlight.Do(executionContext, planDomain.Symbol(), day,
+		mergedDay, mergeError := s.summaryFlight.Do(ctx, planDomain.Symbol(), day,
 			func(workContext context.Context) (SummaryDay, error) {
 				var nothingMerged SummaryDay
 				dayStretch := planDomain.DayStretch(day)
@@ -146,16 +146,16 @@ func (s SummarizedSeriesReader[Candle, SummaryDay]) Summaries(
 // summaries stretch by stretch and jumping over stretches with no candles until enough buckets are found or history
 // runs out.
 func (s SummarizedSeriesReader[Candle, SummaryDay]) ReadLatestBuckets(
-	executionContext context.Context, reachDomain IndicatorSourceReachDomain, now time.Time,
+	ctx context.Context, reachDomain IndicatorSourceReachDomain, now time.Time,
 ) ([]Candle, error) {
 	if !reachDomain.ReadsSummaries() {
 		return s.candleRepository.ListLatestBefore(
-			executionContext, reachDomain.Symbol(), reachDomain.Cutoff(), reachDomain.SourceCandleLimit())
+			ctx, reachDomain.Symbol(), reachDomain.Cutoff(), reachDomain.SourceCandleLimit())
 	}
 
 	sourceCandles := make([]Candle, 0)
 	for {
-		stretchCandles, readError := s.Read(executionContext, reachDomain.SeriesQuery(), now)
+		stretchCandles, readError := s.Read(ctx, reachDomain.SeriesQuery(), now)
 		if readError != nil {
 			return nil, readError
 		}
@@ -171,7 +171,7 @@ func (s SummarizedSeriesReader[Candle, SummaryDay]) ReadLatestBuckets(
 		}
 
 		earlierCandles, probeError := s.candleRepository.ListLatestBefore(
-			executionContext, reachDomain.Symbol(), reachDomain.EarlierCutoff(), 1)
+			ctx, reachDomain.Symbol(), reachDomain.EarlierCutoff(), 1)
 		if probeError != nil {
 			return nil, probeError
 		}

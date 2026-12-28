@@ -36,22 +36,22 @@ func NewContractFundingRateUseCase(
 
 // RunRound catches every watched contract up, reporting per-contract failures instead of returning an error.
 func (u *ContractFundingRateUseCase) RunRound(
-	executionContext context.Context,
+	ctx context.Context,
 ) (ContractSeriesIngestionReportDto, error) {
-	return u.seriesRounds.runForWatched(executionContext, u.catchUpSymbol)
+	return u.seriesRounds.runForWatched(ctx, u.catchUpSymbol)
 }
 
 // RunRoundFor catches one contract up on demand, e.g. when it joins the watchlist.
 func (u *ContractFundingRateUseCase) RunRoundFor(
-	executionContext context.Context, symbol string,
+	ctx context.Context, symbol string,
 ) (ContractSeriesSymbolReportDto, error) {
 	return u.seriesRounds.runForOne(
-		executionContext, symbol, u.catchUpSymbol)
+		ctx, symbol, u.catchUpSymbol)
 }
 
 // ListSettlementsInRange returns one contract's settlements in range, earliest first; a range over the maximum is refused rather than truncated.
 func (u *ContractFundingRateUseCase) ListSettlementsInRange(
-	executionContext context.Context, queryDto kcandle.KCandleQueryDto,
+	ctx context.Context, queryDto kcandle.KCandleQueryDto,
 ) ([]ContractFundingRateSettlementDto, error) {
 	queryDomain, validationError := kcandle.NewKCandleQueryDomain(queryDto)
 	if validationError != nil {
@@ -62,7 +62,7 @@ func (u *ContractFundingRateUseCase) ListSettlementsInRange(
 
 	// Fetch one more than the maximum so "too many" shows without a separate count.
 	settlements, findError := u.settlementRepository.ListInRange(
-		executionContext, queryDomain, u.queryMaxResults+1)
+		ctx, queryDomain, u.queryMaxResults+1)
 	if findError != nil {
 		return nil, findError
 	}
@@ -82,14 +82,14 @@ func (u *ContractFundingRateUseCase) ListSettlementsInRange(
 
 // catchUpSymbol brings one contract up to date; venue or storage errors end its turn, while a rule-breaking settlement only skips itself.
 func (u *ContractFundingRateUseCase) catchUpSymbol(
-	executionContext context.Context,
+	ctx context.Context,
 	contractSymbol tradingsymbol.ContractTradingSymbol,
 	currentTime time.Time,
 ) ContractSeriesSymbolReportDto {
 	symbolReport := NewContractSeriesSymbolReportDomain(contractSymbol.Symbol)
 
 	latestSettlement, hasLatest, findError := u.settlementRepository.
-		FindLatest(executionContext, contractSymbol.Symbol)
+		FindLatest(ctx, contractSymbol.Symbol)
 	if findError != nil {
 		symbolReport.NoteFetchFailure(findError.Error())
 
@@ -103,7 +103,7 @@ func (u *ContractFundingRateUseCase) catchUpSymbol(
 	}
 
 	reportedSettlements, fetchError := u.fundingRateProxy.
-		FetchFundingRateSettlements(executionContext, contractSymbol.Symbol, after)
+		FetchFundingRateSettlements(ctx, contractSymbol.Symbol, after)
 	if fetchError != nil {
 		symbolReport.NoteFetchFailure(fetchError.Error())
 
@@ -122,7 +122,7 @@ func (u *ContractFundingRateUseCase) catchUpSymbol(
 	}
 
 	storedCount, saveError := u.settlementRepository.SaveAllIfAbsent(
-		executionContext, judgedSettlements)
+		ctx, judgedSettlements)
 	if saveError != nil {
 		symbolReport.NoteFetchFailure(saveError.Error())
 

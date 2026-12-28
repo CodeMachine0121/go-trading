@@ -74,10 +74,10 @@ func newRelayTestBedWith(
 	}
 	liveMarketDataProxy := NewMockLiveMarketDataProxy(t)
 	liveMarketDataProxy.EXPECT().FollowKCandles(mock.Anything, mock.Anything).RunAndReturn(
-		func(executionContext context.Context, channel tradingsymbol.LiveFollowChannelVo) (<-chan LiveKCandleVo, error) {
+		func(ctx context.Context, channel tradingsymbol.LiveFollowChannelVo) (<-chan LiveKCandleVo, error) {
 			testBed.sourceAsked <- channel.Key
 			go func() {
-				<-executionContext.Done()
+				<-ctx.Done()
 				testBed.sourceEnded <- channel.Key
 			}()
 
