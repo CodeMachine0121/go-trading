@@ -4904,3 +4904,60 @@ Written by the implementer of wave 35 from the rounds above. It adds no verdict 
    the API refuses to store one.
 6. Left for later: imports of another feature's entities and domain models (D7), and the functions with more than five steps that
    the shape waves list with a reason each.
+
+---
+
+## Waves 28 and 29 — review
+
+- **Verdicts:**
+  - **Wave 28 (names and unused-function removal):** **PASS** (0 Important, 0 Nit, 0 Pre-existing)
+  - **Wave 29 (receivers, `ctx`, `err`, comments, `declarationdiff` fix, test merges and test names):** **PASS** (0 Important, 1 Nit, 0 Pre-existing)
+- **Ranges reviewed:**
+  - **Wave 28:** `ea6af723^..078b4453` (10 commits: unused-function removal `ea6af723`, `UL-MAP.md` `db4e3de2`, 8 rename commits `1cd261fb..078b4453`)
+  - **Wave 29 — receivers / `ctx` / `err`:** `25cde0b9^..2650abb6` (18 commits: 6 receiver commits `25cde0b9..c55f0858`, 6 `ctx` commits `173cdef5..230a3621`, 6 `err` commits `084441b0..2650abb6`)
+  - **Wave 29 — comments & tool fix:** `cd9391df^..0f6010c9` (3 commits: 120-col wrap `cd9391df`, exported doc comments & Chinese→English comment translation `ee2482ca`, `declarationdiff` fix + test `0f6010c9`)
+  - **Wave 29 — test names & merges:** `b195e474^..cbdee992` (8 commits: `TEST-NAMES.md` `b195e474`, 16→7 table merges `69ab0f50`, 6 area test-rename commits `93d4bf98..cbdee992`)
+  - **Report:** `57090309` (1 commit; total 40 commits in `ea6af723^..57090309`)
+- **Reviewer:** Gemini (independent fresh session, different model from author)
+- **Date:** 2026-12-28
+- **PR #138 CI:**
+  - `078b4453` (Wave 28 tip, run `52212652920`): **PASS**
+  - `2650abb6` (Wave 29 receivers/`ctx`/`err`, run `52213180110`): **PASS**
+  - `0f6010c9` (Wave 29 comments, run `52213885827`): **PASS**
+  - `cbdee992` (Wave 29 test names, run `52214309611`): **PASS**
+  - `57090309` (reviewed head, run `52214842176`): **PASS** (`lint` job `161466917030`, `unit` job `161466917263`, `vulnerabilities` job `161466917255`; `publish`/`prune`/`deploy` skipped). Verified in `lint` log `161466917030`: `singleuse` baseline `146 on main, 0 here`, `make mock` clean, and both renamed Linux script memory-cap proofs (`TestIndicatorScriptProxy_CompartmentStopsAScriptThatEatsPastTheMemoryCap` with all 4 subtests and `TestIndicatorScriptWorker_WorkerCapsItsMemoryBeforeServing`) ran and passed with 0 skips.
+- **Ceiling:** Independent token-level and AST/binding verification across every non-mock Go file in all 40 commits (`go/scanner`, `go/parser`, `go/ast`), full diff audit on all money and auth production files (`autoorder`, `binancetradingkey`, `connectorauthorization`, `requestadmission`, `strategybot`, `telegramdelivery`, `user`, `infrastructure/security`, `infrastructure/binance` signed/order/key files), full line-by-line audit of `ea6af723`, `0f6010c9`, and all 7 merged test tables in `69ab0f50`, independent `declarationdiff -ignore-comments` execution, and full local gate on `57090309` (`go build ./...`, `go vet ./...`, `go vet -tags livecheck ./...`, `golangci-lint run --allow-serial-runners` = `0 issues`, `go run ./tools/singleuse` baseline = `0`, `make mock` = 0 diff, `go test -race ./...` = 44/44 tested packages green, `go test -list . ./...` = `2,807`). Storage and acceptance suites were intentionally removed by owner decision on 2026-12-28.
+
+### Verification summary
+
+| Area | Check | Result |
+|---|---|---|
+| **Unused code removal (`ea6af723`)** | Verified `postgres.NewDatabase`, `IndicatorCalculationDomain.Symbol`, and `LiveFollowRosterDomain.MarketOf` had zero callers at `ea6af723~1` | **Confirmed.** `git grep` across all `*.go` files at `ea6af723~1` found only declarations (`database.go:65`, `indicator/domain.go:216`, `tradingsymbol/live_roster_domain.go:73`); `NewDatabaseWithPool` kept the log-filtering doc note. |
+| **Wave 28 token & golden integrity (`1cd261fb..078b4453`)** | Token-by-token scan (`go/scanner`, comments excluded) across all 647 non-mock `.go` file edits + full inspection of `random_opaque_identifier_proxy.go` → `opaque_identifier_proxy.go`; diff of all goldens and frozen names | **0 non-identifier token diffs** across all 647 files (no column, stored key, JSON tag, constraint name, log text, error text, or value changed). All `71` `XxxRequest` structs, `18` `*AssistantArgument*` structs, `6` script VO types (`KCandleVo`, `ContractKCandleVo`, `PriceLineVo`, `OrderFlowFootprintVo`, `OrderFlowPriceLevelVo`, `SignalVo`), and `3` GORM join-column entities (`ContractTradeRecord`, `SpotTradeRecord`, `TradeTag`) are untouched. Only `cmd/server/testdata/route_handlers.golden.txt` changed (`68` owner-column updates across `141` lines; `0` path, method, or order changes); `wire_type_names.golden.txt`, `route_guards.golden.txt`, and stored-JSON goldens are byte-identical. |
+| **Wave 28 completeness** | Repo-wide grep at `57090309` for leftover old names | **Complete.** Remaining `KCandleContract` occurrences are solely frozen `KCandleContractRequest` and the four pinned GORM table names (`KCandleContracts`, `KCandleContractHistorySyncRuns`, `KCandleContractSummaries`, `KCandleContractSummaryDays`). `0` `FindAll`/`FindIn`/`FindPage`/`FindOne` methods remain in `repository.go` or `postgres/*.go`; `0` old technique-named proxies or `LiveStreamOccupancyDomain` remain; remaining `Require*` are permission checks (`RequireOwnership`), remaining `Admit*` spend/record or return bool (`Admits`), and `BacktestPositionDomain` stays because only replays hold one. |
+| **Wave 29 receivers & `ctx` (`25cde0b9..230a3621`)** | Re-ran normalized-source proof (replacing every receiver, parameter, and local variable by declaration ordinal) across all 12 commits (`939` non-mock `.go` files); verified mock regeneration | **939 / 939 files identical** after normalizing receiver/param/local names (the only raw parser quirk was struct-field keys in composite literals like `closeStep{run: run}` → `closeStep{run: r}`). All 23 `repository.go` interface parameter updates (`executionContext` → `ctx`) have matching regenerated `repository_mock.go` files (`make mock` clean). |
+| **Wave 29 `err` merges (`084441b0..2650abb6`)** | Token scan + parallel old/new AST binding, shadowing, closure/`defer`/`go` capture, named-return, and read-after-overwrite analysis across all 6 commits (`471` non-mock `.go` files), plus direct inspection of all 34 production `:=` → `=` hunks and full read of money/auth diffs | **0 unexpected token diffs** (only identifier renames and `59` `:=` → `=` merges). Across all **311 merged `err` groups** (both `:=` → `=` and same-block `y, err := ...` re-bindings): **0** shadowing/split alerts, **0** reads of a former error after an overwrite, **0** captures by an inner closure/`defer`/`go`. The single named-return merge (`internal/assistant/owned_conversation_usecase.go:52-66`, `Reserve`) has no `defer` and no naked `return`, and every return path explicitly supplies all three values, so behaviour is unchanged. |
+| **Wave 29 comments & tool fix (`cd9391df..0f6010c9`)** | Re-ran `declarationdiff -ignore-comments` on `2650abb6..cd9391df`, `cd9391df..ee2482ca`, and `2650abb6..ee2482ca`; token-scanned all `648 + 147` files; scanned all Go comments at `0f6010c9` for Han characters; audited & ran `0f6010c9` | `declarationdiff -ignore-comments` printed **`0 differ, of 10385 names`** on all three ranges. Token scan confirmed **0 non-comment token diffs** across all `648` (`cd9391df`) and `147` (`ee2482ca`) files — zero user-facing Chinese text changed. Only `13` comments retain Han characters at `0f6010c9`, every one an English comment quoting a Traditional Chinese product term. `0f6010c9` fixes `tokenReader.Comment` when `ignoreComments` is set and adds a dedicated table test case (`go test ./tools/declarationdiff/...` PASS). |
+| **Wave 29 test merges & test names (`b195e474..cbdee992`)** | Line-by-line comparison of all 7 merged tables (`16` old tests) in `69ab0f50`; automated comparison of `TEST-NAMES.md` against all `316` Go files in `93d4bf98..cbdee992`; test count and `.github/workflows/ci.yml` check | All `16` merged tests preserve every case, input, mock expectation, and expected value verbatim across the `7` tables (`2,816 → 2,807`, `-9` strictly from `69ab0f50`). All `2,793` `TEST-NAMES.md` entries match `93d4bf98..cbdee992` with `0` unused entries and `0` non-comment code diffs (only 120-column re-wrapping of doc comments in 10 files). Both memory-cap names in `.github/workflows/ci.yml:125` match the renamed tests in `internal/infrastructure/yaegi/` verbatim and passed in CI job `161466917030`. |
+| **Commit hygiene (`ea6af723..57090309`)** | Author/committer and trailer check across all 40 commits | `40/40` commits authored and committed by `CodeMachine0121 <CodeMachine0121@gmail.com>`, `0` `Co-Authored-By` trailers, English Conventional Commits. |
+
+### Review findings (Pass A: integration/bug + Pass B: security)
+
+#### Important
+
+None. No `.sdd/REVIEW.md` fail condition, behaviour change, shadowing regression, stale mock, broken golden, or security issue found across Waves 28 and 29.
+
+- **Sensitive paths audited:** `internal/autoorder/**`, `internal/binancetradingkey/**`, `internal/connectorauthorization/**`, `internal/requestadmission/**`, `internal/strategybot/**`, `internal/telegramdelivery/**`, `internal/user/**`, `internal/infrastructure/security/**`, `internal/infrastructure/binance/binance_{signed_request,contract_order*,trading_key*}.go`, `internal/infrastructure/telegram/telegram_message_delivery_proxy.go`, `.github/workflows/ci.yml`. All auth, session rotation, secret sealing, real-money order execution, and CI memory-cap guard behaviour is preserved.
+
+#### Nit
+
+1. **`tools/singleuse/baseline_count_test.go:13` and `tools/singleuse/single_use_check_test.go:13,102`** (also `tools/declarationdiff/declaration_diff_test.go:67,190`, removed in Wave 35) — Test functions that already carried a single underscore in `TestType_Behaviour` form gained a second underscore (`TestBaselineCount__Run`, `TestSingleUseCheck__Run`, `TestSingleUseCheck__CodeThatCannotBeReadIsNotTakenForGood`), mirroring `TEST-NAMES.md:2681-2690`.
+   - *Scenario:* Running `go test -run '^TestSingleUseCheck_Run$' ./tools/singleuse` matches zero tests (`testing: warning: no tests to run`) because of the extra underscore; all tests still execute and pass in full-package runs (`go test ./...`).
+
+#### Pre-existing
+
+None noted in this diff.
+
+### Next
+
+Wave 28 **PASS** (0 Important, 0 Nit) and Wave 29 **PASS** (0 Important, 1 Nit). Both waves are cleared for merge; Wave 35 (`f8fe0a98..786e1f35`) remains to be reviewed separately.
