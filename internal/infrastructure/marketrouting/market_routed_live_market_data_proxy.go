@@ -22,7 +22,7 @@ func NewMarketRoutedLiveMarketDataProxy(
 }
 
 func (p *MarketRoutedLiveMarketDataProxy) FollowKCandles(
-	executionContext context.Context, channel tradingsymbol.LiveFollowChannelVo,
+	ctx context.Context, channel tradingsymbol.LiveFollowChannelVo,
 ) (<-chan livefollow.LiveKCandleVo, error) {
 	liveMarketDataProxy, isServed := p.
 		liveMarketDataProxies[channel.Market]
@@ -30,5 +30,5 @@ func (p *MarketRoutedLiveMarketDataProxy) FollowKCandles(
 		return nil, fmt.Errorf("no live market data source is wired up for %s", channel.Market)
 	}
 
-	return liveMarketDataProxy.FollowKCandles(executionContext, channel)
+	return liveMarketDataProxy.FollowKCandles(ctx, channel)
 }

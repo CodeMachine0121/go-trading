@@ -26,13 +26,13 @@ const positionStatisticSaveBatchSize = 1000
 
 // SaveAllIfAbsent inserts new statistics in batches and returns the count stored; an empty input skips the store because the driver rejects empty inserts.
 func (r *ContractPositionStatisticRepository) SaveAllIfAbsent(
-	executionContext context.Context, statistics []contractmarketdata.ContractPositionStatistic,
+	ctx context.Context, statistics []contractmarketdata.ContractPositionStatistic,
 ) (int, error) {
 	if len(statistics) == 0 {
 		return 0, nil
 	}
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Clauses(clause.OnConflict{
 			Columns:   []clause.Column{{Name: "symbol"}, {Name: "statistic_time"}},
 			DoNothing: true,
@@ -46,11 +46,11 @@ func (r *ContractPositionStatisticRepository) SaveAllIfAbsent(
 }
 
 func (r *ContractPositionStatisticRepository) FindLatest(
-	executionContext context.Context, symbol string,
+	ctx context.Context, symbol string,
 ) (contractmarketdata.ContractPositionStatistic, bool, error) {
 	latestStatistic := contractmarketdata.ContractPositionStatistic{}
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Where(&contractmarketdata.ContractPositionStatistic{Symbol: symbol}).
 		Order(clause.OrderByColumn{Column: clause.Column{Name: "statistic_time"}, Desc: true}).
 		First(&latestStatistic)
@@ -67,11 +67,11 @@ func (r *ContractPositionStatisticRepository) FindLatest(
 
 // CountInRange counts statistics between the two times, both ends inclusive.
 func (r *ContractPositionStatisticRepository) CountInRange(
-	executionContext context.Context, symbol string, startTime time.Time, endTime time.Time,
+	ctx context.Context, symbol string, startTime time.Time, endTime time.Time,
 ) (int, error) {
 	heldCount := int64(0)
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Model(&contractmarketdata.ContractPositionStatistic{}).
 		Where(clause.Eq{Column: "symbol", Value: symbol}).
 		Where(clause.Gte{Column: "statistic_time", Value: startTime.UTC()}).
@@ -85,11 +85,11 @@ func (r *ContractPositionStatisticRepository) CountInRange(
 }
 
 func (r *ContractPositionStatisticRepository) ListInRange(
-	executionContext context.Context, query kcandle.KCandleQueryDomain, limit int,
+	ctx context.Context, query kcandle.KCandleQueryDomain, limit int,
 ) ([]contractmarketdata.ContractPositionStatistic, error) {
 	statistics := make([]contractmarketdata.ContractPositionStatistic, 0, min(limit, preallocationCeiling))
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Clauses(clause.Where{Exprs: []clause.Expression{
 			clause.Eq{Column: clause.Column{Name: "symbol"}, Value: query.Symbol()},
 			clause.Gte{Column: clause.Column{Name: "statistic_time"}, Value: query.StartTime()},
@@ -106,11 +106,11 @@ func (r *ContractPositionStatisticRepository) ListInRange(
 }
 
 func (r *ContractPositionStatisticRepository) ListStatisticTimesInRange(
-	executionContext context.Context, query kcandle.KCandleQueryDomain, limit int,
+	ctx context.Context, query kcandle.KCandleQueryDomain, limit int,
 ) ([]time.Time, error) {
 	statisticTimes := make([]time.Time, 0, min(limit, preallocationCeiling))
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Model(&contractmarketdata.ContractPositionStatistic{}).
 		Clauses(clause.Where{Exprs: []clause.Expression{
 			clause.Eq{Column: clause.Column{Name: "symbol"}, Value: query.Symbol()},
@@ -133,7 +133,7 @@ func (r *ContractPositionStatisticRepository) ListStatisticTimesInRange(
 
 // ListAtTimes skips the query for no times, since an empty IN list matches nothing anyway.
 func (r *ContractPositionStatisticRepository) ListAtTimes(
-	executionContext context.Context, symbol string, statisticTimes []time.Time,
+	ctx context.Context, symbol string, statisticTimes []time.Time,
 ) ([]contractmarketdata.ContractPositionStatistic, error) {
 	statistics := make([]contractmarketdata.ContractPositionStatistic, 0, len(statisticTimes))
 	if len(statisticTimes) == 0 {
@@ -145,7 +145,7 @@ func (r *ContractPositionStatisticRepository) ListAtTimes(
 		statisticTimeValues = append(statisticTimeValues, statisticTime.UTC())
 	}
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Clauses(clause.Where{Exprs: []clause.Expression{
 			clause.Eq{Column: clause.Column{Name: "symbol"}, Value: symbol},
 			clause.IN{Column: clause.Column{Name: "statistic_time"}, Values: statisticTimeValues},

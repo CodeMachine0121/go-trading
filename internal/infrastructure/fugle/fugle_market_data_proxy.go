@@ -46,7 +46,7 @@ func NewFugleMarketDataProxy(
 
 // FetchKCandles returns candles oldest first; an empty window is not an error.
 func (p *FugleMarketDataProxy) FetchKCandles(
-	executionContext context.Context, window market.KCandleFetchWindowVo,
+	ctx context.Context, window market.KCandleFetchWindowVo,
 ) ([]kcandle.MarketKCandleVo, error) {
 	marketKCandles := make([]kcandle.MarketKCandleVo, 0)
 
@@ -74,7 +74,7 @@ func (p *FugleMarketDataProxy) FetchKCandles(
 		}
 
 		reportedCandles, readError := p.source.readCandles(
-			executionContext, baseUrl, queryValues, window.Symbol)
+			ctx, baseUrl, queryValues, window.Symbol)
 		// The source answers a day it holds nothing for (a holiday the calendar does not know) with not found; only that answer is marked, so every other failure stays a refusal. The day is named, since a run of them is read day by day.
 		if refusal, isRefused := errors.AsType[fugleRefusalError](readError); isRefused &&
 			refusal.statusCode == http.StatusNotFound {

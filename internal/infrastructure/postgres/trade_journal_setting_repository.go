@@ -21,11 +21,11 @@ func NewTradeJournalSettingRepository(database *gorm.DB) *TradeJournalSettingRep
 }
 
 func (r *TradeJournalSettingRepository) FindByUser(
-	executionContext context.Context, userID uint,
+	ctx context.Context, userID uint,
 ) (tradejournal.TradeJournalSetting, bool, error) {
 	setting := tradejournal.TradeJournalSetting{}
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Where(clause.Eq{Column: "user_id", Value: userID}).
 		First(&setting)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
@@ -40,7 +40,7 @@ func (r *TradeJournalSettingRepository) FindByUser(
 
 // SaveFeeRates relies on the unique user index so concurrent writes cannot create two rows.
 func (r *TradeJournalSettingRepository) SaveFeeRates(
-	executionContext context.Context, setting tradejournal.TradeJournalSetting,
+	ctx context.Context, setting tradejournal.TradeJournalSetting,
 ) (tradejournal.TradeJournalSetting, error) {
 	row := tradejournal.TradeJournalSetting{
 		UserID:       setting.UserID,
@@ -48,7 +48,7 @@ func (r *TradeJournalSettingRepository) SaveFeeRates(
 		TakerFeeRate: setting.TakerFeeRate,
 	}
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Clauses(clause.OnConflict{
 			Columns:   []clause.Column{{Name: "user_id"}},
 			DoUpdates: clause.AssignmentColumns([]string{"maker_fee_rate", "taker_fee_rate", "updated_at"}),
@@ -58,18 +58,18 @@ func (r *TradeJournalSettingRepository) SaveFeeRates(
 		return tradejournal.TradeJournalSetting{}, fmt.Errorf("save trade journal fee rates: %w", result.Error)
 	}
 
-	storedSetting, _, findError := r.FindByUser(executionContext, setting.UserID)
+	storedSetting, _, findError := r.FindByUser(ctx, setting.UserID)
 
 	return storedSetting, findError
 }
 
 func (r *TradeJournalSettingRepository) MarkDefaultMistakeTagsSeeded(
-	executionContext context.Context, userID uint, seededAt time.Time,
+	ctx context.Context, userID uint, seededAt time.Time,
 ) error {
 	seededAtUtc := seededAt.UTC()
 	row := tradejournal.TradeJournalSetting{UserID: userID, DefaultMistakeTagsSeededAt: &seededAtUtc}
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Clauses(clause.OnConflict{
 			Columns:   []clause.Column{{Name: "user_id"}},
 			DoUpdates: clause.AssignmentColumns([]string{"default_mistake_tags_seeded_at", "updated_at"}),

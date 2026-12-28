@@ -22,11 +22,11 @@ func NewTradeTagRepository(database *gorm.DB) *TradeTagRepository {
 }
 
 func (r *TradeTagRepository) ListByOwner(
-	executionContext context.Context, ownerID uint,
+	ctx context.Context, ownerID uint,
 ) ([]tradejournal.TradeTag, error) {
 	tags := []tradejournal.TradeTag{}
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
 		Order("kind ASC").Order("name ASC").
 		Find(&tags)
@@ -38,11 +38,11 @@ func (r *TradeTagRepository) ListByOwner(
 }
 
 func (r *TradeTagRepository) FindByID(
-	executionContext context.Context, id uint,
+	ctx context.Context, id uint,
 ) (tradejournal.TradeTag, error) {
 	tag := tradejournal.TradeTag{}
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Where(clause.Eq{Column: "id", Value: id}).
 		First(&tag)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
@@ -56,14 +56,14 @@ func (r *TradeTagRepository) FindByID(
 }
 
 func (r *TradeTagRepository) ListByIDs(
-	executionContext context.Context, ids []uint,
+	ctx context.Context, ids []uint,
 ) ([]tradejournal.TradeTag, error) {
 	tags := []tradejournal.TradeTag{}
 	if len(ids) == 0 {
 		return tags, nil
 	}
 
-	result := r.database.WithContext(executionContext).Find(&tags, ids)
+	result := r.database.WithContext(ctx).Find(&tags, ids)
 	if result.Error != nil {
 		return nil, fmt.Errorf("find trade tags: %w", result.Error)
 	}
@@ -72,11 +72,11 @@ func (r *TradeTagRepository) ListByIDs(
 }
 
 func (r *TradeTagRepository) Create(
-	executionContext context.Context, tag tradejournal.TradeTag,
+	ctx context.Context, tag tradejournal.TradeTag,
 ) (tradejournal.TradeTag, error) {
 	tag.ID = 0
 
-	if createError := r.database.WithContext(executionContext).
+	if createError := r.database.WithContext(ctx).
 		Omit(clause.Associations).Create(&tag).Error; createError != nil {
 		return tradejournal.TradeTag{}, r.writeFailureOf(createError, tag.Name)
 	}
@@ -85,13 +85,13 @@ func (r *TradeTagRepository) Create(
 }
 
 func (r *TradeTagRepository) CreateIfAbsent(
-	executionContext context.Context, tags []tradejournal.TradeTag,
+	ctx context.Context, tags []tradejournal.TradeTag,
 ) error {
 	if len(tags) == 0 {
 		return nil
 	}
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Omit(clause.Associations).
 		Clauses(clause.OnConflict{DoNothing: true}).
 		Create(&tags)
@@ -103,9 +103,9 @@ func (r *TradeTagRepository) CreateIfAbsent(
 }
 
 func (r *TradeTagRepository) Rename(
-	executionContext context.Context, id uint, name string,
+	ctx context.Context, id uint, name string,
 ) (tradejournal.TradeTag, error) {
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Model(&tradejournal.TradeTag{}).
 		Where(clause.Eq{Column: "id", Value: id}).
 		Update("name", name)
@@ -113,11 +113,11 @@ func (r *TradeTagRepository) Rename(
 		return tradejournal.TradeTag{}, r.writeFailureOf(result.Error, name)
 	}
 
-	return r.FindByID(executionContext, id)
+	return r.FindByID(ctx, id)
 }
 
-func (r *TradeTagRepository) Delete(executionContext context.Context, id uint) error {
-	result := r.database.WithContext(executionContext).
+func (r *TradeTagRepository) Delete(ctx context.Context, id uint) error {
+	result := r.database.WithContext(ctx).
 		Where(clause.Eq{Column: "id", Value: id}).
 		Delete(&tradejournal.TradeTag{})
 	if result.Error != nil {

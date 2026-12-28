@@ -40,13 +40,13 @@ type fugleTicker struct {
 
 // LookUpSymbol takes the display name from the same answer that proves the symbol exists; an unreadable body still counts as found, just without a name, and the market argument is ignored.
 func (p *FugleSymbolLookupProxy) LookUpSymbol(
-	executionContext context.Context, market market.MarketVo, symbol string,
+	ctx context.Context, market market.MarketVo, symbol string,
 ) (tradingsymbol.SymbolListingVo, error) {
-	if waitError := p.pacer.WaitForTurn(executionContext); waitError != nil {
+	if waitError := p.pacer.WaitForTurn(ctx); waitError != nil {
 		return tradingsymbol.SymbolListingVo{}, waitError
 	}
 
-	request, buildError := http.NewRequestWithContext(executionContext, http.MethodGet,
+	request, buildError := http.NewRequestWithContext(ctx, http.MethodGet,
 		p.tickerBaseUrl+"/"+url.PathEscape(symbol), nil)
 	if buildError != nil {
 		return tradingsymbol.SymbolListingVo{}, fmt.Errorf(

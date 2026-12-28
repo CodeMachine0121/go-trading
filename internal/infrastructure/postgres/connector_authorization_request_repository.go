@@ -21,9 +21,9 @@ func NewConnectorAuthorizationRequestRepository(database *gorm.DB) *ConnectorAut
 }
 
 func (r *ConnectorAuthorizationRequestRepository) Save(
-	executionContext context.Context, authorizationRequest connectorauthorization.ConnectorAuthorizationRequest,
+	ctx context.Context, authorizationRequest connectorauthorization.ConnectorAuthorizationRequest,
 ) (connectorauthorization.ConnectorAuthorizationRequest, error) {
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Create(&authorizationRequest)
 	if result.Error != nil {
 		return connectorauthorization.ConnectorAuthorizationRequest{}, fmt.Errorf(
@@ -34,11 +34,11 @@ func (r *ConnectorAuthorizationRequestRepository) Save(
 }
 
 func (r *ConnectorAuthorizationRequestRepository) FindByRequestIdentifier(
-	executionContext context.Context, requestIdentifier string,
+	ctx context.Context, requestIdentifier string,
 ) (connectorauthorization.ConnectorAuthorizationRequest, error) {
 	authorizationRequest := connectorauthorization.ConnectorAuthorizationRequest{}
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Where(clause.Eq{Column: "request_identifier", Value: requestIdentifier}).
 		First(&authorizationRequest)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
@@ -53,10 +53,10 @@ func (r *ConnectorAuthorizationRequestRepository) FindByRequestIdentifier(
 }
 
 func (r *ConnectorAuthorizationRequestRepository) Approve(
-	executionContext context.Context, requestID uint, decidedAt time.Time,
+	ctx context.Context, requestID uint, decidedAt time.Time,
 	authorizationCode connectorauthorization.ConnectorAuthorizationCode,
 ) error {
-	return r.database.WithContext(executionContext).Transaction(
+	return r.database.WithContext(ctx).Transaction(
 		func(transaction *gorm.DB) error {
 			if decideError := r.decide(
 				transaction, requestID, decidedAt); decideError != nil {
@@ -72,10 +72,10 @@ func (r *ConnectorAuthorizationRequestRepository) Approve(
 }
 
 func (r *ConnectorAuthorizationRequestRepository) Deny(
-	executionContext context.Context, requestID uint, decidedAt time.Time,
+	ctx context.Context, requestID uint, decidedAt time.Time,
 ) error {
 	return r.decide(
-		r.database.WithContext(executionContext), requestID, decidedAt)
+		r.database.WithContext(ctx), requestID, decidedAt)
 }
 
 // decide puts the not-yet-decided condition on the update itself, so a concurrent decision makes it touch zero rows.

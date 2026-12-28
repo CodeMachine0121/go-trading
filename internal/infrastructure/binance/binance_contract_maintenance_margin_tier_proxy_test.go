@@ -164,10 +164,10 @@ func TestMaintenanceMarginProxyGivesUpWhenTheCallerHasGoneAway(t *testing.T) {
 	tierProxy := NewBinanceContractMaintenanceMarginTierProxy(
 		"http://127.0.0.1:1", testAccountKey, testAccountSecret, requestTimeout,
 		venuehttp.NewRequestPacer(1), clockAt(signedAt))
-	abandonedContext, abandon := context.WithCancel(t.Context())
+	ctx, abandon := context.WithCancel(t.Context())
 	abandon()
 
-	_, fetchError := tierProxy.FetchMaintenanceMarginLadders(abandonedContext)
+	_, fetchError := tierProxy.FetchMaintenanceMarginLadders(ctx)
 
 	assert.ErrorIs(t, fetchError, context.Canceled)
 }

@@ -29,6 +29,6 @@ func (r RequestPacer) Limiter() *rate.Limiter {
 }
 
 // WaitForTurn blocks until the request may be sent, returning an error if the context is done first.
-func (r RequestPacer) WaitForTurn(executionContext context.Context) error {
-	return r.limiter.Wait(executionContext)
+func (r RequestPacer) WaitForTurn(ctx context.Context) error {
+	return r.limiter.Wait(ctx)
 }

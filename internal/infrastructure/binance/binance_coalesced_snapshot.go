@@ -41,7 +41,7 @@ func (b *binanceCoalescedSnapshot[Snapshot]) recall() (Snapshot, bool) {
 
 // read serves an unexpired snapshot or joins the fetch under way; a caller that goes away leaves the fetch to the others.
 func (b *binanceCoalescedSnapshot[Snapshot]) read(
-	executionContext context.Context, fetch func(context.Context) (Snapshot, error),
+	ctx context.Context, fetch func(context.Context) (Snapshot, error),
 ) (Snapshot, error) {
 	if cached, isFresh := b.recall(); isFresh {
 		return cached, nil
@@ -52,7 +52,7 @@ func (b *binanceCoalescedSnapshot[Snapshot]) read(
 			return cached, nil
 		}
 
-		fetchContext := context.WithoutCancel(executionContext)
+		fetchContext := context.WithoutCancel(ctx)
 		if b.fetchTimeout > 0 {
 			boundedContext, stopFetching := context.WithTimeout(fetchContext, b.fetchTimeout)
 			defer stopFetching()
@@ -76,8 +76,8 @@ func (b *binanceCoalescedSnapshot[Snapshot]) read(
 
 	var nothing Snapshot
 	select {
-	case <-executionContext.Done():
-		return nothing, executionContext.Err()
+	case <-ctx.Done():
+		return nothing, ctx.Err()
 	case result := <-resultChannel:
 		if result.Err != nil {
 			return nothing, result.Err

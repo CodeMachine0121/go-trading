@@ -33,11 +33,11 @@ func NewBinanceTradingKeyVerificationProxy(
 
 // VerifyTradingKey maps every Binance outcome, including unrecognised ones, to a verification; it never returns an error because nothing it can fail on is the caller's to fix.
 func (p *BinanceTradingKeyVerificationProxy) VerifyTradingKey(
-	executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo,
+	ctx context.Context, credential binancetradingkey.TradingKeyCredentialVo,
 ) (binancetradingkey.TradingKeyVerificationVo, error) {
 	response, requestError := binanceSignedRequest{
 		method: http.MethodGet, address: p.apiBaseUrl + apiRestrictionsPath, credential: credential,
-	}.sendThrough(executionContext, p.httpClient, p.now())
+	}.sendThrough(ctx, p.httpClient, p.now())
 	if requestError != nil {
 		timeoutError, isNetworkError := errors.AsType[net.Error](requestError)
 		if errors.Is(requestError, context.DeadlineExceeded) || (isNetworkError && timeoutError.Timeout()) {

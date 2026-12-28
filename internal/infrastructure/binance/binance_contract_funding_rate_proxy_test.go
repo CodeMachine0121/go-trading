@@ -185,10 +185,10 @@ func TestFundingRateProxyGivesUpWhenTheCallerHasGoneAway(t *testing.T) {
 	venue := servedByFundingRateVenue(t, "[]")
 	fundingRateProxy := NewBinanceContractFundingRateProxy(
 		venue.url, requestTimeout, venuehttp.NewRequestPacer(1))
-	abandonedContext, abandon := context.WithCancel(t.Context())
+	ctx, abandon := context.WithCancel(t.Context())
 	abandon()
 
-	_, fetchError := fundingRateProxy.FetchFundingRateSettlements(abandonedContext, "BTCUSDT", time.Time{})
+	_, fetchError := fundingRateProxy.FetchFundingRateSettlements(ctx, "BTCUSDT", time.Time{})
 
 	assert.ErrorIs(t, fetchError, context.Canceled)
 }

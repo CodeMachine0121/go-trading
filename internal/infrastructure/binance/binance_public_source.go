@@ -22,13 +22,13 @@ type binancePublicSource struct {
 
 // open waits for its turn, asks, and returns only an answer the source gave willingly, whose body the caller closes; subject only labels the errors.
 func (b binancePublicSource) open(
-	executionContext context.Context, requestUrl string, subject string,
+	ctx context.Context, requestUrl string, subject string,
 ) (*http.Response, error) {
-	if waitError := b.pacer.WaitForTurn(executionContext); waitError != nil {
+	if waitError := b.pacer.WaitForTurn(ctx); waitError != nil {
 		return nil, waitError
 	}
 
-	request, buildError := http.NewRequestWithContext(executionContext, http.MethodGet, requestUrl, nil)
+	request, buildError := http.NewRequestWithContext(ctx, http.MethodGet, requestUrl, nil)
 	if buildError != nil {
 		return nil, fmt.Errorf("reach %s for %s: %w", b.name, subject, buildError)
 	}
@@ -64,7 +64,7 @@ func (b binanceKLinePageVo) holds(openTime time.Time) bool {
 
 // readKLines returns one page as the source reported it, candles nobody asked for included.
 func (b binancePublicSource) readKLines(
-	executionContext context.Context, page binanceKLinePageVo,
+	ctx context.Context, page binanceKLinePageVo,
 ) ([]binanceKLine, error) {
 	queryValues := url.Values{}
 	queryValues.Set(page.symbolParameter, page.symbol)
@@ -73,7 +73,7 @@ func (b binancePublicSource) readKLines(
 	queryValues.Set("endTime", strconv.FormatInt(page.endTime.UnixMilli(), 10))
 	queryValues.Set("limit", strconv.Itoa(pageLimit))
 
-	response, openError := b.open(executionContext, page.address+"?"+queryValues.Encode(), page.symbol)
+	response, openError := b.open(ctx, page.address+"?"+queryValues.Encode(), page.symbol)
 	if openError != nil {
 		return nil, openError
 	}

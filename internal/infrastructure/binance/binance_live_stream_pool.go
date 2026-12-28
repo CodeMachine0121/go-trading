@@ -20,7 +20,7 @@ type binanceLiveStreamPool struct {
 
 // connectionWithRoom returns a living connection under its stream cap, dialling one when there is none. The mutex is released on return, so nobody holds it while subscribing, which waits for the venue.
 func (b *binanceLiveStreamPool) connectionWithRoom(
-	dialContext context.Context,
+	ctx context.Context,
 ) (*binanceLiveStreamConnection, error) {
 	b.mutex.Lock()
 	defer b.mutex.Unlock()
@@ -40,7 +40,7 @@ func (b *binanceLiveStreamPool) connectionWithRoom(
 	}
 
 	connection, dialError := newBinanceLiveStreamConnection(
-		dialContext, b.baseUrl, b.idleConnectionGrace, b.connectionRotationAge)
+		ctx, b.baseUrl, b.idleConnectionGrace, b.connectionRotationAge)
 	if dialError != nil {
 		return nil, dialError
 	}

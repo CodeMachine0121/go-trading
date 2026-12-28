@@ -22,11 +22,11 @@ func NewPublishedStrategyScriptRepository(database *gorm.DB) *PublishedStrategyS
 
 // Publish inserts with ON CONFLICT DO NOTHING, so concurrent publishes yield one row and the original publish time is preserved.
 func (r *PublishedStrategyScriptRepository) Publish(
-	executionContext context.Context, strategyScriptID uint, publishedAt time.Time,
+	ctx context.Context, strategyScriptID uint, publishedAt time.Time,
 ) error {
 	publication := strategyscript.PublishedStrategyScript{StrategyScriptID: strategyScriptID, PublishedAt: publishedAt.UTC()}
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "strategy_id"}}, DoNothing: true}).
 		Create(&publication)
 	if result.Error != nil {
@@ -38,9 +38,9 @@ func (r *PublishedStrategyScriptRepository) Publish(
 
 // Withdraw deletes the listing; copies already adopted are their adopters' own and stay. Withdrawing an unpublished script is not an error.
 func (r *PublishedStrategyScriptRepository) Withdraw(
-	executionContext context.Context, strategyScriptID uint,
+	ctx context.Context, strategyScriptID uint,
 ) error {
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Where(clause.Eq{Column: "strategy_id", Value: strategyScriptID}).
 		Delete(&strategyscript.PublishedStrategyScript{})
 	if result.Error != nil {
@@ -51,11 +51,11 @@ func (r *PublishedStrategyScriptRepository) Withdraw(
 }
 
 func (r *PublishedStrategyScriptRepository) FindByStrategyScript(
-	executionContext context.Context, strategyScriptID uint,
+	ctx context.Context, strategyScriptID uint,
 ) (strategyscript.PublishedStrategyScript, error) {
 	publication := strategyscript.PublishedStrategyScript{}
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Where(clause.Eq{Column: "strategy_id", Value: strategyScriptID}).
 		First(&publication)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {

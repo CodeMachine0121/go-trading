@@ -335,11 +335,11 @@ const controlCharacterUrl = "http://\x7f"
 func TestContractProxyGivesUpWhenTheCallerHasGoneAway(t *testing.T) {
 	venue := servedByContractVenue(t, "["+tradedKLineJson(at(9, 0), 1)+"]", "[]")
 	contractProxy := venue.proxyFor(venuehttp.NewRequestPacer(1))
-	abandonedContext, abandon := context.WithCancel(t.Context())
+	ctx, abandon := context.WithCancel(t.Context())
 	abandon()
 
 	_, fetchError := contractProxy.FetchKCandles(
-		abandonedContext, contractWindow(at(9, 0), at(9, 0)))
+		ctx, contractWindow(at(9, 0), at(9, 0)))
 
 	assert.ErrorIs(t, fetchError, context.Canceled)
 }

@@ -21,9 +21,9 @@ func NewContractAutoOrderRepository(database *gorm.DB) *ContractAutoOrderReposit
 
 // Enqueue leans on the watched symbol's round index, so a round booked twice still queues one order per symbol.
 func (r *ContractAutoOrderRepository) Enqueue(
-	executionContext context.Context, contractAutoOrder autoorder.ContractAutoOrder,
+	ctx context.Context, contractAutoOrder autoorder.ContractAutoOrder,
 ) error {
-	result := r.database.within(executionContext).
+	result := r.database.within(ctx).
 		Clauses(clause.OnConflict{
 			Columns:   []clause.Column{{Name: "strategy_bot_id"}, {Name: "symbol"}, {Name: "round_due_at"}},
 			DoNothing: true,
@@ -38,7 +38,7 @@ func (r *ContractAutoOrderRepository) Enqueue(
 
 // ListDispatchCandidates reads the head of each bot's queue per symbol in its own step, so a symbol whose order is still running holds back its later ones while other symbols go ahead.
 func (r *ContractAutoOrderRepository) ListDispatchCandidates(
-	executionContext context.Context, limit int,
+	ctx context.Context, limit int,
 ) ([]autoorder.ContractAutoOrder, error) {
 	unsettled := clause.Or(
 		clause.Eq{Column: "status", Value: string(autoorder.ContractAutoOrderReady)},
@@ -47,7 +47,7 @@ func (r *ContractAutoOrderRepository) ListDispatchCandidates(
 
 	// MIN(id) per bot and symbol is an aggregate GORM has no typed form for; the fragment names columns only and takes no input, as in the pending message queue.
 	headIDs := []uint{}
-	if headError := r.database.within(executionContext).
+	if headError := r.database.within(ctx).
 		Model(&autoorder.ContractAutoOrder{}).
 		Where(unsettled).
 		Group("strategy_bot_id, symbol").
@@ -66,7 +66,7 @@ func (r *ContractAutoOrderRepository) ListDispatchCandidates(
 		headIDValues = append(headIDValues, headID)
 	}
 
-	result := r.database.within(executionContext).
+	result := r.database.within(ctx).
 		Where(clause.IN{Column: "id", Values: headIDValues}).
 		Order("id ASC").
 		Limit(limit).
@@ -80,11 +80,11 @@ func (r *ContractAutoOrderRepository) ListDispatchCandidates(
 
 // Claim is one conditional update, so of two replicas reaching for one order exactly one gets it.
 func (r *ContractAutoOrderRepository) Claim(
-	executionContext context.Context, id uint, claimant string, moment time.Time, claimedUntil time.Time,
+	ctx context.Context, id uint, claimant string, moment time.Time, claimedUntil time.Time,
 ) (bool, error) {
 	claimedUntilUtc := claimedUntil.UTC()
 
-	result := r.database.within(executionContext).
+	result := r.database.within(ctx).
 		Model(&autoorder.ContractAutoOrder{}).
 		Where(clause.Eq{Column: "id", Value: id}).
 		Where(clause.Or(
@@ -110,9 +110,9 @@ func (r *ContractAutoOrderRepository) Claim(
 
 // SaveProgress names every column that moves after queuing, so empty values are written rather than skipped; only the holder of the claim it was taken under can write.
 func (r *ContractAutoOrderRepository) SaveProgress(
-	executionContext context.Context, contractAutoOrder autoorder.ContractAutoOrder, claimant string,
+	ctx context.Context, contractAutoOrder autoorder.ContractAutoOrder, claimant string,
 ) (bool, error) {
-	result := r.database.within(executionContext).
+	result := r.database.within(ctx).
 		Model(&autoorder.ContractAutoOrder{}).
 		Where(clause.Eq{Column: "id", Value: contractAutoOrder.ID}).
 		Where(clause.Eq{Column: "status", Value: string(autoorder.ContractAutoOrderExecuting)}).
@@ -133,10 +133,10 @@ func (r *ContractAutoOrderRepository) SaveProgress(
 }
 
 func (r *ContractAutoOrderRepository) ExistsUnsettledAfter(
-	executionContext context.Context, strategyBotID uint, symbol string, id uint,
+	ctx context.Context, strategyBotID uint, symbol string, id uint,
 ) (bool, error) {
 	count := int64(0)
-	result := r.database.within(executionContext).
+	result := r.database.within(ctx).
 		Model(&autoorder.ContractAutoOrder{}).
 		Where(clause.Eq{Column: "strategy_bot_id", Value: strategyBotID}).
 		Where(clause.Eq{Column: "symbol", Value: symbol}).
@@ -151,10 +151,10 @@ func (r *ContractAutoOrderRepository) ExistsUnsettledAfter(
 }
 
 func (r *ContractAutoOrderRepository) ExistsUnsettled(
-	executionContext context.Context, strategyBotID uint, symbol string,
+	ctx context.Context, strategyBotID uint, symbol string,
 ) (bool, error) {
 	count := int64(0)
-	result := r.database.within(executionContext).
+	result := r.database.within(ctx).
 		Model(&autoorder.ContractAutoOrder{}).
 		Where(clause.Eq{Column: "strategy_bot_id", Value: strategyBotID}).
 		Where(clause.Eq{Column: "symbol", Value: symbol}).
@@ -168,10 +168,10 @@ func (r *ContractAutoOrderRepository) ExistsUnsettled(
 }
 
 func (r *ContractAutoOrderRepository) ExistsOutstandingEntry(
-	executionContext context.Context, strategyBotID uint,
+	ctx context.Context, strategyBotID uint,
 ) (bool, error) {
 	count := int64(0)
-	result := r.database.within(executionContext).
+	result := r.database.within(ctx).
 		Model(&autoorder.ContractAutoOrder{}).
 		Where(clause.Eq{Column: "strategy_bot_id", Value: strategyBotID}).
 		Where(clause.Neq{Column: "status", Value: string(autoorder.ContractAutoOrderSettled)}).
@@ -186,7 +186,7 @@ func (r *ContractAutoOrderRepository) ExistsOutstandingEntry(
 }
 
 func (r *ContractAutoOrderRepository) ListByBotRunNumbers(
-	executionContext context.Context, strategyBotID uint, runNumbers []int,
+	ctx context.Context, strategyBotID uint, runNumbers []int,
 ) ([]autoorder.ContractAutoOrder, error) {
 	contractAutoOrders := []autoorder.ContractAutoOrder{}
 	if len(runNumbers) == 0 {
@@ -198,7 +198,7 @@ func (r *ContractAutoOrderRepository) ListByBotRunNumbers(
 		runNumberValues = append(runNumberValues, runNumber)
 	}
 
-	result := r.database.within(executionContext).
+	result := r.database.within(ctx).
 		Where(clause.Eq{Column: "strategy_bot_id", Value: strategyBotID}).
 		Where(clause.IN{Column: "run_number", Values: runNumberValues}).
 		Find(&contractAutoOrders)

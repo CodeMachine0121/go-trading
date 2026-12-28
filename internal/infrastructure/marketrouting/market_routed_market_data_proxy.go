@@ -22,12 +22,12 @@ func NewMarketRoutedMarketDataProxy(
 
 // FetchKCandles fails for a market with no source rather than returning empty, so a missing wire-up is not mistaken for no data.
 func (p *MarketRoutedMarketDataProxy) FetchKCandles(
-	executionContext context.Context, window market.KCandleFetchWindowVo,
+	ctx context.Context, window market.KCandleFetchWindowVo,
 ) ([]kcandle.MarketKCandleVo, error) {
 	marketDataProxy, isServed := p.marketDataProxies[window.Market]
 	if !isServed {
 		return nil, fmt.Errorf("no market data source is wired up for %s", window.Market)
 	}
 
-	return marketDataProxy.FetchKCandles(executionContext, window)
+	return marketDataProxy.FetchKCandles(ctx, window)
 }

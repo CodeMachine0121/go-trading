@@ -52,14 +52,14 @@ func NewBinanceContractMarketDataProxy(
 
 // FetchKCandles returns candles oldest first with mark, index and premium readings where available; an empty window is not an error, but any failed request fails the whole call.
 func (p *BinanceContractMarketDataProxy) FetchKCandles(
-	executionContext context.Context, window market.KCandleFetchWindowVo,
+	ctx context.Context, window market.KCandleFetchWindowVo,
 ) ([]contractkcandle.ContractMarketKCandleVo, error) {
 	minuteWindow := kcandle.AggregatedKCandleFetchWindowVo{
 		Symbol: window.Symbol, Interval: kCandleInterval, Step: intervalStep,
 		StartTime: window.StartTime, EndTime: window.EndTime,
 	}
 	tradedRows, tradedError := p.fetchRows(
-		executionContext, p.baseUrl, symbolParameter, minuteWindow)
+		ctx, p.baseUrl, symbolParameter, minuteWindow)
 	if tradedError != nil {
 		return nil, tradedError
 	}
@@ -79,19 +79,19 @@ func (p *BinanceContractMarketDataProxy) FetchKCandles(
 	}
 
 	markPrices, markError := p.fetchPriceLine(
-		executionContext, p.markPriceUrl, symbolParameter, minuteWindow)
+		ctx, p.markPriceUrl, symbolParameter, minuteWindow)
 	if markError != nil {
 		return nil, markError
 	}
 
 	indexPrices, indexError := p.fetchPriceLine(
-		executionContext, p.indexPriceUrl, pairParameter, minuteWindow)
+		ctx, p.indexPriceUrl, pairParameter, minuteWindow)
 	if indexError != nil {
 		return nil, indexError
 	}
 
 	premiumIndexes, premiumIndexError := p.fetchPriceLine(
-		executionContext, p.premiumIndexUrl, symbolParameter, minuteWindow)
+		ctx, p.premiumIndexUrl, symbolParameter, minuteWindow)
 	if premiumIndexError != nil {
 		return nil, premiumIndexError
 	}
@@ -124,10 +124,10 @@ func (p *BinanceContractMarketDataProxy) FetchKCandles(
 
 // FetchAggregatedKCandles returns the venue's own coarse candles with their mark price, oldest first; index and premium lines are left absent.
 func (p *BinanceContractMarketDataProxy) FetchAggregatedKCandles(
-	executionContext context.Context, window kcandle.AggregatedKCandleFetchWindowVo,
+	ctx context.Context, window kcandle.AggregatedKCandleFetchWindowVo,
 ) ([]contractkcandle.ContractMarketKCandleVo, error) {
 	tradedRows, tradedError := p.fetchRows(
-		executionContext, p.baseUrl, symbolParameter, window)
+		ctx, p.baseUrl, symbolParameter, window)
 	if tradedError != nil {
 		return nil, tradedError
 	}
@@ -136,7 +136,7 @@ func (p *BinanceContractMarketDataProxy) FetchAggregatedKCandles(
 	}
 
 	markPrices, markError := p.fetchPriceLine(
-		executionContext, p.markPriceUrl, symbolParameter, window)
+		ctx, p.markPriceUrl, symbolParameter, window)
 	if markError != nil {
 		return nil, markError
 	}
@@ -159,13 +159,13 @@ func (p *BinanceContractMarketDataProxy) FetchAggregatedKCandles(
 
 // fetchPriceLine fetches a price-only series and keys it by open time.
 func (p *BinanceContractMarketDataProxy) fetchPriceLine(
-	executionContext context.Context,
+	ctx context.Context,
 	address string,
 	contractParameter string,
 	window kcandle.AggregatedKCandleFetchWindowVo,
 ) (map[int64]priceLineFigures, error) {
 	rows, fetchError := p.fetchRows(
-		executionContext, address, contractParameter, window)
+		ctx, address, contractParameter, window)
 	if fetchError != nil {
 		return nil, fetchError
 	}
@@ -184,7 +184,7 @@ func (p *BinanceContractMarketDataProxy) fetchPriceLine(
 
 // fetchRows pages until the source stops returning rows inside the window, so out-of-window rows cannot loop forever.
 func (p *BinanceContractMarketDataProxy) fetchRows(
-	executionContext context.Context,
+	ctx context.Context,
 	address string,
 	contractParameter string,
 	window kcandle.AggregatedKCandleFetchWindowVo,
@@ -196,7 +196,7 @@ func (p *BinanceContractMarketDataProxy) fetchRows(
 			address: address, symbolParameter: contractParameter,
 			symbol: window.Symbol, interval: window.Interval, startTime: nextStartTime, endTime: window.EndTime,
 		}
-		kLines, readError := p.source.readKLines(executionContext, page)
+		kLines, readError := p.source.readKLines(ctx, page)
 		if readError != nil {
 			return nil, readError
 		}

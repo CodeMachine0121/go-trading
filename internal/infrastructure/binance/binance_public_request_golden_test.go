@@ -24,49 +24,49 @@ func publicCalls() []venueCall {
 	}
 
 	return []venueCall{
-		{name: "spot k candles", ask: func(executionContext context.Context, address string, httpClient *http.Client) string {
+		{name: "spot k candles", ask: func(ctx context.Context, address string, httpClient *http.Client) string {
 			kCandles, err := NewBinanceMarketDataProxy(address+"/klines", httpClient.Timeout, pacer).
-				FetchKCandles(executionContext, window)
+				FetchKCandles(ctx, window)
 			return fmt.Sprintf("%+v | %v", kCandles, err)
 		}},
-		{name: "contract k candles", ask: func(executionContext context.Context, address string, httpClient *http.Client) string {
-			kCandles, err := contractMarket(address, httpClient.Timeout).FetchKCandles(executionContext, window)
+		{name: "contract k candles", ask: func(ctx context.Context, address string, httpClient *http.Client) string {
+			kCandles, err := contractMarket(address, httpClient.Timeout).FetchKCandles(ctx, window)
 			return fmt.Sprintf("%+v | %v", kCandles, err)
 		}},
-		{name: "aggregated contract k candles", ask: func(executionContext context.Context, address string, httpClient *http.Client) string {
-			kCandles, err := contractMarket(address, httpClient.Timeout).FetchAggregatedKCandles(executionContext,
+		{name: "aggregated contract k candles", ask: func(ctx context.Context, address string, httpClient *http.Client) string {
+			kCandles, err := contractMarket(address, httpClient.Timeout).FetchAggregatedKCandles(ctx,
 				kcandle.AggregatedKCandleFetchWindowVo{
 					Symbol: symbol, Interval: "1h", Step: time.Hour, StartTime: start, EndTime: start.Add(3 * time.Hour),
 				})
 			return fmt.Sprintf("%+v | %v", kCandles, err)
 		}},
-		{name: "funding rate settlements from the start", ask: func(executionContext context.Context, address string, httpClient *http.Client) string {
+		{name: "funding rate settlements from the start", ask: func(ctx context.Context, address string, httpClient *http.Client) string {
 			settlements, err := NewBinanceContractFundingRateProxy(address+"/funding", httpClient.Timeout, pacer).
-				FetchFundingRateSettlements(executionContext, symbol, time.Time{})
+				FetchFundingRateSettlements(ctx, symbol, time.Time{})
 			return fmt.Sprintf("%+v | %v", settlements, err)
 		}},
-		{name: "funding rate settlements after a moment", ask: func(executionContext context.Context, address string, httpClient *http.Client) string {
+		{name: "funding rate settlements after a moment", ask: func(ctx context.Context, address string, httpClient *http.Client) string {
 			settlements, err := NewBinanceContractFundingRateProxy(address+"/funding", httpClient.Timeout, pacer).
-				FetchFundingRateSettlements(executionContext, symbol, start)
+				FetchFundingRateSettlements(ctx, symbol, start)
 			return fmt.Sprintf("%+v | %v", settlements, err)
 		}},
-		{name: "look up a contract", ask: func(executionContext context.Context, address string, httpClient *http.Client) string {
+		{name: "look up a contract", ask: func(ctx context.Context, address string, httpClient *http.Client) string {
 			listing, err := NewBinanceContractSymbolLookupProxy(
 				address+"/info", address+"/funding-info", httpClient.Timeout, pacer, 0, nil).
-				LookUpSymbol(executionContext, "BTCUSDT")
+				LookUpSymbol(ctx, "BTCUSDT")
 			return fmt.Sprintf("%t %t %s | %v", listing.IsListed, listing.IsKnownToVenue, listing.Specification.Symbol, err)
 		}},
-		{name: "trading specifications", ask: func(executionContext context.Context, address string, httpClient *http.Client) string {
+		{name: "trading specifications", ask: func(ctx context.Context, address string, httpClient *http.Client) string {
 			specifications, err := NewBinanceContractSymbolLookupProxy(
 				address+"/info", address+"/funding-info", httpClient.Timeout, pacer, time.Minute, time.Now).
-				FetchTradingSpecifications(executionContext)
+				FetchTradingSpecifications(ctx)
 			return fmt.Sprintf("%+v | %v", specifications, err)
 		}},
-		{name: "live trades", ask: func(executionContext context.Context, address string, httpClient *http.Client) string {
+		{name: "live trades", ask: func(ctx context.Context, address string, httpClient *http.Client) string {
 			trades := []contractorderflow.ContractAggregatedTradeVo{}
 			err := NewBinanceContractTradeHistoryProxy(
 				address, address+"/trades", httpClient.Timeout, httpClient.Timeout, pacer, pacer, 1).
-				VisitTradesBetween(executionContext, symbol, start, start.Add(90*time.Minute),
+				VisitTradesBetween(ctx, symbol, start, start.Add(90*time.Minute),
 					func(trade contractorderflow.ContractAggregatedTradeVo) { trades = append(trades, trade) })
 			return fmt.Sprintf("%+v | %v", trades, err)
 		}},

@@ -20,9 +20,9 @@ func NewConnectorClientRepository(database *gorm.DB) *ConnectorClientRepository 
 }
 
 func (r *ConnectorClientRepository) Save(
-	executionContext context.Context, connectorClient connectorauthorization.ConnectorClient,
+	ctx context.Context, connectorClient connectorauthorization.ConnectorClient,
 ) (connectorauthorization.ConnectorClient, error) {
-	result := r.database.WithContext(executionContext).Create(&connectorClient)
+	result := r.database.WithContext(ctx).Create(&connectorClient)
 	if result.Error != nil {
 		return connectorauthorization.ConnectorClient{}, fmt.Errorf("save connector client: %w", result.Error)
 	}
@@ -31,11 +31,11 @@ func (r *ConnectorClientRepository) Save(
 }
 
 func (r *ConnectorClientRepository) FindByClientIdentifier(
-	executionContext context.Context, clientIdentifier string,
+	ctx context.Context, clientIdentifier string,
 ) (connectorauthorization.ConnectorClient, error) {
 	connectorClient := connectorauthorization.ConnectorClient{}
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Where(clause.Eq{Column: "client_identifier", Value: clientIdentifier}).
 		First(&connectorClient)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {

@@ -40,7 +40,7 @@ func (b binanceUnbuildableRequestError) Unwrap() error {
 
 // sendThrough stamps the request, signs its parameters into the query string, which the venue accepts for every method, and sends it once; the caller closes the body of the answer.
 func (b binanceSignedRequest) sendThrough(
-	executionContext context.Context, httpClient *http.Client, stampedAt time.Time,
+	ctx context.Context, httpClient *http.Client, stampedAt time.Time,
 ) (*http.Response, error) {
 	stampedParameters := url.Values{}
 	maps.Copy(stampedParameters, b.parameters)
@@ -52,7 +52,7 @@ func (b binanceSignedRequest) sendThrough(
 	signedQuery := unsignedQuery + "&signature=" + hex.EncodeToString(signer.Sum(nil))
 
 	request, buildError := http.NewRequestWithContext(
-		executionContext, b.method, b.address+"?"+signedQuery, nil)
+		ctx, b.method, b.address+"?"+signedQuery, nil)
 	if buildError != nil {
 		return nil, binanceUnbuildableRequestError{cause: buildError}
 	}

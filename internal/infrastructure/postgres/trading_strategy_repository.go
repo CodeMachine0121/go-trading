@@ -21,11 +21,11 @@ func NewTradingStrategyRepository(database *gorm.DB) *TradingStrategyRepository 
 
 // Save replaces the strategy and all its children in one transaction, clearing and rewriting children rather than diffing.
 func (r *TradingStrategyRepository) Save(
-	executionContext context.Context, tradingStrategy tradingstrategy.TradingStrategy,
+	ctx context.Context, tradingStrategy tradingstrategy.TradingStrategy,
 ) (tradingstrategy.TradingStrategy, error) {
 	savedTradingStrategy := tradingStrategy
 
-	transactionError := r.database.WithContext(executionContext).Transaction(
+	transactionError := r.database.WithContext(ctx).Transaction(
 		func(transaction *gorm.DB) error {
 			// The row is written first without associations because children need its identifier.
 			tradingStrategyRow := tradingStrategy
@@ -95,7 +95,7 @@ func (r *TradingStrategyRepository) Save(
 		return tradingstrategy.TradingStrategy{}, fmt.Errorf("save trading strategy: %w", transactionError)
 	}
 
-	return r.FindByID(executionContext, savedTradingStrategy.ID)
+	return r.FindByID(ctx, savedTradingStrategy.ID)
 }
 
 // writeConditionSubtree writes nodes recursively, giving each child its parent's new identifier, rather than trusting ORM nested association writes.
@@ -129,12 +129,12 @@ func (r *TradingStrategyRepository) writeConditionSubtree(
 const TradingStrategyNameIndex = "idx_trading_strategies_owner_name"
 
 func (r *TradingStrategyRepository) FindByID(
-	executionContext context.Context, id uint,
+	ctx context.Context, id uint,
 ) (tradingstrategy.TradingStrategy, error) {
 	tradingStrategy := tradingstrategy.TradingStrategy{}
 
 	// A string condition is used because GORM drops zero-valued struct fields, which would match any row.
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Preload("SignalSources.ParameterValues").
 		Preload("SignalSources").
 		Preload("ConditionNodes").
@@ -151,11 +151,11 @@ func (r *TradingStrategyRepository) FindByID(
 }
 
 func (r *TradingStrategyRepository) ListByOwner(
-	executionContext context.Context, ownerID uint,
+	ctx context.Context, ownerID uint,
 ) ([]tradingstrategy.TradingStrategy, error) {
 	tradingStrategies := []tradingstrategy.TradingStrategy{}
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Preload("SignalSources.ParameterValues").
 		Preload("SignalSources").
 		Preload("ConditionNodes").
@@ -171,9 +171,9 @@ func (r *TradingStrategyRepository) ListByOwner(
 
 // Delete removes the strategy; its sources and condition nodes cascade.
 func (r *TradingStrategyRepository) Delete(
-	executionContext context.Context, id uint,
+	ctx context.Context, id uint,
 ) error {
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Where(clause.Eq{Column: "id", Value: id}).
 		Delete(&tradingstrategy.TradingStrategy{})
 	if result.Error != nil {
@@ -185,9 +185,9 @@ func (r *TradingStrategyRepository) Delete(
 
 // ListNamesByStrategyScript reaches the strategies through their signal sources, which is where a script is named.
 func (r *TradingStrategyRepository) ListNamesByStrategyScript(
-	executionContext context.Context, strategyScriptID uint,
+	ctx context.Context, strategyScriptID uint,
 ) ([]string, error) {
-	database := r.database.WithContext(executionContext)
+	database := r.database.WithContext(ctx)
 
 	tradingStrategyIDs := []uint{}
 	pluckResult := database.
@@ -223,7 +223,7 @@ func (r *TradingStrategyRepository) ListNamesByStrategyScript(
 }
 
 func (r *TradingStrategyRepository) ListSummariesByOwnerAndIDs(
-	executionContext context.Context, ownerID uint, ids []uint,
+	ctx context.Context, ownerID uint, ids []uint,
 ) ([]tradingstrategy.TradingStrategy, error) {
 	tradingStrategies := []tradingstrategy.TradingStrategy{}
 	if len(ids) == 0 {
@@ -235,7 +235,7 @@ func (r *TradingStrategyRepository) ListSummariesByOwnerAndIDs(
 		requestedIDs = append(requestedIDs, id)
 	}
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Select("id", "owner_id", "name", "market_data_kind").
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
 		Where(clause.IN{Column: clause.Column{Name: "id"}, Values: requestedIDs}).

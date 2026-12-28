@@ -43,9 +43,9 @@ func NewContractKCandleRepository(database *gorm.DB) *ContractKCandleRepository 
 }
 
 func (r *ContractKCandleRepository) Save(
-	executionContext context.Context, contractKCandle contractkcandle.ContractKCandle,
+	ctx context.Context, contractKCandle contractkcandle.ContractKCandle,
 ) (contractkcandle.ContractKCandle, error) {
-	transactionError := r.database.WithContext(executionContext).Transaction(
+	transactionError := r.database.WithContext(ctx).Transaction(
 		func(transaction *gorm.DB) error {
 			result := transaction.
 				Clauses(clause.OnConflict{
@@ -69,14 +69,14 @@ func (r *ContractKCandleRepository) Save(
 
 // SaveAllIfAbsent inserts new candles in one statement and fills in index and premium lines on old candles that lack them without touching other figures, counting both; an empty input skips the store because the driver rejects empty inserts.
 func (r *ContractKCandleRepository) SaveAllIfAbsent(
-	executionContext context.Context, contractKCandles []contractkcandle.ContractKCandle,
+	ctx context.Context, contractKCandles []contractkcandle.ContractKCandle,
 ) (int, error) {
 	if len(contractKCandles) == 0 {
 		return 0, nil
 	}
 
 	storedCount := 0
-	transactionError := r.database.WithContext(executionContext).Transaction(
+	transactionError := r.database.WithContext(ctx).Transaction(
 		func(transaction *gorm.DB) error {
 			result := transaction.
 				Clauses(clause.OnConflict{
@@ -120,11 +120,11 @@ func (r *ContractKCandleRepository) SaveAllIfAbsent(
 
 // CountInRange counts complete candles in the inclusive range, excluding old ones missing the index and premium lines, since it decides whether a day is complete.
 func (r *ContractKCandleRepository) CountInRange(
-	executionContext context.Context, symbol string, startTime time.Time, endTime time.Time,
+	ctx context.Context, symbol string, startTime time.Time, endTime time.Time,
 ) (int, error) {
 	heldCount := int64(0)
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Model(&contractkcandle.ContractKCandle{}).
 		Where(clause.Eq{Column: "symbol", Value: symbol}).
 		Where(clause.Gte{Column: "open_time", Value: startTime.UTC()}).
@@ -140,9 +140,9 @@ func (r *ContractKCandleRepository) CountInRange(
 }
 
 func (r *ContractKCandleRepository) Update(
-	executionContext context.Context, contractKCandle contractkcandle.ContractKCandle,
+	ctx context.Context, contractKCandle contractkcandle.ContractKCandle,
 ) (contractkcandle.ContractKCandle, error) {
-	transactionError := r.database.WithContext(executionContext).Transaction(
+	transactionError := r.database.WithContext(ctx).Transaction(
 		func(transaction *gorm.DB) error {
 			result := transaction.
 				Model(&contractkcandle.ContractKCandle{}).
@@ -169,11 +169,11 @@ func (r *ContractKCandleRepository) Update(
 }
 
 func (r *ContractKCandleRepository) FindBySymbolAndOpenTime(
-	executionContext context.Context, symbol string, openTime time.Time,
+	ctx context.Context, symbol string, openTime time.Time,
 ) (contractkcandle.ContractKCandle, error) {
 	var contractKCandle contractkcandle.ContractKCandle
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Where(&contractkcandle.ContractKCandle{Symbol: symbol, OpenTime: openTime}).
 		First(&contractKCandle)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
@@ -188,11 +188,11 @@ func (r *ContractKCandleRepository) FindBySymbolAndOpenTime(
 
 // ListInRange returns at most limit candles in the inclusive range, earliest first.
 func (r *ContractKCandleRepository) ListInRange(
-	executionContext context.Context, query kcandle.KCandleQueryDomain, limit int,
+	ctx context.Context, query kcandle.KCandleQueryDomain, limit int,
 ) ([]contractkcandle.ContractKCandle, error) {
 	contractKCandles := make([]contractkcandle.ContractKCandle, 0, min(limit, preallocationCeiling))
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Clauses(clause.Where{Exprs: []clause.Expression{
 			clause.Eq{Column: clause.Column{Name: "symbol"}, Value: query.Symbol()},
 			clause.Gte{Column: clause.Column{Name: "open_time"}, Value: query.StartTime()},
@@ -209,11 +209,11 @@ func (r *ContractKCandleRepository) ListInRange(
 }
 
 func (r *ContractKCandleRepository) ListDistinctSymbols(
-	executionContext context.Context,
+	ctx context.Context,
 ) ([]string, error) {
 	symbols := make([]string, 0)
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Model(&contractkcandle.ContractKCandle{}).
 		Distinct().
 		Order(clause.OrderByColumn{Column: clause.Column{Name: "symbol"}}).
@@ -227,11 +227,11 @@ func (r *ContractKCandleRepository) ListDistinctSymbols(
 
 // ListLatest returns at most limit candles, newest first.
 func (r *ContractKCandleRepository) ListLatest(
-	executionContext context.Context, symbol string, limit int,
+	ctx context.Context, symbol string, limit int,
 ) ([]contractkcandle.ContractKCandle, error) {
 	contractKCandles := make([]contractkcandle.ContractKCandle, 0, min(limit, preallocationCeiling))
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Where(&contractkcandle.ContractKCandle{Symbol: symbol}).
 		Order(clause.OrderByColumn{Column: clause.Column{Name: "open_time"}, Desc: true}).
 		Limit(limit).
@@ -245,11 +245,11 @@ func (r *ContractKCandleRepository) ListLatest(
 
 // ListLatestBefore returns at most limit candles strictly before the cut-off, newest first.
 func (r *ContractKCandleRepository) ListLatestBefore(
-	executionContext context.Context, symbol string, cutoffTime time.Time, limit int,
+	ctx context.Context, symbol string, cutoffTime time.Time, limit int,
 ) ([]contractkcandle.ContractKCandle, error) {
 	contractKCandles := make([]contractkcandle.ContractKCandle, 0, min(limit, preallocationCeiling))
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Clauses(clause.Where{Exprs: []clause.Expression{
 			clause.Eq{Column: clause.Column{Name: "symbol"}, Value: symbol},
 			clause.Lt{Column: clause.Column{Name: "open_time"}, Value: cutoffTime},
@@ -265,9 +265,9 @@ func (r *ContractKCandleRepository) ListLatestBefore(
 }
 
 func (r *ContractKCandleRepository) Delete(
-	executionContext context.Context, symbol string, openTime time.Time,
+	ctx context.Context, symbol string, openTime time.Time,
 ) error {
-	return r.database.WithContext(executionContext).Transaction(
+	return r.database.WithContext(ctx).Transaction(
 		func(transaction *gorm.DB) error {
 			result := transaction.
 				Where(&contractkcandle.ContractKCandle{Symbol: symbol, OpenTime: openTime}).
@@ -285,14 +285,14 @@ func (r *ContractKCandleRepository) Delete(
 
 // FindPriceExtremesInRange aggregates in the database because a week's holding is ten thousand one-minute candles.
 func (r *ContractKCandleRepository) FindPriceExtremesInRange(
-	executionContext context.Context, symbol string, startTime time.Time, endTime time.Time,
+	ctx context.Context, symbol string, startTime time.Time, endTime time.Time,
 ) (kcandle.PriceExtremesVo, error) {
 	extremes := struct {
 		HighestPrice decimal.NullDecimal
 		LowestPrice  decimal.NullDecimal
 	}{}
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Model(&contractkcandle.ContractKCandle{}).
 		Select("MAX(high) AS highest_price, MIN(low) AS lowest_price").
 		Where(clause.Eq{Column: "symbol", Value: symbol}).
@@ -314,7 +314,7 @@ func (r *ContractKCandleRepository) FindPriceExtremesInRange(
 }
 
 func (r *ContractKCandleRepository) ListLatestBySymbols(
-	executionContext context.Context, symbols []string,
+	ctx context.Context, symbols []string,
 ) ([]contractkcandle.ContractKCandle, error) {
 	requestedSymbols := slices.Clone(symbols)
 	slices.Sort(requestedSymbols)
@@ -333,7 +333,7 @@ func (r *ContractKCandleRepository) ListLatestBySymbols(
 
 	// Raw SQL because GORM cannot express a lateral join: DISTINCT ON or GROUP BY would read every candle of each symbol,
 	// as PostgreSQL has no index skip-scan, while one backward probe of the symbol/open-time index per symbol reads one row each.
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Raw("SELECT latest.* FROM jsonb_array_elements_text(?::jsonb) AS requested(symbol) "+
 			"CROSS JOIN LATERAL (SELECT * FROM ? WHERE symbol = requested.symbol ORDER BY open_time DESC LIMIT 1) AS latest "+
 			"ORDER BY latest.symbol ASC",

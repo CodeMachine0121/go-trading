@@ -19,10 +19,10 @@ func NewSymbolScreeningCandidateRepository(database *gorm.DB) *SymbolScreeningCa
 }
 
 func (r *SymbolScreeningCandidateRepository) ListByRun(
-	executionContext context.Context, runID uint,
+	ctx context.Context, runID uint,
 ) ([]symbolscreening.SymbolScreeningCandidate, error) {
 	candidates := []symbolscreening.SymbolScreeningCandidate{}
-	listed := r.database.within(executionContext).
+	listed := r.database.within(ctx).
 		Where(clause.Eq{Column: "run_id", Value: runID}).
 		Order("position ASC").
 		Find(&candidates)
@@ -34,9 +34,9 @@ func (r *SymbolScreeningCandidateRepository) ListByRun(
 }
 
 func (r *SymbolScreeningCandidateRepository) Save(
-	executionContext context.Context, candidate symbolscreening.SymbolScreeningCandidate,
+	ctx context.Context, candidate symbolscreening.SymbolScreeningCandidate,
 ) error {
-	saved := r.database.within(executionContext).Select("*").Save(&candidate)
+	saved := r.database.within(ctx).Select("*").Save(&candidate)
 	if saved.Error != nil {
 		return fmt.Errorf("save symbol screening candidate: %w", saved.Error)
 	}
@@ -45,9 +45,9 @@ func (r *SymbolScreeningCandidateRepository) Save(
 }
 
 func (r *SymbolScreeningCandidateRepository) CancelUnfinished(
-	executionContext context.Context, runID uint,
+	ctx context.Context, runID uint,
 ) error {
-	cancelled := r.database.within(executionContext).
+	cancelled := r.database.within(ctx).
 		Model(&symbolscreening.SymbolScreeningCandidate{}).
 		Where(clause.Eq{Column: "run_id", Value: runID}).
 		Where(clause.IN{Column: "status", Values: []any{
@@ -62,7 +62,7 @@ func (r *SymbolScreeningCandidateRepository) CancelUnfinished(
 }
 
 func (r *SymbolScreeningCandidateRepository) CancelUnfinishedOfRuns(
-	executionContext context.Context, runIDs []uint,
+	ctx context.Context, runIDs []uint,
 ) error {
 	if len(runIDs) == 0 {
 		return nil
@@ -71,7 +71,7 @@ func (r *SymbolScreeningCandidateRepository) CancelUnfinishedOfRuns(
 	for _, runID := range runIDs {
 		runValues = append(runValues, runID)
 	}
-	cancelled := r.database.within(executionContext).
+	cancelled := r.database.within(ctx).
 		Model(&symbolscreening.SymbolScreeningCandidate{}).
 		Where(clause.IN{Column: "run_id", Values: runValues}).
 		Where(clause.IN{Column: "status", Values: []any{

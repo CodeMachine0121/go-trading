@@ -22,11 +22,11 @@ func NewBinanceTradingKeyRepository(database *gorm.DB) *BinanceTradingKeyReposit
 }
 
 func (r *BinanceTradingKeyRepository) FindByUser(
-	executionContext context.Context, userID uint,
+	ctx context.Context, userID uint,
 ) (binancetradingkey.BinanceTradingKey, error) {
 	binanceTradingKey := binancetradingkey.BinanceTradingKey{}
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Where(clause.Eq{Column: "user_id", Value: userID}).
 		First(&binanceTradingKey)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
@@ -41,11 +41,11 @@ func (r *BinanceTradingKeyRepository) FindByUser(
 
 // Replace upserts on the unique user index, so concurrent saves cannot create two rows, and the row lock it takes waits out any switch being turned on against the old key.
 func (r *BinanceTradingKeyRepository) Replace(
-	executionContext context.Context,
+	ctx context.Context,
 	binanceTradingKey binancetradingkey.BinanceTradingKey,
 	uncoveredBotMarketDataKinds []string,
 ) (binancetradingkey.BinanceTradingKey, error) {
-	transactionError := r.database.WithContext(executionContext).Transaction(
+	transactionError := r.database.WithContext(ctx).Transaction(
 		func(transaction *gorm.DB) error {
 			upsertResult := transaction.
 				Clauses(clause.OnConflict{
@@ -89,9 +89,9 @@ func (r *BinanceTradingKeyRepository) Replace(
 
 // DeleteByUser switches every bot off before deleting, inside one transaction, so a failure leaves both untouched.
 func (r *BinanceTradingKeyRepository) DeleteByUser(
-	executionContext context.Context, userID uint,
+	ctx context.Context, userID uint,
 ) error {
-	return r.database.WithContext(executionContext).Transaction(
+	return r.database.WithContext(ctx).Transaction(
 		func(transaction *gorm.DB) error {
 			deleteResult := transaction.
 				Where(clause.Eq{Column: "user_id", Value: userID}).

@@ -20,12 +20,12 @@ func NewTelegramDeliveryRepository(database *gorm.DB) *TelegramDeliveryRepositor
 }
 
 func (r *TelegramDeliveryRepository) FindByUser(
-	executionContext context.Context, userID uint,
+	ctx context.Context, userID uint,
 ) (telegramdelivery.TelegramDelivery, error) {
 	delivery := telegramdelivery.TelegramDelivery{}
 
 	// A string condition is used because GORM drops zero-valued struct fields, which would match any row.
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Where(clause.Eq{Column: "user_id", Value: userID}).
 		First(&delivery)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
@@ -40,9 +40,9 @@ func (r *TelegramDeliveryRepository) FindByUser(
 
 // Upsert relies on the unique user index (named in the conflict clause) so concurrent writes cannot create two rows and other constraint violations still surface.
 func (r *TelegramDeliveryRepository) Upsert(
-	executionContext context.Context, delivery telegramdelivery.TelegramDelivery,
+	ctx context.Context, delivery telegramdelivery.TelegramDelivery,
 ) (telegramdelivery.TelegramDelivery, error) {
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Clauses(clause.OnConflict{
 			Columns: []clause.Column{{Name: "user_id"}},
 			DoUpdates: clause.AssignmentColumns(
@@ -58,9 +58,9 @@ func (r *TelegramDeliveryRepository) Upsert(
 
 // DeleteByUser treats deleting nothing as success.
 func (r *TelegramDeliveryRepository) DeleteByUser(
-	executionContext context.Context, userID uint,
+	ctx context.Context, userID uint,
 ) error {
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Where(clause.Eq{Column: "user_id", Value: userID}).
 		Delete(&telegramdelivery.TelegramDelivery{})
 	if result.Error != nil {

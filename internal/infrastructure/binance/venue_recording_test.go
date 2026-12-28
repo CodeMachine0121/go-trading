@@ -19,7 +19,7 @@ import (
 // venueCall is one call to the venue, its outcome told as text.
 type venueCall struct {
 	name string
-	ask  func(executionContext context.Context, address string, httpClient *http.Client) string
+	ask  func(ctx context.Context, address string, httpClient *http.Client) string
 }
 
 // venueAnswer is one way the venue may answer every request; no status means it hangs up without answering.

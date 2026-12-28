@@ -68,7 +68,7 @@ func NewBinanceContractPositionStatisticProxy(
 
 // FetchPositionStatistics returns statistics oldest first; open interest decides which moments exist, and any failed request fails the whole call.
 func (p *BinanceContractPositionStatisticProxy) FetchPositionStatistics(
-	executionContext context.Context, symbol string, startTime time.Time, endTime time.Time,
+	ctx context.Context, symbol string, startTime time.Time, endTime time.Time,
 ) ([]contractmarketdata.ContractPositionStatisticVo, error) {
 	statistics := make([]contractmarketdata.ContractPositionStatisticVo, 0)
 
@@ -80,7 +80,7 @@ func (p *BinanceContractPositionStatisticProxy) FetchPositionStatistics(
 		nextChunkStart := chunkEnd.Add(positionStatisticStep)
 
 		openInterestAnswer, askError := p.ask(
-			executionContext, openInterestPath, symbol, chunkStart, chunkEnd)
+			ctx, openInterestPath, symbol, chunkStart, chunkEnd)
 		if askError != nil {
 			return nil, askError
 		}
@@ -98,13 +98,13 @@ func (p *BinanceContractPositionStatisticProxy) FetchPositionStatistics(
 		}
 
 		accountSplits, accountError := p.askForSplits(
-			executionContext, accountLongShortPath, symbol, chunkStart, chunkEnd)
+			ctx, accountLongShortPath, symbol, chunkStart, chunkEnd)
 		if accountError != nil {
 			return nil, accountError
 		}
 
 		topTraderSplits, topTraderError := p.askForSplits(
-			executionContext, topTraderPositionRatioPath, symbol, chunkStart, chunkEnd)
+			ctx, topTraderPositionRatioPath, symbol, chunkStart, chunkEnd)
 		if topTraderError != nil {
 			return nil, topTraderError
 		}
@@ -163,9 +163,9 @@ func (b binanceOpenInterest) toContractPositionStatisticVo(
 }
 
 func (p *BinanceContractPositionStatisticProxy) askForSplits(
-	executionContext context.Context, path string, symbol string, startTime time.Time, endTime time.Time,
+	ctx context.Context, path string, symbol string, startTime time.Time, endTime time.Time,
 ) (map[int64]longShortSplitFigures, error) {
-	splitAnswer, askError := p.ask(executionContext, path, symbol, startTime, endTime)
+	splitAnswer, askError := p.ask(ctx, path, symbol, startTime, endTime)
 	if askError != nil {
 		return nil, askError
 	}
@@ -199,13 +199,13 @@ func (p *BinanceContractPositionStatisticProxy) askForSplits(
 
 // ask returns the raw body for the caller to decode, and is separate so each response body is closed promptly.
 func (p *BinanceContractPositionStatisticProxy) ask(
-	executionContext context.Context,
+	ctx context.Context,
 	path string,
 	symbol string,
 	startTime time.Time,
 	endTime time.Time,
 ) ([]byte, error) {
-	if waitError := p.pacer.WaitForTurn(executionContext); waitError != nil {
+	if waitError := p.pacer.WaitForTurn(ctx); waitError != nil {
 		return nil, waitError
 	}
 
@@ -216,7 +216,7 @@ func (p *BinanceContractPositionStatisticProxy) ask(
 	queryValues.Set("startTime", strconv.FormatInt(startTime.UnixMilli(), 10))
 	queryValues.Set("endTime", strconv.FormatInt(endTime.UnixMilli(), 10))
 
-	request, buildError := http.NewRequestWithContext(executionContext, http.MethodGet,
+	request, buildError := http.NewRequestWithContext(ctx, http.MethodGet,
 		p.statisticsBaseUrl+path+"?"+queryValues.Encode(), nil)
 	if buildError != nil {
 		return nil, fmt.Errorf("reach contract position statistic source for %s: %w", symbol, buildError)

@@ -29,9 +29,9 @@ func NewStrategyScriptRepository(database *gorm.DB) *StrategyScriptRepository {
 
 // Save lets the unique name index decide, since check-then-create races.
 func (r *StrategyScriptRepository) Save(
-	executionContext context.Context, strategyScript strategyscript.StrategyScript,
+	ctx context.Context, strategyScript strategyscript.StrategyScript,
 ) (strategyscript.StrategyScript, error) {
-	result := r.database.WithContext(executionContext).Create(&strategyScript)
+	result := r.database.WithContext(ctx).Create(&strategyScript)
 	if writeError := r.writeFailureOf(result.Error, strategyScript.Name, "save"); writeError != nil {
 		return strategyscript.StrategyScript{}, writeError
 	}
@@ -41,12 +41,12 @@ func (r *StrategyScriptRepository) Save(
 
 // Update writes only the writable columns and returns the stored row.
 func (r *StrategyScriptRepository) Update(
-	executionContext context.Context, strategyScript strategyscript.StrategyScript,
+	ctx context.Context, strategyScript strategyscript.StrategyScript,
 ) (strategyscript.StrategyScript, error) {
 	// Write and read-back share one transaction so a concurrent rewrite or delete cannot leak into the result.
 	updatedStrategyScript := strategyscript.StrategyScript{}
 
-	transactionError := r.database.WithContext(executionContext).Transaction(
+	transactionError := r.database.WithContext(ctx).Transaction(
 		func(transaction *gorm.DB) error {
 			result := transaction.
 				Model(&strategyscript.StrategyScript{ID: strategyScript.ID}).
@@ -123,10 +123,10 @@ func (r *StrategyScriptRepository) writeFailureOf(
 	return nil
 }
 
-func (r *StrategyScriptRepository) FindByID(executionContext context.Context, id uint) (strategyscript.StrategyScript, error) {
+func (r *StrategyScriptRepository) FindByID(ctx context.Context, id uint) (strategyscript.StrategyScript, error) {
 	strategyScript := strategyscript.StrategyScript{}
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Preload(strategyScriptParametersAssociation).
 		Preload(strategyScriptPublicationAssociation).
 		First(&strategyScript, id)
@@ -142,9 +142,9 @@ func (r *StrategyScriptRepository) FindByID(executionContext context.Context, id
 
 // UpdateUsage writes the usage alone, so switching it never touches a marketplace copy's algorithm.
 func (r *StrategyScriptRepository) UpdateUsage(
-	executionContext context.Context, id uint, usage string,
+	ctx context.Context, id uint, usage string,
 ) (strategyscript.StrategyScript, error) {
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Model(&strategyscript.StrategyScript{ID: id}).
 		UpdateColumn("usage", usage)
 	if result.Error != nil {
@@ -154,15 +154,15 @@ func (r *StrategyScriptRepository) UpdateUsage(
 		return strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(id)
 	}
 
-	return r.FindByID(executionContext, id)
+	return r.FindByID(ctx, id)
 }
 
 func (r *StrategyScriptRepository) ListByOwner(
-	executionContext context.Context, ownerID uint,
+	ctx context.Context, ownerID uint,
 ) ([]strategyscript.StrategyScript, error) {
 	strategyScripts := make([]strategyscript.StrategyScript, 0)
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Preload(strategyScriptParametersAssociation).
 		Preload(strategyScriptPublicationAssociation).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
@@ -177,11 +177,11 @@ func (r *StrategyScriptRepository) ListByOwner(
 
 // ListPublished returns the marketplace newest first, preloading script, parameters and owner.
 func (r *StrategyScriptRepository) ListPublished(
-	executionContext context.Context,
+	ctx context.Context,
 ) ([]strategyscript.PublishedStrategyScript, error) {
 	publications := make([]strategyscript.PublishedStrategyScript, 0)
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Preload(publishedStrategyScriptAssociation).
 		Preload(publishedStrategyScriptParametersAssociation).
 		Preload(publishedStrategyScriptOwnerAssociation).
@@ -195,8 +195,8 @@ func (r *StrategyScriptRepository) ListPublished(
 }
 
 // Delete is a hard delete.
-func (r *StrategyScriptRepository) Delete(executionContext context.Context, id uint) error {
-	result := r.database.WithContext(executionContext).Delete(&strategyscript.StrategyScript{}, id)
+func (r *StrategyScriptRepository) Delete(ctx context.Context, id uint) error {
+	result := r.database.WithContext(ctx).Delete(&strategyscript.StrategyScript{}, id)
 	if result.Error != nil {
 		return fmt.Errorf("delete strategy script: %w", result.Error)
 	}

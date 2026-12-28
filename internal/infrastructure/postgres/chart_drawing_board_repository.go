@@ -22,11 +22,11 @@ func NewChartDrawingBoardRepository(database *gorm.DB) *ChartDrawingBoardReposit
 }
 
 func (r *ChartDrawingBoardRepository) FindByOwnerAndSymbol(
-	executionContext context.Context, ownerID uint, market string, symbol string,
+	ctx context.Context, ownerID uint, market string, symbol string,
 ) (chartdrawing.ChartDrawingBoard, bool, error) {
 	board := chartdrawing.ChartDrawingBoard{}
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
 		Where(clause.Eq{Column: "market", Value: market}).
 		Where(clause.Eq{Column: "symbol", Value: symbol}).
@@ -41,13 +41,13 @@ func (r *ChartDrawingBoardRepository) FindByOwnerAndSymbol(
 
 // Save inserts a first revision, where a concurrent first insert breaks the board index, and otherwise updates only the row still at expectedRevision.
 func (r *ChartDrawingBoardRepository) Save(
-	executionContext context.Context, board chartdrawing.ChartDrawingBoard, expectedRevision int64,
+	ctx context.Context, board chartdrawing.ChartDrawingBoard, expectedRevision int64,
 ) (chartdrawing.ChartDrawingBoard, error) {
 	board.Owner = user.User{}
 
 	if expectedRevision == 0 {
 		board.ID = 0
-		createError := r.database.WithContext(executionContext).
+		createError := r.database.WithContext(ctx).
 			Omit(clause.Associations).Create(&board).Error
 		if violatesUniqueIndex(createError, ChartDrawingBoardOwnerMarketSymbolIndex) {
 			return chartdrawing.ChartDrawingBoard{}, chartdrawing.ErrChartDrawingBoardRevisionConflict
@@ -59,7 +59,7 @@ func (r *ChartDrawingBoardRepository) Save(
 		return board, nil
 	}
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Model(&chartdrawing.ChartDrawingBoard{}).
 		Where(clause.Eq{Column: "id", Value: board.ID}).
 		Where(clause.Eq{Column: "revision", Value: expectedRevision}).

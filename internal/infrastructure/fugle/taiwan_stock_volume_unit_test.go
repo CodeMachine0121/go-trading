@@ -71,12 +71,12 @@ func fetchStoredMinute(t *testing.T, sourceUrl string) kcandle.MarketKCandleVo {
 func followLiveMinute(t *testing.T, sourceUrl string) livefollow.LiveKCandleVo {
 	t.Helper()
 
-	executionContext, stopFollowing := contextWithCancel(t)
+	ctx, stopFollowing := contextWithCancel(t)
 
 	liveKCandles, followError := NewFugleIntradayLiveMarketDataProxy(
 		sourceUrl, "a-key", time.Millisecond, 0, time.Hour,
 		2*time.Second, venuehttp.NewRequestPacer(0),
-	).FollowKCandles(executionContext,
+	).FollowKCandles(ctx,
 		tradingsymbol.NewLiveFollowChannelVo(market.MarketTaiwanStock, []string{"0050"}))
 	require.NoError(t, followError)
 	defer stopFollowing()

@@ -23,19 +23,19 @@ func NewContractIndicatorScriptProxy(isolation IndicatorScriptIsolation) *Contra
 }
 
 func (p *ContractIndicatorScriptProxy) Execute(
-	executionContext context.Context,
+	ctx context.Context,
 	script string,
 	resultType strategyscript.IndicatorResultTypeDomain,
 	contractKCandles []contractkcandle.ContractKCandleVo,
 	parameters strategyscript.StrategyScriptParametersDomain,
 ) (map[string]indicator.IndicatorValueVo, error) {
 	return p.compartment.execute(
-		executionContext, script, resultType, contractKCandles, parameters)
+		ctx, script, resultType, contractKCandles, parameters)
 }
 
 // ExecuteForEachCandle replays the script once per contract bar over the bars up to it, no more than the declared look-back, reading it once.
 func (p *ContractIndicatorScriptProxy) ExecuteForEachCandle(
-	executionContext context.Context,
+	ctx context.Context,
 	script string,
 	resultType strategyscript.IndicatorResultTypeDomain,
 	contractKCandles []contractkcandle.ContractKCandleVo,
@@ -43,5 +43,5 @@ func (p *ContractIndicatorScriptProxy) ExecuteForEachCandle(
 	progress indicator.IReplayProgressSink,
 ) ([]map[string]indicator.IndicatorValueVo, error) {
 	return p.compartment.executeForEachElement(
-		executionContext, script, resultType, contractKCandles, parameters, progress)
+		ctx, script, resultType, contractKCandles, parameters, progress)
 }

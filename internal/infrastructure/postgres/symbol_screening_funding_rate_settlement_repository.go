@@ -22,10 +22,10 @@ func NewSymbolScreeningFundingRateSettlementRepository(
 }
 
 func (r *SymbolScreeningFundingRateSettlementRepository) ListInRange(
-	executionContext context.Context, symbol string, startTime time.Time, endTime time.Time,
+	ctx context.Context, symbol string, startTime time.Time, endTime time.Time,
 ) ([]symbolscreening.SymbolScreeningFundingRateSettlement, error) {
 	settlements := []symbolscreening.SymbolScreeningFundingRateSettlement{}
-	found := r.database.WithContext(executionContext).
+	found := r.database.WithContext(ctx).
 		Where(clause.Eq{Column: "symbol", Value: symbol}).
 		Where(clause.Gte{Column: "settlement_time", Value: startTime.UTC()}).
 		Where(clause.Lt{Column: "settlement_time", Value: endTime.UTC()}).
@@ -39,12 +39,12 @@ func (r *SymbolScreeningFundingRateSettlementRepository) ListInRange(
 }
 
 func (r *SymbolScreeningFundingRateSettlementRepository) SaveAll(
-	executionContext context.Context, settlements []symbolscreening.SymbolScreeningFundingRateSettlement,
+	ctx context.Context, settlements []symbolscreening.SymbolScreeningFundingRateSettlement,
 ) error {
 	if len(settlements) == 0 {
 		return nil
 	}
-	saved := r.database.WithContext(executionContext).
+	saved := r.database.WithContext(ctx).
 		Clauses(clause.OnConflict{
 			Columns:   []clause.Column{{Name: "symbol"}, {Name: "settlement_time"}},
 			DoUpdates: clause.AssignmentColumns([]string{"funding_rate", "mark_price", "fetched_at"}),
@@ -58,9 +58,9 @@ func (r *SymbolScreeningFundingRateSettlementRepository) SaveAll(
 }
 
 func (r *SymbolScreeningFundingRateSettlementRepository) DeleteFetchedBefore(
-	executionContext context.Context, cutoff time.Time,
+	ctx context.Context, cutoff time.Time,
 ) (int, error) {
-	deleted := r.database.WithContext(executionContext).
+	deleted := r.database.WithContext(ctx).
 		Where(clause.Lt{Column: "fetched_at", Value: cutoff.UTC()}).
 		Delete(&symbolscreening.SymbolScreeningFundingRateSettlement{})
 	if deleted.Error != nil {

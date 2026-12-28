@@ -20,10 +20,10 @@ import (
 
 // orderCall names one call of the order proxy.
 func orderCall(
-	name string, ask func(executionContext context.Context, proxy *BinanceContractOrderProxy) []any,
+	name string, ask func(ctx context.Context, proxy *BinanceContractOrderProxy) []any,
 ) venueCall {
-	return venueCall{name: name, ask: func(executionContext context.Context, address string, httpClient *http.Client) string {
-		answers := ask(executionContext, NewBinanceContractOrderProxy(address+"/", httpClient, aClockAt(verificationMoment)))
+	return venueCall{name: name, ask: func(ctx context.Context, address string, httpClient *http.Client) string {
+		answers := ask(ctx, NewBinanceContractOrderProxy(address+"/", httpClient, aClockAt(verificationMoment)))
 		described := make([]string, 0, len(answers))
 		for _, answer := range answers {
 			described = append(described, fmt.Sprintf("%+v", answer))
@@ -48,62 +48,62 @@ func signedCalls() []venueCall {
 	takeProfit.Kind, takeProfit.ClientOrderID = autoorder.ContractProtectiveOrderTakeProfit, "gt-ao-41-tp"
 
 	return []venueCall{
-		orderCall("read position mode", func(executionContext context.Context, proxy *BinanceContractOrderProxy) []any {
-			isHedgeMode, call := proxy.ReadPositionMode(executionContext, credential)
+		orderCall("read position mode", func(ctx context.Context, proxy *BinanceContractOrderProxy) []any {
+			isHedgeMode, call := proxy.ReadPositionMode(ctx, credential)
 			return []any{isHedgeMode, call}
 		}),
-		orderCall("read position", func(executionContext context.Context, proxy *BinanceContractOrderProxy) []any {
-			position, call := proxy.ReadPosition(executionContext, credential, "BTCUSDT")
+		orderCall("read position", func(ctx context.Context, proxy *BinanceContractOrderProxy) []any {
+			position, call := proxy.ReadPosition(ctx, credential, "BTCUSDT")
 			return []any{position, call}
 		}),
-		orderCall("prepare isolated leverage", func(executionContext context.Context, proxy *BinanceContractOrderProxy) []any {
-			return []any{proxy.PrepareIsolatedLeverage(executionContext, credential, "BTCUSDT", 3)}
+		orderCall("prepare isolated leverage", func(ctx context.Context, proxy *BinanceContractOrderProxy) []any {
+			return []any{proxy.PrepareIsolatedLeverage(ctx, credential, "BTCUSDT", 3)}
 		}),
-		orderCall("place market order", func(executionContext context.Context, proxy *BinanceContractOrderProxy) []any {
-			fill, call := proxy.PlaceMarketOrder(executionContext, credential, aMarketBuy)
+		orderCall("place market order", func(ctx context.Context, proxy *BinanceContractOrderProxy) []any {
+			fill, call := proxy.PlaceMarketOrder(ctx, credential, aMarketBuy)
 			return []any{fill, call}
 		}),
-		orderCall("place reduce-only market order", func(executionContext context.Context, proxy *BinanceContractOrderProxy) []any {
-			fill, call := proxy.PlaceMarketOrder(executionContext, credential, closing)
+		orderCall("place reduce-only market order", func(ctx context.Context, proxy *BinanceContractOrderProxy) []any {
+			fill, call := proxy.PlaceMarketOrder(ctx, credential, closing)
 			return []any{fill, call}
 		}),
-		orderCall("find market order", func(executionContext context.Context, proxy *BinanceContractOrderProxy) []any {
-			fill, call := proxy.FindMarketOrder(executionContext, credential, "BTCUSDT", "gt-ao-41-open")
+		orderCall("find market order", func(ctx context.Context, proxy *BinanceContractOrderProxy) []any {
+			fill, call := proxy.FindMarketOrder(ctx, credential, "BTCUSDT", "gt-ao-41-open")
 			return []any{fill, call}
 		}),
-		orderCall("place limit order", func(executionContext context.Context, proxy *BinanceContractOrderProxy) []any {
-			state, call := proxy.PlaceLimitOrder(executionContext, credential, aLimitBuy)
+		orderCall("place limit order", func(ctx context.Context, proxy *BinanceContractOrderProxy) []any {
+			state, call := proxy.PlaceLimitOrder(ctx, credential, aLimitBuy)
 			return []any{state, call}
 		}),
-		orderCall("find order with odd characters", func(executionContext context.Context, proxy *BinanceContractOrderProxy) []any {
-			state, call := proxy.FindOrder(executionContext, credential, oddSymbol, oddOrderID)
+		orderCall("find order with odd characters", func(ctx context.Context, proxy *BinanceContractOrderProxy) []any {
+			state, call := proxy.FindOrder(ctx, credential, oddSymbol, oddOrderID)
 			return []any{state, call}
 		}),
-		orderCall("cancel order", func(executionContext context.Context, proxy *BinanceContractOrderProxy) []any {
-			state, call := proxy.CancelOrder(executionContext, credential, "BTCUSDT", "gt-ao-41-open")
+		orderCall("cancel order", func(ctx context.Context, proxy *BinanceContractOrderProxy) []any {
+			state, call := proxy.CancelOrder(ctx, credential, "BTCUSDT", "gt-ao-41-open")
 			return []any{state, call}
 		}),
-		orderCall("place stop loss", func(executionContext context.Context, proxy *BinanceContractOrderProxy) []any {
-			return []any{proxy.PlaceProtectiveOrder(executionContext, credential, protective)}
+		orderCall("place stop loss", func(ctx context.Context, proxy *BinanceContractOrderProxy) []any {
+			return []any{proxy.PlaceProtectiveOrder(ctx, credential, protective)}
 		}),
-		orderCall("place take profit", func(executionContext context.Context, proxy *BinanceContractOrderProxy) []any {
-			return []any{proxy.PlaceProtectiveOrder(executionContext, credential, takeProfit)}
+		orderCall("place take profit", func(ctx context.Context, proxy *BinanceContractOrderProxy) []any {
+			return []any{proxy.PlaceProtectiveOrder(ctx, credential, takeProfit)}
 		}),
-		orderCall("find protective order", func(executionContext context.Context, proxy *BinanceContractOrderProxy) []any {
-			return []any{proxy.FindProtectiveOrder(executionContext, credential, "BTCUSDT", "gt-ao-41-sl")}
+		orderCall("find protective order", func(ctx context.Context, proxy *BinanceContractOrderProxy) []any {
+			return []any{proxy.FindProtectiveOrder(ctx, credential, "BTCUSDT", "gt-ao-41-sl")}
 		}),
-		orderCall("cancel protective order", func(executionContext context.Context, proxy *BinanceContractOrderProxy) []any {
-			return []any{proxy.CancelProtectiveOrder(executionContext, credential, "BTCUSDT", "gt-ao-41-sl")}
+		orderCall("cancel protective order", func(ctx context.Context, proxy *BinanceContractOrderProxy) []any {
+			return []any{proxy.CancelProtectiveOrder(ctx, credential, "BTCUSDT", "gt-ao-41-sl")}
 		}),
-		{name: "verify trading key", ask: func(executionContext context.Context, address string, httpClient *http.Client) string {
+		{name: "verify trading key", ask: func(ctx context.Context, address string, httpClient *http.Client) string {
 			verification, err := NewBinanceTradingKeyVerificationProxy(address+"/", httpClient, aClockAt(verificationMoment)).
-				VerifyTradingKey(executionContext, binancetradingkey.TradingKeyCredentialVo{ApiKey: "another-key", SecretKey: "另一把 secret"})
+				VerifyTradingKey(ctx, binancetradingkey.TradingKeyCredentialVo{ApiKey: "another-key", SecretKey: "另一把 secret"})
 			return fmt.Sprintf("%+v | %v", verification, err)
 		}},
-		{name: "fetch maintenance margin ladders", ask: func(executionContext context.Context, address string, httpClient *http.Client) string {
+		{name: "fetch maintenance margin ladders", ask: func(ctx context.Context, address string, httpClient *http.Client) string {
 			ladders, err := NewBinanceContractMaintenanceMarginTierProxy(address+"/fapi/v1/leverageBracket",
 				testAccountKey, testAccountSecret, httpClient.Timeout, venuehttp.NewRequestPacer(0), aClockAt(signedAt)).
-				FetchMaintenanceMarginLadders(executionContext)
+				FetchMaintenanceMarginLadders(ctx)
 			return fmt.Sprintf("%+v | %v", ladders, err)
 		}},
 	}

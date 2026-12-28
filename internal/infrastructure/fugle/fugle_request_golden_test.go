@@ -56,11 +56,11 @@ func TestFugleIsAskedAndReadAsItAlwaysHas(t *testing.T) {
 			return fmt.Sprintf("%+v | %v", kCandles, err)
 		}},
 		{"live follow", func(address string) string {
-			executionContext, stopFollowing := contextWithCancel(t)
+			ctx, stopFollowing := contextWithCancel(t)
 			defer stopFollowing()
 			liveKCandles, err := NewFugleIntradayLiveMarketDataProxy(address+"/candles", "the-key",
 				time.Hour, 0, 0, 5*time.Second, pacer).
-				FollowKCandles(executionContext, tradingsymbol.LiveFollowChannelVo{Key: "k", Symbols: []string{"23/30", "0050"}})
+				FollowKCandles(ctx, tradingsymbol.LiveFollowChannelVo{Key: "k", Symbols: []string{"23/30", "0050"}})
 			if err != nil {
 				return fmt.Sprintf("%v", err)
 			}

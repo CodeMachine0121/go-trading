@@ -182,8 +182,8 @@ const schemaMigrationLockKey = 7_301_002
 // Exclusively runs work while holding a database-wide lock, so replicas starting together migrate one after another instead of colliding.
 // It is the one statement here written by hand: GORM has no API for advisory locks. The key is passed as a parameter, never spliced in.
 // The lock belongs to one connection, held for the whole of work, and is let go when that connection is returned.
-func (s *SchemaMigrator) Exclusively(executionContext context.Context, work func() error) error {
-	return s.database.WithContext(executionContext).Connection(func(lockHolder *gorm.DB) error {
+func (s *SchemaMigrator) Exclusively(ctx context.Context, work func() error) error {
+	return s.database.WithContext(ctx).Connection(func(lockHolder *gorm.DB) error {
 		if lockError := lockHolder.Exec("SELECT pg_advisory_lock(?)", schemaMigrationLockKey).Error; lockError != nil {
 			return fmt.Errorf("wait for other migrations: %w", lockError)
 		}

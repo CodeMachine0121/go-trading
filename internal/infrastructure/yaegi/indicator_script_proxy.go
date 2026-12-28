@@ -23,18 +23,18 @@ func NewIndicatorScriptProxy(isolation IndicatorScriptIsolation) *IndicatorScrip
 }
 
 func (p *IndicatorScriptProxy) Execute(
-	executionContext context.Context,
+	ctx context.Context,
 	script string,
 	resultType strategyscript.IndicatorResultTypeDomain,
 	kCandles []kcandle.KCandleVo,
 	parameters strategyscript.StrategyScriptParametersDomain,
 ) (map[string]indicator.IndicatorValueVo, error) {
-	return p.compartment.execute(executionContext, script, resultType, kCandles, parameters)
+	return p.compartment.execute(ctx, script, resultType, kCandles, parameters)
 }
 
 // ExecuteForEachCandle replays the script once per K candle over the candles up to it, no more than the declared look-back, reading it once.
 func (p *IndicatorScriptProxy) ExecuteForEachCandle(
-	executionContext context.Context,
+	ctx context.Context,
 	script string,
 	resultType strategyscript.IndicatorResultTypeDomain,
 	kCandles []kcandle.KCandleVo,
@@ -42,5 +42,5 @@ func (p *IndicatorScriptProxy) ExecuteForEachCandle(
 	progress indicator.IReplayProgressSink,
 ) ([]map[string]indicator.IndicatorValueVo, error) {
 	return p.compartment.executeForEachElement(
-		executionContext, script, resultType, kCandles, parameters, progress)
+		ctx, script, resultType, kCandles, parameters, progress)
 }

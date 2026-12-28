@@ -219,11 +219,11 @@ func follow(
 ) (<-chan livefollow.LiveKCandleVo, context.CancelFunc) {
 	t.Helper()
 
-	followContext, cancel := context.WithCancel(t.Context())
+	ctx, cancel := context.WithCancel(t.Context())
 	t.Cleanup(cancel)
 
 	liveKCandles, followError := proxy.FollowKCandles(
-		followContext, tradingsymbol.NewLiveFollowChannelVo(market.MarketCrypto, []string{symbol}))
+		ctx, tradingsymbol.NewLiveFollowChannelVo(market.MarketCrypto, []string{symbol}))
 	require.NoError(t, followError)
 
 	return liveKCandles, cancel
@@ -418,11 +418,11 @@ func TestAnUnansweredSubscriptionGivesUpWithTheFollow(t *testing.T) {
 	})
 	proxy := NewBinanceLiveMarketDataProxy(venue.url())
 
-	followContext, cancel := context.WithTimeout(t.Context(), 200*time.Millisecond)
+	ctx, cancel := context.WithTimeout(t.Context(), 200*time.Millisecond)
 	defer cancel()
 	startedAt := time.Now()
 	_, followError := proxy.FollowKCandles(
-		followContext, tradingsymbol.NewLiveFollowChannelVo(market.MarketCrypto, []string{"BTCUSDT"}))
+		ctx, tradingsymbol.NewLiveFollowChannelVo(market.MarketCrypto, []string{"BTCUSDT"}))
 
 	require.Error(t, followError)
 	assert.Less(t, time.Since(startedAt), time.Second, "跟盤結束時就不再等來源回覆")
@@ -715,11 +715,11 @@ func TestASourceThatCannotBeReachedIsReportedImmediately(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			executionContext, cancel := context.WithTimeout(t.Context(), 2*time.Second)
+			ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
 			defer cancel()
 
 			liveKCandles, followError := NewBinanceLiveMarketDataProxy(testCase.baseUrl).
-				FollowKCandles(executionContext, tradingsymbol.NewLiveFollowChannelVo(market.MarketCrypto, []string{testCase.symbol}))
+				FollowKCandles(ctx, tradingsymbol.NewLiveFollowChannelVo(market.MarketCrypto, []string{testCase.symbol}))
 
 			require.Error(t, followError)
 			assert.Nil(t, liveKCandles)

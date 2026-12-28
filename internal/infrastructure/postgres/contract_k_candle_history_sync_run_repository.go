@@ -25,10 +25,10 @@ func NewContractKCandleHistorySyncRunRepository(
 
 // Save writes the whole row; a run has a single writer goroutine, so nothing else can be overwritten.
 func (r *ContractKCandleHistorySyncRunRepository) Save(
-	executionContext context.Context, syncRun contractkcandle.ContractKCandleHistorySyncRun,
+	ctx context.Context, syncRun contractkcandle.ContractKCandleHistorySyncRun,
 ) (contractkcandle.ContractKCandleHistorySyncRun, error) {
 	// Counts are named explicitly so zero values are written rather than skipped.
-	saved := r.database.WithContext(executionContext).
+	saved := r.database.WithContext(ctx).
 		Select("*").Omit("ID").Save(&syncRun)
 	if violatesUniqueIndex(saved.Error, ContractKCandleHistorySyncOneRunningPerSymbolIndex) {
 		return contractkcandle.ContractKCandleHistorySyncRun{}, kcandle.KCandleHistorySyncInProgress(syncRun.Symbol)
@@ -41,11 +41,11 @@ func (r *ContractKCandleHistorySyncRunRepository) Save(
 }
 
 func (r *ContractKCandleHistorySyncRunRepository) FindByID(
-	executionContext context.Context, id uint,
+	ctx context.Context, id uint,
 ) (contractkcandle.ContractKCandleHistorySyncRun, bool, error) {
 	syncRun := contractkcandle.ContractKCandleHistorySyncRun{}
 
-	found := r.database.WithContext(executionContext).
+	found := r.database.WithContext(ctx).
 		Where(clause.Eq{Column: "id", Value: id}).
 		First(&syncRun)
 	if errors.Is(found.Error, gorm.ErrRecordNotFound) {
@@ -60,10 +60,10 @@ func (r *ContractKCandleHistorySyncRunRepository) FindByID(
 }
 
 func (r *ContractKCandleHistorySyncRunRepository) CountRunning(
-	executionContext context.Context,
+	ctx context.Context,
 ) (int, error) {
 	runningCount := int64(0)
-	counted := r.database.WithContext(executionContext).
+	counted := r.database.WithContext(ctx).
 		Model(&contractkcandle.ContractKCandleHistorySyncRun{}).
 		Where(clause.Eq{Column: "status", Value: string(kcandle.KCandleHistorySyncRunning)}).
 		Count(&runningCount)
@@ -76,7 +76,7 @@ func (r *ContractKCandleHistorySyncRunRepository) CountRunning(
 
 // FailRunningOutside fails, in one statement, every running run left by a replica no longer alive.
 func (r *ContractKCandleHistorySyncRunRepository) FailRunningOutside(
-	executionContext context.Context, liveReplicaNames []string, reason string, finishedAt time.Time,
+	ctx context.Context, liveReplicaNames []string, reason string, finishedAt time.Time,
 ) (int, error) {
 	// A replica still alive is still writing its own; GORM's IN clause takes its values loosely typed.
 	liveReplicaValues := make([]any, 0, len(liveReplicaNames))
@@ -85,7 +85,7 @@ func (r *ContractKCandleHistorySyncRunRepository) FailRunningOutside(
 	}
 
 	// The finish time is set too, so a swept run does not look still in flight.
-	swept := r.database.WithContext(executionContext).
+	swept := r.database.WithContext(ctx).
 		Model(&contractkcandle.ContractKCandleHistorySyncRun{}).
 		Where(clause.Eq{Column: "status", Value: string(kcandle.KCandleHistorySyncRunning)}).
 		Where(clause.Not(clause.IN{Column: "replica_name", Values: liveReplicaValues})).

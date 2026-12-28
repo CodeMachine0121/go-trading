@@ -32,13 +32,13 @@ func (f fugleRefusalError) Error() string {
 
 // readCandles waits for its turn and returns the candles as the venue reported them; any answer but a plain yes is a fugleRefusalError.
 func (f fugleCandleSource) readCandles(
-	executionContext context.Context, baseUrl string, queryValues url.Values, symbol string,
+	ctx context.Context, baseUrl string, queryValues url.Values, symbol string,
 ) ([]fugleCandle, error) {
-	if waitError := f.pacer.WaitForTurn(executionContext); waitError != nil {
+	if waitError := f.pacer.WaitForTurn(ctx); waitError != nil {
 		return nil, waitError
 	}
 
-	request, buildError := http.NewRequestWithContext(executionContext, http.MethodGet,
+	request, buildError := http.NewRequestWithContext(ctx, http.MethodGet,
 		baseUrl+"/"+url.PathEscape(symbol)+"?"+queryValues.Encode(), nil)
 	if buildError != nil {
 		return nil, fmt.Errorf("reach market source for %s: %w", symbol, buildError)

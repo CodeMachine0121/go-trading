@@ -25,12 +25,12 @@ func NewStrategyBotRunRecordRepository(database *gorm.DB) *StrategyBotRunRecordR
 
 // Append inserts the run and trims its symbol's history in one transaction, so a failed trim cannot let one symbol's history grow unbounded.
 func (r *StrategyBotRunRecordRepository) Append(
-	executionContext context.Context, writeDto strategybot.StrategyBotRunRecordWriteDto,
+	ctx context.Context, writeDto strategybot.StrategyBotRunRecordWriteDto,
 ) (int, error) {
 	strategyBotID := writeDto.StrategyBotID
 	runNumber := 0
 
-	transactionError := r.database.within(executionContext).
+	transactionError := r.database.within(ctx).
 		Transaction(func(transaction *gorm.DB) error {
 			latestNumber := 0
 
@@ -120,11 +120,11 @@ func storedFigure(figure decimal.Decimal) decimal.NullDecimal {
 
 // ListLatestByBot returns the bot's remembered runs, newest first, narrowed to one symbol when one is given; the read is capped at what a full bot remembers, since symbols removed from a bot keep their last rounds.
 func (r *StrategyBotRunRecordRepository) ListLatestByBot(
-	executionContext context.Context, strategyBotID uint, symbol string,
+	ctx context.Context, strategyBotID uint, symbol string,
 ) ([]strategybot.StrategyBotRunRecord, error) {
 	runRecords := []strategybot.StrategyBotRunRecord{}
 
-	query := r.database.within(executionContext).
+	query := r.database.within(ctx).
 		Where(clause.Eq{Column: "strategy_bot_id", Value: strategyBotID})
 	if symbol != "" {
 		query = query.Where(clause.Eq{Column: "symbol", Value: symbol})
@@ -143,14 +143,14 @@ func (r *StrategyBotRunRecordRepository) ListLatestByBot(
 
 // FindByJournalLinkIdentifier answers false once the round has been trimmed away.
 func (r *StrategyBotRunRecordRepository) FindByJournalLinkIdentifier(
-	executionContext context.Context, journalLinkIdentifier string,
+	ctx context.Context, journalLinkIdentifier string,
 ) (strategybot.StrategyBotRunRecord, bool, error) {
 	runRecords := []strategybot.StrategyBotRunRecord{}
 	if journalLinkIdentifier == "" {
 		return strategybot.StrategyBotRunRecord{}, false, nil
 	}
 
-	result := r.database.within(executionContext).
+	result := r.database.within(ctx).
 		Where(clause.Eq{Column: "journal_link_identifier", Value: journalLinkIdentifier}).
 		Limit(1).
 		Find(&runRecords)

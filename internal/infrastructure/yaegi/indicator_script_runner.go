@@ -152,13 +152,13 @@ type preparedScript[Input any] struct {
 
 // runOver runs the prepared script through the interpreter, which turns every failure, including panics, into an error.
 func (p *preparedScript[Input]) runOver(
-	executionContext context.Context, input []Input,
+	ctx context.Context, input []Input,
 ) (map[string]indicator.IndicatorValueVo, error) {
 	p.visibleInput = input
 
 	// Derived from the caller's context so a departed caller stops the script too.
 	allowanceContext, stopWaiting := context.WithTimeoutCause(
-		executionContext, p.executionTimeout, errScriptAllowanceSpent)
+		ctx, p.executionTimeout, errScriptAllowanceSpent)
 	defer stopWaiting()
 
 	calculated, callError := p.interpreter.ExecuteWithContext(allowanceContext, p.call)
@@ -220,12 +220,12 @@ func (i indicatorScriptRunner[Input]) answer(
 	copy(isolatedInput, request.Input)
 
 	// The caller cannot cancel from inside the compartment; the service kills the whole process instead.
-	executionContext := context.Background()
+	ctx := context.Background()
 	if request.ForEachElement {
 		// The script runs once per element over the elements up to it, no more than the declared look-back, each run with its own allowance; the first failure aborts the rest.
 		for elementCount := 1; elementCount <= len(isolatedInput); elementCount++ {
 			// Capped to its length, so the script cannot re-slice to read or rewrite future candles.
-			indicatorValues, executionError := preparedScript.runOver(executionContext,
+			indicatorValues, executionError := preparedScript.runOver(ctx,
 				isolatedInput[parameters.ReplayWindowStart(elementCount):elementCount:elementCount])
 			if executionError != nil {
 				return newFailedIndicatorScriptResponse(executionError)
@@ -238,7 +238,7 @@ func (i indicatorScriptRunner[Input]) answer(
 		return indicatorScriptResponse{}
 	}
 
-	indicatorValues, executionError := preparedScript.runOver(executionContext, isolatedInput)
+	indicatorValues, executionError := preparedScript.runOver(ctx, isolatedInput)
 	if executionError != nil {
 		return newFailedIndicatorScriptResponse(executionError)
 	}

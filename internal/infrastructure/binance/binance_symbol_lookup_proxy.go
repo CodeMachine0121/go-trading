@@ -40,16 +40,16 @@ func NewBinanceSymbolLookupProxy(
 
 // LookUpSymbol never sets a display name, and ignores the market argument because this proxy serves only one market.
 func (p *BinanceSymbolLookupProxy) LookUpSymbol(
-	executionContext context.Context, market market.MarketVo, symbol string,
+	ctx context.Context, market market.MarketVo, symbol string,
 ) (tradingsymbol.SymbolListingVo, error) {
-	if waitError := p.pacer.WaitForTurn(executionContext); waitError != nil {
+	if waitError := p.pacer.WaitForTurn(ctx); waitError != nil {
 		return tradingsymbol.SymbolListingVo{}, waitError
 	}
 
 	queryValues := url.Values{}
 	queryValues.Set("symbol", symbol)
 
-	request, buildError := http.NewRequestWithContext(executionContext, http.MethodGet,
+	request, buildError := http.NewRequestWithContext(ctx, http.MethodGet,
 		p.baseUrl+"?"+queryValues.Encode(), nil)
 	if buildError != nil {
 		return tradingsymbol.SymbolListingVo{}, fmt.Errorf("reach market source for %s: %w", symbol, buildError)

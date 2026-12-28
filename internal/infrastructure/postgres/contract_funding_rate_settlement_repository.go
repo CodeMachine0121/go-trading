@@ -27,13 +27,13 @@ const fundingRateSettlementSaveBatchSize = 1000
 
 // SaveAllIfAbsent inserts new settlements in batches and returns the count stored; an empty input skips the store because the driver rejects empty inserts.
 func (r *ContractFundingRateSettlementRepository) SaveAllIfAbsent(
-	executionContext context.Context, settlements []contractmarketdata.ContractFundingRateSettlement,
+	ctx context.Context, settlements []contractmarketdata.ContractFundingRateSettlement,
 ) (int, error) {
 	if len(settlements) == 0 {
 		return 0, nil
 	}
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Clauses(clause.OnConflict{
 			Columns:   []clause.Column{{Name: "symbol"}, {Name: "settlement_time"}},
 			DoNothing: true,
@@ -47,11 +47,11 @@ func (r *ContractFundingRateSettlementRepository) SaveAllIfAbsent(
 }
 
 func (r *ContractFundingRateSettlementRepository) FindLatest(
-	executionContext context.Context, symbol string,
+	ctx context.Context, symbol string,
 ) (contractmarketdata.ContractFundingRateSettlement, bool, error) {
 	latestSettlement := contractmarketdata.ContractFundingRateSettlement{}
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Where(&contractmarketdata.ContractFundingRateSettlement{Symbol: symbol}).
 		Order(clause.OrderByColumn{Column: clause.Column{Name: "settlement_time"}, Desc: true}).
 		First(&latestSettlement)
@@ -67,11 +67,11 @@ func (r *ContractFundingRateSettlementRepository) FindLatest(
 }
 
 func (r *ContractFundingRateSettlementRepository) FindLatestBefore(
-	executionContext context.Context, symbol string, cutoffTime time.Time,
+	ctx context.Context, symbol string, cutoffTime time.Time,
 ) (contractmarketdata.ContractFundingRateSettlement, bool, error) {
 	latestSettlement := contractmarketdata.ContractFundingRateSettlement{}
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Clauses(clause.Where{Exprs: []clause.Expression{
 			clause.Eq{Column: clause.Column{Name: "symbol"}, Value: symbol},
 			clause.Lt{Column: clause.Column{Name: "settlement_time"}, Value: cutoffTime},
@@ -90,11 +90,11 @@ func (r *ContractFundingRateSettlementRepository) FindLatestBefore(
 }
 
 func (r *ContractFundingRateSettlementRepository) ListInRange(
-	executionContext context.Context, query kcandle.KCandleQueryDomain, limit int,
+	ctx context.Context, query kcandle.KCandleQueryDomain, limit int,
 ) ([]contractmarketdata.ContractFundingRateSettlement, error) {
 	settlements := make([]contractmarketdata.ContractFundingRateSettlement, 0, min(limit, preallocationCeiling))
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Clauses(clause.Where{Exprs: []clause.Expression{
 			clause.Eq{Column: clause.Column{Name: "symbol"}, Value: query.Symbol()},
 			clause.Gte{Column: clause.Column{Name: "settlement_time"}, Value: query.StartTime()},
@@ -111,7 +111,7 @@ func (r *ContractFundingRateSettlementRepository) ListInRange(
 }
 
 func (r *ContractFundingRateSettlementRepository) ListInSymbolWindows(
-	executionContext context.Context, windows []kcandle.SymbolTimeWindowVo,
+	ctx context.Context, windows []kcandle.SymbolTimeWindowVo,
 ) ([]contractmarketdata.ContractFundingRateSettlement, error) {
 	// Each window costs three parameters, so windows go fifty to a query to keep the statement small.
 	const windowsPerQuery = 50
@@ -128,7 +128,7 @@ func (r *ContractFundingRateSettlementRepository) ListInSymbolWindows(
 		}
 
 		chunkSettlements := []contractmarketdata.ContractFundingRateSettlement{}
-		result := r.database.WithContext(executionContext).
+		result := r.database.WithContext(ctx).
 			Where(clause.Or(windowConditions...)).
 			Order(clause.OrderByColumn{Column: clause.Column{Name: "symbol"}}).
 			Order(clause.OrderByColumn{Column: clause.Column{Name: "settlement_time"}}).

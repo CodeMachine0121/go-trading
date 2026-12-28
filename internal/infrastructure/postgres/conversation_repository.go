@@ -28,9 +28,9 @@ func NewConversationRepository(database *gorm.DB) *ConversationRepository {
 }
 
 func (r *ConversationRepository) Save(
-	executionContext context.Context, conversation assistant.Conversation,
+	ctx context.Context, conversation assistant.Conversation,
 ) (assistant.Conversation, error) {
-	result := r.database.WithContext(executionContext).Create(&conversation)
+	result := r.database.WithContext(ctx).Create(&conversation)
 	if result.Error != nil {
 		return assistant.Conversation{}, fmt.Errorf("save conversation: %w", result.Error)
 	}
@@ -40,11 +40,11 @@ func (r *ConversationRepository) Save(
 
 // AppendTurn bumps the conversation's last-active time first, treating zero affected rows as not found to avoid a race with deletion, and returns the created row by its own ID rather than re-reading the last turn.
 func (r *ConversationRepository) AppendTurn(
-	executionContext context.Context, conversationId uint, turn assistant.AssistantTurn,
+	ctx context.Context, conversationId uint, turn assistant.AssistantTurn,
 ) (assistant.AssistantTurn, error) {
 	appendedTurn := assistant.AssistantTurn{}
 
-	transactionError := r.database.WithContext(executionContext).Transaction(
+	transactionError := r.database.WithContext(ctx).Transaction(
 		func(transaction *gorm.DB) error {
 			moved := transaction.
 				Model(&assistant.Conversation{ID: conversationId}).
@@ -85,9 +85,9 @@ func (r *ConversationRepository) AppendTurn(
 
 // CompleteTurn updates only the settling columns, so the question and its timestamp are not blanked, and creates the query records in the same transaction.
 func (r *ConversationRepository) CompleteTurn(
-	executionContext context.Context, turn assistant.AssistantTurn,
+	ctx context.Context, turn assistant.AssistantTurn,
 ) error {
-	transactionError := r.database.WithContext(executionContext).Transaction(
+	transactionError := r.database.WithContext(ctx).Transaction(
 		func(transaction *gorm.DB) error {
 			completed := transaction.
 				Model(&assistant.AssistantTurn{ID: turn.ID}).
@@ -137,7 +137,7 @@ func (r *ConversationRepository) CompleteTurn(
 
 // FailRunningTurnsOutside fails, in one statement, every running turn left by a replica no longer alive.
 func (r *ConversationRepository) FailRunningTurnsOutside(
-	executionContext context.Context, liveReplicaNames []string, reason string,
+	ctx context.Context, liveReplicaNames []string, reason string,
 ) (int, error) {
 	// A replica still alive is still writing its own; GORM's IN clause takes its values loosely typed.
 	liveReplicaValues := make([]any, 0, len(liveReplicaNames))
@@ -145,7 +145,7 @@ func (r *ConversationRepository) FailRunningTurnsOutside(
 		liveReplicaValues = append(liveReplicaValues, liveReplicaName)
 	}
 
-	swept := r.database.WithContext(executionContext).
+	swept := r.database.WithContext(ctx).
 		Model(&assistant.AssistantTurn{}).
 		Where(clause.Eq{Column: "status", Value: string(assistant.AssistantTurnRunning)}).
 		Where(clause.Not(clause.IN{Column: "replica_name", Values: liveReplicaValues})).
@@ -162,11 +162,11 @@ func (r *ConversationRepository) FailRunningTurnsOutside(
 }
 
 func (r *ConversationRepository) FindByID(
-	executionContext context.Context, id uint,
+	ctx context.Context, id uint,
 ) (assistant.Conversation, error) {
 	conversation := assistant.Conversation{}
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Preload(conversationTurnsAssociation, orderedByIdentifier).
 		Preload(conversationTurnQueriesAssociation, func(queryRecords *gorm.DB) *gorm.DB {
 			return queryRecords.Order(clause.OrderByColumn{Column: clause.Column{Name: "sequence"}})
@@ -185,11 +185,11 @@ func (r *ConversationRepository) FindByID(
 
 // ListByOwner returns conversations most recently active first, preloading turns for message counts but not their queries.
 func (r *ConversationRepository) ListByOwner(
-	executionContext context.Context, ownerID uint,
+	ctx context.Context, ownerID uint,
 ) ([]assistant.Conversation, error) {
 	conversations := make([]assistant.Conversation, 0)
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
 		Preload(conversationTurnsAssociation, orderedByIdentifier).
 		Order(clause.OrderByColumn{Column: clause.Column{Name: "last_active_at"}, Desc: true}).
@@ -203,11 +203,11 @@ func (r *ConversationRepository) ListByOwner(
 
 // SumUsageBetween sums usage in [start, end) in code rather than SQL, which keeps to the typed API and is bounded by the daily allowance.
 func (r *ConversationRepository) SumUsageBetween(
-	executionContext context.Context, from time.Time, to time.Time,
+	ctx context.Context, from time.Time, to time.Time,
 ) (int, error) {
 	usages := make([]int, 0)
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Model(&assistant.AssistantTurn{}).
 		Where(clause.Gte{Column: "created_at", Value: from}).
 		Where(clause.Lt{Column: "created_at", Value: to}).

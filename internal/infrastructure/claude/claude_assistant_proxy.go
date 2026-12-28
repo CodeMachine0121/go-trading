@@ -96,9 +96,9 @@ func NewClaudeAssistantProxy(
 
 // Reply bounds the wait itself, since a slow assistant and an unreachable one must both leave nothing behind.
 func (p *ClaudeAssistantProxy) Reply(
-	executionContext context.Context, request assistant.AssistantTurnRequestVo,
+	ctx context.Context, request assistant.AssistantTurnRequestVo,
 ) (assistant.AssistantReplyVo, error) {
-	boundedContext, releaseWait := context.WithTimeout(executionContext, p.requestTimeout)
+	boundedContext, releaseWait := context.WithTimeout(ctx, p.requestTimeout)
 	defer releaseWait()
 
 	turnRequest := claudeTurnRequest(request)

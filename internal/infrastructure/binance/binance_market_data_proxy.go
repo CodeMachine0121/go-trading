@@ -36,7 +36,7 @@ func NewBinanceMarketDataProxy(
 
 // FetchKCandles pages until the source stops returning candles inside the window, so out-of-window data cannot loop forever; an empty window is not an error.
 func (p *BinanceMarketDataProxy) FetchKCandles(
-	executionContext context.Context, window market.KCandleFetchWindowVo,
+	ctx context.Context, window market.KCandleFetchWindowVo,
 ) ([]kcandle.MarketKCandleVo, error) {
 	marketKCandles := make([]kcandle.MarketKCandleVo, 0)
 
@@ -45,7 +45,7 @@ func (p *BinanceMarketDataProxy) FetchKCandles(
 			address: p.baseUrl, symbolParameter: symbolParameter,
 			symbol: window.Symbol, interval: kCandleInterval, startTime: nextStartTime, endTime: window.EndTime,
 		}
-		kLines, readError := p.source.readKLines(executionContext, page)
+		kLines, readError := p.source.readKLines(ctx, page)
 		if readError != nil {
 			return nil, readError
 		}

@@ -69,7 +69,7 @@ type binanceLiveStreamConnection struct {
 
 // newBinanceLiveStreamConnection dials with the caller's context, which bounds the handshake only; the connection itself lives until it is idle or its socket fails.
 func newBinanceLiveStreamConnection(
-	dialContext context.Context, baseUrl string, idleGrace time.Duration, rotationAge time.Duration,
+	ctx context.Context, baseUrl string, idleGrace time.Duration, rotationAge time.Duration,
 ) (*binanceLiveStreamConnection, error) {
 	connectionContext, cancel := context.WithCancel(context.Background())
 	connection := &binanceLiveStreamConnection{
@@ -83,7 +83,7 @@ func newBinanceLiveStreamConnection(
 		pendingReplies:    map[int64]*binanceLiveStreamSubscription{},
 	}
 
-	socket, dialError := connection.dial(dialContext)
+	socket, dialError := connection.dial(ctx)
 	if dialError != nil {
 		cancel()
 
@@ -100,9 +100,9 @@ func newBinanceLiveStreamConnection(
 
 // dial opens a socket that is not yet serving; the caller installs it before starting it, so it never reports to a connection that does not know it.
 func (b *binanceLiveStreamConnection) dial(
-	dialContext context.Context,
+	ctx context.Context,
 ) (*binanceLiveStreamSocket, error) {
-	webSocket, _, dialError := websocket.Dial(dialContext, b.baseUrl, nil) //nolint:bodyclose // the library documents that this response body never needs closing
+	webSocket, _, dialError := websocket.Dial(ctx, b.baseUrl, nil) //nolint:bodyclose // the library documents that this response body never needs closing
 	if dialError != nil {
 		return nil, fmt.Errorf("follow k candles from %s: %w", b.baseUrl, dialError)
 	}
@@ -146,7 +146,7 @@ func (b *binanceLiveStreamConnection) isEnded() bool {
 
 // subscribe returns a follow only once the venue has acknowledged its stream, so a channel handed to the domain is a channel that will carry candles; a refusal, a silent venue or a cancelled follow fails this follow alone.
 func (b *binanceLiveStreamConnection) subscribe(
-	followContext context.Context, streamName string,
+	ctx context.Context, streamName string,
 ) (*binanceLiveStreamSubscriber, error) {
 	b.mutex.Lock()
 	if b.isEnded() {
@@ -182,8 +182,8 @@ func (b *binanceLiveStreamConnection) subscribe(
 	waitError := error(nil)
 	select {
 	case <-subscription.acknowledged:
-	case <-followContext.Done():
-		waitError = fmt.Errorf("follow k candles %s: %w", streamName, followContext.Err())
+	case <-ctx.Done():
+		waitError = fmt.Errorf("follow k candles %s: %w", streamName, ctx.Err())
 	case <-b.ended:
 		waitError = errBinanceLiveConnectionEnded
 	case <-answerTimer.C:
@@ -211,14 +211,14 @@ func (b *binanceLiveStreamConnection) subscribe(
 	}
 
 	subscriber := &binanceLiveStreamSubscriber{
-		followContext: followContext,
+		followContext: ctx,
 		liveKCandles:  make(chan livefollow.LiveKCandleVo, liveKCandleBufferSize),
 	}
 	subscription.subscribers[subscriber] = struct{}{}
 
 	go func() {
 		select {
-		case <-followContext.Done():
+		case <-ctx.Done():
 		case <-b.ended:
 		}
 
@@ -370,9 +370,9 @@ func (b *binanceLiveStreamConnection) rotate() {
 		return
 	}
 
-	dialContext, cancel := context.WithTimeout(b.connectionContext, subscribeAckTimeout)
+	ctx, cancel := context.WithTimeout(b.connectionContext, subscribeAckTimeout)
 	defer cancel()
-	replacement, dialError := b.dial(dialContext)
+	replacement, dialError := b.dial(ctx)
 	if dialError != nil {
 		b.retryRotation(dialError)
 

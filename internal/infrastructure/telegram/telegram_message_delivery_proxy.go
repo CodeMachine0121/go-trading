@@ -30,7 +30,7 @@ func NewTelegramMessageDeliveryProxy(
 
 // Deliver maps every Telegram outcome, including unrecognised ones, to one of four failure reasons.
 func (p *TelegramMessageDeliveryProxy) Deliver(
-	executionContext context.Context,
+	ctx context.Context,
 	credential telegramdelivery.MessageDeliveryCredentialVo,
 	message string,
 ) (telegramdelivery.DeliveryResultVo, error) {
@@ -42,7 +42,7 @@ func (p *TelegramMessageDeliveryProxy) Deliver(
 		return telegramdelivery.DeliveryResultVo{FailureReason: telegramdelivery.DeliveryFailureUnreachable}, fmt.Errorf("build message: %w", encodeError)
 	}
 
-	request, buildError := http.NewRequestWithContext(executionContext, http.MethodPost,
+	request, buildError := http.NewRequestWithContext(ctx, http.MethodPost,
 		p.apiBaseUrl+"/bot"+credential.BotToken+"/sendMessage",
 		bytes.NewReader(body))
 	if buildError != nil {

@@ -83,12 +83,12 @@ type fugleIntradayFeed struct {
 
 // askRound requests every symbol and fails the whole round if any fails, so a symbol cannot silently stop updating.
 func (f *fugleIntradayFeed) askRound(
-	executionContext context.Context,
+	ctx context.Context,
 ) (map[string][]livefollow.LiveKCandleVo, error) {
 	round := make(map[string][]livefollow.LiveKCandleVo, len(f.channel.Symbols))
 	for _, symbol := range f.channel.Symbols {
 		reportedCandles, readError := f.source.readCandles(
-			executionContext, f.candlesUrl, url.Values{"timeframe": {fugleTimeframe}}, symbol)
+			ctx, f.candlesUrl, url.Values{"timeframe": {fugleTimeframe}}, symbol)
 		if readError != nil {
 			return nil, readError
 		}
@@ -109,7 +109,7 @@ func (f *fugleIntradayFeed) askRound(
 
 // poll closes the channel on any exit.
 func (f *fugleIntradayFeed) poll(
-	executionContext context.Context, pollInterval time.Duration, firstRound map[string][]livefollow.LiveKCandleVo,
+	ctx context.Context, pollInterval time.Duration, firstRound map[string][]livefollow.LiveKCandleVo,
 ) {
 	defer close(f.liveKCandles)
 
@@ -121,21 +121,21 @@ func (f *fugleIntradayFeed) poll(
 		for _, liveKCandle := range f.latestMinutes.advance(round) {
 			select {
 			case f.liveKCandles <- liveKCandle:
-			case <-executionContext.Done():
+			case <-ctx.Done():
 				return
 			}
 		}
 
 		select {
-		case <-executionContext.Done():
+		case <-ctx.Done():
 			return
 		case <-ticker.C:
 		}
 
-		polledRound, askError := f.askRound(executionContext)
+		polledRound, askError := f.askRound(ctx)
 		if askError != nil {
 			// Do not log an intentional shutdown.
-			if executionContext.Err() == nil {
+			if ctx.Err() == nil {
 				log.Printf("live market data: the feed for %s ended: %v", f.channel.Key, askError)
 			}
 

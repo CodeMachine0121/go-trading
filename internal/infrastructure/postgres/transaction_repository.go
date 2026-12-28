@@ -16,14 +16,14 @@ func NewTransactionRepository(database *gorm.DB) *TransactionRepository {
 
 // Atomically joins a transaction already in the context rather than nesting, so the outermost caller decides what commits.
 func (r *TransactionRepository) Atomically(
-	executionContext context.Context, work func(transactionContext context.Context) error,
+	ctx context.Context, work func(ctx context.Context) error,
 ) error {
-	if _, isInsideTransaction := executionContext.Value(transactionContextKey{}).(*gorm.DB); isInsideTransaction {
-		return work(executionContext)
+	if _, isInsideTransaction := ctx.Value(transactionContextKey{}).(*gorm.DB); isInsideTransaction {
+		return work(ctx)
 	}
 
-	return r.database.WithContext(executionContext).Transaction(
+	return r.database.WithContext(ctx).Transaction(
 		func(transaction *gorm.DB) error {
-			return work(context.WithValue(executionContext, transactionContextKey{}, transaction))
+			return work(context.WithValue(ctx, transactionContextKey{}, transaction))
 		})
 }

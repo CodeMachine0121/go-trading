@@ -23,9 +23,9 @@ func NewSessionRepository(database *gorm.DB) *SessionRepository {
 }
 
 func (r *SessionRepository) Save(
-	executionContext context.Context, session user.Session,
+	ctx context.Context, session user.Session,
 ) (user.Session, error) {
-	result := r.database.WithContext(executionContext).Create(&session)
+	result := r.database.WithContext(ctx).Create(&session)
 	if result.Error != nil {
 		return user.Session{}, fmt.Errorf("save session: %w", result.Error)
 	}
@@ -35,12 +35,12 @@ func (r *SessionRepository) Save(
 
 // FindByDigest does not filter revoked or expired sessions, because presenting a revoked token is the only signal of theft.
 func (r *SessionRepository) FindByDigest(
-	executionContext context.Context, refreshTokenDigest string,
+	ctx context.Context, refreshTokenDigest string,
 ) (user.Session, error) {
 	session := user.Session{}
 
 	// A string condition, because GORM drops zero-valued struct fields and an empty digest would match everything.
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Where(clause.Eq{Column: "refresh_token_digest", Value: refreshTokenDigest}).
 		First(&session)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
@@ -55,11 +55,11 @@ func (r *SessionRepository) FindByDigest(
 
 // Rotate revokes one session and creates its successor in one transaction, so a failure cannot leave both tokens dead.
 func (r *SessionRepository) Rotate(
-	executionContext context.Context, previousSessionID uint, next user.Session,
+	ctx context.Context, previousSessionID uint, next user.Session,
 ) (user.Session, error) {
 	rotatedSession := user.Session{}
 
-	transactionError := r.database.WithContext(executionContext).Transaction(
+	transactionError := r.database.WithContext(ctx).Transaction(
 		func(transaction *gorm.DB) error {
 			// The revocation time comes from the database clock, and the not-yet-revoked condition sits on the update itself, so a concurrent renewal or sign-out makes this update zero rows.
 			revoked := transaction.
@@ -92,9 +92,9 @@ func (r *SessionRepository) Rotate(
 
 // RevokeChain ends every session of one sign-in, keeping existing revocation times; revoking a missing or already-revoked chain is not an error.
 func (r *SessionRepository) RevokeChain(
-	executionContext context.Context, chainID string,
+	ctx context.Context, chainID string,
 ) error {
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Model(&user.Session{}).
 		Where(clause.Eq{Column: "chain_id", Value: chainID}).
 		Where(clause.Eq{Column: "revoked_at", Value: nil}).

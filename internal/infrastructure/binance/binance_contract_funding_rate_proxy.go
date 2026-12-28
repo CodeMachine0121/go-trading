@@ -47,7 +47,7 @@ func NewBinanceContractFundingRateProxy(
 
 // FetchFundingRateSettlements returns every settlement strictly after the given moment, oldest first, across as many pages as needed.
 func (p *BinanceContractFundingRateProxy) FetchFundingRateSettlements(
-	executionContext context.Context, symbol string, after time.Time,
+	ctx context.Context, symbol string, after time.Time,
 ) ([]contractmarketdata.ContractFundingRateSettlementVo, error) {
 	nextStartTime := earliestFundingRateSettlement
 	if !after.IsZero() {
@@ -62,7 +62,7 @@ func (p *BinanceContractFundingRateProxy) FetchFundingRateSettlements(
 		queryValues.Set("startTime", strconv.FormatInt(nextStartTime.UnixMilli(), 10))
 		queryValues.Set("limit", strconv.Itoa(fundingRatePageLimit))
 		response, openError := p.source.open(
-			executionContext, p.fundingRateUrl+"?"+queryValues.Encode(), symbol)
+			ctx, p.fundingRateUrl+"?"+queryValues.Encode(), symbol)
 		if openError != nil {
 			return nil, openError
 		}

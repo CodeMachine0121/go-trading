@@ -110,10 +110,10 @@ func TestContractSymbolLookupSaysSoWhenTheSourceCannotBeReached(t *testing.T) {
 func TestContractSymbolLookupGivesUpWhenTheCallerHasGoneAway(t *testing.T) {
 	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		servedBy(t, wholeContractCatalogue), noFundingIntervals(t), requestTimeout, venuehttp.NewRequestPacer(1), 0, nil)
-	abandonedContext, abandon := context.WithCancel(t.Context())
+	ctx, abandon := context.WithCancel(t.Context())
 	abandon()
 
-	_, lookupError := lookupProxy.LookUpSymbol(abandonedContext, "BTCUSDT")
+	_, lookupError := lookupProxy.LookUpSymbol(ctx, "BTCUSDT")
 
 	assert.ErrorIs(t, lookupError, context.Canceled)
 }
@@ -552,10 +552,10 @@ func TestContractSymbolLookupCanceledCallerAbortsWithoutBreakingConcurrentSiblin
 	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		catalogueServer.URL, servedBy(t, fundingIntervalList), requestTimeout, unpaced(), 5*time.Minute, now)
 
-	canceledContext, cancelLeader := context.WithCancel(t.Context())
+	ctx, cancelLeader := context.WithCancel(t.Context())
 	leaderErrCh := make(chan error, 1)
 	go func() {
-		_, err := lookupProxy.LookUpSymbol(canceledContext, "BTCUSDT")
+		_, err := lookupProxy.LookUpSymbol(ctx, "BTCUSDT")
 		leaderErrCh <- err
 	}()
 	select {

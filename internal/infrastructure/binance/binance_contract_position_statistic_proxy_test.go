@@ -217,11 +217,11 @@ func TestPositionStatisticProxyGivesUpWhenTheCallerHasGoneAway(t *testing.T) {
 	venue := servedByStatisticsVenue(t, map[string]string{})
 	positionStatisticProxy := NewBinanceContractPositionStatisticProxy(
 		venue.baseUrl, requestTimeout, venuehttp.NewRequestPacer(1))
-	abandonedContext, abandon := context.WithCancel(t.Context())
+	ctx, abandon := context.WithCancel(t.Context())
 	abandon()
 
 	_, fetchError := positionStatisticProxy.FetchPositionStatistics(
-		abandonedContext, "BTCUSDT", statisticAt(9, 5), statisticAt(9, 10))
+		ctx, "BTCUSDT", statisticAt(9, 5), statisticAt(9, 10))
 
 	assert.ErrorIs(t, fetchError, context.Canceled)
 }

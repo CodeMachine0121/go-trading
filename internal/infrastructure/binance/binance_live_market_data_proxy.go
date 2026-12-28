@@ -68,7 +68,7 @@ func NewBinanceLiveMarketDataProxy(
 
 // FollowKCandles returns once the venue has acknowledged the symbol's stream, and the channel closes when the follow's context is done or its connection ends; channels with more than one symbol are refused, since one symbol per channel is the plan rule.
 func (p *BinanceLiveMarketDataProxy) FollowKCandles(
-	executionContext context.Context, channel tradingsymbol.LiveFollowChannelVo,
+	ctx context.Context, channel tradingsymbol.LiveFollowChannelVo,
 ) (<-chan livefollow.LiveKCandleVo, error) {
 	if len(channel.Symbols) != 1 {
 		return nil, fmt.Errorf(
@@ -89,12 +89,12 @@ func (p *BinanceLiveMarketDataProxy) FollowKCandles(
 
 	// A connection can end between being picked and being joined; that alone is worth one more try on a fresh one.
 	for attempt := 1; ; attempt++ {
-		connection, connectionError := p.pool.connectionWithRoom(executionContext)
+		connection, connectionError := p.pool.connectionWithRoom(ctx)
 		if connectionError != nil {
 			return nil, connectionError
 		}
 
-		subscriber, subscribeError := connection.subscribe(executionContext, streamName)
+		subscriber, subscribeError := connection.subscribe(ctx, streamName)
 		if errors.Is(subscribeError, errBinanceLiveConnectionEnded) && attempt == 1 {
 			continue
 		}

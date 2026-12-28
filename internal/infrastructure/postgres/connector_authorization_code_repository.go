@@ -21,11 +21,11 @@ func NewConnectorAuthorizationCodeRepository(database *gorm.DB) *ConnectorAuthor
 }
 
 func (r *ConnectorAuthorizationCodeRepository) FindByDigest(
-	executionContext context.Context, codeDigest string,
+	ctx context.Context, codeDigest string,
 ) (connectorauthorization.ConnectorAuthorizationCode, error) {
 	authorizationCode := connectorauthorization.ConnectorAuthorizationCode{}
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Where(clause.Eq{Column: "code_digest", Value: codeDigest}).
 		First(&authorizationCode)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
@@ -40,9 +40,9 @@ func (r *ConnectorAuthorizationCodeRepository) FindByDigest(
 }
 
 func (r *ConnectorAuthorizationCodeRepository) Redeem(
-	executionContext context.Context, codeID uint, session user.Session,
+	ctx context.Context, codeID uint, session user.Session,
 ) (user.Session, error) {
-	transactionError := r.database.WithContext(executionContext).Transaction(
+	transactionError := r.database.WithContext(ctx).Transaction(
 		func(transaction *gorm.DB) error {
 			redeemed := transaction.
 				Model(&connectorauthorization.ConnectorAuthorizationCode{}).

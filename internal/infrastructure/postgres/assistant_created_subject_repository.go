@@ -19,9 +19,9 @@ func NewAssistantCreatedSubjectRepository(database *gorm.DB) *AssistantCreatedSu
 }
 
 func (r *AssistantCreatedSubjectRepository) Save(
-	executionContext context.Context, assistantCreatedSubject assistant.AssistantCreatedSubject,
+	ctx context.Context, assistantCreatedSubject assistant.AssistantCreatedSubject,
 ) error {
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Clauses(clause.OnConflict{DoNothing: true}).
 		Omit("Conversation").
 		Create(&assistantCreatedSubject)
@@ -33,11 +33,11 @@ func (r *AssistantCreatedSubjectRepository) Save(
 }
 
 func (r *AssistantCreatedSubjectRepository) Exists(
-	executionContext context.Context, conversationID uint, subjectKind string, subjectID uint,
+	ctx context.Context, conversationID uint, subjectKind string, subjectID uint,
 ) (bool, error) {
 	count := int64(0)
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Model(&assistant.AssistantCreatedSubject{}).
 		Where(clause.Eq{Column: "conversation_id", Value: conversationID}).
 		Where(clause.Eq{Column: "subject_kind", Value: subjectKind}).

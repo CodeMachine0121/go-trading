@@ -34,7 +34,7 @@ func NewIndicatorScriptCompartmentSlots(capacity int, reservedInteractiveSlots i
 
 // take waits for a slot no longer than the caller's own context allows.
 func (i *IndicatorScriptCompartmentSlots) take(
-	executionContext context.Context, workload IndicatorScriptWorkload,
+	ctx context.Context, workload IndicatorScriptWorkload,
 ) error {
 	normalizedWorkload := workload.normalized()
 
@@ -80,7 +80,7 @@ func (i *IndicatorScriptCompartmentSlots) take(
 	select {
 	case <-granted:
 		return nil
-	case <-executionContext.Done():
+	case <-ctx.Done():
 	}
 
 	i.mutex.Lock()

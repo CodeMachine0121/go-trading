@@ -29,7 +29,7 @@ func NewStrategyBotRepository(database *gorm.DB) *StrategyBotRepository {
 
 // Save writes the bot and its watched symbols in one transaction, so a bot is never left watching half of what was asked.
 func (r *StrategyBotRepository) Save(
-	executionContext context.Context, bot strategybot.StrategyBot,
+	ctx context.Context, bot strategybot.StrategyBot,
 ) (strategybot.StrategyBot, error) {
 	botRow := bot
 	botRow.Owner = user.User{}
@@ -44,7 +44,7 @@ func (r *StrategyBotRepository) Save(
 		symbolValues = append(symbolValues, symbol)
 	}
 
-	transactionError := r.database.within(executionContext).Transaction(
+	transactionError := r.database.within(ctx).Transaction(
 		func(transaction *gorm.DB) error {
 			if botRow.ID == 0 {
 				if createError := transaction.Omit(clause.Associations).Create(&botRow).Error; createError != nil {
@@ -118,7 +118,7 @@ func (r *StrategyBotRepository) Save(
 		return strategybot.StrategyBot{}, fmt.Errorf("save strategy bot: %w", transactionError)
 	}
 
-	return r.FindByID(executionContext, botRow.ID)
+	return r.FindByID(ctx, botRow.ID)
 }
 
 // withWatchedSymbols brings a bot's watched symbols along in the order they were added, so every read sees the whole bot.
@@ -132,12 +132,12 @@ func (r *StrategyBotRepository) withWatchedSymbols(database *gorm.DB) *gorm.DB {
 const StrategyBotNameIndex = "idx_strategy_bots_owner_name"
 
 func (r *StrategyBotRepository) FindByID(
-	executionContext context.Context, id uint,
+	ctx context.Context, id uint,
 ) (strategybot.StrategyBot, error) {
 	bot := strategybot.StrategyBot{}
 
 	// A string condition, because GORM drops zero-valued struct fields and ID zero would match the first bot.
-	result := r.withWatchedSymbols(r.database.within(executionContext)).
+	result := r.withWatchedSymbols(r.database.within(ctx)).
 		Preload("TradingStrategy").
 		Where(clause.Eq{Column: "id", Value: id}).
 		First(&bot)
@@ -152,11 +152,11 @@ func (r *StrategyBotRepository) FindByID(
 }
 
 func (r *StrategyBotRepository) ListByOwner(
-	executionContext context.Context, ownerID uint,
+	ctx context.Context, ownerID uint,
 ) ([]strategybot.StrategyBot, error) {
 	bots := []strategybot.StrategyBot{}
 
-	result := r.withWatchedSymbols(r.database.within(executionContext)).
+	result := r.withWatchedSymbols(r.database.within(ctx)).
 		Preload("TradingStrategy").
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
 		Order("name ASC").
@@ -170,9 +170,9 @@ func (r *StrategyBotRepository) ListByOwner(
 
 // ListByStrategyScript reaches the script through the signal sources, because a bot names a trading strategy, never a script.
 func (r *StrategyBotRepository) ListByStrategyScript(
-	executionContext context.Context, strategyScriptID uint,
+	ctx context.Context, strategyScriptID uint,
 ) ([]strategybot.StrategyBot, error) {
-	database := r.database.within(executionContext)
+	database := r.database.within(ctx)
 
 	tradingStrategyIDs := []uint{}
 	pluckResult := database.
@@ -208,11 +208,11 @@ func (r *StrategyBotRepository) ListByStrategyScript(
 
 // ListByTradingStrategy does not filter by owner, since a strategy already has exactly one owner who alone can reference it.
 func (r *StrategyBotRepository) ListByTradingStrategy(
-	executionContext context.Context, tradingStrategyID uint,
+	ctx context.Context, tradingStrategyID uint,
 ) ([]strategybot.StrategyBot, error) {
 	bots := []strategybot.StrategyBot{}
 
-	result := r.database.within(executionContext).
+	result := r.database.within(ctx).
 		Where(clause.Eq{Column: "trading_strategy_id", Value: tradingStrategyID}).
 		Order("name ASC").
 		Find(&bots)
@@ -225,9 +225,9 @@ func (r *StrategyBotRepository) ListByTradingStrategy(
 
 // Delete cascades to the bot's runs but leaves its trading strategy, which other bots may use.
 func (r *StrategyBotRepository) Delete(
-	executionContext context.Context, id uint,
+	ctx context.Context, id uint,
 ) error {
-	result := r.database.within(executionContext).
+	result := r.database.within(ctx).
 		Where(clause.Eq{Column: "id", Value: id}).
 		Delete(&strategybot.StrategyBot{})
 	if result.Error != nil {
@@ -239,9 +239,9 @@ func (r *StrategyBotRepository) Delete(
 
 // UpdateRunState writes only lifecycle columns of the bot and its watched symbols in one transaction, so a finished round cannot alter the bot's configuration nor land on half its symbols.
 func (r *StrategyBotRepository) UpdateRunState(
-	executionContext context.Context, bot strategybot.StrategyBot,
+	ctx context.Context, bot strategybot.StrategyBot,
 ) error {
-	return r.database.within(executionContext).Transaction(func(transaction *gorm.DB) error {
+	return r.database.within(ctx).Transaction(func(transaction *gorm.DB) error {
 		result := transaction.
 			Model(&strategybot.StrategyBot{}).
 			Where(clause.Eq{Column: "id", Value: bot.ID}).
@@ -279,11 +279,11 @@ func (r *StrategyBotRepository) UpdateRunState(
 }
 
 func (r *StrategyBotRepository) CountRunningByOwner(
-	executionContext context.Context, ownerID uint,
+	ctx context.Context, ownerID uint,
 ) (int, error) {
 	runningBotCount := int64(0)
 
-	result := r.database.within(executionContext).
+	result := r.database.within(ctx).
 		Model(&strategybot.StrategyBot{}).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
 		Where(clause.Eq{Column: "run_state", Value: string(strategybot.StrategyBotRunning)}).
@@ -297,9 +297,9 @@ func (r *StrategyBotRepository) CountRunningByOwner(
 
 // EnableAutoOrder holds the owner's trading key row with a shared lock while writing, so a concurrent replace or removal either waits for this switch (and then turns it off) or has already changed the key (and this refuses).
 func (r *StrategyBotRepository) EnableAutoOrder(
-	executionContext context.Context, id uint, ownerID uint, binanceTradingKeyConfiguredAt time.Time,
+	ctx context.Context, id uint, ownerID uint, binanceTradingKeyConfiguredAt time.Time,
 ) error {
-	return r.database.within(executionContext).Transaction(
+	return r.database.within(ctx).Transaction(
 		func(transaction *gorm.DB) error {
 			heldKeys := []binancetradingkey.BinanceTradingKey{}
 			lockResult := transaction.
@@ -328,9 +328,9 @@ func (r *StrategyBotRepository) EnableAutoOrder(
 
 // DisableAutoOrder leaves UpdatedAt alone, since the bot's configuration did not change.
 func (r *StrategyBotRepository) DisableAutoOrder(
-	executionContext context.Context, id uint,
+	ctx context.Context, id uint,
 ) error {
-	result := r.database.within(executionContext).
+	result := r.database.within(ctx).
 		Model(&strategybot.StrategyBot{}).
 		Where(clause.Eq{Column: "id", Value: id}).
 		UpdateColumn("auto_order_enabled", false)
@@ -343,9 +343,9 @@ func (r *StrategyBotRepository) DisableAutoOrder(
 
 // DisableAutoOrderByOwner leaves UpdatedAt alone, like DisableAutoOrder, and narrows to the given market data kinds when any are given.
 func (r *StrategyBotRepository) DisableAutoOrderByOwner(
-	executionContext context.Context, ownerID uint, marketDataKinds []string,
+	ctx context.Context, ownerID uint, marketDataKinds []string,
 ) error {
-	query := r.database.within(executionContext).
+	query := r.database.within(ctx).
 		Model(&strategybot.StrategyBot{}).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID})
 	if len(marketDataKinds) > 0 {
@@ -366,14 +366,14 @@ func (r *StrategyBotRepository) DisableAutoOrderByOwner(
 
 // UpdateAutoOrderPosition writes only one watched symbol's position columns, so neither a rewrite nor a round can disturb what auto orders opened.
 func (r *StrategyBotRepository) UpdateAutoOrderPosition(
-	executionContext context.Context, id uint, symbol string, botPosition autoorder.AutoOrderPositionVo,
+	ctx context.Context, id uint, symbol string, botPosition autoorder.AutoOrderPositionVo,
 ) error {
 	direction := string(botPosition.Direction)
 	if direction == string(position.TargetPositionFlat) {
 		direction = ""
 	}
 
-	result := r.database.within(executionContext).
+	result := r.database.within(ctx).
 		Model(&strategybot.StrategyBotWatchedSymbol{}).
 		Where(clause.Eq{Column: "strategy_bot_id", Value: id}).
 		Where(clause.Eq{Column: "symbol", Value: symbol}).
@@ -394,12 +394,12 @@ func (r *StrategyBotRepository) UpdateAutoOrderPosition(
 
 // ClaimDue picks and claims in one transaction: the row locks skip whatever another replica is claiming right now, and the claim columns keep it out of later scans until it expires.
 func (r *StrategyBotRepository) ClaimDue(
-	executionContext context.Context, moment time.Time, limit int, claimant string, claimedUntil time.Time,
+	ctx context.Context, moment time.Time, limit int, claimant string, claimedUntil time.Time,
 ) ([]strategybot.StrategyBot, error) {
 	claimedBots := []strategybot.StrategyBot{}
 	claimedUntilUtc := claimedUntil.UTC()
 
-	transactionError := r.database.within(executionContext).Transaction(
+	transactionError := r.database.within(ctx).Transaction(
 		func(transaction *gorm.DB) error {
 			dueIDs := []uint{}
 			if pickError := transaction.Model(&strategybot.StrategyBot{}).
@@ -441,11 +441,11 @@ func (r *StrategyBotRepository) ClaimDue(
 
 // ClaimOne is one conditional update, so two replicas pressing at once cannot both win.
 func (r *StrategyBotRepository) ClaimOne(
-	executionContext context.Context, id uint, claimant string, moment time.Time, claimedUntil time.Time,
+	ctx context.Context, id uint, claimant string, moment time.Time, claimedUntil time.Time,
 ) (bool, error) {
 	claimedUntilUtc := claimedUntil.UTC()
 
-	result := r.database.within(executionContext).
+	result := r.database.within(ctx).
 		Model(&strategybot.StrategyBot{}).
 		Where(clause.Eq{Column: "id", Value: id}).
 		Where(r.unclaimedAt(moment)).
@@ -459,9 +459,9 @@ func (r *StrategyBotRepository) ClaimOne(
 }
 
 func (r *StrategyBotRepository) ReleaseRoundClaim(
-	executionContext context.Context, id uint, claimant string,
+	ctx context.Context, id uint, claimant string,
 ) error {
-	result := r.database.within(executionContext).
+	result := r.database.within(ctx).
 		Model(&strategybot.StrategyBot{}).
 		Where(clause.Eq{Column: "id", Value: id}).
 		Where(clause.Eq{Column: "round_claimed_by", Value: claimant}).
@@ -484,10 +484,10 @@ func (r *StrategyBotRepository) unclaimedAt(moment time.Time) clause.Expression 
 
 // FindByIDLocked holds the bot's row and its watched symbols' rows until the surrounding transaction ends, so a round being booked and a halt from a failed send never overwrite each other.
 func (r *StrategyBotRepository) FindByIDLocked(
-	executionContext context.Context, id uint,
+	ctx context.Context, id uint,
 ) (strategybot.StrategyBot, error) {
 	bot := strategybot.StrategyBot{}
-	database := r.database.within(executionContext)
+	database := r.database.within(ctx)
 
 	result := database.
 		Clauses(clause.Locking{Strength: clause.LockingStrengthUpdate}).
@@ -514,9 +514,9 @@ func (r *StrategyBotRepository) FindByIDLocked(
 
 // ForgetSentSignal clears one watched symbol's last sent signal only while it still comes from the round due at roundDueAt, so a later round's signal is never lost.
 func (r *StrategyBotRepository) ForgetSentSignal(
-	executionContext context.Context, id uint, symbol string, roundDueAt time.Time,
+	ctx context.Context, id uint, symbol string, roundDueAt time.Time,
 ) error {
-	result := r.database.within(executionContext).
+	result := r.database.within(ctx).
 		Model(&strategybot.StrategyBotWatchedSymbol{}).
 		Where(clause.Eq{Column: "strategy_bot_id", Value: id}).
 		Where(clause.Eq{Column: "symbol", Value: symbol}).

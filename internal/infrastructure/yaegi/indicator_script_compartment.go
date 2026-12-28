@@ -27,13 +27,13 @@ type indicatorScriptCompartment[Input any] struct {
 }
 
 func (i indicatorScriptCompartment[Input]) execute(
-	executionContext context.Context,
+	ctx context.Context,
 	script string,
 	resultType strategyscript.IndicatorResultTypeDomain,
 	input []Input,
 	parameters strategyscript.StrategyScriptParametersDomain,
 ) (map[string]indicator.IndicatorValueVo, error) {
-	outcome, runError := i.run(executionContext, indicatorScriptRequest[Input]{
+	outcome, runError := i.run(ctx, indicatorScriptRequest[Input]{
 		Script:     script,
 		ResultType: string(resultType.Value()),
 		Parameters: parameters.ToDtos(),
@@ -48,14 +48,14 @@ func (i indicatorScriptCompartment[Input]) execute(
 
 // executeForEachElement runs the whole replay in one compartment so the script is read only once; each bar's values arrive as they are computed, so progress is reported as it happens.
 func (i indicatorScriptCompartment[Input]) executeForEachElement(
-	executionContext context.Context,
+	ctx context.Context,
 	script string,
 	resultType strategyscript.IndicatorResultTypeDomain,
 	input []Input,
 	parameters strategyscript.StrategyScriptParametersDomain,
 	progress indicator.IReplayProgressSink,
 ) ([]map[string]indicator.IndicatorValueVo, error) {
-	outcome, runError := i.run(executionContext, indicatorScriptRequest[Input]{
+	outcome, runError := i.run(ctx, indicatorScriptRequest[Input]{
 		Script:         script,
 		ResultType:     string(resultType.Value()),
 		Parameters:     parameters.ToDtos(),
@@ -82,12 +82,12 @@ type compartmentOutcome struct {
 
 // run starts one compartment; runCount scales the outermost time limit and is the total every element message is measured against.
 func (i indicatorScriptCompartment[Input]) run(
-	executionContext context.Context,
+	ctx context.Context,
 	request indicatorScriptRequest[Input],
 	runCount int,
 	progress indicator.IReplayProgressSink,
 ) (compartmentOutcome, error) {
-	if executionContext.Err() != nil {
+	if ctx.Err() != nil {
 		return compartmentOutcome{}, fmt.Errorf(
 			"%w: 算式已中止，因為發動它的請求已經結束", strategyscript.ErrIndicatorScriptFailed)
 	}
@@ -95,7 +95,7 @@ func (i indicatorScriptCompartment[Input]) run(
 	isolation := i.isolation
 
 	if takeError := isolation.CompartmentSlots.take(
-		executionContext, isolation.Workload); takeError != nil {
+		ctx, isolation.Workload); takeError != nil {
 		return compartmentOutcome{}, takeError
 	}
 	// Deferred first so the slot is returned only after the child has been reaped on every path.
@@ -159,7 +159,7 @@ func (i indicatorScriptCompartment[Input]) run(
 	defer outermostLimit.Stop()
 
 	select {
-	case <-executionContext.Done():
+	case <-ctx.Done():
 		_ = command.Process.Kill()
 		_ = command.Wait()
 		return compartmentOutcome{}, fmt.Errorf(

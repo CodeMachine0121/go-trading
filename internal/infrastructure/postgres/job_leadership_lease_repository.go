@@ -24,13 +24,13 @@ func NewJobLeadershipLeaseRepository(database *gorm.DB) *JobLeadershipLeaseRepos
 
 // Acquire is a single upsert whose update only applies to an expired lease or our own, so the row lock decides a race.
 func (r *JobLeadershipLeaseRepository) Acquire(
-	executionContext context.Context, name string, holderName string, now time.Time, expiresAt time.Time,
+	ctx context.Context, name string, holderName string, now time.Time, expiresAt time.Time,
 ) (bool, error) {
 	lease := replica.JobLeadershipLease{
 		Name: name, HolderName: holderName, ExpiresAt: expiresAt.UTC(), UpdatedAt: now.UTC(),
 	}
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Clauses(clause.OnConflict{
 			Columns:   []clause.Column{{Name: "name"}},
 			DoUpdates: clause.AssignmentColumns([]string{"holder_name", "expires_at", "updated_at"}),
@@ -52,9 +52,9 @@ func (r *JobLeadershipLeaseRepository) Acquire(
 }
 
 func (r *JobLeadershipLeaseRepository) Release(
-	executionContext context.Context, name string, holderName string,
+	ctx context.Context, name string, holderName string,
 ) error {
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Model(&replica.JobLeadershipLease{}).
 		Where(clause.Eq{Column: "name", Value: name}).
 		Where(clause.Eq{Column: "holder_name", Value: holderName}).

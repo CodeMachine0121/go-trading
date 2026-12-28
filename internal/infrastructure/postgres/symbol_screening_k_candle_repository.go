@@ -22,10 +22,10 @@ func NewSymbolScreeningKCandleRepository(database *gorm.DB) *SymbolScreeningKCan
 }
 
 func (r *SymbolScreeningKCandleRepository) ListInRange(
-	executionContext context.Context, symbol string, interval string, startTime time.Time, endTime time.Time,
+	ctx context.Context, symbol string, interval string, startTime time.Time, endTime time.Time,
 ) ([]symbolscreening.SymbolScreeningKCandle, error) {
 	kCandles := []symbolscreening.SymbolScreeningKCandle{}
-	found := r.database.WithContext(executionContext).
+	found := r.database.WithContext(ctx).
 		Where(clause.Eq{Column: "symbol", Value: symbol}).
 		Where(clause.Eq{Column: "interval", Value: interval}).
 		Where(clause.Gte{Column: "open_time", Value: startTime.UTC()}).
@@ -40,12 +40,12 @@ func (r *SymbolScreeningKCandleRepository) ListInRange(
 }
 
 func (r *SymbolScreeningKCandleRepository) SaveAll(
-	executionContext context.Context, kCandles []symbolscreening.SymbolScreeningKCandle,
+	ctx context.Context, kCandles []symbolscreening.SymbolScreeningKCandle,
 ) error {
 	if len(kCandles) == 0 {
 		return nil
 	}
-	saved := r.database.WithContext(executionContext).
+	saved := r.database.WithContext(ctx).
 		Clauses(clause.OnConflict{
 			Columns: []clause.Column{{Name: "symbol"}, {Name: "interval"}, {Name: "open_time"}},
 			DoUpdates: clause.AssignmentColumns([]string{
@@ -62,9 +62,9 @@ func (r *SymbolScreeningKCandleRepository) SaveAll(
 }
 
 func (r *SymbolScreeningKCandleRepository) DeleteFetchedBefore(
-	executionContext context.Context, cutoff time.Time,
+	ctx context.Context, cutoff time.Time,
 ) (int, error) {
-	deleted := r.database.WithContext(executionContext).
+	deleted := r.database.WithContext(ctx).
 		Where(clause.Lt{Column: "fetched_at", Value: cutoff.UTC()}).
 		Delete(&symbolscreening.SymbolScreeningKCandle{})
 	if deleted.Error != nil {

@@ -53,16 +53,16 @@ func NewBinanceContractPositionStatisticArchiveProxy(
 
 // FetchDailyPositionStatistics returns one UTC day's statistics in file order; a day with no file yet (or before listing) returns found = false.
 func (p *BinanceContractPositionStatisticArchiveProxy) FetchDailyPositionStatistics(
-	executionContext context.Context, symbol string, day time.Time,
+	ctx context.Context, symbol string, day time.Time,
 ) ([]contractmarketdata.ContractPositionStatisticArchiveVo, bool, error) {
-	if waitError := p.pacer.WaitForTurn(executionContext); waitError != nil {
+	if waitError := p.pacer.WaitForTurn(ctx); waitError != nil {
 		return nil, false, waitError
 	}
 
 	dayName := day.UTC().Format(archiveDayLayout)
 	fileUrl := fmt.Sprintf("%s/%s/%s-metrics-%s.zip", p.archiveBaseUrl, symbol, symbol, dayName)
 
-	request, buildError := http.NewRequestWithContext(executionContext, http.MethodGet, fileUrl, nil)
+	request, buildError := http.NewRequestWithContext(ctx, http.MethodGet, fileUrl, nil)
 	if buildError != nil {
 		return nil, false, fmt.Errorf("reach position statistic archive for %s on %s: %w", symbol, dayName, buildError)
 	}

@@ -230,9 +230,9 @@ func TestArchiveDownloadsWaitForAFreeSlot(t *testing.T) {
 	}()
 	require.Eventually(t, func() bool { return len(host.asked()) == 1 }, time.Second, 5*time.Millisecond)
 
-	waitingContext, stopWaiting := context.WithTimeout(t.Context(), 50*time.Millisecond)
+	ctx, stopWaiting := context.WithTimeout(t.Context(), 50*time.Millisecond)
 	defer stopWaiting()
-	_, secondError := proxy.VisitDailyTrades(waitingContext, "BTCUSDT", tradeDay, func(contractorderflow.ContractAggregatedTradeVo) {})
+	_, secondError := proxy.VisitDailyTrades(ctx, "BTCUSDT", tradeDay, func(contractorderflow.ContractAggregatedTradeVo) {})
 	close(release)
 	<-firstDone
 

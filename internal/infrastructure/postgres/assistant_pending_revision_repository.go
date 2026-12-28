@@ -20,9 +20,9 @@ func NewAssistantPendingRevisionRepository(database *gorm.DB) *AssistantPendingR
 }
 
 func (r *AssistantPendingRevisionRepository) Save(
-	executionContext context.Context, assistantPendingRevision assistant.AssistantPendingRevision,
+	ctx context.Context, assistantPendingRevision assistant.AssistantPendingRevision,
 ) (assistant.AssistantPendingRevision, error) {
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Create(&assistantPendingRevision)
 	if result.Error != nil {
 		return assistant.AssistantPendingRevision{}, fmt.Errorf("save assistant pending revision: %w", result.Error)
@@ -32,11 +32,11 @@ func (r *AssistantPendingRevisionRepository) Save(
 }
 
 func (r *AssistantPendingRevisionRepository) FindByID(
-	executionContext context.Context, id uint,
+	ctx context.Context, id uint,
 ) (assistant.AssistantPendingRevision, error) {
 	assistantPendingRevision := assistant.AssistantPendingRevision{}
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		First(&assistantPendingRevision, id)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
 		return assistant.AssistantPendingRevision{}, assistant.AssistantPendingRevisionNotFound(id)
@@ -50,9 +50,9 @@ func (r *AssistantPendingRevisionRepository) FindByID(
 
 // TransitionStatus is a single conditional update, so only one of two simultaneous presses can win it.
 func (r *AssistantPendingRevisionRepository) TransitionStatus(
-	executionContext context.Context, id uint, from string, to string,
+	ctx context.Context, id uint, from string, to string,
 ) (bool, error) {
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Model(&assistant.AssistantPendingRevision{}).
 		Where(clause.Eq{Column: "id", Value: id}).
 		Where(clause.Eq{Column: "status", Value: from}).

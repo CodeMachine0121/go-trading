@@ -141,10 +141,10 @@ func Calculate(data []indicator.KCandle) map[string]float64 {
 		t.Context(), neverEndingScript, resultTypeOf(t, "float"),
 		candlesWithClosePrices(100), noStrategyScriptParameters(t))
 
-	callerContext, leave := context.WithTimeout(t.Context(), 200*time.Millisecond)
+	ctx, leave := context.WithTimeout(t.Context(), 200*time.Millisecond)
 	defer leave()
 	_, callerGoneError := spotIndicatorScriptProxy(10*time.Second).Execute(
-		callerContext, neverEndingScript, resultTypeOf(t, "float"),
+		ctx, neverEndingScript, resultTypeOf(t, "float"),
 		candlesWithClosePrices(100), noStrategyScriptParameters(t))
 
 	require.ErrorIs(t, timeoutError, strategyscript.ErrIndicatorScriptFailed)

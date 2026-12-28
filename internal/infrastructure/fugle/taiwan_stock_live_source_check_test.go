@@ -42,7 +42,7 @@ func TestAgainstTheRealVenue(t *testing.T) {
 		"this check only says anything while the market is trading; it is %s in Taipei",
 		now.Format("15:04"))
 
-	executionContext, stopFollowing := context.WithTimeout(
+	ctx, stopFollowing := context.WithTimeout(
 		context.Background(), liveCheckDuration)
 	defer stopFollowing()
 
@@ -50,7 +50,7 @@ func TestAgainstTheRealVenue(t *testing.T) {
 		"https://api.fugle.tw/marketdata/v1.0/stock/intraday/candles",
 		apiKey, 5*time.Second, 55, 30*time.Second, 10*time.Second,
 		venuehttp.NewRequestPacer(55),
-	).FollowKCandles(executionContext,
+	).FollowKCandles(ctx,
 		tradingsymbol.NewLiveFollowChannelVo(market.MarketTaiwanStock, liveCheckSymbols))
 	require.NoError(t, followError)
 

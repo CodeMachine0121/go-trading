@@ -94,13 +94,13 @@ func NewBinanceContractSymbolLookupProxy(
 
 // LookUpSymbol accepts only trading perpetuals, since delisted contracts and dated futures stay in the catalogue but stop producing candles; it never sets a display name.
 func (p *BinanceContractSymbolLookupProxy) LookUpSymbol(
-	executionContext context.Context, symbol string,
+	ctx context.Context, symbol string,
 ) (tradingsymbol.ContractSymbolListingVo, error) {
-	if contextError := executionContext.Err(); contextError != nil {
+	if contextError := ctx.Err(); contextError != nil {
 		return tradingsymbol.ContractSymbolListingVo{}, contextError
 	}
 
-	catalogue, catalogueError := p.fetchCatalogue(executionContext, symbol)
+	catalogue, catalogueError := p.fetchCatalogue(ctx, symbol)
 	if catalogueError != nil {
 		return tradingsymbol.ContractSymbolListingVo{}, catalogueError
 	}
@@ -116,7 +116,7 @@ func (p *BinanceContractSymbolLookupProxy) LookUpSymbol(
 
 	// If the funding interval list fails the contract is still followable, but no specification is returned rather than guessing the interval.
 	fundingIntervals, intervalError := p.fetchFundingIntervals(
-		executionContext, symbol)
+		ctx, symbol)
 	if intervalError != nil {
 		return tradingsymbol.ContractSymbolListingVo{IsListed: true, IsKnownToVenue: true}, nil
 	}
@@ -132,22 +132,22 @@ func (p *BinanceContractSymbolLookupProxy) LookUpSymbol(
 
 // FetchTradingSpecifications returns specifications for trading perpetuals; unreadable or no-longer-listed contracts are absent.
 func (p *BinanceContractSymbolLookupProxy) FetchTradingSpecifications(
-	executionContext context.Context,
+	ctx context.Context,
 ) ([]tradingsymbol.ContractTradingSpecificationVo, error) {
-	if contextError := executionContext.Err(); contextError != nil {
+	if contextError := ctx.Err(); contextError != nil {
 		return nil, contextError
 	}
 
 	const everyContract = "every contract"
 
 	catalogue, catalogueError := p.fetchCatalogue(
-		executionContext, everyContract)
+		ctx, everyContract)
 	if catalogueError != nil {
 		return nil, catalogueError
 	}
 
 	fundingIntervals, intervalError := p.fetchFundingIntervals(
-		executionContext, everyContract)
+		ctx, everyContract)
 	if intervalError != nil {
 		return nil, intervalError
 	}
@@ -171,9 +171,9 @@ func (p *BinanceContractSymbolLookupProxy) FetchTradingSpecifications(
 
 // fetchCatalogue returns every contract the venue knows; subject only labels the error.
 func (p *BinanceContractSymbolLookupProxy) fetchCatalogue(
-	executionContext context.Context, subject string,
+	ctx context.Context, subject string,
 ) (binanceContractCatalogueSnapshot, error) {
-	return p.catalogue.read(executionContext, func(fetchContext context.Context) (
+	return p.catalogue.read(ctx, func(fetchContext context.Context) (
 		binanceContractCatalogueSnapshot, error,
 	) {
 		answer, askError := p.ask(
@@ -201,9 +201,9 @@ func (p *BinanceContractSymbolLookupProxy) fetchCatalogue(
 
 // fetchFundingIntervals returns the hours between settlements of each contract that departs from the default; subject only labels the error.
 func (p *BinanceContractSymbolLookupProxy) fetchFundingIntervals(
-	executionContext context.Context, subject string,
+	ctx context.Context, subject string,
 ) (map[string]int, error) {
-	return p.fundingIntervals.read(executionContext, func(fetchContext context.Context) (
+	return p.fundingIntervals.read(ctx, func(fetchContext context.Context) (
 		map[string]int, error,
 	) {
 		answer, askError := p.ask(
@@ -229,9 +229,9 @@ func (p *BinanceContractSymbolLookupProxy) fetchFundingIntervals(
 
 // ask reads the whole answer, which for the catalogue is about a megabyte, and closes it promptly.
 func (p *BinanceContractSymbolLookupProxy) ask(
-	executionContext context.Context, address string, subject string,
+	ctx context.Context, address string, subject string,
 ) ([]byte, error) {
-	response, openError := p.source.open(executionContext, address, subject)
+	response, openError := p.source.open(ctx, address, subject)
 	if openError != nil {
 		return nil, openError
 	}

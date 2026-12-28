@@ -20,9 +20,9 @@ func NewLiveKCandleSnapshotRepository(database *gorm.DB) *LiveKCandleSnapshotRep
 }
 
 func (r *LiveKCandleSnapshotRepository) Save(
-	executionContext context.Context, snapshot livefollow.LiveKCandleSnapshot,
+	ctx context.Context, snapshot livefollow.LiveKCandleSnapshot,
 ) error {
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Clauses(clause.OnConflict{
 			Columns: []clause.Column{{Name: "symbol"}, {Name: "open_time"}}, UpdateAll: true,
 		}).
@@ -35,7 +35,7 @@ func (r *LiveKCandleSnapshotRepository) Save(
 }
 
 func (r *LiveKCandleSnapshotRepository) ListObservedAfter(
-	executionContext context.Context, symbols []string, since time.Time,
+	ctx context.Context, symbols []string, since time.Time,
 ) ([]livefollow.LiveKCandleSnapshot, error) {
 	snapshots := []livefollow.LiveKCandleSnapshot{}
 	if len(symbols) == 0 {
@@ -48,7 +48,7 @@ func (r *LiveKCandleSnapshotRepository) ListObservedAfter(
 		symbolValues = append(symbolValues, symbol)
 	}
 
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Where(clause.IN{Column: "symbol", Values: symbolValues}).
 		Where(clause.Gt{Column: "observed_at", Value: since.UTC()}).
 		Order("open_time ASC").
@@ -62,9 +62,9 @@ func (r *LiveKCandleSnapshotRepository) ListObservedAfter(
 }
 
 func (r *LiveKCandleSnapshotRepository) DeleteObservedBefore(
-	executionContext context.Context, cutoff time.Time,
+	ctx context.Context, cutoff time.Time,
 ) error {
-	result := r.database.WithContext(executionContext).
+	result := r.database.WithContext(ctx).
 		Where(clause.Lt{Column: "observed_at", Value: cutoff.UTC()}).
 		Delete(&livefollow.LiveKCandleSnapshot{})
 	if result.Error != nil {

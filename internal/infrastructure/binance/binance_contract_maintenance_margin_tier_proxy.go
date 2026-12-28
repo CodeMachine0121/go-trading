@@ -57,13 +57,13 @@ func NewBinanceContractMaintenanceMarginTierProxy(
 }
 
 func (p *BinanceContractMaintenanceMarginTierProxy) FetchMaintenanceMarginLadders(
-	executionContext context.Context,
+	ctx context.Context,
 ) ([]contractmarketdata.ContractMaintenanceMarginLadderVo, error) {
 	if p.apiKey == "" || p.apiSecret == "" {
 		return nil, contractmarketdata.ErrContractAccountCredentialsMissing
 	}
 
-	if waitError := p.pacer.WaitForTurn(executionContext); waitError != nil {
+	if waitError := p.pacer.WaitForTurn(ctx); waitError != nil {
 		return nil, waitError
 	}
 
@@ -71,7 +71,7 @@ func (p *BinanceContractMaintenanceMarginTierProxy) FetchMaintenanceMarginLadder
 		method:     http.MethodGet,
 		address:    p.leverageBracketUrl,
 		credential: binancetradingkey.TradingKeyCredentialVo{ApiKey: p.apiKey, SecretKey: p.apiSecret},
-	}.sendThrough(executionContext, p.httpClient, p.now())
+	}.sendThrough(ctx, p.httpClient, p.now())
 	if requestError != nil {
 		return nil, fmt.Errorf("reach contract account source: %w", requestError)
 	}

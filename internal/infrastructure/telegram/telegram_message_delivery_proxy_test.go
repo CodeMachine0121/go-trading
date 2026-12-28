@@ -182,10 +182,10 @@ func TestTelegramMessageDeliveryProxyTellsRunningOutOfTimeApartFromNotBeingThere
 		server := slowTelegram(t)
 
 		proxy := NewTelegramMessageDeliveryProxy(server.URL, server.Client())
-		executionContext, cancel := context.WithTimeout(t.Context(), 30*time.Millisecond)
+		ctx, cancel := context.WithTimeout(t.Context(), 30*time.Millisecond)
 		defer cancel()
 
-		result, err := proxy.Deliver(executionContext, aCredential, "哈囉")
+		result, err := proxy.Deliver(ctx, aCredential, "哈囉")
 
 		require.NoError(t, err)
 		assert.Equal(t, telegramdelivery.DeliveryFailureTimedOut, result.FailureReason)

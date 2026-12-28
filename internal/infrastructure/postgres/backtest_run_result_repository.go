@@ -20,9 +20,9 @@ func NewBacktestRunResultRepository(database *gorm.DB) *BacktestRunResultReposit
 }
 
 func (r *BacktestRunResultRepository) Save(
-	executionContext context.Context, result backtest.BacktestRunResult,
+	ctx context.Context, result backtest.BacktestRunResult,
 ) error {
-	saved := r.database.within(executionContext).
+	saved := r.database.within(ctx).
 		Clauses(clause.OnConflict{UpdateAll: true}).
 		Create(&result)
 	if saved.Error != nil {
@@ -33,10 +33,10 @@ func (r *BacktestRunResultRepository) Save(
 }
 
 func (r *BacktestRunResultRepository) FindByRun(
-	executionContext context.Context, backtestRunID uint,
+	ctx context.Context, backtestRunID uint,
 ) (backtest.BacktestRunResult, bool, error) {
 	result := backtest.BacktestRunResult{}
-	found := r.database.within(executionContext).
+	found := r.database.within(ctx).
 		Where(clause.Eq{Column: "backtest_run_id", Value: backtestRunID}).
 		First(&result)
 	if errors.Is(found.Error, gorm.ErrRecordNotFound) {
