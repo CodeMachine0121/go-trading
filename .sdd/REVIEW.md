@@ -7,8 +7,8 @@ false alarm.
 
 **Last updated:** 2026-12-28
 
-> The code stands in one folder per feature (`.claude/rules/architecture/go-package-by-feature.md`). What does not follow
-> those rules yet, such as the old suffixes, is listed there under 「遷移狀態」.
+> The code stands in one folder per feature; the folders, their levels and the accepted exceptions are in
+> `.claude/rules/architecture/go-package-by-feature.md`.
 
 ---
 
@@ -17,7 +17,7 @@ false alarm.
 A hit on any of these is always `Important`, even if the code otherwise works.
 
 - **Dependency direction broken:** a feature (`internal/<feature>/`) imports an outer folder (`internal/infrastructure/**`, `internal/config`, `internal/job`), an external SDK, or a feature on the same or a higher level; or Gin / GORM types leak into a UseCase or Domain Model.
-- **Entity / Domain boundary broken:** Business logic or calculation methods placed on an entity (`entity.go` / `*_entity.go` of a feature), or an entity / domain model returned to a Handler instead of a DTO. Features importing each other's entities and domain models is a known exception until the follow-up work removes the remaining pairs; a new import of that kind is still a finding.
+- **Entity / Domain boundary broken:** Business logic or calculation methods placed on an entity (`entity.go` / `*_entity.go` of a feature), or an entity / domain model returned to a Handler instead of a DTO. Existing imports of another feature's entities and domain models are a known exception, listed in the table of differences of the architecture rules; a new one is still a finding.
 - **Floating-point money:** Prices, amounts, or stop-loss monetary fields computed or stored with `float32`/`float64` instead of `shopspring/decimal`.
 - **Raw / concatenated SQL in production code:** Production persistence code uses string-concatenated SQL or bypasses the ORM type-safe API without parameterized queries and documented justification. The accepted statements are listed in the architecture rules under 「GORM 做不到的 SQL」.
 - **Untyped polymorphic data:** `any` / `interface{}` used for domain/application data polymorphism outside generic type parameters or third-party SDK boundaries confined to `internal/infrastructure/`.
@@ -61,7 +61,7 @@ be covered by CODEOWNERS (or the platform's equivalent).
 | `cmd/server/cors_middleware.go` |
 | `internal/user/**`<br>`internal/requestadmission/**`<br>`internal/connectorauthorization/**`<br>`internal/telegramdelivery/**`<br>`internal/binancetradingkey/**`<br>`internal/autoorder/**`<br>`internal/strategybot/**` |
 | `internal/infrastructure/postgres/contract_auto_order_repository.go` |
-| `cmd/server/dependencies.go` |
+| `cmd/server/dependencies.go`<br>`cmd/server/repositories.go`<br>`cmd/server/proxies.go`<br>`cmd/server/background_jobs.go` |
 | `internal/infrastructure/binance/binance_signed_request.go`<br>`internal/infrastructure/binance/binance_contract_order_*.go`<br>`internal/infrastructure/binance/binance_trading_key_*.go`<br>`internal/infrastructure/binance/binance_contract_maintenance_margin_tier_proxy.go` |
 | `internal/infrastructure/claude/**` |
 | `internal/infrastructure/telegram/**` |
@@ -73,8 +73,8 @@ be covered by CODEOWNERS (or the platform's equivalent).
 | `.github/workflows/**` |
 | `Dockerfile` |
 
-**The pull request that moves the code also updates this table**: check that the new path matches the moved files, then
-delete the old path. A row left behind silently lowers the risk of security changes. A pure move of a Sensitive path is
+**A pull request that moves a file listed here also updates this table**: check that the new path matches the moved files,
+then delete the old path. A row left behind silently lowers the risk of security changes. A pure move of a Sensitive path is
 still `High`.
 
 ## Security scanners
@@ -104,4 +104,5 @@ survives.
 |---|---|---|
 | 2026-12-02 | Initial rules | Derived from `CLAUDE.md`, `.claude/rules/`, `Makefile`, and `.github/workflows/ci.yml` |
 | 2026-12-25 | Paths name both the layered and the per-feature place; fail conditions for refactors that change behaviour and for tests that stop running | The code moves to one folder per feature; a stale path or a skipped guard looks exactly like a passing one |
+| 2026-12-28 | `repositories.go`, `proxies.go` and `background_jobs.go` of `cmd/server` are Sensitive like `dependencies.go` | They were cut out of it and wire the same keys, orders and jobs |
 | 2026-12-28 | Storage and acceptance tests no longer count as tests that must run | The owner removed every test that needs a PostgreSQL; the SQL, migrations, unique indexes, locks and transactions are checked by no test |
