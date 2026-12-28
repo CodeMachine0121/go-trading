@@ -4749,3 +4749,104 @@ None noted in this diff.
 ### Next
 
 Waves 30, 31, 32, 33 and 34 **PASS** (0 Important, 0 Nit, 0 Pre-existing; 35/35 independent `go test -overlay` mutations caught; CI green on `52207699668` and `52209136971`; zero `gomock` left outside `.sdd/`). Ready for Wave 35 (rules and documents) and final review.
+
+---
+
+## Wave 28 — implementer
+
+- **Date:** 2026-12-28
+- **Range:** `ea6af723..078b4453`, the first included: 10 commits, on top of `a06d91ff`.
+- **What changed:** names, and three functions that only removed tests had used. Renamed by a throwaway tool over `go/types`; the mocks come from `make mock`.
+
+| Commit | What | Files | Names |
+|---|---|---:|---:|
+| `ea6af723` | `NewDatabase`, `IndicatorCalculationDomain.Symbol` and `LiveFollowRosterDomain.MarketOf` are gone: nothing called them | 3 | – |
+| `db4e3de2` | `UL-MAP.md` names the renamed operations and types | 1 | – |
+| `1cd261fb` | `KCandleContract…` → `ContractKCandle…` | 103 | 110 |
+| `247ce39d` | `List…`, `FindByID`, `FindByEmail` in the repositories | 242 | 38 |
+| `dc9f5b2a` | `Check…` for a method that only judges | 57 | 25 |
+| `4c68224b` | yes/no questions | 41 | 20 |
+| `3b0db223` | the feature leaves its own method names | 159 | 106 |
+| `02f701f1` | proxies named after what they do: `IndicatorScriptProxy`, `SecretSealProxy`, `PasswordProofProxy`, `AccessTokenProxy`, `RefreshTokenProxy`, `OpaqueIdentifierProxy` | 26 | 47 |
+| `78cf4ef1` | `Backtest` leaves the `position` types a bot uses too | 17 | 13 |
+| `078b4453` | `LiveStreamOccupancyDomain` → `LiveStreamOccupancy`, with its file | 3 | 2 |
+
+Files and names leave out the generated mocks; names are distinct words in the source, locals and test helpers included.
+
+### Proof, per commit
+
+- Every Go file of the eight renaming commits was read token by token against the commit before, comments left out: the only tokens that differ are identifiers. **No string, number or tag differs** outside `repository_mock.go`, where mockery writes the method name.
+- One golden follows, by the owner-name rule: the owner column of `route_handlers.golden.txt`, in `1cd261fb` and `3b0db223`. Its methods and paths are the same, in the same order.
+- No pin was missing: `wire_type_names`, the stored JSON, the schema and the refusal texts pass unedited.
+- The whole gate and an unchanged schema on `4c68224b`, `3b0db223`, `02f701f1`, `78cf4ef1` and `078b4453`. The earlier ones passed build, vet and the golden tests; the whole gate ran on `247ce39d` and `dc9f5b2a` before they were rebased, and on `4c68224b`, which contains them, after.
+
+### Kept
+
+- Words the user reads or the database keeps: columns, keys, JSON tags, constraint names, log texts and values, the script types, the request structs and `ContractTradeRecord`, `SpotTradeRecord`, `TradeTag`.
+- `CachingAccessTokenProxy`: its prefix tells it from the proxy it wraps. `BacktestPositionDomain`: only a replay holds one.
+
+---
+
+## Wave 29 — implementer
+
+- **Date:** 2026-12-28
+- **Ranges:** receivers, `ctx` and `err` `25cde0b9..2650abb6`; comments `cd9391df..0f6010c9`; test names `b195e474..cbdee992`. The first of each is included: 29 commits.
+- **What changed:** names of receivers, parameters and variables, comments, and names of tests. No golden and no expected value.
+
+### Receivers, `ctx` and `err`
+
+One commit per area, by a tool that refuses to shadow.
+
+| Area | Receivers | `ctx` | `err` |
+|---|---|---|---|
+| access | `25cde0b9` | `173cdef5` | `084441b0` |
+| marketdata | `c565f4c0` | `5b7dbdf4` | `a3621e2c` |
+| strategies | `a2402096` | `ad7b2bd5` | `de1c9427` |
+| trading | `798b3917` | `c79be83f` | `7d4a07be` |
+| operation | `f534062c` | `60b168f5` | `0438a220` |
+| infrastructure | `c55f0858` | `230a3621` | `2650abb6` |
+
+- **Receivers and `ctx`: the same program.** With every receiver, parameter and local replaced by the ordinal of its declaration, the sources before and after are identical, byte for byte, in all 12 commits.
+- **The binary, where DESIGN asks for the same one:** `cmd/server` built with `-trimpath`, stripped and without a build id is the same for `173cdef5`, `60b168f5` and `230a3621`. For the others it is **not** the same file: the compiler orders some variables by name. The receiver commits change the code of 1 to 18 functions each; `5b7dbdf4`, `ad7b2bd5` and `c79be83f` change none. The proof above is the one that holds.
+- **`err`:** every identifier still binds to the declaration it had, or to the `err` it was merged into. Errors handled one after the other in the same block share the variable; nothing else differs.
+- **Kept their longer name:** 494 errors, where `err` would shadow another or two are needed at once, and 60 derived contexts.
+
+### Comments
+
+| Commit | What | Proof |
+|---|---|---|
+| `cd9391df` | Comments wrap at 120 columns, 648 files | `declarationdiff -ignore-comments`: 0 differ, of 10385 names |
+| `ee2482ca` | 249 comments on types, interface methods and refusals whose name leaves something open; about 125 Chinese comments become English; 147 files | the same: 0 differ, of 10385 names |
+| `0f6010c9` | `fix(tools)`: with `-ignore-comments`, a declaration that gained its first comment counted as changed. Found by `ee2482ca`; the new case fails without the fix | its own test |
+
+- Both comment commits were also compared token by token without `declarationdiff`: no file differs in anything but comments.
+- One line stays longer than 120: a `//nolint` in `binance_live_stream_connection.go`, which must stay on its line. Chinese left in comments quotes words of the product.
+
+### Test names
+
+The reviewed list is `TEST-NAMES.md` (`b195e474`), committed before the first rename.
+
+| Commit | What | Tests |
+|---|---|---:|
+| `69ab0f50` | 16 tests that differed in literals only become 7 tables; the message names each | −9 |
+| `93d4bf98` | access | 215 |
+| `1a3c9aa0` | market data | 622 |
+| `255aeb18` | strategies | 731 |
+| `9d227c26` | trading | 503 |
+| `56e3bb34` | operation | 398 |
+| `cbdee992` | infrastructure, with the two names `ci.yml` asks for | 324 |
+
+- **Only names:** the old files with the names of the list put in are the new files, byte for byte, in all 317 files of the six commits.
+- **Count:** 2816 → 2807, the 9 merged ones. Seven tests of one function keep their bare name.
+- **Not merged:** three more pairs have the same shape but check different promises.
+- Older specs under `.sdd/` still say the old test names; `TEST-NAMES.md` translates them.
+
+### Checks
+
+- Whole gate and an unchanged schema on `2650abb6`, `cd9391df`, `0f6010c9` and `cbdee992`: build, vet (also `livecheck`), `golangci-lint`, `singleuse`, every test with `-race`. 0 failed. `make mock` makes no difference.
+- No database test exists to run. These waves touch no SQL.
+- CI: green on `078b4453` (52212652920), `2650abb6` (52213180110), `0f6010c9` (52213885827) and `cbdee992` (52214309611).
+
+### For wave 35
+
+- The testing rule does not say `TestType_Behaviour` yet.
