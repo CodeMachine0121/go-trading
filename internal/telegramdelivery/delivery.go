@@ -27,12 +27,12 @@ func Register(router gin.IRouter, deps Deps) *TelegramDeliveryUseCase {
 	telegramDeliveryHandler := NewTelegramDeliveryHandler(telegramDeliveryUseCase)
 
 	router.GET("/users/me/telegram-delivery",
-		deps.RequiresSignIn, telegramDeliveryHandler.GetDeliverySetting)
+		deps.RequiresSignIn, telegramDeliveryHandler.GetSetting)
 	// PUT because each person has at most one setting, so it is idempotent.
 	router.PUT("/users/me/telegram-delivery",
-		deps.RequiresSignIn, telegramDeliveryHandler.SaveDeliverySetting)
+		deps.RequiresSignIn, telegramDeliveryHandler.SaveSetting)
 	router.DELETE("/users/me/telegram-delivery",
-		deps.RequiresSignIn, telegramDeliveryHandler.RemoveDeliverySetting)
+		deps.RequiresSignIn, telegramDeliveryHandler.RemoveSetting)
 	router.POST("/users/me/telegram-delivery/test-message",
 		deps.RequiresSignIn, telegramDeliveryHandler.SendTestMessage)
 
@@ -49,13 +49,13 @@ func NewTelegramDeliveryHandler(
 	return &TelegramDeliveryHandler{telegramDeliveryUseCase: telegramDeliveryUseCase}
 }
 
-// GetDeliverySetting handles GET /users/me/telegram-delivery.
+// GetSetting handles GET /users/me/telegram-delivery.
 // No setting answers 200 with a setting saying so, since that is the resource's ordinary state rather than a 404.
-func (telegramDeliveryHandler *TelegramDeliveryHandler) GetDeliverySetting(
+func (telegramDeliveryHandler *TelegramDeliveryHandler) GetSetting(
 	ginContext *gin.Context,
 ) {
 	telegramDeliveryDto, err := telegramDeliveryHandler.telegramDeliveryUseCase.
-		GetDeliverySetting(ginContext.Request.Context(), user.CurrentUserID(ginContext))
+		GetSetting(ginContext.Request.Context(), user.CurrentUserID(ginContext))
 	if err != nil {
 		telegramDeliveryHandler.respondWithError(ginContext, err)
 		return
@@ -64,9 +64,9 @@ func (telegramDeliveryHandler *TelegramDeliveryHandler) GetDeliverySetting(
 	ginContext.JSON(http.StatusOK, telegramDeliveryDto)
 }
 
-// SaveDeliverySetting handles PUT /users/me/telegram-delivery.
+// SaveSetting handles PUT /users/me/telegram-delivery.
 // PUT because each person has at most one setting and resending leaves the same one.
-func (telegramDeliveryHandler *TelegramDeliveryHandler) SaveDeliverySetting(
+func (telegramDeliveryHandler *TelegramDeliveryHandler) SaveSetting(
 	ginContext *gin.Context,
 ) {
 	var telegramDeliveryRequest TelegramDeliveryRequest
@@ -77,7 +77,7 @@ func (telegramDeliveryHandler *TelegramDeliveryHandler) SaveDeliverySetting(
 	}
 
 	telegramDeliveryDto, err := telegramDeliveryHandler.telegramDeliveryUseCase.
-		SaveDeliverySetting(
+		SaveSetting(
 			ginContext.Request.Context(),
 			user.CurrentUserID(ginContext),
 			telegramDeliveryRequest.ToTelegramDeliveryWriteDto(),
@@ -90,12 +90,12 @@ func (telegramDeliveryHandler *TelegramDeliveryHandler) SaveDeliverySetting(
 	ginContext.JSON(http.StatusOK, telegramDeliveryDto)
 }
 
-// RemoveDeliverySetting handles DELETE /users/me/telegram-delivery.
+// RemoveSetting handles DELETE /users/me/telegram-delivery.
 // Answers 204 whether or not anything was removed, since the requested state holds either way.
-func (telegramDeliveryHandler *TelegramDeliveryHandler) RemoveDeliverySetting(
+func (telegramDeliveryHandler *TelegramDeliveryHandler) RemoveSetting(
 	ginContext *gin.Context,
 ) {
-	if err := telegramDeliveryHandler.telegramDeliveryUseCase.RemoveDeliverySetting(
+	if err := telegramDeliveryHandler.telegramDeliveryUseCase.RemoveSetting(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext)); err != nil {
 		telegramDeliveryHandler.respondWithError(ginContext, err)
 		return

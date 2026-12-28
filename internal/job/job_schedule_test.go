@@ -135,7 +135,7 @@ var scheduledJobs = []struct {
 	}},
 	{"ContractAutoOrderExecutionJob", func(diary *jobDiary, t *testing.T) IBackgroundJob {
 		orders := NewMockContractAutoOrderExecutor(t)
-		orders.EXPECT().ExecuteDueAutoOrders(mock.Anything).RunAndReturn(func(executionContext context.Context) (int, error) {
+		orders.EXPECT().ExecuteDue(mock.Anything).RunAndReturn(func(executionContext context.Context) (int, error) {
 			return 1, diary.call(executionContext, "execute orders")
 		}).Maybe()
 
@@ -178,7 +178,7 @@ var scheduledJobs = []struct {
 	}},
 	{"JobLeadershipLeaseJob", func(diary *jobDiary, t *testing.T) IBackgroundJob {
 		leadership := NewMockJobLeadershipRenewer(t)
-		leadership.EXPECT().RenewLeadership(mock.Anything).RunAndReturn(func(executionContext context.Context) (replica.JobLeadershipChangeDto, error) {
+		leadership.EXPECT().Renew(mock.Anything).RunAndReturn(func(executionContext context.Context) (replica.JobLeadershipChangeDto, error) {
 			renewError := diary.call(executionContext, "renew")
 
 			return replica.JobLeadershipChangeDto{Gained: diary.callCount == 1, Lost: renewError != nil}, renewError
@@ -210,7 +210,7 @@ var scheduledJobs = []struct {
 	}},
 	{"PendingMessageDispatchJob", func(diary *jobDiary, t *testing.T) IBackgroundJob {
 		messages := NewMockPendingMessageDispatcher(t)
-		messages.EXPECT().DispatchPendingMessages(mock.Anything).RunAndReturn(func(executionContext context.Context) (int, error) {
+		messages.EXPECT().Dispatch(mock.Anything).RunAndReturn(func(executionContext context.Context) (int, error) {
 			return 1, diary.call(executionContext, "dispatch")
 		}).Maybe()
 
@@ -242,7 +242,7 @@ var scheduledJobs = []struct {
 	}},
 	{"SymbolScreeningRunWorkerJob", func(diary *jobDiary, t *testing.T) IBackgroundJob {
 		runs := NewMockSymbolScreeningRunner(t)
-		runs.EXPECT().RunClaimedScreening(mock.Anything).RunAndReturn(func(executionContext context.Context) (bool, error) {
+		runs.EXPECT().RunClaimed(mock.Anything).RunAndReturn(func(executionContext context.Context) (bool, error) {
 			return true, diary.call(executionContext, "claim a run")
 		}).Maybe()
 		runs.EXPECT().StopRunner().Run(func() { diary.note("stop runner") }).Maybe()

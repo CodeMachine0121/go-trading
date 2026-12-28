@@ -117,7 +117,7 @@ func (journal *journalledDispatch) dispatch() (int, string) {
 			journal.readings++
 
 			return journalLookedAt.Add(time.Duration(journal.readings-1) * time.Second)
-		}, "replica-a", 2*time.Minute, 1).DispatchPendingMessages(journal.t.Context())
+		}, "replica-a", 2*time.Minute, 1).Dispatch(journal.t.Context())
 	require.NoError(journal.t, dispatchError)
 
 	return deliveredCount, recorded.String()
@@ -241,8 +241,8 @@ func TestATrimThatFailedIsNotTriedAgainWithinTheMinute(t *testing.T) {
 	dispatcher := NewPendingMessageUseCase(
 		queue, nil, nil, nil, func() time.Time { return journalLookedAt }, "replica-a", 2*time.Minute, 1)
 
-	_, firstError := dispatcher.DispatchPendingMessages(t.Context())
-	_, secondError := dispatcher.DispatchPendingMessages(t.Context())
+	_, firstError := dispatcher.Dispatch(t.Context())
+	_, secondError := dispatcher.Dispatch(t.Context())
 
 	require.ErrorIs(t, firstError, errJournalStorage)
 	require.NoError(t, secondError)
@@ -275,7 +275,7 @@ func TestMessagesAreSentSideBySideUpToTheLimit(t *testing.T) {
 
 		finished := make(chan error, 1)
 		go func() {
-			_, dispatchError := dispatcher.DispatchPendingMessages(t.Context())
+			_, dispatchError := dispatcher.Dispatch(t.Context())
 			finished <- dispatchError
 		}()
 

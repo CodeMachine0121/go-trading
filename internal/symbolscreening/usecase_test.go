@@ -432,7 +432,7 @@ func TestSymbolScreeningPassesStorageFailuresOn(t *testing.T) {
 		{name: "claiming the oldest queued run", act: func(underTest symbolScreeningUnderTest) error {
 			underTest.runRepository.EXPECT().LockOldestQueued(mock.Anything).
 				Return(SymbolScreeningRun{}, false, errStorageUnavailable).Once()
-			_, err := underTest.runs.RunClaimedScreening(context.Background())
+			_, err := underTest.runs.RunClaimed(context.Background())
 			return err
 		}},
 		{name: "clearing expired runs", act: func(underTest symbolScreeningUnderTest) error {
@@ -519,7 +519,7 @@ func TestSymbolScreeningRefusesWhatSlipsAwayMidway(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
 		underTest.runRepository.EXPECT().LockOldestQueued(mock.Anything).Return(SymbolScreeningRun{}, false, nil).Once()
 
-		started, claimError := underTest.runs.RunClaimedScreening(t.Context())
+		started, claimError := underTest.runs.RunClaimed(t.Context())
 
 		require.NoError(t, claimError)
 		assert.False(t, started)
@@ -756,7 +756,7 @@ func TestSymbolScreeningRunOnThisReplica(t *testing.T) {
 
 		underTest.startsScreening(t)
 		<-waiting
-		started, claimError := underTest.runs.RunClaimedScreening(t.Context())
+		started, claimError := underTest.runs.RunClaimed(t.Context())
 		underTest.runs.StopRunner()
 
 		require.NoError(t, claimError)

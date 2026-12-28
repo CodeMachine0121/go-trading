@@ -309,7 +309,7 @@ func TestPositionStatisticsReadBack(t *testing.T) {
 					Return(testCase.held, testCase.heldError).Once()
 			}
 
-			statistics, findError := underTest.useCase.GetStatisticsInRange(t.Context(), testCase.queryDto)
+			statistics, findError := underTest.useCase.ListInRange(t.Context(), testCase.queryDto)
 
 			if testCase.expectedMessage != "" {
 				assert.ErrorContains(t, findError, testCase.expectedMessage)

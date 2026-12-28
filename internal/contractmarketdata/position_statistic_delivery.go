@@ -20,8 +20,8 @@ func NewContractPositionStatisticHandler(
 	return &ContractPositionStatisticHandler{positionStatisticUseCase: positionStatisticUseCase}
 }
 
-// GetStatisticsInRange handles GET /contract-position-statistics.
-func (statisticHandler *ContractPositionStatisticHandler) GetStatisticsInRange(
+// ListInRange handles GET /contract-position-statistics.
+func (statisticHandler *ContractPositionStatisticHandler) ListInRange(
 	ginContext *gin.Context,
 ) {
 	startTime, startTimeError := time.Parse(time.RFC3339, ginContext.Query("startTime"))
@@ -39,7 +39,7 @@ func (statisticHandler *ContractPositionStatisticHandler) GetStatisticsInRange(
 	}
 
 	statisticDtos, findError := statisticHandler.positionStatisticUseCase.
-		GetStatisticsInRange(ginContext.Request.Context(), kcandle.KCandleQueryDto{
+		ListInRange(ginContext.Request.Context(), kcandle.KCandleQueryDto{
 			Symbol:    ginContext.Query("symbol"),
 			StartTime: startTime,
 			EndTime:   endTime,

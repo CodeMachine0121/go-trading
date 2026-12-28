@@ -28,7 +28,7 @@ func NewTradingStrategyBacktestHandler(
 	}
 }
 
-func (controller *TradingStrategyBacktestHandler) SubmitTradingStrategyBacktest(
+func (controller *TradingStrategyBacktestHandler) Submit(
 	ginContext *gin.Context,
 ) {
 	tradingStrategyID, idIsReadable := controller.readID(ginContext)
@@ -43,7 +43,7 @@ func (controller *TradingStrategyBacktestHandler) SubmitTradingStrategyBacktest(
 		return
 	}
 
-	runDto, err := controller.tradingStrategyBacktestUseCase.SubmitTradingStrategyBacktest(
+	runDto, err := controller.tradingStrategyBacktestUseCase.Submit(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), request.ToSubmissionDto(tradingStrategyID))
 	if err != nil {
 		controller.respondWithError(ginContext, err)
@@ -53,7 +53,7 @@ func (controller *TradingStrategyBacktestHandler) SubmitTradingStrategyBacktest(
 	ginContext.JSON(http.StatusAccepted, runDto)
 }
 
-func (controller *TradingStrategyBacktestHandler) SubmitContractTradingStrategyBacktest(
+func (controller *TradingStrategyBacktestHandler) SubmitContract(
 	ginContext *gin.Context,
 ) {
 	tradingStrategyID, idIsReadable := controller.readID(ginContext)
@@ -68,7 +68,7 @@ func (controller *TradingStrategyBacktestHandler) SubmitContractTradingStrategyB
 		return
 	}
 
-	runDto, err := controller.tradingStrategyBacktestUseCase.SubmitContractTradingStrategyBacktest(
+	runDto, err := controller.tradingStrategyBacktestUseCase.SubmitContract(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), request.ToSubmissionDto(tradingStrategyID))
 	if err != nil {
 		controller.respondWithError(ginContext, err)

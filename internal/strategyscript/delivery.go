@@ -44,22 +44,22 @@ func Register(router gin.IRouter, deps Deps) Feature {
 	}
 
 	strategyScriptHandler := NewStrategyScriptHandler(feature.UseCase, feature.Access)
-	router.POST("/strategy-scripts", deps.RequiresSignIn, strategyScriptHandler.CreateStrategyScript)
-	router.GET("/strategy-scripts", deps.RequiresSignIn, strategyScriptHandler.ListAvailableStrategyScripts)
-	router.GET("/strategy-scripts/:id", deps.RequiresSignIn, strategyScriptHandler.GetStrategyScript)
-	router.PUT("/strategy-scripts/:id", deps.RequiresSignIn, strategyScriptHandler.UpdateStrategyScript)
-	router.PUT("/strategy-scripts/:id/usage", deps.RequiresSignIn, strategyScriptHandler.SwitchStrategyScriptUsage)
-	router.DELETE("/strategy-scripts/:id", deps.RequiresSignIn, strategyScriptHandler.DeleteStrategyScript)
+	router.POST("/strategy-scripts", deps.RequiresSignIn, strategyScriptHandler.Create)
+	router.GET("/strategy-scripts", deps.RequiresSignIn, strategyScriptHandler.ListAvailable)
+	router.GET("/strategy-scripts/:id", deps.RequiresSignIn, strategyScriptHandler.Get)
+	router.PUT("/strategy-scripts/:id", deps.RequiresSignIn, strategyScriptHandler.Update)
+	router.PUT("/strategy-scripts/:id/usage", deps.RequiresSignIn, strategyScriptHandler.SwitchUsage)
+	router.DELETE("/strategy-scripts/:id", deps.RequiresSignIn, strategyScriptHandler.Delete)
 
 	strategyScriptMarketplaceHandler := NewStrategyScriptMarketplaceHandler(
 		NewStrategyScriptMarketplaceUseCase(deps.StoredScripts, deps.PublishedScripts, deps.Now))
 	router.POST("/strategy-scripts/:id/publication", deps.RequiresSignIn,
-		strategyScriptMarketplaceHandler.PublishStrategyScript)
+		strategyScriptMarketplaceHandler.Publish)
 	router.DELETE("/strategy-scripts/:id/publication", deps.RequiresSignIn,
-		strategyScriptMarketplaceHandler.WithdrawStrategyScript)
-	router.GET("/marketplace/strategy-scripts", deps.RequiresSignIn, strategyScriptMarketplaceHandler.BrowseMarketplace)
+		strategyScriptMarketplaceHandler.Withdraw)
+	router.GET("/marketplace/strategy-scripts", deps.RequiresSignIn, strategyScriptMarketplaceHandler.Browse)
 	router.POST("/marketplace/strategy-scripts/:id/adoption", deps.RequiresSignIn,
-		strategyScriptMarketplaceHandler.AdoptStrategyScript)
+		strategyScriptMarketplaceHandler.Adopt)
 
 	return feature
 }
@@ -117,8 +117,8 @@ func NewStrategyScriptHandler(
 	}
 }
 
-// CreateStrategyScript handles POST /strategy-scripts.
-func (strategyScriptHandler *StrategyScriptHandler) CreateStrategyScript(ginContext *gin.Context) {
+// Create handles POST /strategy-scripts.
+func (strategyScriptHandler *StrategyScriptHandler) Create(ginContext *gin.Context) {
 	var strategyScriptRequest StrategyScriptRequest
 
 	if bindError := ginContext.ShouldBindJSON(&strategyScriptRequest); bindError != nil {
@@ -126,7 +126,7 @@ func (strategyScriptHandler *StrategyScriptHandler) CreateStrategyScript(ginCont
 		return
 	}
 
-	strategyScriptDto, err := strategyScriptHandler.strategyScriptUseCase.CreateStrategyScript(ginContext.Request.Context(),
+	strategyScriptDto, err := strategyScriptHandler.strategyScriptUseCase.Create(ginContext.Request.Context(),
 		strategyScriptRequest.ToWriteDto(0, user.CurrentUserID(ginContext)))
 	if err != nil {
 		strategyScriptHandler.respondWithError(ginContext, err)
@@ -136,9 +136,9 @@ func (strategyScriptHandler *StrategyScriptHandler) CreateStrategyScript(ginCont
 	ginContext.JSON(http.StatusCreated, strategyScriptDto)
 }
 
-// ListAvailableStrategyScripts handles GET /strategy-scripts, returning owned and adopted scripts as two lists since adopted ones carry no script.
-func (strategyScriptHandler *StrategyScriptHandler) ListAvailableStrategyScripts(ginContext *gin.Context) {
-	availableStrategyScriptsDto, err := strategyScriptHandler.strategyScriptUseCase.ListAvailableStrategyScripts(
+// ListAvailable handles GET /strategy-scripts, returning owned and adopted scripts as two lists since adopted ones carry no script.
+func (strategyScriptHandler *StrategyScriptHandler) ListAvailable(ginContext *gin.Context) {
+	availableStrategyScriptsDto, err := strategyScriptHandler.strategyScriptUseCase.ListAvailable(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext))
 	if err != nil {
 		strategyScriptHandler.respondWithError(ginContext, err)
@@ -148,14 +148,14 @@ func (strategyScriptHandler *StrategyScriptHandler) ListAvailableStrategyScripts
 	ginContext.JSON(http.StatusOK, availableStrategyScriptsDto)
 }
 
-// GetStrategyScript handles GET /strategy-scripts/:id for owners only; others read published scripts via the marketplace, without the script.
-func (strategyScriptHandler *StrategyScriptHandler) GetStrategyScript(ginContext *gin.Context) {
+// Get handles GET /strategy-scripts/:id for owners only; others read published scripts via the marketplace, without the script.
+func (strategyScriptHandler *StrategyScriptHandler) Get(ginContext *gin.Context) {
 	id, idIsReadable := strategyScriptHandler.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	strategyScriptDto, err := strategyScriptHandler.strategyScriptAccessUseCase.GetStrategyScript(
+	strategyScriptDto, err := strategyScriptHandler.strategyScriptAccessUseCase.Get(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
 		strategyScriptHandler.respondWithError(ginContext, err)
@@ -165,8 +165,8 @@ func (strategyScriptHandler *StrategyScriptHandler) GetStrategyScript(ginContext
 	ginContext.JSON(http.StatusOK, strategyScriptDto)
 }
 
-// UpdateStrategyScript handles PUT /strategy-scripts/:id.
-func (strategyScriptHandler *StrategyScriptHandler) UpdateStrategyScript(ginContext *gin.Context) {
+// Update handles PUT /strategy-scripts/:id.
+func (strategyScriptHandler *StrategyScriptHandler) Update(ginContext *gin.Context) {
 	id, idIsReadable := strategyScriptHandler.readID(ginContext)
 	if !idIsReadable {
 		return
@@ -179,7 +179,7 @@ func (strategyScriptHandler *StrategyScriptHandler) UpdateStrategyScript(ginCont
 		return
 	}
 
-	strategyScriptDto, err := strategyScriptHandler.strategyScriptUseCase.UpdateStrategyScript(ginContext.Request.Context(),
+	strategyScriptDto, err := strategyScriptHandler.strategyScriptUseCase.Update(ginContext.Request.Context(),
 		strategyScriptRequest.ToWriteDto(id, user.CurrentUserID(ginContext)))
 	if err != nil {
 		strategyScriptHandler.respondWithError(ginContext, err)
@@ -189,8 +189,8 @@ func (strategyScriptHandler *StrategyScriptHandler) UpdateStrategyScript(ginCont
 	ginContext.JSON(http.StatusOK, strategyScriptDto)
 }
 
-// SwitchStrategyScriptUsage handles PUT /strategy-scripts/:id/usage; marketplace copies may switch too.
-func (strategyScriptHandler *StrategyScriptHandler) SwitchStrategyScriptUsage(ginContext *gin.Context) {
+// SwitchUsage handles PUT /strategy-scripts/:id/usage; marketplace copies may switch too.
+func (strategyScriptHandler *StrategyScriptHandler) SwitchUsage(ginContext *gin.Context) {
 	id, idIsReadable := strategyScriptHandler.readID(ginContext)
 	if !idIsReadable {
 		return
@@ -203,7 +203,7 @@ func (strategyScriptHandler *StrategyScriptHandler) SwitchStrategyScriptUsage(gi
 		return
 	}
 
-	strategyScriptDto, err := strategyScriptHandler.strategyScriptUseCase.SwitchStrategyScriptUsage(
+	strategyScriptDto, err := strategyScriptHandler.strategyScriptUseCase.SwitchUsage(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, usageRequest.Usage)
 	if err != nil {
 		strategyScriptHandler.respondWithError(ginContext, err)
@@ -213,14 +213,14 @@ func (strategyScriptHandler *StrategyScriptHandler) SwitchStrategyScriptUsage(gi
 	ginContext.JSON(http.StatusOK, strategyScriptDto)
 }
 
-// DeleteStrategyScript handles DELETE /strategy-scripts/:id.
-func (strategyScriptHandler *StrategyScriptHandler) DeleteStrategyScript(ginContext *gin.Context) {
+// Delete handles DELETE /strategy-scripts/:id.
+func (strategyScriptHandler *StrategyScriptHandler) Delete(ginContext *gin.Context) {
 	id, idIsReadable := strategyScriptHandler.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	if err := strategyScriptHandler.strategyScriptUseCase.DeleteStrategyScript(
+	if err := strategyScriptHandler.strategyScriptUseCase.Delete(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id); err != nil {
 		strategyScriptHandler.respondWithError(ginContext, err)
 		return

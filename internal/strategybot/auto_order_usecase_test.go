@@ -229,7 +229,7 @@ func TestAContractBotShowsWhatItOpenedItself(t *testing.T) {
 	contractBot.WatchedSymbols[0].AutoOrderPositionQuantity = decimal.RequireFromString("0.002")
 	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).Return(contractBot, nil).Once()
 
-	botDto, getError := underTest.strategyBotUseCase.GetStrategyBot(
+	botDto, getError := underTest.strategyBotUseCase.Get(
 		context.Background(), strategyBotOwnerID, strategyBotID)
 
 	require.NoError(t, getError)
@@ -243,7 +243,7 @@ func TestASpotBotShowsNoPositionOfItsOwn(t *testing.T) {
 	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
 		Return(storedBot(strategybot.StrategyBotRunning), nil).Once()
 
-	botDto, getError := underTest.strategyBotUseCase.GetStrategyBot(
+	botDto, getError := underTest.strategyBotUseCase.Get(
 		context.Background(), strategyBotOwnerID, strategyBotID)
 
 	require.NoError(t, getError)

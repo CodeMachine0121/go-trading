@@ -104,9 +104,9 @@ func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnde
 			NewBacktestSignalSourceUseCase(strategyScriptAccessUseCase), backtestUseCase, runs.backtestRunUseCase, time.Minute))
 
 	engine := gin.New()
-	engine.POST("/contract-backtests", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), backtestHandler.SubmitContractBacktest)
+	engine.POST("/contract-backtests", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), backtestHandler.SubmitContract)
 	engine.POST("/trading-strategies/:id/contract-backtests", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID),
-		tradingStrategyBacktestHandler.SubmitContractTradingStrategyBacktest)
+		tradingStrategyBacktestHandler.SubmitContract)
 
 	return contractBacktestRouterUnderTest{
 		engine:                      engine,

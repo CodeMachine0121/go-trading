@@ -45,7 +45,7 @@ type strategyScriptDigest struct {
 func (strategyScriptListAssistantQuery *StrategyScriptListAssistantQuery) Run(
 	executionContext context.Context, origin AssistantQueryOriginVo, _ string,
 ) (string, error) {
-	availableStrategyScriptsDto, listError := strategyScriptListAssistantQuery.strategyScriptUseCase.ListAvailableStrategyScripts(
+	availableStrategyScriptsDto, listError := strategyScriptListAssistantQuery.strategyScriptUseCase.ListAvailable(
 		executionContext, origin.ViewerID)
 	if listError != nil {
 		return "", listError
@@ -128,7 +128,7 @@ func (strategyScriptGetAssistantQuery *StrategyScriptGetAssistantQuery) Run(
 		return "", argumentsError
 	}
 
-	strategyScriptDto, findError := strategyScriptGetAssistantQuery.strategyScriptAccessUseCase.GetStrategyScript(
+	strategyScriptDto, findError := strategyScriptGetAssistantQuery.strategyScriptAccessUseCase.Get(
 		executionContext, origin.ViewerID, getArguments.StrategyScriptID)
 	if findError != nil {
 		return "", findError

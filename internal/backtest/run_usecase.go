@@ -79,7 +79,7 @@ func (backtestRunUseCase *BacktestRunUseCase) ValidateRequest(
 	}
 
 	if request.Portfolio != nil {
-		if portfolioError := backtestRunUseCase.portfolioUseCase.ValidatePortfolioBacktest(
+		if portfolioError := backtestRunUseCase.portfolioUseCase.Validate(
 			executionContext, request); portfolioError != nil {
 			return portfolioError
 		}
@@ -89,13 +89,13 @@ func (backtestRunUseCase *BacktestRunUseCase) ValidateRequest(
 	}
 
 	if request.ParameterSweep != nil {
-		if sweepError := backtestRunUseCase.parameterSweepUseCase.ValidateSweep(
+		if sweepError := backtestRunUseCase.parameterSweepUseCase.Validate(
 			executionContext, string(kind), request, *request.ParameterSweep); sweepError != nil {
 			return sweepError
 		}
 	}
 	if request.WalkForwardValidation != nil {
-		return backtestRunUseCase.walkForwardValidationUseCase.ValidateWalkForwardValidation(string(kind), request)
+		return backtestRunUseCase.walkForwardValidationUseCase.Validate(string(kind), request)
 	}
 
 	return nil
@@ -313,7 +313,7 @@ func (backtestRunUseCase *BacktestRunUseCase) replayClaimed(
 
 	switch {
 	case request.WalkForwardValidation != nil:
-		resultDto, walkForwardError := backtestRunUseCase.walkForwardValidationUseCase.RunWalkForwardValidation(
+		resultDto, walkForwardError := backtestRunUseCase.walkForwardValidationUseCase.Run(
 			replayContext,
 			WalkForwardValidationRequestDto{
 				Kind:          string(kind),
@@ -324,7 +324,7 @@ func (backtestRunUseCase *BacktestRunUseCase) replayClaimed(
 
 		return BacktestRunResultDto{WalkForwardValidation: &resultDto}, walkForwardError
 	case request.ParameterSweep != nil:
-		resultDto, sweepError := backtestRunUseCase.parameterSweepUseCase.RunSweep(replayContext,
+		resultDto, sweepError := backtestRunUseCase.parameterSweepUseCase.Run(replayContext,
 			ParameterSweepRequestDto{
 				Kind:          string(kind),
 				Request:       request,
@@ -334,7 +334,7 @@ func (backtestRunUseCase *BacktestRunUseCase) replayClaimed(
 
 		return BacktestRunResultDto{ParameterSweep: &resultDto}, sweepError
 	case request.Portfolio != nil:
-		resultDto, portfolioError := backtestRunUseCase.portfolioUseCase.RunPortfolioBacktest(replayContext,
+		resultDto, portfolioError := backtestRunUseCase.portfolioUseCase.Run(replayContext,
 			BacktestPortfolioRequestDto{Request: request, TimeAllowance: backtestRunUseCase.settings.TimeAllowance}, progress)
 
 		return BacktestRunResultDto{Spot: &resultDto}, portfolioError

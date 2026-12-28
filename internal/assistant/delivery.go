@@ -78,14 +78,14 @@ func Register(router gin.IRouter, deps Deps) Feature {
 	assistantConversationHandler := NewAssistantConversationHandler(feature.ConversationUseCase)
 	// Behind sign-in because the assistant acts as the caller, so every script it saves has an owner.
 	router.POST("/chat", deps.RequiresSignIn, assistantConversationHandler.Ask)
-	router.GET("/chat/conversations", deps.RequiresSignIn, assistantConversationHandler.ListConversations)
-	router.GET("/chat/conversations/:id", deps.RequiresSignIn, assistantConversationHandler.GetConversation)
+	router.GET("/chat/conversations", deps.RequiresSignIn, assistantConversationHandler.List)
+	router.GET("/chat/conversations/:id", deps.RequiresSignIn, assistantConversationHandler.Get)
 
 	assistantPendingRevisionHandler := NewAssistantPendingRevisionHandler(assistantRevisionUseCase)
 	router.POST("/chat/pending-revisions/:id/confirm", deps.RequiresSignIn,
-		assistantPendingRevisionHandler.ConfirmPendingRevision)
+		assistantPendingRevisionHandler.Confirm)
 	router.POST("/chat/pending-revisions/:id/reject", deps.RequiresSignIn,
-		assistantPendingRevisionHandler.RejectPendingRevision)
+		assistantPendingRevisionHandler.Reject)
 
 	return feature
 }

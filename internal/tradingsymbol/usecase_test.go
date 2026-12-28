@@ -119,7 +119,7 @@ func TestListTradingSymbols(t *testing.T) {
 			fixture.tradingSymbolRepository.EXPECT().
 				List(mock.Anything).Return(registered(testCase.registeredSymbols...), nil).Once()
 
-			tradingSymbolDtos, err := fixture.tradingSymbolUseCase.ListTradingSymbols(t.Context())
+			tradingSymbolDtos, err := fixture.tradingSymbolUseCase.List(t.Context())
 
 			assert.NoError(t, err)
 			// These cases pin only which markets appear and their order; per-symbol fields are pinned separately.
@@ -133,7 +133,7 @@ func TestListTradingSymbols(t *testing.T) {
 		storageFailure := errors.New("storage unreachable")
 		fixture.tradingSymbolRepository.EXPECT().List(mock.Anything).Return(nil, storageFailure).Once()
 
-		_, err := fixture.tradingSymbolUseCase.ListTradingSymbols(t.Context())
+		_, err := fixture.tradingSymbolUseCase.List(t.Context())
 
 		assert.ErrorIs(t, err, storageFailure)
 	})
@@ -152,7 +152,7 @@ func TestRegisterHeldTradingSymbols(t *testing.T) {
 				{Symbol: "ADAUSDT", IsWatched: false},
 			}).Return(nil).Once()
 
-		registeredNames, err := fixture.tradingSymbolUseCase.RegisterHeldTradingSymbols(t.Context())
+		registeredNames, err := fixture.tradingSymbolUseCase.RegisterHeld(t.Context())
 
 		assert.NoError(t, err)
 		assert.Equal(t, []string{"ADAUSDT", "XRPUSDT"}, registeredNames)
@@ -165,7 +165,7 @@ func TestRegisterHeldTradingSymbols(t *testing.T) {
 		fixture.kCandleSymbolLister.EXPECT().
 			ListDistinctSymbols(mock.Anything).Return([]string{"BTCUSDT", "ETHUSDT"}, nil).Once()
 
-		registeredNames, err := fixture.tradingSymbolUseCase.RegisterHeldTradingSymbols(t.Context())
+		registeredNames, err := fixture.tradingSymbolUseCase.RegisterHeld(t.Context())
 
 		assert.NoError(t, err)
 		assert.Empty(t, registeredNames)
@@ -176,20 +176,20 @@ func TestRegisterHeldTradingSymbols(t *testing.T) {
 
 		fixture := newTradingSymbolUseCaseUnderTest(t)
 		fixture.tradingSymbolRepository.EXPECT().List(mock.Anything).Return(nil, storageFailure).Once()
-		_, err := fixture.tradingSymbolUseCase.RegisterHeldTradingSymbols(t.Context())
+		_, err := fixture.tradingSymbolUseCase.RegisterHeld(t.Context())
 		assert.ErrorIs(t, err, storageFailure)
 
 		fixture = newTradingSymbolUseCaseUnderTest(t)
 		fixture.tradingSymbolRepository.EXPECT().List(mock.Anything).Return(registered(), nil).Once()
 		fixture.kCandleSymbolLister.EXPECT().ListDistinctSymbols(mock.Anything).Return(nil, storageFailure).Once()
-		_, err = fixture.tradingSymbolUseCase.RegisterHeldTradingSymbols(t.Context())
+		_, err = fixture.tradingSymbolUseCase.RegisterHeld(t.Context())
 		assert.ErrorIs(t, err, storageFailure)
 
 		fixture = newTradingSymbolUseCaseUnderTest(t)
 		fixture.tradingSymbolRepository.EXPECT().List(mock.Anything).Return(registered(), nil).Once()
 		fixture.kCandleSymbolLister.EXPECT().ListDistinctSymbols(mock.Anything).Return([]string{"XRPUSDT"}, nil).Once()
 		fixture.tradingSymbolRepository.EXPECT().RegisterAll(mock.Anything, mock.Anything).Return(storageFailure).Once()
-		_, err = fixture.tradingSymbolUseCase.RegisterHeldTradingSymbols(t.Context())
+		_, err = fixture.tradingSymbolUseCase.RegisterHeld(t.Context())
 		assert.ErrorIs(t, err, storageFailure)
 	})
 }
@@ -201,7 +201,7 @@ func TestRegisterDefaultTradingSymbols(t *testing.T) {
 		fixture.tradingSymbolRepository.EXPECT().
 			RegisterAll(mock.Anything, newlyRegistered("BTCUSDT", "ETHUSDT")).Return(nil).Once()
 
-		registeredNames, err := fixture.tradingSymbolUseCase.RegisterDefaultTradingSymbols(t.Context())
+		registeredNames, err := fixture.tradingSymbolUseCase.RegisterDefaults(t.Context())
 
 		assert.NoError(t, err)
 		assert.Equal(t, []string{"BTCUSDT", "ETHUSDT"}, registeredNames)
@@ -213,7 +213,7 @@ func TestRegisterDefaultTradingSymbols(t *testing.T) {
 			List(mock.Anything).Return(registered("BTCUSDT", "ETHUSDT"), nil).Once()
 		fixture.tradingSymbolRepository.EXPECT().RegisterAll(mock.Anything, newlyRegistered()).Return(nil).Once()
 
-		registeredNames, err := fixture.tradingSymbolUseCase.RegisterDefaultTradingSymbols(t.Context())
+		registeredNames, err := fixture.tradingSymbolUseCase.RegisterDefaults(t.Context())
 
 		assert.NoError(t, err)
 		assert.Empty(t, registeredNames)
@@ -224,7 +224,7 @@ func TestRegisterDefaultTradingSymbols(t *testing.T) {
 		fixture.tradingSymbolRepository.EXPECT().List(mock.Anything).Return(registered("BTCUSDT"), nil).Once()
 		fixture.tradingSymbolRepository.EXPECT().RegisterAll(mock.Anything, newlyRegistered("ETHUSDT")).Return(nil).Once()
 
-		registeredNames, err := fixture.tradingSymbolUseCase.RegisterDefaultTradingSymbols(t.Context())
+		registeredNames, err := fixture.tradingSymbolUseCase.RegisterDefaults(t.Context())
 
 		assert.NoError(t, err)
 		assert.Equal(t, []string{"ETHUSDT"}, registeredNames)
@@ -236,7 +236,7 @@ func TestRegisterDefaultTradingSymbols(t *testing.T) {
 			List(mock.Anything).Return(registered("BTCUSDT", "ETHUSDT", "XRPUSDT"), nil).Once()
 		fixture.tradingSymbolRepository.EXPECT().RegisterAll(mock.Anything, newlyRegistered()).Return(nil).Once()
 
-		registeredNames, err := fixture.tradingSymbolUseCase.RegisterDefaultTradingSymbols(t.Context())
+		registeredNames, err := fixture.tradingSymbolUseCase.RegisterDefaults(t.Context())
 
 		assert.NoError(t, err)
 		assert.Empty(t, registeredNames)
@@ -247,7 +247,7 @@ func TestRegisterDefaultTradingSymbols(t *testing.T) {
 		storageFailure := errors.New("storage unreachable")
 		fixture.tradingSymbolRepository.EXPECT().List(mock.Anything).Return(nil, storageFailure).Once()
 
-		_, err := fixture.tradingSymbolUseCase.RegisterDefaultTradingSymbols(t.Context())
+		_, err := fixture.tradingSymbolUseCase.RegisterDefaults(t.Context())
 
 		assert.ErrorIs(t, err, storageFailure)
 	})
@@ -258,7 +258,7 @@ func TestRegisterDefaultTradingSymbols(t *testing.T) {
 		fixture.tradingSymbolRepository.EXPECT().List(mock.Anything).Return(registered(), nil).Once()
 		fixture.tradingSymbolRepository.EXPECT().RegisterAll(mock.Anything, mock.Anything).Return(storageFailure).Once()
 
-		_, err := fixture.tradingSymbolUseCase.RegisterDefaultTradingSymbols(t.Context())
+		_, err := fixture.tradingSymbolUseCase.RegisterDefaults(t.Context())
 
 		assert.ErrorIs(t, err, storageFailure)
 	})
@@ -543,7 +543,7 @@ func TestEveryListedSymbolSaysWhichMarketItBelongsTo(t *testing.T) {
 		{Symbol: "XRPUSDT"},
 	}, nil).Once()
 
-	tradingSymbolDtos, err := fixture.tradingSymbolUseCase.ListTradingSymbols(t.Context())
+	tradingSymbolDtos, err := fixture.tradingSymbolUseCase.List(t.Context())
 
 	assert.NoError(t, err)
 	assert.Equal(t, "taiwanStock", listed(t, tradingSymbolDtos, "2330").Market)
@@ -560,7 +560,7 @@ func TestEveryListedSymbolSaysWhetherItsMarketIsTradingRightNow(t *testing.T) {
 		{Symbol: "BTCUSDT", Market: "crypto"},
 	}, nil).Once()
 
-	tradingSymbolDtos, err := fixture.tradingSymbolUseCase.ListTradingSymbols(t.Context())
+	tradingSymbolDtos, err := fixture.tradingSymbolUseCase.List(t.Context())
 
 	assert.NoError(t, err)
 	// registrationTime is 01:00 universal, which is 09:00 in Taipei on a Monday.
@@ -576,7 +576,7 @@ func TestAListingCarriesWhatEachVenueCallsItsSymbols(t *testing.T) {
 		{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)},
 	}, nil).Once()
 
-	tradingSymbolDtos, err := fixture.tradingSymbolUseCase.ListTradingSymbols(t.Context())
+	tradingSymbolDtos, err := fixture.tradingSymbolUseCase.List(t.Context())
 
 	assert.NoError(t, err)
 	assert.Equal(t, "台積電", listed(t, tradingSymbolDtos, "2330").DisplayName)
@@ -592,7 +592,7 @@ func TestAListingSaysWhichMarketsKeepHoursAndThereforeShut(t *testing.T) {
 		{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)},
 	}, nil).Once()
 
-	tradingSymbolDtos, err := fixture.tradingSymbolUseCase.ListTradingSymbols(t.Context())
+	tradingSymbolDtos, err := fixture.tradingSymbolUseCase.List(t.Context())
 
 	assert.NoError(t, err)
 	assert.True(t, listed(t, tradingSymbolDtos, "2330").HasTradingSession)
@@ -614,7 +614,7 @@ func TestALimitedMarketOnlyPromisesLiveUpdatesToSymbolsHoldingAPlace(t *testing.
 		{Symbol: "0050", Market: "taiwanStock", IsWatched: false, RegisteredAt: registrationTime.Add(-time.Hour)},
 	}, nil).Once()
 
-	tradingSymbolDtos, err := fixture.tradingSymbolUseCase.ListTradingSymbols(t.Context())
+	tradingSymbolDtos, err := fixture.tradingSymbolUseCase.List(t.Context())
 
 	assert.NoError(t, err)
 	for _, holdingAPlace := range []string{"2330", "2454", "2603", "2317", "2412"} {
@@ -636,7 +636,7 @@ func TestALimitedMarketBreaksRegistrationTimeTiesBySymbolNameWithoutFindWatched(
 		{Symbol: "1301", Market: "taiwanStock", IsWatched: true, RegisteredAt: registrationTime},
 	}, nil).Once()
 
-	tradingSymbolDtos, err := fixture.tradingSymbolUseCase.ListTradingSymbols(t.Context())
+	tradingSymbolDtos, err := fixture.tradingSymbolUseCase.List(t.Context())
 
 	assert.NoError(t, err)
 	for _, holdingAPlace := range []string{"1301", "2317", "2330", "2412", "2454"} {
@@ -652,7 +652,7 @@ func TestAMarketWithNoCeilingAlwaysPromisesLiveUpdates(t *testing.T) {
 		{Symbol: "BTCUSDT", Market: "crypto"},
 	}, nil).Once()
 
-	tradingSymbolDtos, err := fixture.tradingSymbolUseCase.ListTradingSymbols(t.Context())
+	tradingSymbolDtos, err := fixture.tradingSymbolUseCase.List(t.Context())
 
 	assert.NoError(t, err)
 	assert.True(t, listed(t, tradingSymbolDtos, "BTCUSDT").HasLiveUpdates)
@@ -665,7 +665,7 @@ func TestASymbolTakenOffTheWatchlistIsStillListed(t *testing.T) {
 		{Symbol: "2330", Market: "taiwanStock", IsWatched: false, RegisteredAt: registrationTime},
 	}, nil).Once()
 
-	tradingSymbolDtos, err := fixture.tradingSymbolUseCase.ListTradingSymbols(t.Context())
+	tradingSymbolDtos, err := fixture.tradingSymbolUseCase.List(t.Context())
 
 	assert.NoError(t, err)
 	assert.Equal(t, []string{"2330"}, namesOfListed(tradingSymbolDtos))
@@ -698,7 +698,7 @@ func TestAClosedMarketSaysSoOnEveryOneOfItsSymbols(t *testing.T) {
 		{Symbol: "BTCUSDT", Market: "crypto", IsWatched: true, RegisteredAt: registrationTime},
 	}, nil).Once()
 
-	tradingSymbolDtos, err := fixture.tradingSymbolUseCase.ListTradingSymbols(t.Context())
+	tradingSymbolDtos, err := fixture.tradingSymbolUseCase.List(t.Context())
 
 	assert.NoError(t, err)
 	assert.False(t, listed(t, tradingSymbolDtos, "2330").IsWithinTradingSession)
@@ -715,7 +715,7 @@ func TestTradingSymbolUseCaseListTradingSymbols(t *testing.T) {
 		fixture.tradingSymbolRepository.EXPECT().
 			List(mock.Anything).Return([]TradingSymbol{{Symbol: "ETHUSDT"}, {Symbol: "BTCUSDT"}}, nil).Once()
 
-		tradingSymbolDtos, err := fixture.tradingSymbolUseCase.ListTradingSymbols(t.Context())
+		tradingSymbolDtos, err := fixture.tradingSymbolUseCase.List(t.Context())
 
 		assert.NoError(t, err)
 		assert.Equal(t,
@@ -733,7 +733,7 @@ func TestTradingSymbolUseCaseRegisterDefaults(t *testing.T) {
 		fixture.tradingSymbolRepository.EXPECT().List(mock.Anything).Return([]TradingSymbol{}, nil).Once()
 		fixture.tradingSymbolRepository.EXPECT().RegisterAll(mock.Anything, mock.Anything).Return(nil).Once()
 
-		registeredNames, err := fixture.tradingSymbolUseCase.RegisterDefaultTradingSymbols(t.Context())
+		registeredNames, err := fixture.tradingSymbolUseCase.RegisterDefaults(t.Context())
 
 		assert.NoError(t, err)
 		assert.Equal(t, []string{"BTCUSDT", "ETHUSDT"}, registeredNames)

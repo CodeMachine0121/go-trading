@@ -46,8 +46,8 @@ func NewUserUseCase(
 	}
 }
 
-// RegisterUser validates before hashing or writing, and returns the user awaiting activation along with what to do about it.
-func (userUseCase *UserUseCase) RegisterUser(
+// Register validates before hashing or writing, and returns the user awaiting activation along with what to do about it.
+func (userUseCase *UserUseCase) Register(
 	executionContext context.Context, registrationDto UserRegistrationDto,
 ) (UserDto, error) {
 	registration, validationError := NewUserRegistrationDomain(registrationDto)

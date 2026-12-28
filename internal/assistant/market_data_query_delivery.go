@@ -37,7 +37,7 @@ func (tradingSymbolListAssistantQuery *TradingSymbolListAssistantQuery) Argument
 func (tradingSymbolListAssistantQuery *TradingSymbolListAssistantQuery) Run(
 	executionContext context.Context, _ AssistantQueryOriginVo, _ string,
 ) (string, error) {
-	tradingSymbolDtos, listError := tradingSymbolListAssistantQuery.tradingSymbolUseCase.ListTradingSymbols(
+	tradingSymbolDtos, listError := tradingSymbolListAssistantQuery.tradingSymbolUseCase.List(
 		executionContext)
 	if listError != nil {
 		return "", listError
@@ -121,7 +121,7 @@ func (kCandleSeriesAssistantQuery *KCandleSeriesAssistantQuery) Run(
 		return "", stretchError
 	}
 
-	seriesDto, seriesError := kCandleSeriesAssistantQuery.kCandleUseCase.GetKCandleSeries(
+	seriesDto, seriesError := kCandleSeriesAssistantQuery.kCandleUseCase.GetSeries(
 		executionContext, kcandle.KCandleSeriesQueryDto{
 			Symbol:    seriesArguments.Symbol,
 			StartTime: stretch.StartTime(),
@@ -211,7 +211,7 @@ func (kCandleRangeAssistantQuery *KCandleRangeAssistantQuery) Run(
 		return "", stretchError
 	}
 
-	kCandleDtos, findError := kCandleRangeAssistantQuery.kCandleUseCase.GetKCandlesInRange(
+	kCandleDtos, findError := kCandleRangeAssistantQuery.kCandleUseCase.ListInRange(
 		executionContext, kcandle.KCandleQueryDto{
 			Symbol:    rangeArguments.Symbol,
 			StartTime: stretch.StartTime(),

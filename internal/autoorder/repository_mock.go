@@ -1570,12 +1570,12 @@ func (_m *MockAutoOrderBotReader) EXPECT() *MockAutoOrderBotReader_Expecter {
 	return &MockAutoOrderBotReader_Expecter{mock: &_m.Mock}
 }
 
-// ReadAutoOrderBot provides a mock function for the type MockAutoOrderBotReader
-func (_mock *MockAutoOrderBotReader) ReadAutoOrderBot(executionContext context.Context, strategyBotID uint, symbol string) (AutoOrderBotVo, error) {
+// GetAutoOrderBot provides a mock function for the type MockAutoOrderBotReader
+func (_mock *MockAutoOrderBotReader) GetAutoOrderBot(executionContext context.Context, strategyBotID uint, symbol string) (AutoOrderBotVo, error) {
 	ret := _mock.Called(executionContext, strategyBotID, symbol)
 
 	if len(ret) == 0 {
-		panic("no return value specified for ReadAutoOrderBot")
+		panic("no return value specified for GetAutoOrderBot")
 	}
 
 	var r0 AutoOrderBotVo
@@ -1596,20 +1596,20 @@ func (_mock *MockAutoOrderBotReader) ReadAutoOrderBot(executionContext context.C
 	return r0, r1
 }
 
-// MockAutoOrderBotReader_ReadAutoOrderBot_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ReadAutoOrderBot'
-type MockAutoOrderBotReader_ReadAutoOrderBot_Call struct {
+// MockAutoOrderBotReader_GetAutoOrderBot_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetAutoOrderBot'
+type MockAutoOrderBotReader_GetAutoOrderBot_Call struct {
 	*mock.Call
 }
 
-// ReadAutoOrderBot is a helper method to define mock.On call
+// GetAutoOrderBot is a helper method to define mock.On call
 //   - executionContext context.Context
 //   - strategyBotID uint
 //   - symbol string
-func (_e *MockAutoOrderBotReader_Expecter) ReadAutoOrderBot(executionContext any, strategyBotID any, symbol any) *MockAutoOrderBotReader_ReadAutoOrderBot_Call {
-	return &MockAutoOrderBotReader_ReadAutoOrderBot_Call{Call: _e.mock.On("ReadAutoOrderBot", executionContext, strategyBotID, symbol)}
+func (_e *MockAutoOrderBotReader_Expecter) GetAutoOrderBot(executionContext any, strategyBotID any, symbol any) *MockAutoOrderBotReader_GetAutoOrderBot_Call {
+	return &MockAutoOrderBotReader_GetAutoOrderBot_Call{Call: _e.mock.On("GetAutoOrderBot", executionContext, strategyBotID, symbol)}
 }
 
-func (_c *MockAutoOrderBotReader_ReadAutoOrderBot_Call) Run(run func(executionContext context.Context, strategyBotID uint, symbol string)) *MockAutoOrderBotReader_ReadAutoOrderBot_Call {
+func (_c *MockAutoOrderBotReader_GetAutoOrderBot_Call) Run(run func(executionContext context.Context, strategyBotID uint, symbol string)) *MockAutoOrderBotReader_GetAutoOrderBot_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1632,12 +1632,12 @@ func (_c *MockAutoOrderBotReader_ReadAutoOrderBot_Call) Run(run func(executionCo
 	return _c
 }
 
-func (_c *MockAutoOrderBotReader_ReadAutoOrderBot_Call) Return(autoOrderBotVo AutoOrderBotVo, err error) *MockAutoOrderBotReader_ReadAutoOrderBot_Call {
+func (_c *MockAutoOrderBotReader_GetAutoOrderBot_Call) Return(autoOrderBotVo AutoOrderBotVo, err error) *MockAutoOrderBotReader_GetAutoOrderBot_Call {
 	_c.Call.Return(autoOrderBotVo, err)
 	return _c
 }
 
-func (_c *MockAutoOrderBotReader_ReadAutoOrderBot_Call) RunAndReturn(run func(executionContext context.Context, strategyBotID uint, symbol string) (AutoOrderBotVo, error)) *MockAutoOrderBotReader_ReadAutoOrderBot_Call {
+func (_c *MockAutoOrderBotReader_GetAutoOrderBot_Call) RunAndReturn(run func(executionContext context.Context, strategyBotID uint, symbol string) (AutoOrderBotVo, error)) *MockAutoOrderBotReader_GetAutoOrderBot_Call {
 	_c.Call.Return(run)
 	return _c
 }

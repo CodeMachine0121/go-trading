@@ -19,12 +19,12 @@ func NewContractTradingSymbolHandler(
 	}
 }
 
-// ListContractTradingSymbols handles GET /contract-trading-symbols.
-func (contractTradingSymbolHandler *ContractTradingSymbolHandler) ListContractTradingSymbols(
+// List handles GET /contract-trading-symbols.
+func (contractTradingSymbolHandler *ContractTradingSymbolHandler) List(
 	ginContext *gin.Context,
 ) {
 	contractTradingSymbolDtos, findError := contractTradingSymbolHandler.
-		contractTradingSymbolUseCase.ListContractTradingSymbols(ginContext.Request.Context())
+		contractTradingSymbolUseCase.List(ginContext.Request.Context())
 	if findError != nil {
 		ginContext.JSON(http.StatusBadGateway, gin.H{"message": findError.Error()})
 

@@ -87,8 +87,8 @@ func (connectorAuthorizationUseCase *ConnectorAuthorizationUseCase) RegisterConn
 	return savedClient.ToDto(), nil
 }
 
-// StartConnectorAuthorization refuses outright while the connector or its address is untrusted, and only then may send the browser back with an error.
-func (connectorAuthorizationUseCase *ConnectorAuthorizationUseCase) StartConnectorAuthorization(
+// Start refuses outright while the connector or its address is untrusted, and only then may send the browser back with an error.
+func (connectorAuthorizationUseCase *ConnectorAuthorizationUseCase) Start(
 	executionContext context.Context, startDto ConnectorAuthorizationStartDto,
 ) (ConnectorAuthorizationRedirectDto, error) {
 	connectorClient, findError := connectorAuthorizationUseCase.connectorClientRepository.FindByClientIdentifier(
@@ -125,7 +125,7 @@ func (connectorAuthorizationUseCase *ConnectorAuthorizationUseCase) StartConnect
 	return connectorAuthorizationUseCase.authorizationPolicy.ConsentRedirect(requestIdentifier.Value), nil
 }
 
-func (connectorAuthorizationUseCase *ConnectorAuthorizationUseCase) GetConnectorAuthorizationRequest(
+func (connectorAuthorizationUseCase *ConnectorAuthorizationUseCase) GetRequest(
 	executionContext context.Context, requestIdentifier string,
 ) (ConnectorAuthorizationRequestDto, error) {
 	authorizationRequest, openError := connectorAuthorizationUseCase.openAuthorizationRequest(
@@ -146,8 +146,8 @@ func (connectorAuthorizationUseCase *ConnectorAuthorizationUseCase) GetConnector
 	return authorizationRequest.ToDto(connectorClient.ClientName), nil
 }
 
-// ApproveConnectorAuthorization issues a single-use code bound to the user; the code and the decision are written together so neither survives alone.
-func (connectorAuthorizationUseCase *ConnectorAuthorizationUseCase) ApproveConnectorAuthorization(
+// Approve issues a single-use code bound to the user; the code and the decision are written together so neither survives alone.
+func (connectorAuthorizationUseCase *ConnectorAuthorizationUseCase) Approve(
 	executionContext context.Context, requestIdentifier string, userID uint,
 ) (ConnectorAuthorizationRedirectDto, error) {
 	authorizationRequest, openError := connectorAuthorizationUseCase.openAuthorizationRequest(
@@ -180,7 +180,7 @@ func (connectorAuthorizationUseCase *ConnectorAuthorizationUseCase) ApproveConne
 	return approvalRedirect, nil
 }
 
-func (connectorAuthorizationUseCase *ConnectorAuthorizationUseCase) DenyConnectorAuthorization(
+func (connectorAuthorizationUseCase *ConnectorAuthorizationUseCase) Deny(
 	executionContext context.Context, requestIdentifier string,
 ) (ConnectorAuthorizationRedirectDto, error) {
 	authorizationRequest, openError := connectorAuthorizationUseCase.openAuthorizationRequest(

@@ -89,7 +89,7 @@ func (screening symbolScreening) replay(
 ) ([]backtest.ContractBacktestResultDto, error) {
 	results := []backtest.ContractBacktestResultDto{}
 	for _, request := range screening.period.ReplayRequests(marketData.Symbol()) {
-		result, replayError := screening.contractBacktestUseCase.RunContractBacktestOn(
+		result, replayError := screening.contractBacktestUseCase.RunOn(
 			screeningContext, request, marketData.ReplayInput(), nil)
 		if replayError != nil {
 			return nil, replayError

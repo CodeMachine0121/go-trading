@@ -30,6 +30,6 @@ type ITradingStrategyRepository interface {
 
 // IStrategyBotReferenceReader tells which strategy bots still follow a trading strategy.
 type IStrategyBotReferenceReader interface {
-	// ReadReferencesTo counts every bot following the trading strategy and names the running ones.
-	ReadReferencesTo(executionContext context.Context, tradingStrategyID uint) (TradingStrategyReferencesDto, error)
+	// GetReferencesTo counts every bot following the trading strategy and names the running ones.
+	GetReferencesTo(executionContext context.Context, tradingStrategyID uint) (TradingStrategyReferencesDto, error)
 }

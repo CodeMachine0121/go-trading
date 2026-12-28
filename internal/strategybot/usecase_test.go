@@ -204,7 +204,7 @@ func TestStrategyBotUseCaseCreateChecksTheNamedTradingStrategyIsThisPersons(t *t
 			return storedBot(strategybot.StrategyBotStopped), nil
 		}).Once()
 
-	botDto, createError := underTest.strategyBotUseCase.CreateStrategyBot(
+	botDto, createError := underTest.strategyBotUseCase.Create(
 		context.Background(), strategyBotOwnerID, aBotWrite())
 
 	require.NoError(t, createError)
@@ -221,7 +221,7 @@ func TestStrategyBotUseCaseCreateRefusesATradingStrategyThisPersonCannotSee(t *t
 			ID: botsTradingStrategyID, OwnerID: strategyBotStrangerID, Name: "別人的",
 		}, nil).Once()
 
-	_, createError := underTest.strategyBotUseCase.CreateStrategyBot(
+	_, createError := underTest.strategyBotUseCase.Create(
 		context.Background(), strategyBotOwnerID, aBotWrite())
 
 	// Same error as a missing one, so the field cannot probe for other people's strategies.
@@ -234,12 +234,12 @@ func TestStrategyBotUseCaseReadsAndListsOnlyThisPersonsBots(t *testing.T) {
 	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
 		Return(storedBot(strategybot.StrategyBotStopped), nil).Times(2)
 
-	botDto, getError := underTest.strategyBotUseCase.GetStrategyBot(
+	botDto, getError := underTest.strategyBotUseCase.Get(
 		context.Background(), strategyBotOwnerID, strategyBotID)
 	require.NoError(t, getError)
 	assert.Equal(t, "早盤突破", botDto.Name)
 
-	_, strangerError := underTest.strategyBotUseCase.GetStrategyBot(
+	_, strangerError := underTest.strategyBotUseCase.Get(
 		context.Background(), strategyBotStrangerID, strategyBotID)
 
 	require.ErrorIs(t, strangerError, strategybot.ErrStrategyBotNotFound)
@@ -252,7 +252,7 @@ func TestStrategyBotUseCaseListHandsBackAnEmptyListRatherThanARefusal(t *testing
 		ListByOwner(mock.Anything, strategyBotOwnerID).
 		Return([]strategybot.StrategyBot{}, nil).Once()
 
-	botDtos, listError := underTest.strategyBotUseCase.ListStrategyBots(
+	botDtos, listError := underTest.strategyBotUseCase.List(
 		context.Background(), strategyBotOwnerID, "")
 
 	require.NoError(t, listError)
@@ -269,7 +269,7 @@ func TestStrategyBotUseCaseUpdateRefusesWhileTheBotIsRunning(t *testing.T) {
 	writeDto := aBotWrite()
 	writeDto.ID = strategyBotID
 
-	_, updateError := underTest.strategyBotUseCase.UpdateStrategyBot(
+	_, updateError := underTest.strategyBotUseCase.Update(
 		context.Background(), strategyBotOwnerID, writeDto)
 
 	// A round in flight could not say which version it used, so a running bot must be stopped first.
@@ -283,7 +283,7 @@ func TestStrategyBotUseCaseDeleteDoesNotAskForAStopFirst(t *testing.T) {
 		Return(storedBot(strategybot.StrategyBotRunning), nil).Once()
 	underTest.strategyBotRepository.EXPECT().Delete(mock.Anything, strategyBotID).Return(nil).Once()
 
-	assert.NoError(t, underTest.strategyBotUseCase.DeleteStrategyBot(
+	assert.NoError(t, underTest.strategyBotUseCase.Delete(
 		context.Background(), strategyBotOwnerID, strategyBotID))
 }
 
@@ -294,7 +294,7 @@ func TestStrategyBotUseCaseDeleteKeepsABotWhoseEntryOrderStillRests(t *testing.T
 		Return(storedBot(strategybot.StrategyBotRunning), nil).Once()
 	// No Delete expectation: deleting fails the test.
 
-	deleteError := underTest.strategyBotUseCase.DeleteStrategyBot(
+	deleteError := underTest.strategyBotUseCase.Delete(
 		context.Background(), strategyBotOwnerID, strategyBotID)
 
 	require.ErrorIs(t, deleteError, strategybot.ErrStrategyBotAutoOrderEntryOutstanding)
@@ -307,7 +307,7 @@ func TestStrategyBotUseCaseDeleteReportsEntryOrdersThatCannotBeRead(t *testing.T
 	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
 		Return(storedBot(strategybot.StrategyBotStopped), nil).Once()
 
-	deleteError := underTest.strategyBotUseCase.DeleteStrategyBot(
+	deleteError := underTest.strategyBotUseCase.Delete(
 		context.Background(), strategyBotOwnerID, strategyBotID)
 
 	require.Error(t, deleteError)
@@ -325,7 +325,7 @@ func TestStrategyBotUseCaseStartRefusesWithNowhereToBeSpokenTo(t *testing.T) {
 	underTest.strategyBotRepository.EXPECT().
 		CountRunningByOwner(mock.Anything, strategyBotOwnerID).Return(0, nil).Once()
 
-	_, startError := underTest.strategyBotUseCase.StartStrategyBot(
+	_, startError := underTest.strategyBotUseCase.Start(
 		context.Background(), strategyBotOwnerID, strategyBotID)
 
 	require.ErrorIs(t, startError, strategybot.ErrStrategyBotDeliveryNotConfigured)
@@ -342,7 +342,7 @@ func TestStrategyBotUseCaseStartRefusesAtTheRunningLimitWithoutStoppingAnything(
 	underTest.strategyBotRepository.EXPECT().
 		CountRunningByOwner(mock.Anything, strategyBotOwnerID).Return(10, nil).Once()
 
-	_, startError := underTest.strategyBotUseCase.StartStrategyBot(
+	_, startError := underTest.strategyBotUseCase.Start(
 		context.Background(), strategyBotOwnerID, strategyBotID)
 
 	require.ErrorIs(t, startError, strategybot.ErrStrategyBotRunningLimitReached)
@@ -372,7 +372,7 @@ func TestStrategyBotUseCaseStartPutsTheBotToWorkDueImmediately(t *testing.T) {
 			return nil
 		}).Once()
 
-	botDto, startError := underTest.strategyBotUseCase.StartStrategyBot(
+	botDto, startError := underTest.strategyBotUseCase.Start(
 		context.Background(), strategyBotOwnerID, strategyBotID)
 
 	require.NoError(t, startError)
@@ -390,7 +390,7 @@ func TestStrategyBotUseCaseStartingAlreadyRunningChangesNothing(t *testing.T) {
 		Return(telegramdelivery.TelegramDelivery{UserID: strategyBotOwnerID}, nil).Once()
 	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).Return(running, nil).Maybe()
 
-	botDto, startError := underTest.strategyBotUseCase.StartStrategyBot(
+	botDto, startError := underTest.strategyBotUseCase.Start(
 		context.Background(), strategyBotOwnerID, strategyBotID)
 
 	require.NoError(t, startError)
@@ -407,7 +407,7 @@ func TestStrategyBotUseCaseStoppingAnAlreadyStoppedBotIsNotAFailure(t *testing.T
 	underTest.strategyBotRepository.EXPECT().
 		UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 
-	botDto, stopError := underTest.strategyBotUseCase.StopStrategyBot(
+	botDto, stopError := underTest.strategyBotUseCase.Stop(
 		context.Background(), strategyBotOwnerID, strategyBotID)
 
 	require.NoError(t, stopError)
@@ -420,7 +420,7 @@ func TestStrategyBotUseCaseStopRefusesToTouchSomebodyElsesBot(t *testing.T) {
 	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
 		Return(storedBot(strategybot.StrategyBotRunning), nil).Once()
 
-	_, stopError := underTest.strategyBotUseCase.StopStrategyBot(
+	_, stopError := underTest.strategyBotUseCase.Stop(
 		context.Background(), strategyBotStrangerID, strategyBotID)
 
 	require.ErrorIs(t, stopError, strategybot.ErrStrategyBotNotFound)
@@ -439,7 +439,7 @@ func TestStrategyBotUseCaseReportsStorageThatCouldNotAnswer(t *testing.T) {
 					Return(strategybot.StrategyBot{}, errors.New("the database went away")).Once()
 			},
 			act: func(underTest strategyBotUseCaseUnderTest) error {
-				return underTest.strategyBotUseCase.DeleteStrategyBot(
+				return underTest.strategyBotUseCase.Delete(
 					context.Background(), strategyBotOwnerID, strategyBotID)
 			},
 		},
@@ -451,7 +451,7 @@ func TestStrategyBotUseCaseReportsStorageThatCouldNotAnswer(t *testing.T) {
 					Return(nil, errors.New("the database went away")).Once()
 			},
 			act: func(underTest strategyBotUseCaseUnderTest) error {
-				_, listError := underTest.strategyBotUseCase.ListStrategyBots(
+				_, listError := underTest.strategyBotUseCase.List(
 					context.Background(), strategyBotOwnerID, "")
 
 				return listError
@@ -465,7 +465,7 @@ func TestStrategyBotUseCaseReportsStorageThatCouldNotAnswer(t *testing.T) {
 					Return(telegramdelivery.TelegramDelivery{}, errors.New("the database went away")).Once()
 			},
 			act: func(underTest strategyBotUseCaseUnderTest) error {
-				_, startError := underTest.strategyBotUseCase.StartStrategyBot(
+				_, startError := underTest.strategyBotUseCase.Start(
 					context.Background(), strategyBotOwnerID, strategyBotID)
 
 				return startError
@@ -484,7 +484,7 @@ func TestStrategyBotUseCaseReportsStorageThatCouldNotAnswer(t *testing.T) {
 					Return(0, errors.New("the database went away")).Once()
 			},
 			act: func(underTest strategyBotUseCaseUnderTest) error {
-				_, startError := underTest.strategyBotUseCase.StartStrategyBot(
+				_, startError := underTest.strategyBotUseCase.Start(
 					context.Background(), strategyBotOwnerID, strategyBotID)
 
 				return startError
@@ -505,7 +505,7 @@ func TestStrategyBotUseCaseReportsStorageThatCouldNotAnswer(t *testing.T) {
 					Return(errors.New("the database went away")).Once()
 			},
 			act: func(underTest strategyBotUseCaseUnderTest) error {
-				_, startError := underTest.strategyBotUseCase.StartStrategyBot(
+				_, startError := underTest.strategyBotUseCase.Start(
 					context.Background(), strategyBotOwnerID, strategyBotID)
 
 				return startError
@@ -521,7 +521,7 @@ func TestStrategyBotUseCaseReportsStorageThatCouldNotAnswer(t *testing.T) {
 					Return(errors.New("the database went away")).Once()
 			},
 			act: func(underTest strategyBotUseCaseUnderTest) error {
-				_, stopError := underTest.strategyBotUseCase.StopStrategyBot(
+				_, stopError := underTest.strategyBotUseCase.Stop(
 					context.Background(), strategyBotOwnerID, strategyBotID)
 
 				return stopError
@@ -535,7 +535,7 @@ func TestStrategyBotUseCaseReportsStorageThatCouldNotAnswer(t *testing.T) {
 					Return(strategybot.StrategyBot{}, errors.New("the database went away")).Once()
 			},
 			act: func(underTest strategyBotUseCaseUnderTest) error {
-				_, createError := underTest.strategyBotUseCase.CreateStrategyBot(
+				_, createError := underTest.strategyBotUseCase.Create(
 					context.Background(), strategyBotOwnerID, aBotWrite())
 
 				return createError
@@ -551,7 +551,7 @@ func TestStrategyBotUseCaseReportsStorageThatCouldNotAnswer(t *testing.T) {
 			act: func(underTest strategyBotUseCaseUnderTest) error {
 				writeDto := aBotWrite()
 				writeDto.ID = strategyBotID
-				_, updateError := underTest.strategyBotUseCase.UpdateStrategyBot(
+				_, updateError := underTest.strategyBotUseCase.Update(
 					context.Background(), strategyBotOwnerID, writeDto)
 
 				return updateError
@@ -569,7 +569,7 @@ func TestStrategyBotUseCaseReportsStorageThatCouldNotAnswer(t *testing.T) {
 			act: func(underTest strategyBotUseCaseUnderTest) error {
 				writeDto := aBotWrite()
 				writeDto.ID = strategyBotID
-				_, updateError := underTest.strategyBotUseCase.UpdateStrategyBot(
+				_, updateError := underTest.strategyBotUseCase.Update(
 					context.Background(), strategyBotOwnerID, writeDto)
 
 				return updateError
@@ -599,7 +599,7 @@ func TestStrategyBotUseCaseRewriteRefusesATradingStrategyThisPersonCannotSee(t *
 	writeDto := aBotWrite()
 	writeDto.ID = strategyBotID
 
-	_, updateError := underTest.strategyBotUseCase.UpdateStrategyBot(
+	_, updateError := underTest.strategyBotUseCase.Update(
 		context.Background(), strategyBotOwnerID, writeDto)
 
 	require.ErrorIs(t, updateError, tradingstrategy.ErrTradingStrategyNotFound)
@@ -618,7 +618,7 @@ func TestStrategyBotUseCaseTellsItsOwnerWhenABotStartsAndStops(t *testing.T) {
 	underTest.strategyBotRepository.EXPECT().
 		UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 
-	_, startError := underTest.strategyBotUseCase.StartStrategyBot(
+	_, startError := underTest.strategyBotUseCase.Start(
 		context.Background(), strategyBotOwnerID, strategyBotID)
 
 	require.NoError(t, startError)
@@ -634,7 +634,7 @@ func TestStrategyBotUseCaseSaysNothingWhenTheButtonChangedNothing(t *testing.T) 
 		Return(telegramdelivery.TelegramDelivery{UserID: strategyBotOwnerID}, nil).Maybe()
 	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
 		Return(storedBot(strategybot.StrategyBotRunning), nil).Once()
-	_, startError := underTest.strategyBotUseCase.StartStrategyBot(
+	_, startError := underTest.strategyBotUseCase.Start(
 		context.Background(), strategyBotOwnerID, strategyBotID)
 
 	require.NoError(t, startError)
@@ -651,7 +651,7 @@ func TestStrategyBotUseCaseStopsEvenWhenItCannotSaySo(t *testing.T) {
 	underTest.strategyBotRepository.EXPECT().
 		UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 
-	stoppedBot, stopError := underTest.strategyBotUseCase.StopStrategyBot(
+	stoppedBot, stopError := underTest.strategyBotUseCase.Stop(
 		context.Background(), strategyBotOwnerID, strategyBotID)
 
 	require.NoError(t, stopError)
@@ -664,7 +664,7 @@ func TestStrategyBotUseCaseQueuesWhatABotSaysAboutItselfForAnHour(t *testing.T) 
 		Return(storedBot(strategybot.StrategyBotRunning), nil).Once()
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 
-	_, stopError := underTest.strategyBotUseCase.StopStrategyBot(
+	_, stopError := underTest.strategyBotUseCase.Stop(
 		context.Background(), strategyBotOwnerID, strategyBotID)
 
 	require.NoError(t, stopError)
@@ -721,7 +721,7 @@ func TestStrategyBotUseCaseCreateRefusesBorrowing(t *testing.T) {
 	writeDto.PositionPlan = strategybot.PositionPlanSettingsDto{Capital: decimal.NewFromInt(150)}
 	writeDto.DeclaredLeverage = decimal.RequireFromString("1.8")
 
-	_, createError := underTest.strategyBotUseCase.CreateStrategyBot(
+	_, createError := underTest.strategyBotUseCase.Create(
 		context.Background(), strategyBotOwnerID, writeDto)
 
 	require.Error(t, createError)
@@ -783,7 +783,7 @@ func TestStrategyBotUseCaseRewritesTheListOfWatchedSymbols(t *testing.T) {
 			writeDto.ID = strategyBotID
 			writeDto.Symbols = testCase.writtenSymbols
 
-			_, updateError := underTest.strategyBotUseCase.UpdateStrategyBot(
+			_, updateError := underTest.strategyBotUseCase.Update(
 				context.Background(), strategyBotOwnerID, writeDto)
 
 			if testCase.expectedRefusal == nil {
@@ -814,7 +814,7 @@ func TestStrategyBotUseCaseStartRevivesEveryWatchedSymbolButKeepsWhatAutoOrdersO
 			return nil
 		}).Once()
 
-	_, startError := underTest.strategyBotUseCase.StartStrategyBot(context.Background(), strategyBotOwnerID, strategyBotID)
+	_, startError := underTest.strategyBotUseCase.Start(context.Background(), strategyBotOwnerID, strategyBotID)
 
 	require.NoError(t, startError)
 	for _, watchedSymbol := range started.WatchedSymbols {
@@ -839,7 +839,7 @@ func TestStrategyBotUseCaseKeepsTheSymbolsWhenItCannotTellWhetherOneIsDone(t *te
 	writeDto := aBotWrite()
 	writeDto.ID = strategyBotID
 
-	_, updateError := underTest.strategyBotUseCase.UpdateStrategyBot(context.Background(), strategyBotOwnerID, writeDto)
+	_, updateError := underTest.strategyBotUseCase.Update(context.Background(), strategyBotOwnerID, writeDto)
 
 	require.ErrorIs(t, updateError, *underTest.autoOrderReadFailure)
 }
@@ -855,7 +855,7 @@ func TestStrategyBotUseCaseKeepsTheSymbolsWhenTheBotCannotBeHeld(t *testing.T) {
 	writeDto := aBotWrite()
 	writeDto.ID = strategyBotID
 
-	_, updateError := underTest.strategyBotUseCase.UpdateStrategyBot(context.Background(), strategyBotOwnerID, writeDto)
+	_, updateError := underTest.strategyBotUseCase.Update(context.Background(), strategyBotOwnerID, writeDto)
 
 	require.ErrorIs(t, updateError, lockFailure)
 }
@@ -897,7 +897,7 @@ func TestStrategyBotUseCaseRefusesAContractBotWhenAnyOfItsSymbolsCannotBeTraded(
 			writeDto.Symbols = []string{"BTCUSDT", "DOGEUSDT"}
 			writeDto.DeclaredLeverage = decimal.NewFromInt(50)
 
-			_, createError := underTest.strategyBotUseCase.CreateStrategyBot(
+			_, createError := underTest.strategyBotUseCase.Create(
 				context.Background(), strategyBotOwnerID, writeDto)
 
 			require.ErrorIs(t, createError, strategybot.ErrStrategyBotValidation)
@@ -917,7 +917,7 @@ func TestStrategyBotUseCaseRefusesARewriteOfABotStartedMeanwhile(t *testing.T) {
 	writeDto := aBotWrite()
 	writeDto.ID = strategyBotID
 
-	_, updateError := underTest.strategyBotUseCase.UpdateStrategyBot(context.Background(), strategyBotOwnerID, writeDto)
+	_, updateError := underTest.strategyBotUseCase.Update(context.Background(), strategyBotOwnerID, writeDto)
 
 	require.ErrorIs(t, updateError, strategybot.ErrStrategyBotRunning)
 }

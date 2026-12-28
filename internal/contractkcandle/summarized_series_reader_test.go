@@ -43,7 +43,7 @@ func newSummarizedContractSeriesUnderTest(t *testing.T) summarizedContractSeries
 func (underTest summarizedContractSeriesUnderTest) series(
 	t *testing.T, interval string, startTime time.Time, endTime time.Time,
 ) (ContractKCandleSeriesDto, error) {
-	return underTest.useCase.GetContractKCandleSeries(t.Context(), kcandle.KCandleSeriesQueryDto{
+	return underTest.useCase.GetSeries(t.Context(), kcandle.KCandleSeriesQueryDto{
 		Symbol: "BTCUSDT", StartTime: startTime, EndTime: endTime, Interval: interval,
 	})
 }
@@ -495,7 +495,7 @@ func TestContractSummaryFlightCoalescesConcurrentDifferentIntervals(t *testing.T
 
 	go func() {
 		defer waitGroup.Done()
-		dailySeries, dailyErr = contractUseCase.GetContractKCandleSeries(t.Context(), kcandle.KCandleSeriesQueryDto{
+		dailySeries, dailyErr = contractUseCase.GetSeries(t.Context(), kcandle.KCandleSeriesQueryDto{
 			Symbol: "BTCUSDT", StartTime: octoberDay(11), EndTime: octoberDay(12), Interval: "1d",
 		})
 	}()
@@ -504,7 +504,7 @@ func TestContractSummaryFlightCoalescesConcurrentDifferentIntervals(t *testing.T
 
 	go func() {
 		defer waitGroup.Done()
-		fourHourSeries, fourHourErr = contractUseCase.GetContractKCandleSeries(t.Context(), kcandle.KCandleSeriesQueryDto{
+		fourHourSeries, fourHourErr = contractUseCase.GetSeries(t.Context(), kcandle.KCandleSeriesQueryDto{
 			Symbol: "BTCUSDT", StartTime: octoberDay(11), EndTime: octoberDay(12), Interval: "4h",
 		})
 	}()

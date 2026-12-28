@@ -26,8 +26,8 @@ func NewIndicatorCalculationUseCase(
 	}
 }
 
-// CalculateIndicator runs either the named strategy script (through the visibility gates) or the caller's own algorithm over spot K candles.
-func (indicatorCalculationUseCase *IndicatorCalculationUseCase) CalculateIndicator(
+// Calculate runs either the named strategy script (through the visibility gates) or the caller's own algorithm over spot K candles.
+func (indicatorCalculationUseCase *IndicatorCalculationUseCase) Calculate(
 	executionContext context.Context,
 	viewerID uint,
 	runSubjectDto strategyscript.RunSubjectDto,
@@ -39,14 +39,14 @@ func (indicatorCalculationUseCase *IndicatorCalculationUseCase) CalculateIndicat
 		return IndicatorCalculationResultDto{}, resolveError
 	}
 
-	resultDto, calculateError := indicatorCalculationUseCase.spotIndicatorCalculationUseCase.CalculateIndicator(
+	resultDto, calculateError := indicatorCalculationUseCase.spotIndicatorCalculationUseCase.Calculate(
 		executionContext, runnableRequestDto)
 
 	return resultDto, authorship.AttributeFailure(calculateError)
 }
 
-// CalculateContractIndicator is CalculateIndicator over perpetual contract bars.
-func (indicatorCalculationUseCase *IndicatorCalculationUseCase) CalculateContractIndicator(
+// CalculateContract is Calculate over perpetual contract bars.
+func (indicatorCalculationUseCase *IndicatorCalculationUseCase) CalculateContract(
 	executionContext context.Context,
 	viewerID uint,
 	runSubjectDto strategyscript.RunSubjectDto,
@@ -59,7 +59,7 @@ func (indicatorCalculationUseCase *IndicatorCalculationUseCase) CalculateContrac
 	}
 
 	resultDto, calculateError := indicatorCalculationUseCase.contractIndicatorCalculationUseCase.
-		CalculateContractIndicator(executionContext, runnableRequestDto)
+		Calculate(executionContext, runnableRequestDto)
 
 	return resultDto, authorship.AttributeFailure(calculateError)
 }
@@ -80,7 +80,7 @@ func (indicatorCalculationUseCase *IndicatorCalculationUseCase) resolveRunnable(
 	runnableStrategyScriptDto := runSubjectDomain.ToRunnableDto()
 
 	if strategyScriptID, namesAStrategyScript := runSubjectDomain.NamedStrategyScriptID(); namesAStrategyScript {
-		resolved, resolveError := indicatorCalculationUseCase.strategyScriptAccessUseCase.ResolveRunnableStrategyScript(
+		resolved, resolveError := indicatorCalculationUseCase.strategyScriptAccessUseCase.ResolveRunnable(
 			executionContext, viewerID, strategyScriptID)
 		if resolveError != nil {
 			return IndicatorCalculationRequestDto{}, strategyscript.StrategyScriptAuthorshipDomain{}, resolveError

@@ -178,7 +178,7 @@ func TestMaintenanceMarginTiersReadBack(t *testing.T) {
 			{Symbol: "BTCUSDT", Tier: 2, NotionalCap: decimal.RequireFromString("250000"), ConfirmedAt: ladderConfirmedAt},
 		}, nil).Once()
 
-	tiers, findError := underTest.useCase.GetTiers(t.Context(), " btcusdt ")
+	tiers, findError := underTest.useCase.List(t.Context(), " btcusdt ")
 
 	require.NoError(t, findError)
 	require.Len(t, tiers, 2)
@@ -190,7 +190,7 @@ func TestMaintenanceMarginTiersReadBack(t *testing.T) {
 func TestMaintenanceMarginTiersRefuseAQueryWithoutAContract(t *testing.T) {
 	underTest := newMarginTierUseCaseUnderTest(t)
 
-	_, findError := underTest.useCase.GetTiers(t.Context(), " ")
+	_, findError := underTest.useCase.List(t.Context(), " ")
 
 	assert.ErrorIs(t, findError, ErrContractMaintenanceMarginTierValidation)
 	assert.ErrorContains(t, findError, "必須指定交易標的")
@@ -200,7 +200,7 @@ func TestMaintenanceMarginTiersPassAStorageFailureOn(t *testing.T) {
 	underTest := newMarginTierUseCaseUnderTest(t)
 	underTest.tierRepository.EXPECT().ListBySymbol(mock.Anything, "BTCUSDT").Return(nil, errStorageUnreachable).Once()
 
-	_, findError := underTest.useCase.GetTiers(t.Context(), "BTCUSDT")
+	_, findError := underTest.useCase.List(t.Context(), "BTCUSDT")
 
 	assert.ErrorIs(t, findError, errStorageUnreachable)
 }

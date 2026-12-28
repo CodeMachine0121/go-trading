@@ -29,8 +29,8 @@ func NewStrategyScriptUseCase(
 	}
 }
 
-// CreateStrategyScript saves a new script, refusing one that breaks a rule (including having no owner) before anything is written.
-func (strategyScriptUseCase *StrategyScriptUseCase) CreateStrategyScript(
+// Create saves a new script, refusing one that breaks a rule (including having no owner) before anything is written.
+func (strategyScriptUseCase *StrategyScriptUseCase) Create(
 	executionContext context.Context, writeDto StrategyScriptWriteDto,
 ) (StrategyScriptDto, error) {
 	strategyScriptDomain, validationError := NewStrategyScriptDomain(writeDto)
@@ -46,8 +46,8 @@ func (strategyScriptUseCase *StrategyScriptUseCase) CreateStrategyScript(
 	return savedStrategyScript.ToDto(), nil
 }
 
-// ListAvailableStrategyScripts splits the viewer's scripts into their own work and their marketplace copies.
-func (strategyScriptUseCase *StrategyScriptUseCase) ListAvailableStrategyScripts(
+// ListAvailable splits the viewer's scripts into their own work and their marketplace copies.
+func (strategyScriptUseCase *StrategyScriptUseCase) ListAvailable(
 	executionContext context.Context, viewerID uint,
 ) (AvailableStrategyScriptsDto, error) {
 	ownStrategyScripts, ownError := strategyScriptUseCase.strategyScriptRepository.ListByOwner(executionContext, viewerID)
@@ -69,10 +69,10 @@ func (strategyScriptUseCase *StrategyScriptUseCase) ListAvailableStrategyScripts
 	return AvailableStrategyScriptsDto{Mine: mine, Adopted: adopted}, nil
 }
 
-// UpdateStrategyScript rewrites a script under the create rules; a published script is rewritten too, since publishing
+// Update rewrites a script under the create rules; a published script is rewritten too, since publishing
 // shares the algorithm rather than a frozen copy. It refuses while any of the owner's running bots uses the script, naming
 // them, for the same reason a followed trading strategy is refused; stopped bots pick up the new version on next start.
-func (strategyScriptUseCase *StrategyScriptUseCase) UpdateStrategyScript(
+func (strategyScriptUseCase *StrategyScriptUseCase) Update(
 	executionContext context.Context, writeDto StrategyScriptWriteDto,
 ) (StrategyScriptDto, error) {
 	// Refuse an ID-less rewrite here instead of relying on what the ORM does with a write that names no row.
@@ -87,7 +87,7 @@ func (strategyScriptUseCase *StrategyScriptUseCase) UpdateStrategyScript(
 		return StrategyScriptDto{}, ownershipError
 	}
 
-	references, referencesError := strategyScriptUseCase.strategyBotReferenceReader.ReadReferencesToStrategyScript(
+	references, referencesError := strategyScriptUseCase.strategyBotReferenceReader.GetReferencesToStrategyScript(
 		executionContext, writeDto.OwnerID, writeDto.ID)
 	if referencesError != nil {
 		return StrategyScriptDto{}, referencesError
@@ -110,9 +110,9 @@ func (strategyScriptUseCase *StrategyScriptUseCase) UpdateStrategyScript(
 	return updatedStrategyScript.ToDto(), nil
 }
 
-// InspectStrategyScriptRewrite applies the rewrite's rules without writing and says how many bots use the script;
+// InspectRewrite applies the rewrite's rules without writing and says how many bots use the script;
 // running bots are not refused here, since the owner can stop them before the rewrite is carried out.
-func (strategyScriptUseCase *StrategyScriptUseCase) InspectStrategyScriptRewrite(
+func (strategyScriptUseCase *StrategyScriptUseCase) InspectRewrite(
 	executionContext context.Context, writeDto StrategyScriptWriteDto,
 ) (RewriteTargetDto, error) {
 	if writeDto.ID == 0 {
@@ -124,7 +124,7 @@ func (strategyScriptUseCase *StrategyScriptUseCase) InspectStrategyScriptRewrite
 		return RewriteTargetDto{}, rewriteError
 	}
 
-	references, referencesError := strategyScriptUseCase.strategyBotReferenceReader.ReadReferencesToStrategyScript(
+	references, referencesError := strategyScriptUseCase.strategyBotReferenceReader.GetReferencesToStrategyScript(
 		executionContext, writeDto.OwnerID, writeDto.ID)
 	if referencesError != nil {
 		return RewriteTargetDto{}, referencesError
@@ -154,19 +154,19 @@ func (strategyScriptUseCase *StrategyScriptUseCase) preparedRewrite(
 	return existingStrategyScript, rewrittenStrategyScript, rewriteError
 }
 
-// SwitchStrategyScriptUsage moves the viewer's script, marketplace copies included, to the other usage; switching to the
+// SwitchUsage moves the viewer's script, marketplace copies included, to the other usage; switching to the
 // usage it has changes nothing, and a switch to the chart is refused while anything computes with the script.
-func (strategyScriptUseCase *StrategyScriptUseCase) SwitchStrategyScriptUsage(
+func (strategyScriptUseCase *StrategyScriptUseCase) SwitchUsage(
 	executionContext context.Context, viewerID uint, id uint, requestedUsage string,
 ) (StrategyScriptDto, error) {
 	tradingStrategyNames, tradingStrategyError := strategyScriptUseCase.tradingStrategyNameReader.
-		ReadNamesUsingStrategyScript(executionContext, id)
+		ListNamesUsingStrategyScript(executionContext, id)
 	if tradingStrategyError != nil {
 		return StrategyScriptDto{}, tradingStrategyError
 	}
 
 	screeningProfileNames, screeningProfileError := strategyScriptUseCase.symbolScreeningProfileNameReader.
-		ReadNamesUsingStrategyScript(executionContext, id)
+		ListNamesUsingStrategyScript(executionContext, id)
 	if screeningProfileError != nil {
 		return StrategyScriptDto{}, screeningProfileError
 	}
@@ -202,8 +202,8 @@ func (strategyScriptUseCase *StrategyScriptUseCase) SwitchStrategyScriptUsage(
 	return switchedStrategyScript.ToDto(), nil
 }
 
-// DeleteStrategyScript removes the viewer's script along with its marketplace listing; copies others adopted stay.
-func (strategyScriptUseCase *StrategyScriptUseCase) DeleteStrategyScript(
+// Delete removes the viewer's script along with its marketplace listing; copies others adopted stay.
+func (strategyScriptUseCase *StrategyScriptUseCase) Delete(
 	executionContext context.Context, viewerID uint, id uint,
 ) error {
 	if _, ownershipError := strategyScriptUseCase.requireOwnership(

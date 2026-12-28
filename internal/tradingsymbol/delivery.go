@@ -41,9 +41,9 @@ func Register(router gin.IRouter, deps Deps) Feature {
 	}
 
 	router.GET("/trading-symbols", deps.RequiresSignIn,
-		NewTradingSymbolHandler(feature.UseCase).ListTradingSymbols)
+		NewTradingSymbolHandler(feature.UseCase).List)
 	router.GET("/contract-trading-symbols", deps.RequiresSignIn,
-		NewContractTradingSymbolHandler(feature.ContractUseCase).ListContractTradingSymbols)
+		NewContractTradingSymbolHandler(feature.ContractUseCase).List)
 
 	return feature
 }
@@ -58,9 +58,9 @@ func NewTradingSymbolHandler(
 	return &TradingSymbolHandler{tradingSymbolUseCase: tradingSymbolUseCase}
 }
 
-// ListTradingSymbols handles GET /trading-symbols.
-func (tradingSymbolHandler *TradingSymbolHandler) ListTradingSymbols(ginContext *gin.Context) {
-	tradingSymbolDtos, err := tradingSymbolHandler.tradingSymbolUseCase.ListTradingSymbols(ginContext.Request.Context())
+// List handles GET /trading-symbols.
+func (tradingSymbolHandler *TradingSymbolHandler) List(ginContext *gin.Context) {
+	tradingSymbolDtos, err := tradingSymbolHandler.tradingSymbolUseCase.List(ginContext.Request.Context())
 	if err != nil {
 		ginContext.JSON(http.StatusBadGateway, gin.H{"message": err.Error()})
 		return

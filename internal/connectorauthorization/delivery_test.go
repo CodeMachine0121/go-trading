@@ -72,11 +72,11 @@ func newConnectorRouterUnderTest(t *testing.T) connectorRouterUnderTest {
 	engine := gin.New()
 	engine.GET("/.well-known/oauth-authorization-server", connectorAuthorizationHandler.DescribeAuthorizationServer)
 	engine.POST("/oauth/register", connectorAuthorizationHandler.RegisterConnectorClient)
-	engine.GET("/oauth/authorize", connectorAuthorizationHandler.StartConnectorAuthorization)
-	engine.GET("/oauth/authorization-requests/:requestId", connectorAuthorizationHandler.GetConnectorAuthorizationRequest)
+	engine.GET("/oauth/authorize", connectorAuthorizationHandler.Start)
+	engine.GET("/oauth/authorization-requests/:requestId", connectorAuthorizationHandler.GetRequest)
 	engine.POST("/oauth/authorization-requests/:requestId/approval", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID),
-		connectorAuthorizationHandler.ApproveConnectorAuthorization)
-	engine.POST("/oauth/authorization-requests/:requestId/denial", connectorAuthorizationHandler.DenyConnectorAuthorization)
+		connectorAuthorizationHandler.Approve)
+	engine.POST("/oauth/authorization-requests/:requestId/denial", connectorAuthorizationHandler.Deny)
 	engine.POST("/oauth/token", connectorAuthorizationHandler.IssueConnectorTokens)
 	engine.POST("/oauth/introspection", connectorAuthorizationHandler.IntrospectAccessToken)
 

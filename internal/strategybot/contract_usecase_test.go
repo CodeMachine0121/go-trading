@@ -85,7 +85,7 @@ func TestStrategyBotUseCaseCreatesAContractBot(t *testing.T) {
 	writeDto := aContractBotWrite()
 	writeDto.DeclaredLeverage = decimal.NewFromInt(5)
 
-	botDto, createError := underTest.strategyBotUseCase.CreateStrategyBot(
+	botDto, createError := underTest.strategyBotUseCase.Create(
 		context.Background(), strategyBotOwnerID, writeDto)
 
 	require.NoError(t, createError)
@@ -135,7 +135,7 @@ func TestStrategyBotUseCaseRefusesAContractBotItCannotSave(t *testing.T) {
 			writeDto := aContractBotWrite()
 			writeDto.DeclaredLeverage = decimal.NewFromInt(testCase.leverage)
 
-			_, createError := underTest.strategyBotUseCase.CreateStrategyBot(
+			_, createError := underTest.strategyBotUseCase.Create(
 				context.Background(), strategyBotOwnerID, writeDto)
 
 			require.ErrorIs(t, createError, strategybot.ErrStrategyBotValidation)
@@ -155,7 +155,7 @@ func TestStrategyBotUseCaseSavesAContractBotWhoseContractHasNoLadderYet(t *testi
 	writeDto := aContractBotWrite()
 	writeDto.DeclaredLeverage = decimal.NewFromInt(150)
 
-	_, createError := underTest.strategyBotUseCase.CreateStrategyBot(
+	_, createError := underTest.strategyBotUseCase.Create(
 		context.Background(), strategyBotOwnerID, writeDto)
 
 	assert.NoError(t, createError)
@@ -174,7 +174,7 @@ func TestStrategyBotUseCaseDoesNotAskTheContractSideAboutASpotBot(t *testing.T) 
 			return storedBot(strategybot.StrategyBotStopped), nil
 		}).Once()
 
-	botDto, createError := underTest.strategyBotUseCase.CreateStrategyBot(
+	botDto, createError := underTest.strategyBotUseCase.Create(
 		context.Background(), strategyBotOwnerID, aBotWrite())
 
 	require.NoError(t, createError)
@@ -192,7 +192,7 @@ func TestStrategyBotUseCaseKeepsABotsKindOnARewrite(t *testing.T) {
 		writeDto := aContractBotWrite()
 		writeDto.ID = strategyBotID
 
-		_, updateError := underTest.strategyBotUseCase.UpdateStrategyBot(
+		_, updateError := underTest.strategyBotUseCase.Update(
 			context.Background(), strategyBotOwnerID, writeDto)
 
 		require.ErrorIs(t, updateError, strategybot.ErrStrategyBotValidation)
@@ -218,7 +218,7 @@ func TestStrategyBotUseCaseKeepsABotsKindOnARewrite(t *testing.T) {
 		writeDto.Name = "新名字"
 		writeDto.MarketDataKind = ""
 
-		_, updateError := underTest.strategyBotUseCase.UpdateStrategyBot(
+		_, updateError := underTest.strategyBotUseCase.Update(
 			context.Background(), strategyBotOwnerID, writeDto)
 
 		require.NoError(t, updateError)
@@ -248,7 +248,7 @@ func TestStrategyBotUseCaseListsOneKindOfBotWhenAskedTo(t *testing.T) {
 			underTest.strategyBotRepository.EXPECT().ListByOwner(mock.Anything, strategyBotOwnerID).
 				Return(storedBots, nil).Once()
 
-			botDtos, listError := underTest.strategyBotUseCase.ListStrategyBots(
+			botDtos, listError := underTest.strategyBotUseCase.List(
 				context.Background(), strategyBotOwnerID, testCase.kind)
 
 			require.NoError(t, listError)
@@ -266,7 +266,7 @@ func TestStrategyBotUseCaseListsOneKindOfBotWhenAskedTo(t *testing.T) {
 func TestStrategyBotUseCaseRefusesToListAKindNobodyRecognises(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 
-	_, listError := underTest.strategyBotUseCase.ListStrategyBots(
+	_, listError := underTest.strategyBotUseCase.List(
 		context.Background(), strategyBotOwnerID, "期貨")
 
 	require.ErrorIs(t, listError, strategybot.ErrStrategyBotValidation)
@@ -300,7 +300,7 @@ func TestStrategyBotUseCaseCountsContractBotsTowardsTheRunningLimit(t *testing.T
 				underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 			}
 
-			_, startError := underTest.strategyBotUseCase.StartStrategyBot(
+			_, startError := underTest.strategyBotUseCase.Start(
 				context.Background(), strategyBotOwnerID, strategyBotID)
 
 			if testCase.expectsStart {
@@ -349,7 +349,7 @@ func TestStrategyBotUseCaseReportsAContractSideItCouldNotRead(t *testing.T) {
 			testCase.arrange(underTest)
 			// No Save expectation: a refused bot is never saved.
 
-			_, createError := underTest.strategyBotUseCase.CreateStrategyBot(
+			_, createError := underTest.strategyBotUseCase.Create(
 				context.Background(), strategyBotOwnerID, aContractBotWrite())
 
 			assert.EqualError(t, createError, "the database went away")
@@ -369,7 +369,7 @@ func TestStrategyBotUseCaseRefusesToRewriteABotOfAnUnreadableKind(t *testing.T) 
 	writeDto := aBotWrite()
 	writeDto.ID = strategyBotID
 
-	_, updateError := underTest.strategyBotUseCase.UpdateStrategyBot(
+	_, updateError := underTest.strategyBotUseCase.Update(
 		context.Background(), strategyBotOwnerID, writeDto)
 
 	assert.ErrorIs(t, updateError, strategybot.ErrStrategyBotValidation)
@@ -424,7 +424,7 @@ func TestStrategyBotUseCaseChecksARewrittenContractBotLikeANewOne(t *testing.T) 
 			writeDto.MarketDataKind = ""
 			writeDto.DeclaredLeverage = decimal.NewFromInt(testCase.leverage)
 
-			_, updateError := underTest.strategyBotUseCase.UpdateStrategyBot(
+			_, updateError := underTest.strategyBotUseCase.Update(
 				context.Background(), strategyBotOwnerID, writeDto)
 
 			require.ErrorIs(t, updateError, strategybot.ErrStrategyBotValidation)
@@ -444,7 +444,7 @@ func TestStrategyBotUseCaseRefusesASpotBotFollowingAContractTradingStrategy(t *t
 		}, nil).Once()
 	// No Save expectation: a refused bot is never saved.
 
-	_, createError := underTest.strategyBotUseCase.CreateStrategyBot(
+	_, createError := underTest.strategyBotUseCase.Create(
 		context.Background(), strategyBotOwnerID, aBotWrite())
 
 	require.ErrorIs(t, createError, strategybot.ErrStrategyBotValidation)
@@ -459,7 +459,7 @@ func TestStrategyBotUseCaseRefusesATradingStrategyOfAnUnreadableKind(t *testing.
 			ID: botsTradingStrategyID, OwnerID: strategyBotOwnerID, Name: "壞掉的", MarketDataKind: "option",
 		}, nil).Once()
 
-	_, createError := underTest.strategyBotUseCase.CreateStrategyBot(
+	_, createError := underTest.strategyBotUseCase.Create(
 		context.Background(), strategyBotOwnerID, aBotWrite())
 
 	assert.Error(t, createError)
@@ -550,7 +550,7 @@ func TestStrategyBotUseCaseCreatesABotWithItsDirectionAndNotifications(t *testin
 					return bot, nil
 				}).Once()
 
-			botDto, createError := underTest.strategyBotUseCase.CreateStrategyBot(
+			botDto, createError := underTest.strategyBotUseCase.Create(
 				context.Background(), strategyBotOwnerID, testCase.writeDto())
 
 			require.NoError(t, createError)
@@ -591,7 +591,7 @@ func TestStrategyBotUseCaseRefusesADirectionItCannotSettle(t *testing.T) {
 			}
 			// No Save expectation: a refused bot is never saved.
 
-			_, createError := underTest.strategyBotUseCase.CreateStrategyBot(
+			_, createError := underTest.strategyBotUseCase.Create(
 				context.Background(), strategyBotOwnerID, testCase.writeDto())
 
 			require.ErrorIs(t, createError, strategybot.ErrStrategyBotValidation)
@@ -661,7 +661,7 @@ func TestStrategyBotUseCaseTurnsABotAroundOnlyWhenItIsSafe(t *testing.T) {
 			writeDto := aContractBotRewrite()
 			writeDto.TradingDirections = testCase.declaredDirections
 
-			_, updateError := underTest.strategyBotUseCase.UpdateStrategyBot(
+			_, updateError := underTest.strategyBotUseCase.Update(
 				context.Background(), strategyBotOwnerID, writeDto)
 
 			if testCase.expectedError != nil {
@@ -686,7 +686,7 @@ func TestStrategyBotUseCaseKeepsTheNotificationsARewriteLeavesOut(t *testing.T) 
 	writeDto.ID = strategyBotID
 	writeDto.Notifications = strategybot.StrategyBotNotificationsWriteDto{Hold: &on}
 
-	_, updateError := underTest.strategyBotUseCase.UpdateStrategyBot(
+	_, updateError := underTest.strategyBotUseCase.Update(
 		context.Background(), strategyBotOwnerID, writeDto)
 
 	require.NoError(t, updateError)
@@ -701,7 +701,7 @@ func TestStrategyBotUseCaseReportsAnAutoOrderItCouldNotReadWhenTurningABotAround
 	writeDto := aContractBotRewrite()
 	writeDto.TradingDirections = facing("short")
 
-	_, updateError := underTest.strategyBotUseCase.UpdateStrategyBot(
+	_, updateError := underTest.strategyBotUseCase.Update(
 		context.Background(), strategyBotOwnerID, writeDto)
 
 	require.ErrorIs(t, updateError, readFailure)
@@ -736,7 +736,7 @@ func TestStrategyBotUseCaseRefusesToTurnOrSilenceARunningBot(t *testing.T) {
 			writeDto := aContractBotRewrite()
 			testCase.change(&writeDto)
 
-			_, updateError := underTest.strategyBotUseCase.UpdateStrategyBot(
+			_, updateError := underTest.strategyBotUseCase.Update(
 				context.Background(), strategyBotOwnerID, writeDto)
 
 			require.ErrorIs(t, updateError, strategybot.ErrStrategyBotRunning)
@@ -754,7 +754,7 @@ func TestStrategyBotUseCaseNamesAutoOrdersBeforePositionsWhenTurningABotAround(t
 	writeDto := aContractBotRewrite()
 	writeDto.TradingDirections = facing("short")
 
-	_, updateError := underTest.strategyBotUseCase.UpdateStrategyBot(
+	_, updateError := underTest.strategyBotUseCase.Update(
 		context.Background(), strategyBotOwnerID, writeDto)
 
 	require.ErrorIs(t, updateError, strategybot.ErrStrategyBotTradingDirectionAutoOrderOn)
@@ -772,7 +772,7 @@ func TestStrategyBotUseCaseStartsABotThatAnnouncesNoConclusionStillSayingItStart
 	underTest.strategyBotRepository.EXPECT().CountRunningByOwner(mock.Anything, strategyBotOwnerID).Return(0, nil).Once()
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 
-	_, startError := underTest.strategyBotUseCase.StartStrategyBot(
+	_, startError := underTest.strategyBotUseCase.Start(
 		context.Background(), strategyBotOwnerID, strategyBotID)
 
 	require.NoError(t, startError)

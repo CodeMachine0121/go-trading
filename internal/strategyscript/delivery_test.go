@@ -54,12 +54,12 @@ func newStrategyScriptRouterUnderTest(t *testing.T) strategyScriptRouterUnderTes
 
 	engine := gin.New()
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
-	engine.POST("/strategy-scripts", requiresSignIn, strategyScriptHandler.CreateStrategyScript)
-	engine.GET("/strategy-scripts", requiresSignIn, strategyScriptHandler.ListAvailableStrategyScripts)
-	engine.GET("/strategy-scripts/:id", requiresSignIn, strategyScriptHandler.GetStrategyScript)
-	engine.PUT("/strategy-scripts/:id", requiresSignIn, strategyScriptHandler.UpdateStrategyScript)
-	engine.DELETE("/strategy-scripts/:id", requiresSignIn, strategyScriptHandler.DeleteStrategyScript)
-	engine.PUT("/strategy-scripts/:id/usage", requiresSignIn, strategyScriptHandler.SwitchStrategyScriptUsage)
+	engine.POST("/strategy-scripts", requiresSignIn, strategyScriptHandler.Create)
+	engine.GET("/strategy-scripts", requiresSignIn, strategyScriptHandler.ListAvailable)
+	engine.GET("/strategy-scripts/:id", requiresSignIn, strategyScriptHandler.Get)
+	engine.PUT("/strategy-scripts/:id", requiresSignIn, strategyScriptHandler.Update)
+	engine.DELETE("/strategy-scripts/:id", requiresSignIn, strategyScriptHandler.Delete)
+	engine.PUT("/strategy-scripts/:id/usage", requiresSignIn, strategyScriptHandler.SwitchUsage)
 
 	return strategyScriptRouterUnderTest{
 		engine: engine, strategyScriptRepository: strategyScriptRepository, botsUsingScript: botsUsingScript,

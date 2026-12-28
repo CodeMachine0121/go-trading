@@ -23,7 +23,7 @@ func marginTierRouterUnderTest(t *testing.T) (*gin.Engine, *MockContractMaintena
 			NewMockContractMaintenanceMarginTierProxy(t), testsupport.NeverReadsTime(t)))
 
 	engine := gin.New()
-	engine.GET("/contract-maintenance-margin-tiers", tierHandler.GetTiers)
+	engine.GET("/contract-maintenance-margin-tiers", tierHandler.List)
 
 	return engine, tierRepository
 }

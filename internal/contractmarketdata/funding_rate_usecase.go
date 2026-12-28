@@ -49,8 +49,8 @@ func (contractFundingRateUseCase *ContractFundingRateUseCase) RunRoundFor(
 		executionContext, symbol, contractFundingRateUseCase.catchUpSymbol)
 }
 
-// GetSettlementsInRange returns one contract's settlements in range, earliest first; a range over the maximum is refused rather than truncated.
-func (contractFundingRateUseCase *ContractFundingRateUseCase) GetSettlementsInRange(
+// ListSettlementsInRange returns one contract's settlements in range, earliest first; a range over the maximum is refused rather than truncated.
+func (contractFundingRateUseCase *ContractFundingRateUseCase) ListSettlementsInRange(
 	executionContext context.Context, queryDto kcandle.KCandleQueryDto,
 ) ([]ContractFundingRateSettlementDto, error) {
 	queryDomain, validationError := kcandle.NewKCandleQueryDomain(queryDto)

@@ -30,9 +30,9 @@ func (reader signalReader) read(
 	endTime := reader.now()
 
 	// A contract bot's sources are contract scripts (enforced on save), so they are fed contract bars.
-	calculateSignal := reader.spotIndicatorCalculationUseCase.CalculateIndicator
+	calculateSignal := reader.spotIndicatorCalculationUseCase.Calculate
 	if round.IsOnContract() {
-		calculateSignal = reader.contractIndicatorCalculationUseCase.CalculateContractIndicator
+		calculateSignal = reader.contractIndicatorCalculationUseCase.Calculate
 	}
 
 	sourceSignals := make([]StrategyBotSourceSignalDto, len(rules.TradingStrategy.SignalSources))

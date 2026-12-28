@@ -40,8 +40,8 @@ func NewContractKCandleUseCase(
 	}
 }
 
-// GetContractKCandleSeries merges one stretch into a candle per interval bucket, earliest first, using the spot series' interval and size rules.
-func (contractKCandleUseCase *ContractKCandleUseCase) GetContractKCandleSeries(
+// GetSeries merges one stretch into a candle per interval bucket, earliest first, using the spot series' interval and size rules.
+func (contractKCandleUseCase *ContractKCandleUseCase) GetSeries(
 	executionContext context.Context, seriesQueryDto kcandle.KCandleSeriesQueryDto,
 ) (ContractKCandleSeriesDto, error) {
 	seriesQueryDomain, validationError := kcandle.NewKCandleSeriesQueryDomain(
@@ -62,8 +62,8 @@ func (contractKCandleUseCase *ContractKCandleUseCase) GetContractKCandleSeries(
 		seriesQueryDomain.RangeQuery().Symbol(), seriesQueryDomain.Interval(), sourceCandles).ToDto(), nil
 }
 
-// SaveContractKCandle upserts a candle by symbol and open time without requiring the symbol to be watched, so hand-placed test data needs no watchlist entry.
-func (contractKCandleUseCase *ContractKCandleUseCase) SaveContractKCandle(
+// Save upserts a candle by symbol and open time without requiring the symbol to be watched, so hand-placed test data needs no watchlist entry.
+func (contractKCandleUseCase *ContractKCandleUseCase) Save(
 	executionContext context.Context, writeDto ContractKCandleWriteDto,
 ) (ContractKCandleDto, error) {
 	contractDomain, validationError := NewContractKCandleDomain(
@@ -87,8 +87,8 @@ func (contractKCandleUseCase *ContractKCandleUseCase) SaveContractKCandle(
 	return savedCandle.ToDto(), nil
 }
 
-// GetContractKCandlesInRange returns candles in the range, earliest first, refusing ranges over the configured maximum.
-func (contractKCandleUseCase *ContractKCandleUseCase) GetContractKCandlesInRange(
+// ListInRange returns candles in the range, earliest first, refusing ranges over the configured maximum.
+func (contractKCandleUseCase *ContractKCandleUseCase) ListInRange(
 	executionContext context.Context, queryDto kcandle.KCandleQueryDto,
 ) ([]ContractKCandleDto, error) {
 	queryDomain, validationError := kcandle.NewKCandleQueryDomain(queryDto)
@@ -118,7 +118,7 @@ func (contractKCandleUseCase *ContractKCandleUseCase) GetContractKCandlesInRange
 	return contractCandleDtos, nil
 }
 
-func (contractKCandleUseCase *ContractKCandleUseCase) GetContractKCandle(
+func (contractKCandleUseCase *ContractKCandleUseCase) Get(
 	executionContext context.Context, symbol string, openTime time.Time,
 ) (ContractKCandleDto, error) {
 	tradingSymbol, symbolError := market.NewTradingSymbolDomain(symbol)
@@ -136,8 +136,8 @@ func (contractKCandleUseCase *ContractKCandleUseCase) GetContractKCandle(
 	return contractCandle.ToDto(), nil
 }
 
-// GetLatestContractKCandle returns the newest stored candle for the symbol; nothing stored is reported as false rather than an error.
-func (contractKCandleUseCase *ContractKCandleUseCase) GetLatestContractKCandle(
+// GetLatest returns the newest stored candle for the symbol; nothing stored is reported as false rather than an error.
+func (contractKCandleUseCase *ContractKCandleUseCase) GetLatest(
 	executionContext context.Context, symbol string,
 ) (ContractKCandleDto, bool, error) {
 	tradingSymbol, symbolError := market.NewTradingSymbolDomain(symbol)
@@ -159,8 +159,8 @@ func (contractKCandleUseCase *ContractKCandleUseCase) GetLatestContractKCandle(
 	return contractCandles[0].ToDto(), true, nil
 }
 
-// UpdateContractKCandle replaces the figures of the candle named by the input's symbol and open time.
-func (contractKCandleUseCase *ContractKCandleUseCase) UpdateContractKCandle(
+// Update replaces the figures of the candle named by the input's symbol and open time.
+func (contractKCandleUseCase *ContractKCandleUseCase) Update(
 	executionContext context.Context, writeDto ContractKCandleWriteDto,
 ) (ContractKCandleDto, error) {
 	contractDomain, validationError := NewContractKCandleDomain(
@@ -178,8 +178,8 @@ func (contractKCandleUseCase *ContractKCandleUseCase) UpdateContractKCandle(
 	return updatedCandle.ToDto(), nil
 }
 
-// DeleteContractKCandle removes one contract candle; the spot candle of the same symbol and minute is untouched.
-func (contractKCandleUseCase *ContractKCandleUseCase) DeleteContractKCandle(
+// Delete removes one contract candle; the spot candle of the same symbol and minute is untouched.
+func (contractKCandleUseCase *ContractKCandleUseCase) Delete(
 	executionContext context.Context, symbol string, openTime time.Time,
 ) error {
 	tradingSymbol, symbolError := market.NewTradingSymbolDomain(symbol)

@@ -38,10 +38,10 @@ func newBinanceTradingKeyRouterUnderTest(t *testing.T) binanceTradingKeyRouterUn
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 
 	engine := gin.New()
-	engine.GET("/users/me/binance-trading-key", requiresSignIn, binanceTradingKeyHandler.GetTradingKey)
-	engine.GET("/users/me/binance-trading-key/status", requiresSignIn, binanceTradingKeyHandler.GetTradingKeyStatus)
-	engine.PUT("/users/me/binance-trading-key", requiresSignIn, binanceTradingKeyHandler.SaveTradingKey)
-	engine.DELETE("/users/me/binance-trading-key", requiresSignIn, binanceTradingKeyHandler.RemoveTradingKey)
+	engine.GET("/users/me/binance-trading-key", requiresSignIn, binanceTradingKeyHandler.Get)
+	engine.GET("/users/me/binance-trading-key/status", requiresSignIn, binanceTradingKeyHandler.GetStatus)
+	engine.PUT("/users/me/binance-trading-key", requiresSignIn, binanceTradingKeyHandler.Save)
+	engine.DELETE("/users/me/binance-trading-key", requiresSignIn, binanceTradingKeyHandler.Remove)
 
 	return binanceTradingKeyRouterUnderTest{
 		engine:                      engine,

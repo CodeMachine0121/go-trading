@@ -22,7 +22,7 @@ type orderRunPreparer struct {
 // prepare fills the run in and fails for a bot it cannot read; a missing bot means it was deleted and its orders with it, so there is nothing left to do.
 // The position is the order's own symbol's, so one symbol's orders never touch another's; a symbol no longer watched holds nothing, since one with an unsettled order cannot be removed.
 func (preparer orderRunPreparer) prepare(executionContext context.Context, run *orderRun) error {
-	bot, findBotError := preparer.autoOrderBotReader.ReadAutoOrderBot(
+	bot, findBotError := preparer.autoOrderBotReader.GetAutoOrderBot(
 		executionContext, run.order.StrategyBotID(), run.order.Symbol())
 	if findBotError != nil {
 		return findBotError

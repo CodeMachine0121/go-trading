@@ -49,9 +49,9 @@ func (assistantConversationHandler *AssistantConversationHandler) Ask(ginContext
 	ginContext.JSON(http.StatusAccepted, answerStartedDto)
 }
 
-// ListConversations handles GET /chat/conversations.
-func (assistantConversationHandler *AssistantConversationHandler) ListConversations(ginContext *gin.Context) {
-	summaryDtos, err := assistantConversationHandler.assistantConversationUseCase.ListConversations(
+// List handles GET /chat/conversations.
+func (assistantConversationHandler *AssistantConversationHandler) List(ginContext *gin.Context) {
+	summaryDtos, err := assistantConversationHandler.assistantConversationUseCase.List(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext))
 	if err != nil {
 		conversationRefusals.respond(ginContext, err)
@@ -61,15 +61,15 @@ func (assistantConversationHandler *AssistantConversationHandler) ListConversati
 	ginContext.JSON(http.StatusOK, summaryDtos)
 }
 
-// GetConversation handles GET /chat/conversations/:id.
-func (assistantConversationHandler *AssistantConversationHandler) GetConversation(ginContext *gin.Context) {
+// Get handles GET /chat/conversations/:id.
+func (assistantConversationHandler *AssistantConversationHandler) Get(ginContext *gin.Context) {
 	id, idIsReadable := pathIDOf(ginContext)
 	if !idIsReadable {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "對話識別碼必須是正整數"})
 		return
 	}
 
-	conversationDto, err := assistantConversationHandler.assistantConversationUseCase.GetConversation(
+	conversationDto, err := assistantConversationHandler.assistantConversationUseCase.Get(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
 		conversationRefusals.respond(ginContext, err)

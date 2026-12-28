@@ -17,9 +17,9 @@ func NewContractMaintenanceMarginTierHandler(
 	return &ContractMaintenanceMarginTierHandler{tierUseCase: tierUseCase}
 }
 
-// GetTiers handles GET /contract-maintenance-margin-tiers.
-func (tierHandler *ContractMaintenanceMarginTierHandler) GetTiers(ginContext *gin.Context) {
-	tierDtos, findError := tierHandler.tierUseCase.GetTiers(
+// List handles GET /contract-maintenance-margin-tiers.
+func (tierHandler *ContractMaintenanceMarginTierHandler) List(ginContext *gin.Context) {
+	tierDtos, findError := tierHandler.tierUseCase.List(
 		ginContext.Request.Context(), ginContext.Query("symbol"))
 	if errors.Is(findError, ErrContractMaintenanceMarginTierValidation) {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": findError.Error()})

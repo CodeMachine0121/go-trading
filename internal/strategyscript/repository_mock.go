@@ -762,12 +762,12 @@ func (_m *MockStrategyBotReferenceReader) EXPECT() *MockStrategyBotReferenceRead
 	return &MockStrategyBotReferenceReader_Expecter{mock: &_m.Mock}
 }
 
-// ReadReferencesToStrategyScript provides a mock function for the type MockStrategyBotReferenceReader
-func (_mock *MockStrategyBotReferenceReader) ReadReferencesToStrategyScript(executionContext context.Context, ownerID uint, strategyScriptID uint) (StrategyScriptReferencesDto, error) {
+// GetReferencesToStrategyScript provides a mock function for the type MockStrategyBotReferenceReader
+func (_mock *MockStrategyBotReferenceReader) GetReferencesToStrategyScript(executionContext context.Context, ownerID uint, strategyScriptID uint) (StrategyScriptReferencesDto, error) {
 	ret := _mock.Called(executionContext, ownerID, strategyScriptID)
 
 	if len(ret) == 0 {
-		panic("no return value specified for ReadReferencesToStrategyScript")
+		panic("no return value specified for GetReferencesToStrategyScript")
 	}
 
 	var r0 StrategyScriptReferencesDto
@@ -788,20 +788,20 @@ func (_mock *MockStrategyBotReferenceReader) ReadReferencesToStrategyScript(exec
 	return r0, r1
 }
 
-// MockStrategyBotReferenceReader_ReadReferencesToStrategyScript_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ReadReferencesToStrategyScript'
-type MockStrategyBotReferenceReader_ReadReferencesToStrategyScript_Call struct {
+// MockStrategyBotReferenceReader_GetReferencesToStrategyScript_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetReferencesToStrategyScript'
+type MockStrategyBotReferenceReader_GetReferencesToStrategyScript_Call struct {
 	*mock.Call
 }
 
-// ReadReferencesToStrategyScript is a helper method to define mock.On call
+// GetReferencesToStrategyScript is a helper method to define mock.On call
 //   - executionContext context.Context
 //   - ownerID uint
 //   - strategyScriptID uint
-func (_e *MockStrategyBotReferenceReader_Expecter) ReadReferencesToStrategyScript(executionContext any, ownerID any, strategyScriptID any) *MockStrategyBotReferenceReader_ReadReferencesToStrategyScript_Call {
-	return &MockStrategyBotReferenceReader_ReadReferencesToStrategyScript_Call{Call: _e.mock.On("ReadReferencesToStrategyScript", executionContext, ownerID, strategyScriptID)}
+func (_e *MockStrategyBotReferenceReader_Expecter) GetReferencesToStrategyScript(executionContext any, ownerID any, strategyScriptID any) *MockStrategyBotReferenceReader_GetReferencesToStrategyScript_Call {
+	return &MockStrategyBotReferenceReader_GetReferencesToStrategyScript_Call{Call: _e.mock.On("GetReferencesToStrategyScript", executionContext, ownerID, strategyScriptID)}
 }
 
-func (_c *MockStrategyBotReferenceReader_ReadReferencesToStrategyScript_Call) Run(run func(executionContext context.Context, ownerID uint, strategyScriptID uint)) *MockStrategyBotReferenceReader_ReadReferencesToStrategyScript_Call {
+func (_c *MockStrategyBotReferenceReader_GetReferencesToStrategyScript_Call) Run(run func(executionContext context.Context, ownerID uint, strategyScriptID uint)) *MockStrategyBotReferenceReader_GetReferencesToStrategyScript_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -824,12 +824,12 @@ func (_c *MockStrategyBotReferenceReader_ReadReferencesToStrategyScript_Call) Ru
 	return _c
 }
 
-func (_c *MockStrategyBotReferenceReader_ReadReferencesToStrategyScript_Call) Return(strategyScriptReferencesDto StrategyScriptReferencesDto, err error) *MockStrategyBotReferenceReader_ReadReferencesToStrategyScript_Call {
+func (_c *MockStrategyBotReferenceReader_GetReferencesToStrategyScript_Call) Return(strategyScriptReferencesDto StrategyScriptReferencesDto, err error) *MockStrategyBotReferenceReader_GetReferencesToStrategyScript_Call {
 	_c.Call.Return(strategyScriptReferencesDto, err)
 	return _c
 }
 
-func (_c *MockStrategyBotReferenceReader_ReadReferencesToStrategyScript_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint, strategyScriptID uint) (StrategyScriptReferencesDto, error)) *MockStrategyBotReferenceReader_ReadReferencesToStrategyScript_Call {
+func (_c *MockStrategyBotReferenceReader_GetReferencesToStrategyScript_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint, strategyScriptID uint) (StrategyScriptReferencesDto, error)) *MockStrategyBotReferenceReader_GetReferencesToStrategyScript_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -870,12 +870,12 @@ func (_m *MockTradingStrategyNameReader) EXPECT() *MockTradingStrategyNameReader
 	return &MockTradingStrategyNameReader_Expecter{mock: &_m.Mock}
 }
 
-// ReadNamesUsingStrategyScript provides a mock function for the type MockTradingStrategyNameReader
-func (_mock *MockTradingStrategyNameReader) ReadNamesUsingStrategyScript(executionContext context.Context, strategyScriptID uint) ([]string, error) {
+// ListNamesUsingStrategyScript provides a mock function for the type MockTradingStrategyNameReader
+func (_mock *MockTradingStrategyNameReader) ListNamesUsingStrategyScript(executionContext context.Context, strategyScriptID uint) ([]string, error) {
 	ret := _mock.Called(executionContext, strategyScriptID)
 
 	if len(ret) == 0 {
-		panic("no return value specified for ReadNamesUsingStrategyScript")
+		panic("no return value specified for ListNamesUsingStrategyScript")
 	}
 
 	var r0 []string
@@ -898,19 +898,19 @@ func (_mock *MockTradingStrategyNameReader) ReadNamesUsingStrategyScript(executi
 	return r0, r1
 }
 
-// MockTradingStrategyNameReader_ReadNamesUsingStrategyScript_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ReadNamesUsingStrategyScript'
-type MockTradingStrategyNameReader_ReadNamesUsingStrategyScript_Call struct {
+// MockTradingStrategyNameReader_ListNamesUsingStrategyScript_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListNamesUsingStrategyScript'
+type MockTradingStrategyNameReader_ListNamesUsingStrategyScript_Call struct {
 	*mock.Call
 }
 
-// ReadNamesUsingStrategyScript is a helper method to define mock.On call
+// ListNamesUsingStrategyScript is a helper method to define mock.On call
 //   - executionContext context.Context
 //   - strategyScriptID uint
-func (_e *MockTradingStrategyNameReader_Expecter) ReadNamesUsingStrategyScript(executionContext any, strategyScriptID any) *MockTradingStrategyNameReader_ReadNamesUsingStrategyScript_Call {
-	return &MockTradingStrategyNameReader_ReadNamesUsingStrategyScript_Call{Call: _e.mock.On("ReadNamesUsingStrategyScript", executionContext, strategyScriptID)}
+func (_e *MockTradingStrategyNameReader_Expecter) ListNamesUsingStrategyScript(executionContext any, strategyScriptID any) *MockTradingStrategyNameReader_ListNamesUsingStrategyScript_Call {
+	return &MockTradingStrategyNameReader_ListNamesUsingStrategyScript_Call{Call: _e.mock.On("ListNamesUsingStrategyScript", executionContext, strategyScriptID)}
 }
 
-func (_c *MockTradingStrategyNameReader_ReadNamesUsingStrategyScript_Call) Run(run func(executionContext context.Context, strategyScriptID uint)) *MockTradingStrategyNameReader_ReadNamesUsingStrategyScript_Call {
+func (_c *MockTradingStrategyNameReader_ListNamesUsingStrategyScript_Call) Run(run func(executionContext context.Context, strategyScriptID uint)) *MockTradingStrategyNameReader_ListNamesUsingStrategyScript_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -928,12 +928,12 @@ func (_c *MockTradingStrategyNameReader_ReadNamesUsingStrategyScript_Call) Run(r
 	return _c
 }
 
-func (_c *MockTradingStrategyNameReader_ReadNamesUsingStrategyScript_Call) Return(strings []string, err error) *MockTradingStrategyNameReader_ReadNamesUsingStrategyScript_Call {
+func (_c *MockTradingStrategyNameReader_ListNamesUsingStrategyScript_Call) Return(strings []string, err error) *MockTradingStrategyNameReader_ListNamesUsingStrategyScript_Call {
 	_c.Call.Return(strings, err)
 	return _c
 }
 
-func (_c *MockTradingStrategyNameReader_ReadNamesUsingStrategyScript_Call) RunAndReturn(run func(executionContext context.Context, strategyScriptID uint) ([]string, error)) *MockTradingStrategyNameReader_ReadNamesUsingStrategyScript_Call {
+func (_c *MockTradingStrategyNameReader_ListNamesUsingStrategyScript_Call) RunAndReturn(run func(executionContext context.Context, strategyScriptID uint) ([]string, error)) *MockTradingStrategyNameReader_ListNamesUsingStrategyScript_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -974,12 +974,12 @@ func (_m *MockSymbolScreeningProfileNameReader) EXPECT() *MockSymbolScreeningPro
 	return &MockSymbolScreeningProfileNameReader_Expecter{mock: &_m.Mock}
 }
 
-// ReadNamesUsingStrategyScript provides a mock function for the type MockSymbolScreeningProfileNameReader
-func (_mock *MockSymbolScreeningProfileNameReader) ReadNamesUsingStrategyScript(executionContext context.Context, strategyScriptID uint) ([]string, error) {
+// ListNamesUsingStrategyScript provides a mock function for the type MockSymbolScreeningProfileNameReader
+func (_mock *MockSymbolScreeningProfileNameReader) ListNamesUsingStrategyScript(executionContext context.Context, strategyScriptID uint) ([]string, error) {
 	ret := _mock.Called(executionContext, strategyScriptID)
 
 	if len(ret) == 0 {
-		panic("no return value specified for ReadNamesUsingStrategyScript")
+		panic("no return value specified for ListNamesUsingStrategyScript")
 	}
 
 	var r0 []string
@@ -1002,19 +1002,19 @@ func (_mock *MockSymbolScreeningProfileNameReader) ReadNamesUsingStrategyScript(
 	return r0, r1
 }
 
-// MockSymbolScreeningProfileNameReader_ReadNamesUsingStrategyScript_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ReadNamesUsingStrategyScript'
-type MockSymbolScreeningProfileNameReader_ReadNamesUsingStrategyScript_Call struct {
+// MockSymbolScreeningProfileNameReader_ListNamesUsingStrategyScript_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListNamesUsingStrategyScript'
+type MockSymbolScreeningProfileNameReader_ListNamesUsingStrategyScript_Call struct {
 	*mock.Call
 }
 
-// ReadNamesUsingStrategyScript is a helper method to define mock.On call
+// ListNamesUsingStrategyScript is a helper method to define mock.On call
 //   - executionContext context.Context
 //   - strategyScriptID uint
-func (_e *MockSymbolScreeningProfileNameReader_Expecter) ReadNamesUsingStrategyScript(executionContext any, strategyScriptID any) *MockSymbolScreeningProfileNameReader_ReadNamesUsingStrategyScript_Call {
-	return &MockSymbolScreeningProfileNameReader_ReadNamesUsingStrategyScript_Call{Call: _e.mock.On("ReadNamesUsingStrategyScript", executionContext, strategyScriptID)}
+func (_e *MockSymbolScreeningProfileNameReader_Expecter) ListNamesUsingStrategyScript(executionContext any, strategyScriptID any) *MockSymbolScreeningProfileNameReader_ListNamesUsingStrategyScript_Call {
+	return &MockSymbolScreeningProfileNameReader_ListNamesUsingStrategyScript_Call{Call: _e.mock.On("ListNamesUsingStrategyScript", executionContext, strategyScriptID)}
 }
 
-func (_c *MockSymbolScreeningProfileNameReader_ReadNamesUsingStrategyScript_Call) Run(run func(executionContext context.Context, strategyScriptID uint)) *MockSymbolScreeningProfileNameReader_ReadNamesUsingStrategyScript_Call {
+func (_c *MockSymbolScreeningProfileNameReader_ListNamesUsingStrategyScript_Call) Run(run func(executionContext context.Context, strategyScriptID uint)) *MockSymbolScreeningProfileNameReader_ListNamesUsingStrategyScript_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1032,12 +1032,12 @@ func (_c *MockSymbolScreeningProfileNameReader_ReadNamesUsingStrategyScript_Call
 	return _c
 }
 
-func (_c *MockSymbolScreeningProfileNameReader_ReadNamesUsingStrategyScript_Call) Return(strings []string, err error) *MockSymbolScreeningProfileNameReader_ReadNamesUsingStrategyScript_Call {
+func (_c *MockSymbolScreeningProfileNameReader_ListNamesUsingStrategyScript_Call) Return(strings []string, err error) *MockSymbolScreeningProfileNameReader_ListNamesUsingStrategyScript_Call {
 	_c.Call.Return(strings, err)
 	return _c
 }
 
-func (_c *MockSymbolScreeningProfileNameReader_ReadNamesUsingStrategyScript_Call) RunAndReturn(run func(executionContext context.Context, strategyScriptID uint) ([]string, error)) *MockSymbolScreeningProfileNameReader_ReadNamesUsingStrategyScript_Call {
+func (_c *MockSymbolScreeningProfileNameReader_ListNamesUsingStrategyScript_Call) RunAndReturn(run func(executionContext context.Context, strategyScriptID uint) ([]string, error)) *MockSymbolScreeningProfileNameReader_ListNamesUsingStrategyScript_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -245,7 +245,7 @@ func (journalUseCase *ContractTradeJournalUseCase) PlanLiveComparison(
 func (journalUseCase *ContractTradeJournalUseCase) PrepareJournalLink(
 	executionContext context.Context, viewerID uint, journalLinkIdentifier string,
 ) (ContractTradePrefillDto, error) {
-	linkRound, linkError := journalUseCase.tradeJournalLinkUseCase.FindOwnedRound(executionContext, viewerID, journalLinkIdentifier)
+	linkRound, linkError := journalUseCase.tradeJournalLinkUseCase.GetOwnedRound(executionContext, viewerID, journalLinkIdentifier)
 	if linkError != nil {
 		return ContractTradePrefillDto{}, linkError
 	}

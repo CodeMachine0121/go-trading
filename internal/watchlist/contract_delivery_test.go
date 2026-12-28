@@ -79,7 +79,7 @@ func newContractWatchlistRouterUnderTest(t *testing.T) contractWatchlistRouterUn
 
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 	engine := gin.New()
-	engine.GET("/contract-trading-symbols", symbolHandler.ListContractTradingSymbols)
+	engine.GET("/contract-trading-symbols", symbolHandler.List)
 	engine.POST("/contract-watchlist", requiresSignIn, watchlistHandler.AddToWatchlist)
 	engine.DELETE("/contract-watchlist/:symbol", requiresSignIn, watchlistHandler.RemoveFromWatchlist)
 

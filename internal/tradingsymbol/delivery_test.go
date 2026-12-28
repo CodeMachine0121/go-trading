@@ -31,7 +31,7 @@ func newTradingSymbolRouterUnderTest(t *testing.T) tradingSymbolRouterUnderTest 
 			cryptoOnlyMarketCatalog()))
 
 	engine := gin.New()
-	engine.GET("/trading-symbols", tradingSymbolHandler.ListTradingSymbols)
+	engine.GET("/trading-symbols", tradingSymbolHandler.List)
 
 	return tradingSymbolRouterUnderTest{engine: engine, tradingSymbolRepository: tradingSymbolRepository}
 }

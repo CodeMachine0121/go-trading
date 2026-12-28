@@ -54,7 +54,7 @@ func (comparisonUseCase *ContractTradeLiveComparisonUseCase) CompareWithBacktest
 		EntrySlippageTradeCount:        plan.EntrySlippageTradeCount,
 	}
 
-	tradingStrategyDto, strategyError := comparisonUseCase.tradingStrategyUseCase.GetTradingStrategy(
+	tradingStrategyDto, strategyError := comparisonUseCase.tradingStrategyUseCase.Get(
 		executionContext, viewerID, tradingStrategyID)
 	// Live trades still pointing at the strategy prove it was the person's, so a missing one was deleted.
 	if errors.Is(strategyError, tradingstrategy.ErrTradingStrategyNotFound) && len(groups) > 0 {
@@ -78,7 +78,7 @@ func (comparisonUseCase *ContractTradeLiveComparisonUseCase) CompareWithBacktest
 			continue
 		}
 
-		resultDto, replayError := comparisonUseCase.contractBacktestUseCase.RunContractTradingStrategyBacktest(
+		resultDto, replayError := comparisonUseCase.contractBacktestUseCase.RunTradingStrategy(
 			executionContext, group.RequestFor(tradingStrategyDto, resolvedSources, comparisonUseCase.onDemandAllowance), nil)
 		if replayError != nil {
 			attempts = append(attempts, ContractTradeBacktestAttemptDto{
@@ -137,7 +137,7 @@ func (comparisonUseCase *SpotTradeLiveComparisonUseCase) CompareWithBacktest(
 		EntrySlippageTradeCount:        plan.EntrySlippageTradeCount,
 	}
 
-	tradingStrategyDto, strategyError := comparisonUseCase.tradingStrategyUseCase.GetTradingStrategy(
+	tradingStrategyDto, strategyError := comparisonUseCase.tradingStrategyUseCase.Get(
 		executionContext, viewerID, tradingStrategyID)
 	// Live trades still pointing at the strategy prove it was the person's, so a missing one was deleted.
 	if errors.Is(strategyError, tradingstrategy.ErrTradingStrategyNotFound) && len(groups) > 0 {
@@ -161,7 +161,7 @@ func (comparisonUseCase *SpotTradeLiveComparisonUseCase) CompareWithBacktest(
 			continue
 		}
 
-		resultDto, replayError := comparisonUseCase.backtestUseCase.RunTradingStrategyBacktest(
+		resultDto, replayError := comparisonUseCase.backtestUseCase.RunTradingStrategy(
 			executionContext, group.RequestFor(tradingStrategyDto, resolvedSources, comparisonUseCase.onDemandAllowance), nil)
 		if replayError != nil {
 			attempts = append(attempts, SpotTradeBacktestAttemptDto{

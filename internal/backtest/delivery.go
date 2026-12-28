@@ -114,19 +114,19 @@ func Register(router gin.IRouter, deps Deps) Feature {
 	}
 
 	backtestHandler := NewBacktestHandler(NewBacktestSubmissionUseCase(deps.Scripts, runUseCase))
-	router.POST("/backtests", deps.RequiresSignIn, backtestHandler.SubmitBacktest)
-	router.POST("/contract-backtests", deps.RequiresSignIn, backtestHandler.SubmitContractBacktest)
+	router.POST("/backtests", deps.RequiresSignIn, backtestHandler.Submit)
+	router.POST("/contract-backtests", deps.RequiresSignIn, backtestHandler.SubmitContract)
 
 	backtestRunHandler := NewBacktestRunHandler(feature.Runs)
-	router.GET("/backtest-runs", deps.RequiresSignIn, backtestRunHandler.ListRuns)
-	router.GET("/backtest-runs/:id", deps.RequiresSignIn, backtestRunHandler.GetRun)
-	router.POST("/backtest-runs/:id/cancel", deps.RequiresSignIn, backtestRunHandler.CancelRun)
+	router.GET("/backtest-runs", deps.RequiresSignIn, backtestRunHandler.List)
+	router.GET("/backtest-runs/:id", deps.RequiresSignIn, backtestRunHandler.Get)
+	router.POST("/backtest-runs/:id/cancel", deps.RequiresSignIn, backtestRunHandler.Cancel)
 
 	tradingStrategyBacktestHandler := NewTradingStrategyBacktestHandler(feature.TradingStrategyBacktest)
 	router.POST("/trading-strategies/:id/backtests", deps.RequiresSignIn,
-		tradingStrategyBacktestHandler.SubmitTradingStrategyBacktest)
+		tradingStrategyBacktestHandler.Submit)
 	router.POST("/trading-strategies/:id/contract-backtests", deps.RequiresSignIn,
-		tradingStrategyBacktestHandler.SubmitContractTradingStrategyBacktest)
+		tradingStrategyBacktestHandler.SubmitContract)
 
 	return feature
 }
@@ -139,7 +139,7 @@ func NewBacktestHandler(backtestSubmissionUseCase *BacktestSubmissionUseCase) *B
 	return &BacktestHandler{backtestSubmissionUseCase: backtestSubmissionUseCase}
 }
 
-func (backtestHandler *BacktestHandler) SubmitBacktest(ginContext *gin.Context) {
+func (backtestHandler *BacktestHandler) Submit(ginContext *gin.Context) {
 	var backtestRequest BacktestRequest
 
 	if bindError := ginContext.ShouldBindJSON(&backtestRequest); bindError != nil {
@@ -147,7 +147,7 @@ func (backtestHandler *BacktestHandler) SubmitBacktest(ginContext *gin.Context) 
 		return
 	}
 
-	runDto, err := backtestHandler.backtestSubmissionUseCase.SubmitBacktest(
+	runDto, err := backtestHandler.backtestSubmissionUseCase.Submit(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), backtestRequest.ToSubmissionDto())
 	if err != nil {
 		backtestHandler.respondWithError(ginContext, err)
@@ -157,7 +157,7 @@ func (backtestHandler *BacktestHandler) SubmitBacktest(ginContext *gin.Context) 
 	ginContext.JSON(http.StatusAccepted, runDto)
 }
 
-func (backtestHandler *BacktestHandler) SubmitContractBacktest(ginContext *gin.Context) {
+func (backtestHandler *BacktestHandler) SubmitContract(ginContext *gin.Context) {
 	var contractBacktestRequest ContractBacktestRequest
 
 	if bindError := ginContext.ShouldBindJSON(&contractBacktestRequest); bindError != nil {
@@ -165,7 +165,7 @@ func (backtestHandler *BacktestHandler) SubmitContractBacktest(ginContext *gin.C
 		return
 	}
 
-	runDto, err := backtestHandler.backtestSubmissionUseCase.SubmitContractBacktest(
+	runDto, err := backtestHandler.backtestSubmissionUseCase.SubmitContract(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), contractBacktestRequest.ToSubmissionDto())
 	if err != nil {
 		backtestHandler.respondWithError(ginContext, err)

@@ -49,7 +49,7 @@ func (tradingStrategyCreateAssistantQuery *TradingStrategyCreateAssistantQuery) 
 	}
 
 	tradingStrategyDto, createError := tradingStrategyCreateAssistantQuery.tradingStrategyUseCase.
-		CreateTradingStrategy(executionContext, origin.ViewerID, writeArguments.ToWriteDto(0))
+		Create(executionContext, origin.ViewerID, writeArguments.ToWriteDto(0))
 	if createError != nil {
 		return "", createError
 	}
@@ -125,7 +125,7 @@ func (tradingStrategyRevisionApplier *TradingStrategyRevisionApplier) Inspect(
 		return strategyscript.RewriteTargetDto{}, readError
 	}
 
-	return tradingStrategyRevisionApplier.tradingStrategyUseCase.InspectTradingStrategyRewrite(
+	return tradingStrategyRevisionApplier.tradingStrategyUseCase.InspectRewrite(
 		executionContext, viewerID, writeDto)
 }
 
@@ -138,7 +138,7 @@ func (tradingStrategyRevisionApplier *TradingStrategyRevisionApplier) Apply(
 	}
 
 	tradingStrategyDto, updateError := tradingStrategyRevisionApplier.tradingStrategyUseCase.
-		UpdateTradingStrategy(executionContext, viewerID, writeDto)
+		Update(executionContext, viewerID, writeDto)
 	if updateError != nil {
 		return "", updateError
 	}

@@ -84,7 +84,7 @@ func (roundUseCase *StrategyBotRoundUseCase) RunDueRounds(
 	executionContext context.Context,
 ) (int, error) {
 	// Claimed rather than just read, so no other replica runs these bots until this one is done with them.
-	dueBots, claimError := roundUseCase.bookingUseCase.ClaimDueStrategyBots(
+	dueBots, claimError := roundUseCase.bookingUseCase.ClaimDue(
 		executionContext, roundUseCase.maxConcurrentRounds,
 		roundUseCase.replicaName, roundUseCase.roundClaimDuration())
 	if claimError != nil {
@@ -113,14 +113,14 @@ func (roundUseCase *StrategyBotRoundUseCase) RunRoundNow(
 	executionContext context.Context, viewerID uint, id uint,
 ) (StrategyBotDto, error) {
 	// Read as this person so somebody else's bot answers "not found".
-	botDto, findError := roundUseCase.accessUseCase.GetStrategyBot(
+	botDto, findError := roundUseCase.accessUseCase.Get(
 		executionContext, viewerID, id)
 	if findError != nil {
 		return StrategyBotDto{}, findError
 	}
 
 	// Shares the scan's claim so a hand-pressed and a scheduled round are never in flight together, on any replica.
-	if claimError := roundUseCase.bookingUseCase.ClaimStrategyBot(
+	if claimError := roundUseCase.bookingUseCase.Claim(
 		executionContext, id, roundUseCase.replicaName,
 		roundUseCase.roundClaimDuration()); claimError != nil {
 		return StrategyBotDto{}, claimError
@@ -128,7 +128,7 @@ func (roundUseCase *StrategyBotRoundUseCase) RunRoundNow(
 
 	roundUseCase.runOneRound(executionContext, botDto)
 
-	return roundUseCase.accessUseCase.GetStrategyBot(
+	return roundUseCase.accessUseCase.Get(
 		executionContext, viewerID, id)
 }
 
@@ -158,7 +158,7 @@ func (roundUseCase *StrategyBotRoundUseCase) runOneRound(
 	log.Printf("strategy bot %d: could not record its round: %v", botDto.ID, recordError)
 
 	// The release rolled back with the booking; freed on its own so the bot is not kept from every replica until the claim runs out.
-	if releaseError := roundUseCase.bookingUseCase.ReleaseStrategyBotClaim(
+	if releaseError := roundUseCase.bookingUseCase.ReleaseClaim(
 		recordContext, botDto.ID, roundUseCase.replicaName); releaseError != nil {
 		log.Printf("strategy bot %d: could not free its claim: %v", botDto.ID, releaseError)
 	}

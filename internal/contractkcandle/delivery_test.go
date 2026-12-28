@@ -85,15 +85,15 @@ func newContractRouterUnderTest(t *testing.T) contractRouterUnderTest {
 
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 	engine := gin.New()
-	engine.POST("/contract-k-candles", requiresSignIn, candleHandler.CreateContractKCandle)
-	engine.GET("/contract-k-candles", candleHandler.GetContractKCandlesInRange)
-	engine.GET("/contract-k-candles/series", candleHandler.GetContractKCandleSeries)
+	engine.POST("/contract-k-candles", requiresSignIn, candleHandler.Create)
+	engine.GET("/contract-k-candles", candleHandler.ListInRange)
+	engine.GET("/contract-k-candles/series", candleHandler.GetSeries)
 	engine.POST("/contract-k-candles/backfill", requiresSignIn, backfillHandler.CatchUpSymbol)
 	engine.POST("/contract-k-candles/history", requiresSignIn, historySyncHandler.StartSymbolHistorySync)
 	engine.GET("/contract-k-candles/history/:id", requiresSignIn, historySyncHandler.GetSymbolHistorySync)
-	engine.GET("/contract-k-candles/:symbol/:openTime", candleHandler.GetContractKCandle)
-	engine.PUT("/contract-k-candles/:symbol/:openTime", requiresSignIn, candleHandler.UpdateContractKCandle)
-	engine.DELETE("/contract-k-candles/:symbol/:openTime", requiresSignIn, candleHandler.DeleteContractKCandle)
+	engine.GET("/contract-k-candles/:symbol/:openTime", candleHandler.Get)
+	engine.PUT("/contract-k-candles/:symbol/:openTime", requiresSignIn, candleHandler.Update)
+	engine.DELETE("/contract-k-candles/:symbol/:openTime", requiresSignIn, candleHandler.Delete)
 
 	return contractRouterUnderTest{
 		engine:            engine,

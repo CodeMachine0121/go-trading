@@ -28,8 +28,8 @@ func NewBacktestSubmissionUseCase(
 	}
 }
 
-// SubmitBacktest queues a spot replay of the named strategy script or the caller's own algorithm; the value kind is ignored because a replay always reads signals.
-func (backtestSubmissionUseCase *BacktestSubmissionUseCase) SubmitBacktest(
+// Submit queues a spot replay of the named strategy script or the caller's own algorithm; the value kind is ignored because a replay always reads signals.
+func (backtestSubmissionUseCase *BacktestSubmissionUseCase) Submit(
 	executionContext context.Context, viewerID uint, submissionDto BacktestSubmissionDto,
 ) (BacktestRunDto, error) {
 	runSubjectDomain, subjectError := submissionDto.RunSubject.ToDomain()
@@ -46,7 +46,7 @@ func (backtestSubmissionUseCase *BacktestSubmissionUseCase) SubmitBacktest(
 		BacktestRunSpotScript, submissionDto.ToRunRequestDto(runnableStrategyScriptDto))
 }
 
-func (backtestSubmissionUseCase *BacktestSubmissionUseCase) SubmitContractBacktest(
+func (backtestSubmissionUseCase *BacktestSubmissionUseCase) SubmitContract(
 	executionContext context.Context, viewerID uint, submissionDto ContractBacktestSubmissionDto,
 ) (BacktestRunDto, error) {
 	runSubjectDomain, subjectError := submissionDto.RunSubject.ToDomain()
@@ -79,7 +79,7 @@ func (backtestSubmissionUseCase *BacktestSubmissionUseCase) submit(
 	submission := BacktestRunSubmissionDto{Kind: string(kind), Request: runRequest}
 	if strategyScriptID, namesAStrategyScript := runSubjectDomain.NamedStrategyScriptID(); namesAStrategyScript {
 		submission.StrategyScriptID = &strategyScriptID
-		if strategyScriptDto, readError := backtestSubmissionUseCase.strategyScriptAccessUseCase.GetStrategyScript(
+		if strategyScriptDto, readError := backtestSubmissionUseCase.strategyScriptAccessUseCase.Get(
 			executionContext, viewerID, strategyScriptID); readError == nil {
 			submission.SubjectName = strategyScriptDto.Name
 		}
@@ -100,7 +100,7 @@ func (backtestSubmissionUseCase *BacktestSubmissionUseCase) resolveReplayable(
 		return runSubjectDomain.ToRunnableDto(), nil
 	}
 
-	resolved, resolveError := backtestSubmissionUseCase.strategyScriptAccessUseCase.ResolveRunnableStrategyScript(
+	resolved, resolveError := backtestSubmissionUseCase.strategyScriptAccessUseCase.ResolveRunnable(
 		executionContext, viewerID, strategyScriptID)
 	if resolveError != nil {
 		return strategyscript.RunnableStrategyScriptDto{}, resolveError
@@ -158,8 +158,8 @@ func NewBacktestUseCase(
 	}
 }
 
-// ValidateBacktest judges a request exactly as a replay would before reading any candle, so nothing invalid is ever queued.
-func (backtestUseCase *BacktestUseCase) ValidateBacktest(requestDto BacktestRequestDto) error {
+// Validate judges a request exactly as a replay would before reading any candle, so nothing invalid is ever queued.
+func (backtestUseCase *BacktestUseCase) Validate(requestDto BacktestRequestDto) error {
 	backtestDomain, validationError := NewBacktestDomain(
 		requestDto, backtestUseCase.maxCandleCount, backtestUseCase.now())
 	if validationError != nil {
@@ -169,7 +169,7 @@ func (backtestUseCase *BacktestUseCase) ValidateBacktest(requestDto BacktestRequ
 	return backtestDomain.CheckSpotParameters()
 }
 
-func (backtestUseCase *BacktestUseCase) ValidateTradingStrategyBacktest(
+func (backtestUseCase *BacktestUseCase) ValidateTradingStrategy(
 	requestDto TradingStrategyBacktestRequestDto,
 ) error {
 	_, validationError := NewTradingStrategyBacktestDomain(
@@ -178,8 +178,8 @@ func (backtestUseCase *BacktestUseCase) ValidateTradingStrategyBacktest(
 	return validationError
 }
 
-// RunBacktest replays the script over every finished candle, oldest first, each run seeing the candles up to its own within the declared look-back; progress, when a sink is given, is reported per candle.
-func (backtestUseCase *BacktestUseCase) RunBacktest(
+// Run replays the script over every finished candle, oldest first, each run seeing the candles up to its own within the declared look-back; progress, when a sink is given, is reported per candle.
+func (backtestUseCase *BacktestUseCase) Run(
 	executionContext context.Context,
 	requestDto BacktestRequestDto,
 	progress indicator.IReplayProgressSink,
@@ -192,17 +192,17 @@ func (backtestUseCase *BacktestUseCase) RunBacktest(
 	return replay.ToDto(), nil
 }
 
-// ValidateBacktestSleeve is ValidateBacktest, or ValidateTradingStrategyBacktest, for one symbol of a portfolio.
-func (backtestUseCase *BacktestUseCase) ValidateBacktestSleeve(sleeveRequest BacktestRunRequestDto) error {
+// ValidateSleeve is Validate, or ValidateTradingStrategy, for one symbol of a portfolio.
+func (backtestUseCase *BacktestUseCase) ValidateSleeve(sleeveRequest BacktestRunRequestDto) error {
 	if sleeveRequest.SpotScript != nil {
-		return backtestUseCase.ValidateBacktest(*sleeveRequest.SpotScript)
+		return backtestUseCase.Validate(*sleeveRequest.SpotScript)
 	}
 
-	return backtestUseCase.ValidateTradingStrategyBacktest(*sleeveRequest.SpotTradingStrategy)
+	return backtestUseCase.ValidateTradingStrategy(*sleeveRequest.SpotTradingStrategy)
 }
 
-// RunBacktestSleeve replays one symbol of a portfolio, keeping what the portfolio's own figures need.
-func (backtestUseCase *BacktestUseCase) RunBacktestSleeve(
+// RunSleeve replays one symbol of a portfolio, keeping what the portfolio's own figures need.
+func (backtestUseCase *BacktestUseCase) RunSleeve(
 	executionContext context.Context,
 	sleeveRequest BacktestRunRequestDto,
 	progress indicator.IReplayProgressSink,
@@ -214,8 +214,8 @@ func (backtestUseCase *BacktestUseCase) RunBacktestSleeve(
 	return sleeveOf(backtestUseCase.replayTradingStrategy(executionContext, *sleeveRequest.SpotTradingStrategy, progress))
 }
 
-// RunTradingStrategyBacktest replays a whole trading strategy; candles are read once so every source sees the identical stretch, and progress counts every source's bars.
-func (backtestUseCase *BacktestUseCase) RunTradingStrategyBacktest(
+// RunTradingStrategy replays a whole trading strategy; candles are read once so every source sees the identical stretch, and progress counts every source's bars.
+func (backtestUseCase *BacktestUseCase) RunTradingStrategy(
 	executionContext context.Context,
 	requestDto TradingStrategyBacktestRequestDto,
 	progress indicator.IReplayProgressSink,

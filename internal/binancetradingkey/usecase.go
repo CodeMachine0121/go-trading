@@ -26,8 +26,8 @@ func NewBinanceTradingKeyUseCase(
 	}
 }
 
-// GetTradingKey returns the owner's view with the API key tail, or Configured=false when none is stored.
-func (binanceTradingKeyUseCase *BinanceTradingKeyUseCase) GetTradingKey(
+// Get returns the owner's view with the API key tail, or Configured=false when none is stored.
+func (binanceTradingKeyUseCase *BinanceTradingKeyUseCase) Get(
 	executionContext context.Context, userID uint,
 ) (BinanceTradingKeyDto, error) {
 	binanceTradingKey, findError := binanceTradingKeyUseCase.binanceTradingKeyRepository.FindByUser(
@@ -42,8 +42,8 @@ func (binanceTradingKeyUseCase *BinanceTradingKeyUseCase) GetTradingKey(
 	return binanceTradingKey.ToDto(), nil
 }
 
-// GetTradingKeyStatus returns only whether a key is stored and what it may trade, for readers such as connectors that must see no part of the key.
-func (binanceTradingKeyUseCase *BinanceTradingKeyUseCase) GetTradingKeyStatus(
+// GetStatus returns only whether a key is stored and what it may trade, for readers such as connectors that must see no part of the key.
+func (binanceTradingKeyUseCase *BinanceTradingKeyUseCase) GetStatus(
 	executionContext context.Context, userID uint,
 ) (BinanceTradingKeyStatusDto, error) {
 	binanceTradingKey, findError := binanceTradingKeyUseCase.binanceTradingKeyRepository.FindByUser(
@@ -58,8 +58,8 @@ func (binanceTradingKeyUseCase *BinanceTradingKeyUseCase) GetTradingKeyStatus(
 	return binanceTradingKey.ToStatusDto(), nil
 }
 
-// SaveTradingKey seals before asking Binance so a system that cannot store safely refuses without a network round trip; any refusal leaves the stored key and every switch untouched.
-func (binanceTradingKeyUseCase *BinanceTradingKeyUseCase) SaveTradingKey(
+// Save seals before asking Binance so a system that cannot store safely refuses without a network round trip; any refusal leaves the stored key and every switch untouched.
+func (binanceTradingKeyUseCase *BinanceTradingKeyUseCase) Save(
 	executionContext context.Context, userID uint, writeDto BinanceTradingKeyWriteDto,
 ) (BinanceTradingKeyDto, error) {
 	tradingKey, validationError := NewBinanceTradingKeyDomain(writeDto)
@@ -102,8 +102,8 @@ func (binanceTradingKeyUseCase *BinanceTradingKeyUseCase) SaveTradingKey(
 	return savedTradingKey.ToDto(), nil
 }
 
-// RemoveTradingKey also switches every one of the user's bots' auto order off; removing nothing is not a failure.
-func (binanceTradingKeyUseCase *BinanceTradingKeyUseCase) RemoveTradingKey(
+// Remove also switches every one of the user's bots' auto order off; removing nothing is not a failure.
+func (binanceTradingKeyUseCase *BinanceTradingKeyUseCase) Remove(
 	executionContext context.Context, userID uint,
 ) error {
 	return binanceTradingKeyUseCase.binanceTradingKeyRepository.DeleteByUser(executionContext, userID)

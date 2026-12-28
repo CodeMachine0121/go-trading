@@ -60,12 +60,12 @@ func Register(router gin.IRouter, deps Deps) Feature {
 	}
 
 	kCandleHandler := NewKCandleHandler(feature.UseCase)
-	router.POST("/k-candles", deps.RequiresSignIn, kCandleHandler.CreateKCandle)
-	router.GET("/k-candles", deps.RequiresSignIn, kCandleHandler.GetKCandlesInRange)
-	router.GET("/k-candles/series", deps.RequiresSignIn, kCandleHandler.GetKCandleSeries)
-	router.GET("/k-candles/:symbol/:openTime", deps.RequiresSignIn, kCandleHandler.GetKCandle)
-	router.PUT("/k-candles/:symbol/:openTime", deps.RequiresSignIn, kCandleHandler.UpdateKCandle)
-	router.DELETE("/k-candles/:symbol/:openTime", deps.RequiresSignIn, kCandleHandler.DeleteKCandle)
+	router.POST("/k-candles", deps.RequiresSignIn, kCandleHandler.Create)
+	router.GET("/k-candles", deps.RequiresSignIn, kCandleHandler.ListInRange)
+	router.GET("/k-candles/series", deps.RequiresSignIn, kCandleHandler.GetSeries)
+	router.GET("/k-candles/:symbol/:openTime", deps.RequiresSignIn, kCandleHandler.Get)
+	router.PUT("/k-candles/:symbol/:openTime", deps.RequiresSignIn, kCandleHandler.Update)
+	router.DELETE("/k-candles/:symbol/:openTime", deps.RequiresSignIn, kCandleHandler.Delete)
 
 	router.POST("/k-candles/backfill", deps.RequiresSignIn,
 		NewKCandleBackfillHandler(feature.Ingestion).CatchUpSymbol)
@@ -117,8 +117,8 @@ func NewKCandleHandler(kCandleUseCase *KCandleUseCase) *KCandleHandler {
 	return &KCandleHandler{kCandleUseCase: kCandleUseCase}
 }
 
-// CreateKCandle handles POST /k-candles.
-func (kCandleHandler *KCandleHandler) CreateKCandle(ginContext *gin.Context) {
+// Create handles POST /k-candles.
+func (kCandleHandler *KCandleHandler) Create(ginContext *gin.Context) {
 	var kCandleRequest KCandleRequest
 
 	if bindError := ginContext.ShouldBindJSON(&kCandleRequest); bindError != nil {
@@ -126,7 +126,7 @@ func (kCandleHandler *KCandleHandler) CreateKCandle(ginContext *gin.Context) {
 		return
 	}
 
-	kCandleDto, err := kCandleHandler.kCandleUseCase.SaveKCandle(ginContext.Request.Context(),
+	kCandleDto, err := kCandleHandler.kCandleUseCase.Save(ginContext.Request.Context(),
 		kCandleRequest.ToWriteDto(kCandleRequest.Symbol, kCandleRequest.OpenTime))
 	if err != nil {
 		kCandleHandler.respondWithError(ginContext, err)
@@ -136,8 +136,8 @@ func (kCandleHandler *KCandleHandler) CreateKCandle(ginContext *gin.Context) {
 	ginContext.JSON(http.StatusOK, kCandleDto)
 }
 
-// GetKCandlesInRange handles GET /k-candles.
-func (kCandleHandler *KCandleHandler) GetKCandlesInRange(ginContext *gin.Context) {
+// ListInRange handles GET /k-candles.
+func (kCandleHandler *KCandleHandler) ListInRange(ginContext *gin.Context) {
 	startTime, startTimeIsReadable := kCandleHandler.readTime(
 		ginContext, "startTime", ginContext.Query("startTime"))
 	if !startTimeIsReadable {
@@ -149,7 +149,7 @@ func (kCandleHandler *KCandleHandler) GetKCandlesInRange(ginContext *gin.Context
 		return
 	}
 
-	kCandleDtos, err := kCandleHandler.kCandleUseCase.GetKCandlesInRange(ginContext.Request.Context(), KCandleQueryDto{
+	kCandleDtos, err := kCandleHandler.kCandleUseCase.ListInRange(ginContext.Request.Context(), KCandleQueryDto{
 		Symbol:    ginContext.Query("symbol"),
 		StartTime: startTime,
 		EndTime:   endTime,
@@ -162,8 +162,8 @@ func (kCandleHandler *KCandleHandler) GetKCandlesInRange(ginContext *gin.Context
 	ginContext.JSON(http.StatusOK, kCandleDtos)
 }
 
-// GetKCandleSeries handles GET /k-candles/series.
-func (kCandleHandler *KCandleHandler) GetKCandleSeries(ginContext *gin.Context) {
+// GetSeries handles GET /k-candles/series.
+func (kCandleHandler *KCandleHandler) GetSeries(ginContext *gin.Context) {
 	startTime, startTimeIsReadable := kCandleHandler.readTime(
 		ginContext, "startTime", ginContext.Query("startTime"))
 	if !startTimeIsReadable {
@@ -194,7 +194,7 @@ func (kCandleHandler *KCandleHandler) GetKCandleSeries(ginContext *gin.Context) 
 		seriesQueryDto.DisplayableCandleCount = &displayableCandleCount
 	}
 
-	kCandleSeriesDto, err := kCandleHandler.kCandleUseCase.GetKCandleSeries(ginContext.Request.Context(), seriesQueryDto)
+	kCandleSeriesDto, err := kCandleHandler.kCandleUseCase.GetSeries(ginContext.Request.Context(), seriesQueryDto)
 	if err != nil {
 		kCandleHandler.respondWithError(ginContext, err)
 		return
@@ -203,15 +203,15 @@ func (kCandleHandler *KCandleHandler) GetKCandleSeries(ginContext *gin.Context) 
 	ginContext.JSON(http.StatusOK, kCandleSeriesDto)
 }
 
-// GetKCandle handles GET /k-candles/:symbol/:openTime.
-func (kCandleHandler *KCandleHandler) GetKCandle(ginContext *gin.Context) {
+// Get handles GET /k-candles/:symbol/:openTime.
+func (kCandleHandler *KCandleHandler) Get(ginContext *gin.Context) {
 	openTime, openTimeIsReadable := kCandleHandler.readTime(
 		ginContext, "openTime", ginContext.Param("openTime"))
 	if !openTimeIsReadable {
 		return
 	}
 
-	kCandleDto, err := kCandleHandler.kCandleUseCase.GetKCandle(ginContext.Request.Context(), ginContext.Param("symbol"), openTime)
+	kCandleDto, err := kCandleHandler.kCandleUseCase.Get(ginContext.Request.Context(), ginContext.Param("symbol"), openTime)
 	if err != nil {
 		kCandleHandler.respondWithError(ginContext, err)
 		return
@@ -220,8 +220,8 @@ func (kCandleHandler *KCandleHandler) GetKCandle(ginContext *gin.Context) {
 	ginContext.JSON(http.StatusOK, kCandleDto)
 }
 
-// UpdateKCandle handles PUT /k-candles/:symbol/:openTime.
-func (kCandleHandler *KCandleHandler) UpdateKCandle(ginContext *gin.Context) {
+// Update handles PUT /k-candles/:symbol/:openTime.
+func (kCandleHandler *KCandleHandler) Update(ginContext *gin.Context) {
 	symbol := ginContext.Param("symbol")
 
 	openTime, openTimeIsReadable := kCandleHandler.readTime(
@@ -244,7 +244,7 @@ func (kCandleHandler *KCandleHandler) UpdateKCandle(ginContext *gin.Context) {
 		return
 	}
 
-	kCandleDto, err := kCandleHandler.kCandleUseCase.UpdateKCandle(ginContext.Request.Context(),
+	kCandleDto, err := kCandleHandler.kCandleUseCase.Update(ginContext.Request.Context(),
 		kCandleRequest.ToWriteDto(symbol, openTime))
 	if err != nil {
 		kCandleHandler.respondWithError(ginContext, err)
@@ -254,15 +254,15 @@ func (kCandleHandler *KCandleHandler) UpdateKCandle(ginContext *gin.Context) {
 	ginContext.JSON(http.StatusOK, kCandleDto)
 }
 
-// DeleteKCandle handles DELETE /k-candles/:symbol/:openTime.
-func (kCandleHandler *KCandleHandler) DeleteKCandle(ginContext *gin.Context) {
+// Delete handles DELETE /k-candles/:symbol/:openTime.
+func (kCandleHandler *KCandleHandler) Delete(ginContext *gin.Context) {
 	openTime, openTimeIsReadable := kCandleHandler.readTime(
 		ginContext, "openTime", ginContext.Param("openTime"))
 	if !openTimeIsReadable {
 		return
 	}
 
-	if err := kCandleHandler.kCandleUseCase.DeleteKCandle(ginContext.Request.Context(), ginContext.Param("symbol"), openTime); err != nil {
+	if err := kCandleHandler.kCandleUseCase.Delete(ginContext.Request.Context(), ginContext.Param("symbol"), openTime); err != nil {
 		kCandleHandler.respondWithError(ginContext, err)
 		return
 	}

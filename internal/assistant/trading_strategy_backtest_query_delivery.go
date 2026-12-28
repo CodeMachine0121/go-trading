@@ -192,7 +192,7 @@ func (tradingStrategyBacktestAssistantQuery *TradingStrategyBacktestAssistantQue
 	}
 
 	resultDto, replayError := tradingStrategyBacktestAssistantQuery.tradingStrategyBacktestUseCase.
-		RunTradingStrategyBacktest(
+		Run(
 			executionContext, origin.ViewerID, backtestArguments.TradingStrategyID, requestDto)
 	if replayError != nil {
 		return "", replayError

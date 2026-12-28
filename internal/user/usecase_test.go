@@ -175,7 +175,7 @@ func TestUserUseCaseRegisterUser(t *testing.T) {
 				return aStoredUser(7, user.Email), nil
 			}).Once()
 
-		userDto, err := fixture.userUseCase.RegisterUser(t.Context(), aRegistrationDto())
+		userDto, err := fixture.userUseCase.Register(t.Context(), aRegistrationDto())
 
 		require.NoError(t, err)
 		assert.Equal(t, uint(7), userDto.ID)
@@ -194,7 +194,7 @@ func TestUserUseCaseRegisterUser(t *testing.T) {
 				return aStoredUser(7, user.Email), nil
 			}).Once()
 
-		userDto, err := fixture.userUseCase.RegisterUser(t.Context(), aRegistrationDto())
+		userDto, err := fixture.userUseCase.Register(t.Context(), aRegistrationDto())
 
 		require.NoError(t, err)
 		assert.False(t, userDto.IsEnabled)
@@ -211,7 +211,7 @@ func TestUserUseCaseRegisterUser(t *testing.T) {
 
 		// The subject must carry the normalised stored address, since that is what the inbox reader
 		// matches on.
-		userDto, err := fixture.userUseCase.RegisterUser(t.Context(), aRegistrationDto())
+		userDto, err := fixture.userUseCase.Register(t.Context(), aRegistrationDto())
 
 		require.NoError(t, err)
 		require.NotNil(t, userDto.ActivationInstruction)
@@ -226,7 +226,7 @@ func TestUserUseCaseRegisterUser(t *testing.T) {
 		registrationDto := aRegistrationDto()
 		registrationDto.Email = "not-an-email"
 
-		_, err := fixture.userUseCase.RegisterUser(t.Context(), registrationDto)
+		_, err := fixture.userUseCase.Register(t.Context(), registrationDto)
 
 		require.ErrorIs(t, err, ErrUserValidation)
 	})
@@ -237,7 +237,7 @@ func TestUserUseCaseRegisterUser(t *testing.T) {
 		registrationDto := aRegistrationDto()
 		registrationDto.Password = "short"
 
-		_, err := fixture.userUseCase.RegisterUser(t.Context(), registrationDto)
+		_, err := fixture.userUseCase.Register(t.Context(), registrationDto)
 
 		require.ErrorIs(t, err, ErrUserValidation)
 	})
@@ -247,7 +247,7 @@ func TestUserUseCaseRegisterUser(t *testing.T) {
 		deriveFailure := errors.New("derive password proof: boom")
 		fixture.passwordProofProxy.EXPECT().Prove(mock.Anything).Return("", deriveFailure).Once()
 
-		_, err := fixture.userUseCase.RegisterUser(t.Context(), aRegistrationDto())
+		_, err := fixture.userUseCase.Register(t.Context(), aRegistrationDto())
 
 		require.ErrorIs(t, err, deriveFailure)
 	})
@@ -259,7 +259,7 @@ func TestUserUseCaseRegisterUser(t *testing.T) {
 			Save(mock.Anything, mock.Anything).
 			Return(User{}, EmailAlreadyRegistered("james@example.com")).Once()
 
-		_, err := fixture.userUseCase.RegisterUser(t.Context(), aRegistrationDto())
+		_, err := fixture.userUseCase.Register(t.Context(), aRegistrationDto())
 
 		require.ErrorIs(t, err, ErrEmailAlreadyRegistered)
 		assert.Contains(t, err.Error(), "james@example.com")
@@ -273,7 +273,7 @@ func TestUserUseCaseRegisterUser(t *testing.T) {
 			Save(mock.Anything, mock.Anything).
 			Return(User{}, storageFailure).Once()
 
-		_, err := fixture.userUseCase.RegisterUser(t.Context(), aRegistrationDto())
+		_, err := fixture.userUseCase.Register(t.Context(), aRegistrationDto())
 
 		require.ErrorIs(t, err, storageFailure)
 	})

@@ -26,8 +26,8 @@ func NewTradingStrategyUseCase(
 	}
 }
 
-// CreateTradingStrategy saves a new trading strategy, refusing one that breaks a rule before anything is written.
-func (tradingStrategyUseCase *TradingStrategyUseCase) CreateTradingStrategy(
+// Create saves a new trading strategy, refusing one that breaks a rule before anything is written.
+func (tradingStrategyUseCase *TradingStrategyUseCase) Create(
 	executionContext context.Context, viewerID uint, writeDto TradingStrategyWriteDto,
 ) (TradingStrategyDto, error) {
 	writeDto.OwnerID = viewerID
@@ -54,8 +54,8 @@ func (tradingStrategyUseCase *TradingStrategyUseCase) CreateTradingStrategy(
 	return savedTradingStrategy.ToDto(), nil
 }
 
-// ListTradingStrategies returns the owner's trading strategies by name; having none is an empty list.
-func (tradingStrategyUseCase *TradingStrategyUseCase) ListTradingStrategies(
+// List returns the owner's trading strategies by name; having none is an empty list.
+func (tradingStrategyUseCase *TradingStrategyUseCase) List(
 	executionContext context.Context, ownerID uint,
 ) ([]TradingStrategyDto, error) {
 	tradingStrategies, findError := tradingStrategyUseCase.tradingStrategyRepository.ListByOwner(
@@ -72,8 +72,8 @@ func (tradingStrategyUseCase *TradingStrategyUseCase) ListTradingStrategies(
 	return tradingStrategyDtos, nil
 }
 
-// GetTradingStrategy returns the viewer's own trading strategy; bot rounds read it as the bot's owner, so a round runs exactly what the owner sees.
-func (tradingStrategyUseCase *TradingStrategyUseCase) GetTradingStrategy(
+// Get returns the viewer's own trading strategy; bot rounds read it as the bot's owner, so a round runs exactly what the owner sees.
+func (tradingStrategyUseCase *TradingStrategyUseCase) Get(
 	executionContext context.Context, viewerID uint, id uint,
 ) (TradingStrategyDto, error) {
 	tradingStrategy, findError := tradingStrategyUseCase.findOwnedTradingStrategy(
@@ -85,10 +85,10 @@ func (tradingStrategyUseCase *TradingStrategyUseCase) GetTradingStrategy(
 	return tradingStrategy.ToDto(), nil
 }
 
-// UpdateTradingStrategy refuses while any bot following the strategy is running, naming those bots,
+// Update refuses while any bot following the strategy is running, naming those bots,
 // since a round must not straddle two versions of the rules; stopped bots simply pick up the new
 // rules on next start.
-func (tradingStrategyUseCase *TradingStrategyUseCase) UpdateTradingStrategy(
+func (tradingStrategyUseCase *TradingStrategyUseCase) Update(
 	executionContext context.Context, viewerID uint, writeDto TradingStrategyWriteDto,
 ) (TradingStrategyDto, error) {
 	// Checked first so a running bot is reported before validation errors, and so a stranger's
@@ -98,7 +98,7 @@ func (tradingStrategyUseCase *TradingStrategyUseCase) UpdateTradingStrategy(
 		return TradingStrategyDto{}, findError
 	}
 
-	references, referencesError := tradingStrategyUseCase.strategyBotReferenceReader.ReadReferencesTo(
+	references, referencesError := tradingStrategyUseCase.strategyBotReferenceReader.GetReferencesTo(
 		executionContext, writeDto.ID)
 	if referencesError != nil {
 		return TradingStrategyDto{}, referencesError
@@ -129,9 +129,9 @@ func (tradingStrategyUseCase *TradingStrategyUseCase) UpdateTradingStrategy(
 	return savedTradingStrategy.ToDto(), nil
 }
 
-// InspectTradingStrategyRewrite applies the rewrite's rules without writing and says how many bots follow the
+// InspectRewrite applies the rewrite's rules without writing and says how many bots follow the
 // strategy; running bots are not refused here, since the owner can stop them before the rewrite is carried out.
-func (tradingStrategyUseCase *TradingStrategyUseCase) InspectTradingStrategyRewrite(
+func (tradingStrategyUseCase *TradingStrategyUseCase) InspectRewrite(
 	executionContext context.Context, viewerID uint, writeDto TradingStrategyWriteDto,
 ) (strategyscript.RewriteTargetDto, error) {
 	// Checked first so a stranger's strategy is refused with the usual not-found sentence.
@@ -152,7 +152,7 @@ func (tradingStrategyUseCase *TradingStrategyUseCase) InspectTradingStrategyRewr
 		return strategyscript.RewriteTargetDto{}, rewriteError
 	}
 
-	references, referencesError := tradingStrategyUseCase.strategyBotReferenceReader.ReadReferencesTo(
+	references, referencesError := tradingStrategyUseCase.strategyBotReferenceReader.GetReferencesTo(
 		executionContext, writeDto.ID)
 	if referencesError != nil {
 		return strategyscript.RewriteTargetDto{}, referencesError
@@ -201,9 +201,9 @@ func (tradingStrategyUseCase *TradingStrategyUseCase) preparedRewrite(
 	return storedTradingStrategy, tradingStrategyDomain, nil
 }
 
-// DeleteTradingStrategy refuses while any bot, running or not, still follows the strategy, since it
+// Delete refuses while any bot, running or not, still follows the strategy, since it
 // would be left pointing at nothing.
-func (tradingStrategyUseCase *TradingStrategyUseCase) DeleteTradingStrategy(
+func (tradingStrategyUseCase *TradingStrategyUseCase) Delete(
 	executionContext context.Context, viewerID uint, id uint,
 ) error {
 	if _, findError := tradingStrategyUseCase.findOwnedTradingStrategy(
@@ -211,7 +211,7 @@ func (tradingStrategyUseCase *TradingStrategyUseCase) DeleteTradingStrategy(
 		return findError
 	}
 
-	references, referencesError := tradingStrategyUseCase.strategyBotReferenceReader.ReadReferencesTo(
+	references, referencesError := tradingStrategyUseCase.strategyBotReferenceReader.GetReferencesTo(
 		executionContext, id)
 	if referencesError != nil {
 		return referencesError
@@ -241,7 +241,7 @@ func (tradingStrategyUseCase *TradingStrategyUseCase) withResolvedStrategyScript
 
 	for _, signalSource := range writeDto.SignalSources {
 		runnableStrategyScript, resolveError := tradingStrategyUseCase.strategyScriptAccessUseCase.
-			ResolveOwnedStrategyScript(executionContext, viewerID, signalSource.StrategyScriptID)
+			ResolveOwned(executionContext, viewerID, signalSource.StrategyScriptID)
 		if resolveError != nil {
 			return TradingStrategyWriteDto{}, resolveError
 		}
@@ -277,8 +277,8 @@ func (tradingStrategyUseCase *TradingStrategyUseCase) findOwnedTradingStrategy(
 	return tradingStrategy, nil
 }
 
-// ReadNamesUsingStrategyScript names the trading strategies with a signal source naming the script.
-func (tradingStrategyUseCase *TradingStrategyUseCase) ReadNamesUsingStrategyScript(
+// ListNamesUsingStrategyScript names the trading strategies with a signal source naming the script.
+func (tradingStrategyUseCase *TradingStrategyUseCase) ListNamesUsingStrategyScript(
 	executionContext context.Context, strategyScriptID uint,
 ) ([]string, error) {
 	return tradingStrategyUseCase.tradingStrategyRepository.ListNamesByStrategyScript(executionContext, strategyScriptID)

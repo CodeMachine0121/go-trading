@@ -67,7 +67,7 @@ func TestTelegramDeliveryUseCaseGetDeliverySetting(t *testing.T) {
 			FindByUser(mock.Anything, deliveryOwnerID).
 			Return(aStoredDelivery(), nil).Once()
 
-		deliveryDto, err := fixture.telegramDeliveryUseCase.GetDeliverySetting(
+		deliveryDto, err := fixture.telegramDeliveryUseCase.GetSetting(
 			context.Background(), deliveryOwnerID)
 
 		require.NoError(t, err)
@@ -85,7 +85,7 @@ func TestTelegramDeliveryUseCaseGetDeliverySetting(t *testing.T) {
 			FindByUser(mock.Anything, deliveryOwnerID).
 			Return(aStoredDelivery(), nil).Once()
 
-		_, err := fixture.telegramDeliveryUseCase.GetDeliverySetting(
+		_, err := fixture.telegramDeliveryUseCase.GetSetting(
 			context.Background(), deliveryOwnerID)
 
 		require.NoError(t, err)
@@ -98,7 +98,7 @@ func TestTelegramDeliveryUseCaseGetDeliverySetting(t *testing.T) {
 			FindByUser(mock.Anything, deliveryOwnerID).
 			Return(TelegramDelivery{}, ErrTelegramDeliveryNotConfigured).Once()
 
-		deliveryDto, err := fixture.telegramDeliveryUseCase.GetDeliverySetting(
+		deliveryDto, err := fixture.telegramDeliveryUseCase.GetSetting(
 			context.Background(), deliveryOwnerID)
 
 		require.NoError(t, err)
@@ -114,7 +114,7 @@ func TestTelegramDeliveryUseCaseGetDeliverySetting(t *testing.T) {
 			FindByUser(mock.Anything, deliveryOwnerID).
 			Return(TelegramDelivery{}, storageFailure).Once()
 
-		_, err := fixture.telegramDeliveryUseCase.GetDeliverySetting(
+		_, err := fixture.telegramDeliveryUseCase.GetSetting(
 			context.Background(), deliveryOwnerID)
 
 		require.ErrorIs(t, err, storageFailure)
@@ -144,7 +144,7 @@ func TestTelegramDeliveryUseCaseSaveDeliverySetting(t *testing.T) {
 				return delivery, nil
 			}).Once()
 
-		deliveryDto, err := fixture.telegramDeliveryUseCase.SaveDeliverySetting(
+		deliveryDto, err := fixture.telegramDeliveryUseCase.SaveSetting(
 			context.Background(), deliveryOwnerID,
 			TelegramDeliveryWriteDto{
 				BotToken: "123456:AAHqwertyuiop1234",
@@ -163,7 +163,7 @@ func TestTelegramDeliveryUseCaseSaveDeliverySetting(t *testing.T) {
 			Seal(mock.Anything).
 			Return("", domainerror.ErrSecretSealUnavailable).Once()
 
-		_, err := fixture.telegramDeliveryUseCase.SaveDeliverySetting(
+		_, err := fixture.telegramDeliveryUseCase.SaveSetting(
 			context.Background(), deliveryOwnerID,
 			TelegramDeliveryWriteDto{BotToken: "123456:AAH", ChatID: "987654"})
 
@@ -186,7 +186,7 @@ func TestTelegramDeliveryUseCaseSaveDeliverySetting(t *testing.T) {
 			t.Run(testCase.name, func(t *testing.T) {
 				fixture := newTelegramDeliveryUseCaseUnderTest(t)
 
-				_, err := fixture.telegramDeliveryUseCase.SaveDeliverySetting(
+				_, err := fixture.telegramDeliveryUseCase.SaveSetting(
 					context.Background(), deliveryOwnerID,
 					TelegramDeliveryWriteDto{
 						BotToken: testCase.botToken,
@@ -209,7 +209,7 @@ func TestTelegramDeliveryUseCaseSaveDeliverySetting(t *testing.T) {
 			Upsert(mock.Anything, mock.Anything).
 			Return(TelegramDelivery{}, writeFailure).Once()
 
-		_, err := fixture.telegramDeliveryUseCase.SaveDeliverySetting(
+		_, err := fixture.telegramDeliveryUseCase.SaveSetting(
 			context.Background(), deliveryOwnerID,
 			TelegramDeliveryWriteDto{BotToken: "123456:AAH", ChatID: "987654"})
 
@@ -224,7 +224,7 @@ func TestTelegramDeliveryUseCaseRemoveDeliverySetting(t *testing.T) {
 			DeleteByUser(mock.Anything, deliveryOwnerID).
 			Return(nil).Once()
 
-		err := fixture.telegramDeliveryUseCase.RemoveDeliverySetting(
+		err := fixture.telegramDeliveryUseCase.RemoveSetting(
 			context.Background(), deliveryOwnerID)
 
 		require.NoError(t, err)
@@ -237,7 +237,7 @@ func TestTelegramDeliveryUseCaseRemoveDeliverySetting(t *testing.T) {
 			DeleteByUser(mock.Anything, deliveryOwnerID).
 			Return(deleteFailure).Once()
 
-		err := fixture.telegramDeliveryUseCase.RemoveDeliverySetting(
+		err := fixture.telegramDeliveryUseCase.RemoveSetting(
 			context.Background(), deliveryOwnerID)
 
 		require.ErrorIs(t, err, deleteFailure)

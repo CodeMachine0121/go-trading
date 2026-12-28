@@ -42,11 +42,11 @@ func Register(router gin.IRouter, deps Deps) Feature {
 	}
 
 	router.GET("/contract-funding-rate-settlements", deps.RequiresSignIn,
-		NewContractFundingRateSettlementHandler(feature.FundingRate).GetSettlementsInRange)
+		NewContractFundingRateSettlementHandler(feature.FundingRate).ListInRange)
 	router.GET("/contract-maintenance-margin-tiers", deps.RequiresSignIn,
-		NewContractMaintenanceMarginTierHandler(feature.MaintenanceMarginTier).GetTiers)
+		NewContractMaintenanceMarginTierHandler(feature.MaintenanceMarginTier).List)
 	router.GET("/contract-position-statistics", deps.RequiresSignIn,
-		NewContractPositionStatisticHandler(feature.PositionStatistic).GetStatisticsInRange)
+		NewContractPositionStatisticHandler(feature.PositionStatistic).ListInRange)
 
 	return feature
 }

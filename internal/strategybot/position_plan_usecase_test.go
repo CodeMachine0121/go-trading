@@ -77,7 +77,7 @@ func TestStrategyBotUseCaseSharesTheCapitalAmongTheWatchedSymbols(t *testing.T) 
 			writeDto.Symbols = testCase.symbols
 			writeDto.CapitalAllocations = testCase.shares
 
-			botDto, createError := underTest.strategyBotUseCase.CreateStrategyBot(
+			botDto, createError := underTest.strategyBotUseCase.Create(
 				context.Background(), strategyBotOwnerID, writeDto)
 
 			require.NoError(t, createError)
@@ -124,7 +124,7 @@ func TestStrategyBotUseCaseRefusesSharesItCannotHonour(t *testing.T) {
 			writeDto.Symbols = []string{"BTCUSDT", "ETHUSDT"}
 			writeDto.CapitalAllocations = testCase.shares
 
-			_, createError := underTest.strategyBotUseCase.CreateStrategyBot(
+			_, createError := underTest.strategyBotUseCase.Create(
 				context.Background(), strategyBotOwnerID, writeDto)
 
 			require.ErrorIs(t, createError, strategybot.ErrStrategyBotValidation)
@@ -171,7 +171,7 @@ func TestStrategyBotUseCaseRewriteKeepsOrResplitsTheShares(t *testing.T) {
 			writeDto.Symbols = testCase.symbols
 			writeDto.CapitalAllocations = testCase.shares
 
-			_, updateError := underTest.strategyBotUseCase.UpdateStrategyBot(
+			_, updateError := underTest.strategyBotUseCase.Update(
 				context.Background(), strategyBotOwnerID, writeDto)
 
 			require.NoError(t, updateError)
@@ -188,7 +188,7 @@ func TestStrategyBotUseCaseRefusesToReshareARunningBot(t *testing.T) {
 	writeDto.ID = strategyBotID
 	writeDto.CapitalAllocations = sharesOf("BTCUSDT", "50")
 
-	_, updateError := underTest.strategyBotUseCase.UpdateStrategyBot(
+	_, updateError := underTest.strategyBotUseCase.Update(
 		context.Background(), strategyBotOwnerID, writeDto)
 
 	require.ErrorIs(t, updateError, strategybot.ErrStrategyBotRunning)

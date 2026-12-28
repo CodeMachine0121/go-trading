@@ -24,7 +24,7 @@ func NewSymbolScreeningRunWorkerJob(
 				return
 			}
 
-			started, claimError := screeningRuns.RunClaimedScreening(executionContext)
+			started, claimError := screeningRuns.RunClaimed(executionContext)
 			if claimError != nil {
 				log.Printf("symbol screening runs could not be claimed this round: %v", claimError)
 			}

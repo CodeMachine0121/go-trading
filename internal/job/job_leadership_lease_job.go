@@ -17,7 +17,7 @@ func NewJobLeadershipLeaseJob(
 ) *JobLeadershipLeaseJob {
 	return &JobLeadershipLeaseJob{repeatingRound: newRepeatingRound(interval,
 		func(executionContext context.Context) {
-			change, renewError := jobLeadershipUseCase.RenewLeadership(executionContext)
+			change, renewError := jobLeadershipUseCase.Renew(executionContext)
 			if renewError != nil {
 				log.Printf("job leadership could not be renewed: %v", renewError)
 			}

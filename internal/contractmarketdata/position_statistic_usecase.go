@@ -53,8 +53,8 @@ func (contractPositionStatisticUseCase *ContractPositionStatisticUseCase) RunRou
 		executionContext, symbol, contractPositionStatisticUseCase.recordSymbol)
 }
 
-// GetStatisticsInRange returns one contract's statistics in range, earliest first; a range over the maximum is refused rather than truncated.
-func (contractPositionStatisticUseCase *ContractPositionStatisticUseCase) GetStatisticsInRange(
+// ListInRange returns one contract's statistics in range, earliest first; a range over the maximum is refused rather than truncated.
+func (contractPositionStatisticUseCase *ContractPositionStatisticUseCase) ListInRange(
 	executionContext context.Context, queryDto kcandle.KCandleQueryDto,
 ) ([]ContractPositionStatisticDto, error) {
 	queryDomain, validationError := kcandle.NewKCandleQueryDomain(queryDto)

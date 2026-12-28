@@ -66,20 +66,20 @@ func Register(router gin.IRouter, deps Deps) Feature {
 	}
 
 	contractKCandleHandler := NewContractKCandleHandler(feature.UseCase)
-	router.POST("/contract-k-candles", deps.RequiresSignIn, contractKCandleHandler.CreateContractKCandle)
-	router.GET("/contract-k-candles", deps.RequiresSignIn, contractKCandleHandler.GetContractKCandlesInRange)
-	router.GET("/contract-k-candles/series", deps.RequiresSignIn, contractKCandleHandler.GetContractKCandleSeries)
+	router.POST("/contract-k-candles", deps.RequiresSignIn, contractKCandleHandler.Create)
+	router.GET("/contract-k-candles", deps.RequiresSignIn, contractKCandleHandler.ListInRange)
+	router.GET("/contract-k-candles/series", deps.RequiresSignIn, contractKCandleHandler.GetSeries)
 	router.POST("/contract-k-candles/backfill", deps.RequiresSignIn,
 		NewContractKCandleBackfillHandler(feature.Ingestion).CatchUpSymbol)
 	historySyncHandler := NewContractKCandleHistorySyncHandler(feature.Ingestion, deps.HistorySyncMaxLookbackDays)
 	// Before :symbol/:openTime, which would otherwise take history for a symbol.
 	router.POST("/contract-k-candles/history", deps.RequiresSignIn, historySyncHandler.StartSymbolHistorySync)
 	router.GET("/contract-k-candles/history/:id", deps.RequiresSignIn, historySyncHandler.GetSymbolHistorySync)
-	router.GET("/contract-k-candles/:symbol/:openTime", deps.RequiresSignIn, contractKCandleHandler.GetContractKCandle)
+	router.GET("/contract-k-candles/:symbol/:openTime", deps.RequiresSignIn, contractKCandleHandler.Get)
 	router.PUT("/contract-k-candles/:symbol/:openTime", deps.RequiresSignIn,
-		contractKCandleHandler.UpdateContractKCandle)
+		contractKCandleHandler.Update)
 	router.DELETE("/contract-k-candles/:symbol/:openTime", deps.RequiresSignIn,
-		contractKCandleHandler.DeleteContractKCandle)
+		contractKCandleHandler.Delete)
 
 	return feature
 }
@@ -152,8 +152,8 @@ func NewContractKCandleHandler(
 	return &ContractKCandleHandler{contractKCandleUseCase: contractKCandleUseCase}
 }
 
-// CreateContractKCandle handles POST /contract-k-candles.
-func (contractKCandleHandler *ContractKCandleHandler) CreateContractKCandle(
+// Create handles POST /contract-k-candles.
+func (contractKCandleHandler *ContractKCandleHandler) Create(
 	ginContext *gin.Context,
 ) {
 	var contractRequest KCandleContractRequest
@@ -165,7 +165,7 @@ func (contractKCandleHandler *ContractKCandleHandler) CreateContractKCandle(
 	}
 
 	contractDto, saveError := contractKCandleHandler.contractKCandleUseCase.
-		SaveContractKCandle(ginContext.Request.Context(),
+		Save(ginContext.Request.Context(),
 			contractRequest.ToWriteDto(contractRequest.Symbol, contractRequest.OpenTime))
 	if saveError != nil {
 		contractKCandleHandler.respondWithError(ginContext, saveError)
@@ -176,8 +176,8 @@ func (contractKCandleHandler *ContractKCandleHandler) CreateContractKCandle(
 	ginContext.JSON(http.StatusOK, contractDto)
 }
 
-// GetContractKCandlesInRange handles GET /contract-k-candles.
-func (contractKCandleHandler *ContractKCandleHandler) GetContractKCandlesInRange(
+// ListInRange handles GET /contract-k-candles.
+func (contractKCandleHandler *ContractKCandleHandler) ListInRange(
 	ginContext *gin.Context,
 ) {
 	startTime, startTimeIsReadable := contractKCandleHandler.readTime(
@@ -193,7 +193,7 @@ func (contractKCandleHandler *ContractKCandleHandler) GetContractKCandlesInRange
 	}
 
 	contractDtos, findError := contractKCandleHandler.contractKCandleUseCase.
-		GetContractKCandlesInRange(ginContext.Request.Context(), kcandle.KCandleQueryDto{
+		ListInRange(ginContext.Request.Context(), kcandle.KCandleQueryDto{
 			Symbol:    ginContext.Query("symbol"),
 			StartTime: startTime,
 			EndTime:   endTime,
@@ -207,8 +207,8 @@ func (contractKCandleHandler *ContractKCandleHandler) GetContractKCandlesInRange
 	ginContext.JSON(http.StatusOK, contractDtos)
 }
 
-// GetContractKCandleSeries handles GET /contract-k-candles/series with the same parameters as the spot series.
-func (contractKCandleHandler *ContractKCandleHandler) GetContractKCandleSeries(
+// GetSeries handles GET /contract-k-candles/series with the same parameters as the spot series.
+func (contractKCandleHandler *ContractKCandleHandler) GetSeries(
 	ginContext *gin.Context,
 ) {
 	startTime, startTimeIsReadable := contractKCandleHandler.readTime(
@@ -238,7 +238,7 @@ func (contractKCandleHandler *ContractKCandleHandler) GetContractKCandleSeries(
 	}
 
 	seriesDto, findError := contractKCandleHandler.contractKCandleUseCase.
-		GetContractKCandleSeries(ginContext.Request.Context(), kcandle.KCandleSeriesQueryDto{
+		GetSeries(ginContext.Request.Context(), kcandle.KCandleSeriesQueryDto{
 			Symbol:                 ginContext.Query("symbol"),
 			StartTime:              startTime,
 			EndTime:                endTime,
@@ -254,8 +254,8 @@ func (contractKCandleHandler *ContractKCandleHandler) GetContractKCandleSeries(
 	ginContext.JSON(http.StatusOK, seriesDto)
 }
 
-// GetContractKCandle handles GET /contract-k-candles/:symbol/:openTime.
-func (contractKCandleHandler *ContractKCandleHandler) GetContractKCandle(
+// Get handles GET /contract-k-candles/:symbol/:openTime.
+func (contractKCandleHandler *ContractKCandleHandler) Get(
 	ginContext *gin.Context,
 ) {
 	openTime, openTimeIsReadable := contractKCandleHandler.readTime(
@@ -265,7 +265,7 @@ func (contractKCandleHandler *ContractKCandleHandler) GetContractKCandle(
 	}
 
 	contractDto, findError := contractKCandleHandler.contractKCandleUseCase.
-		GetContractKCandle(ginContext.Request.Context(), ginContext.Param("symbol"), openTime)
+		Get(ginContext.Request.Context(), ginContext.Param("symbol"), openTime)
 	if findError != nil {
 		contractKCandleHandler.respondWithError(ginContext, findError)
 
@@ -275,8 +275,8 @@ func (contractKCandleHandler *ContractKCandleHandler) GetContractKCandle(
 	ginContext.JSON(http.StatusOK, contractDto)
 }
 
-// UpdateContractKCandle handles PUT /contract-k-candles/:symbol/:openTime.
-func (contractKCandleHandler *ContractKCandleHandler) UpdateContractKCandle(
+// Update handles PUT /contract-k-candles/:symbol/:openTime.
+func (contractKCandleHandler *ContractKCandleHandler) Update(
 	ginContext *gin.Context,
 ) {
 	symbol := ginContext.Param("symbol")
@@ -304,7 +304,7 @@ func (contractKCandleHandler *ContractKCandleHandler) UpdateContractKCandle(
 	}
 
 	contractDto, updateError := contractKCandleHandler.contractKCandleUseCase.
-		UpdateContractKCandle(ginContext.Request.Context(),
+		Update(ginContext.Request.Context(),
 			contractRequest.ToWriteDto(symbol, openTime))
 	if updateError != nil {
 		contractKCandleHandler.respondWithError(ginContext, updateError)
@@ -315,8 +315,8 @@ func (contractKCandleHandler *ContractKCandleHandler) UpdateContractKCandle(
 	ginContext.JSON(http.StatusOK, contractDto)
 }
 
-// DeleteContractKCandle handles DELETE /contract-k-candles/:symbol/:openTime; the same-named spot candle is untouched.
-func (contractKCandleHandler *ContractKCandleHandler) DeleteContractKCandle(
+// Delete handles DELETE /contract-k-candles/:symbol/:openTime; the same-named spot candle is untouched.
+func (contractKCandleHandler *ContractKCandleHandler) Delete(
 	ginContext *gin.Context,
 ) {
 	openTime, openTimeIsReadable := contractKCandleHandler.readTime(
@@ -325,7 +325,7 @@ func (contractKCandleHandler *ContractKCandleHandler) DeleteContractKCandle(
 		return
 	}
 
-	deleteError := contractKCandleHandler.contractKCandleUseCase.DeleteContractKCandle(
+	deleteError := contractKCandleHandler.contractKCandleUseCase.Delete(
 		ginContext.Request.Context(), ginContext.Param("symbol"), openTime)
 	if deleteError != nil {
 		contractKCandleHandler.respondWithError(ginContext, deleteError)

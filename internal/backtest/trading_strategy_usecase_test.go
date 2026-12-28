@@ -129,7 +129,7 @@ func tradingStrategyBacktestRequestDto() TradingStrategyBacktestRequestDto {
 }
 
 func (fixture tradingStrategyBacktestUnderTest) run() (BacktestResultDto, error) {
-	return fixture.application.RunTradingStrategyBacktest(
+	return fixture.application.Run(
 		context.Background(), backtestViewerID, replayedTradingStrategyID,
 		tradingStrategyBacktestRequestDto())
 }
@@ -286,7 +286,7 @@ func TestTradingStrategyBacktestOfOneSourceMatchesReplayingThatScript(t *testing
 		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		Return(indicatortest.SignalsSaying(signals...), nil).Once()
 
-	scriptResult, scriptError := scriptFixture.backtestUseCase.RunBacktest(
+	scriptResult, scriptError := scriptFixture.backtestUseCase.Run(
 		t.Context(), replayRequestDto(), nil)
 	require.NoError(t, scriptError)
 
@@ -352,7 +352,7 @@ func TestTradingStrategyBacktestRefusesWhenASourcesScriptCannotBeRead(t *testing
 		NewBacktestUseCase(
 			kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestQueryMaxResults, 0), nil, time.Minute)
 
-	_, err := backtestSubmissionUseCase.RunTradingStrategyBacktest(
+	_, err := backtestSubmissionUseCase.Run(
 		t.Context(), backtestViewerID, replayedTradingStrategyID,
 		tradingStrategyBacktestRequestDto())
 
@@ -433,7 +433,7 @@ func TestTradingStrategyBacktestHearsACoarserSourceOnlyOnceItsBarHasFinished(t *
 	requestDto := tradingStrategyBacktestRequestDto()
 	requestDto.EndTime = backtestStart.Add(8 * time.Hour)
 
-	resultDto, runError := fixture.application.RunTradingStrategyBacktest(
+	resultDto, runError := fixture.application.Run(
 		context.Background(), backtestViewerID, replayedTradingStrategyID, requestDto)
 
 	require.NoError(t, runError)
@@ -460,7 +460,7 @@ func TestTradingStrategyBacktestDoesNotRunACoarserSourceWithNoFinishedBar(t *tes
 	requestDto := tradingStrategyBacktestRequestDto()
 	requestDto.EndTime = backtestStart.Add(2 * time.Hour)
 
-	resultDto, runError := fixture.application.RunTradingStrategyBacktest(
+	resultDto, runError := fixture.application.Run(
 		context.Background(), backtestViewerID, replayedTradingStrategyID, requestDto)
 
 	require.NoError(t, runError)
@@ -519,7 +519,7 @@ func TestTradingStrategyBacktestUseCaseMarksAReplayWithAnyForeignSourceAsForeign
 					kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestQueryMaxResults, 0),
 				nil, time.Minute)
 
-			_, err := tradingStrategyBacktestUseCase.RunTradingStrategyBacktest(
+			_, err := tradingStrategyBacktestUseCase.Run(
 				t.Context(), backtestViewerID, replayedTradingStrategyID, tradingStrategyBacktestRequestDto())
 
 			require.ErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
@@ -555,7 +555,7 @@ func TestTradingStrategyBacktestUseCaseRefusesToReplaySomeoneElsesScript(t *test
 			testsupport.NeverReadsTime(t), tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestQueryMaxResults, 0),
 		nil, time.Minute)
 
-	_, err := tradingStrategyBacktestUseCase.RunTradingStrategyBacktest(
+	_, err := tradingStrategyBacktestUseCase.Run(
 		t.Context(), backtestViewerID, replayedTradingStrategyID, tradingStrategyBacktestRequestDto())
 
 	require.ErrorIs(t, err, strategyscript.ErrStrategyScriptNotYours)

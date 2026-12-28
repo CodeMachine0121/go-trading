@@ -51,7 +51,7 @@ func TestCalculateIndicatorAnswersAScriptThatCouldNotRunAsUnprocessable(t *testi
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.POST("/indicator-calculations",
-		testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), indicatorCalculationHandler.CalculateIndicator)
+		testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), indicatorCalculationHandler.Calculate)
 	request := httptest.NewRequest(http.MethodPost, "/indicator-calculations", strings.NewReader(
 		`{"symbol":"BTCUSDT","startTime":"2026-08-29T09:13:00Z","script":"the script","resultType":"float"}`))
 	request.Header.Set("Authorization", testsupport.SignedInProof)

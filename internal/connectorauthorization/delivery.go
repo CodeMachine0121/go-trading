@@ -67,13 +67,13 @@ func Register(router gin.IRouter, deps Deps) {
 		connectorAuthorizationHandler.RegisterConnectorClient)
 	// Every accepted start writes a pending request, so it spends the stricter allowance.
 	router.GET("/oauth/authorize", deps.CredentialRequest,
-		connectorAuthorizationHandler.StartConnectorAuthorization)
+		connectorAuthorizationHandler.Start)
 	router.GET("/oauth/authorization-requests/:requestId",
-		connectorAuthorizationHandler.GetConnectorAuthorizationRequest)
+		connectorAuthorizationHandler.GetRequest)
 	router.POST("/oauth/authorization-requests/:requestId/approval", deps.RequiresWebSignIn,
-		connectorAuthorizationHandler.ApproveConnectorAuthorization)
+		connectorAuthorizationHandler.Approve)
 	router.POST("/oauth/authorization-requests/:requestId/denial",
-		connectorAuthorizationHandler.DenyConnectorAuthorization)
+		connectorAuthorizationHandler.Deny)
 	router.POST("/oauth/token", deps.ConnectorTokenRequest,
 		connectorAuthorizationHandler.IssueConnectorTokens)
 	// Dedicated ledger keyed by verified token subject so the connector server introspecting for many users from one IP never collides.
@@ -126,11 +126,11 @@ func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) RegisterConn
 	ginContext.JSON(http.StatusCreated, connectorClientDto)
 }
 
-func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) StartConnectorAuthorization(
+func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) Start(
 	ginContext *gin.Context,
 ) {
 	redirectDto, err := connectorAuthorizationHandler.connectorAuthorizationUseCase.
-		StartConnectorAuthorization(ginContext.Request.Context(), ConnectorAuthorizationStartDto{
+		Start(ginContext.Request.Context(), ConnectorAuthorizationStartDto{
 			ResponseType:        ginContext.Query("response_type"),
 			ClientIdentifier:    ginContext.Query("client_id"),
 			RedirectUri:         ginContext.Query("redirect_uri"),
@@ -147,11 +147,11 @@ func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) StartConnect
 	ginContext.Redirect(http.StatusFound, redirectDto.RedirectTo)
 }
 
-func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) GetConnectorAuthorizationRequest(
+func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) GetRequest(
 	ginContext *gin.Context,
 ) {
 	authorizationRequestDto, err := connectorAuthorizationHandler.connectorAuthorizationUseCase.
-		GetConnectorAuthorizationRequest(ginContext.Request.Context(), ginContext.Param("requestId"))
+		GetRequest(ginContext.Request.Context(), ginContext.Param("requestId"))
 	if err != nil {
 		connectorAuthorizationHandler.respondWithDecisionError(ginContext, err)
 		return
@@ -160,11 +160,11 @@ func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) GetConnector
 	ginContext.JSON(http.StatusOK, authorizationRequestDto)
 }
 
-func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) ApproveConnectorAuthorization(
+func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) Approve(
 	ginContext *gin.Context,
 ) {
 	redirectDto, err := connectorAuthorizationHandler.connectorAuthorizationUseCase.
-		ApproveConnectorAuthorization(ginContext.Request.Context(), ginContext.Param("requestId"),
+		Approve(ginContext.Request.Context(), ginContext.Param("requestId"),
 			user.CurrentUserID(ginContext))
 	if err != nil {
 		connectorAuthorizationHandler.respondWithDecisionError(ginContext, err)
@@ -174,12 +174,12 @@ func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) ApproveConne
 	ginContext.JSON(http.StatusOK, redirectDto)
 }
 
-// DenyConnectorAuthorization needs no sign-in, since denying grants nothing.
-func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) DenyConnectorAuthorization(
+// Deny needs no sign-in, since denying grants nothing.
+func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) Deny(
 	ginContext *gin.Context,
 ) {
 	redirectDto, err := connectorAuthorizationHandler.connectorAuthorizationUseCase.
-		DenyConnectorAuthorization(ginContext.Request.Context(), ginContext.Param("requestId"))
+		Deny(ginContext.Request.Context(), ginContext.Param("requestId"))
 	if err != nil {
 		connectorAuthorizationHandler.respondWithDecisionError(ginContext, err)
 		return

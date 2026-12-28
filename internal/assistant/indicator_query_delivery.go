@@ -132,7 +132,7 @@ func (indicatorCalculationAssistantQuery *IndicatorCalculationAssistantQuery) Ru
 
 	// Naming a script and carrying an algorithm are told apart by the calculation, so the assistant cannot read "one or the
 	// other" differently from everybody else.
-	resultDto, calculateError := indicatorCalculationAssistantQuery.indicatorCalculationUseCase.CalculateIndicator(
+	resultDto, calculateError := indicatorCalculationAssistantQuery.indicatorCalculationUseCase.Calculate(
 		executionContext, origin.ViewerID,
 		calculationArguments.ToRunSubjectDto(), requestDto)
 	if calculateError != nil {

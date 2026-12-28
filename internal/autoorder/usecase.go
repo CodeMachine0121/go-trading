@@ -73,9 +73,9 @@ func NewContractAutoOrderUseCase(
 	}
 }
 
-// ExecuteDueAutoOrders carries out each bot's oldest due order and reports how many it settled.
+// ExecuteDue carries out each bot's oldest due order and reports how many it settled.
 // A failure on one order is logged and left for its claim to run out, so it never stops the others.
-func (contractAutoOrderUseCase *ContractAutoOrderUseCase) ExecuteDueAutoOrders(
+func (contractAutoOrderUseCase *ContractAutoOrderUseCase) ExecuteDue(
 	executionContext context.Context,
 ) (int, error) {
 	candidates, findError := contractAutoOrderUseCase.contractAutoOrderRepository.ListDispatchCandidates(

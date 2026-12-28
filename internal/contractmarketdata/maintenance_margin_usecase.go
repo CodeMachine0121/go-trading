@@ -86,8 +86,8 @@ func (tierUseCase *ContractMaintenanceMarginTierUseCase) RefreshLadders(
 	}, nil
 }
 
-// GetTiers returns one contract's ladder, first tier first; none held is not an error.
-func (tierUseCase *ContractMaintenanceMarginTierUseCase) GetTiers(
+// List returns one contract's ladder, first tier first; none held is not an error.
+func (tierUseCase *ContractMaintenanceMarginTierUseCase) List(
 	executionContext context.Context, symbol string,
 ) ([]ContractMaintenanceMarginTierDto, error) {
 	contractSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))

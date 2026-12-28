@@ -78,7 +78,7 @@ func TestBinanceTradingKeyUseCaseSaveTradingKey(t *testing.T) {
 		switchedOffKinds := []string{}
 		fixture.expectReplaceHandingBackWhatWasStored(&stored, &switchedOffKinds)
 
-		binanceTradingKeyDto, err := fixture.binanceTradingKeyUseCase.SaveTradingKey(
+		binanceTradingKeyDto, err := fixture.binanceTradingKeyUseCase.Save(
 			context.Background(), tradingKeyOwnerID,
 			BinanceTradingKeyWriteDto{ApiKey: "the-api-key-a1b2", SecretKey: "the-secret-key"})
 
@@ -101,7 +101,7 @@ func TestBinanceTradingKeyUseCaseSaveTradingKey(t *testing.T) {
 		switchedOffKinds := []string{"untouched"}
 		fixture.expectReplaceHandingBackWhatWasStored(&stored, &switchedOffKinds)
 
-		binanceTradingKeyDto, err := fixture.binanceTradingKeyUseCase.SaveTradingKey(
+		binanceTradingKeyDto, err := fixture.binanceTradingKeyUseCase.Save(
 			context.Background(), tradingKeyOwnerID,
 			BinanceTradingKeyWriteDto{ApiKey: "the-api-key-c3d4", SecretKey: "the-secret-key"})
 
@@ -118,7 +118,7 @@ func TestBinanceTradingKeyUseCaseSaveTradingKey(t *testing.T) {
 		switchedOffKinds := []string{}
 		fixture.expectReplaceHandingBackWhatWasStored(&stored, &switchedOffKinds)
 
-		binanceTradingKeyDto, err := fixture.binanceTradingKeyUseCase.SaveTradingKey(
+		binanceTradingKeyDto, err := fixture.binanceTradingKeyUseCase.Save(
 			context.Background(), tradingKeyOwnerID,
 			BinanceTradingKeyWriteDto{ApiKey: "the-api-key-e5f6", SecretKey: "the-secret-key"})
 
@@ -137,7 +137,7 @@ func TestBinanceTradingKeyUseCaseSaveTradingKey(t *testing.T) {
 		switchedOffKinds := []string{}
 		fixture.expectReplaceHandingBackWhatWasStored(&stored, &switchedOffKinds)
 
-		binanceTradingKeyDto, err := fixture.binanceTradingKeyUseCase.SaveTradingKey(
+		binanceTradingKeyDto, err := fixture.binanceTradingKeyUseCase.Save(
 			context.Background(), tradingKeyOwnerID,
 			BinanceTradingKeyWriteDto{ApiKey: "  the-api-key-a1b2 \n", SecretKey: "\tthe-secret-key  "})
 
@@ -161,7 +161,7 @@ func TestBinanceTradingKeyUseCaseSaveTradingKey(t *testing.T) {
 			t.Run(testCase.name, func(t *testing.T) {
 				fixture := newBinanceTradingKeyUseCaseUnderTest(t)
 
-				_, err := fixture.binanceTradingKeyUseCase.SaveTradingKey(
+				_, err := fixture.binanceTradingKeyUseCase.Save(
 					context.Background(), tradingKeyOwnerID, testCase.writeDto)
 
 				require.ErrorIs(t, err, ErrBinanceTradingKeyValidation)
@@ -175,7 +175,7 @@ func TestBinanceTradingKeyUseCaseSaveTradingKey(t *testing.T) {
 		fixture.secretSealProxy.EXPECT().Seal(mock.Anything).
 			Return("", domainerror.ErrSecretSealUnavailable).Maybe()
 
-		_, err := fixture.binanceTradingKeyUseCase.SaveTradingKey(
+		_, err := fixture.binanceTradingKeyUseCase.Save(
 			context.Background(), tradingKeyOwnerID,
 			BinanceTradingKeyWriteDto{ApiKey: "the-api-key", SecretKey: "the-secret-key"})
 
@@ -188,7 +188,7 @@ func TestBinanceTradingKeyUseCaseSaveTradingKey(t *testing.T) {
 		sealFault := errors.New("no randomness left")
 		fixture.secretSealProxy.EXPECT().Seal(mock.Anything).Return("", sealFault).Maybe()
 
-		_, err := fixture.binanceTradingKeyUseCase.SaveTradingKey(
+		_, err := fixture.binanceTradingKeyUseCase.Save(
 			context.Background(), tradingKeyOwnerID,
 			BinanceTradingKeyWriteDto{ApiKey: "the-api-key", SecretKey: "the-secret-key"})
 
@@ -215,7 +215,7 @@ func TestBinanceTradingKeyUseCaseSaveTradingKey(t *testing.T) {
 				fixture.expectSealing()
 				fixture.expectBinanceAnswers(testCase.verification)
 
-				_, err := fixture.binanceTradingKeyUseCase.SaveTradingKey(
+				_, err := fixture.binanceTradingKeyUseCase.Save(
 					context.Background(), tradingKeyOwnerID,
 					BinanceTradingKeyWriteDto{ApiKey: "the-api-key-c3d4", SecretKey: "the-secret-key"})
 
@@ -233,7 +233,7 @@ func TestBinanceTradingKeyUseCaseSaveTradingKey(t *testing.T) {
 		fixture.tradingKeyVerificationProxy.EXPECT().VerifyTradingKey(mock.Anything, mock.Anything).
 			Return(TradingKeyVerificationVo{}, localFault).Once()
 
-		_, err := fixture.binanceTradingKeyUseCase.SaveTradingKey(
+		_, err := fixture.binanceTradingKeyUseCase.Save(
 			context.Background(), tradingKeyOwnerID,
 			BinanceTradingKeyWriteDto{ApiKey: "the-api-key", SecretKey: "the-secret-key"})
 
@@ -248,7 +248,7 @@ func TestBinanceTradingKeyUseCaseSaveTradingKey(t *testing.T) {
 		fixture.binanceTradingKeyRepository.EXPECT().Replace(mock.Anything, mock.Anything, mock.Anything).
 			Return(BinanceTradingKey{}, storageFailure).Once()
 
-		_, err := fixture.binanceTradingKeyUseCase.SaveTradingKey(
+		_, err := fixture.binanceTradingKeyUseCase.Save(
 			context.Background(), tradingKeyOwnerID,
 			BinanceTradingKeyWriteDto{ApiKey: "the-api-key", SecretKey: "the-secret-key"})
 
@@ -272,7 +272,7 @@ func TestBinanceTradingKeyUseCaseReads(t *testing.T) {
 		fixture.binanceTradingKeyRepository.EXPECT().FindByUser(mock.Anything, tradingKeyOwnerID).
 			Return(aStoredBinanceTradingKeyOf(tradingKeyOwnerID), nil).Once()
 
-		binanceTradingKeyDto, err := fixture.binanceTradingKeyUseCase.GetTradingKey(
+		binanceTradingKeyDto, err := fixture.binanceTradingKeyUseCase.Get(
 			context.Background(), tradingKeyOwnerID)
 
 		require.NoError(t, err)
@@ -287,7 +287,7 @@ func TestBinanceTradingKeyUseCaseReads(t *testing.T) {
 		fixture.binanceTradingKeyRepository.EXPECT().FindByUser(mock.Anything, tradingKeyOwnerID).
 			Return(BinanceTradingKey{}, ErrBinanceTradingKeyNotConfigured).Once()
 
-		binanceTradingKeyDto, err := fixture.binanceTradingKeyUseCase.GetTradingKey(
+		binanceTradingKeyDto, err := fixture.binanceTradingKeyUseCase.Get(
 			context.Background(), tradingKeyOwnerID)
 
 		require.NoError(t, err)
@@ -301,7 +301,7 @@ func TestBinanceTradingKeyUseCaseReads(t *testing.T) {
 		fixture.binanceTradingKeyRepository.EXPECT().FindByUser(mock.Anything, tradingKeyOwnerID).
 			Return(aStoredBinanceTradingKeyOf(tradingKeyOwnerID), nil).Once()
 
-		statusDto, err := fixture.binanceTradingKeyUseCase.GetTradingKeyStatus(
+		statusDto, err := fixture.binanceTradingKeyUseCase.GetStatus(
 			context.Background(), tradingKeyOwnerID)
 
 		require.NoError(t, err)
@@ -315,7 +315,7 @@ func TestBinanceTradingKeyUseCaseReads(t *testing.T) {
 		fixture.binanceTradingKeyRepository.EXPECT().FindByUser(mock.Anything, tradingKeyOwnerID).
 			Return(BinanceTradingKey{}, ErrBinanceTradingKeyNotConfigured).Once()
 
-		statusDto, err := fixture.binanceTradingKeyUseCase.GetTradingKeyStatus(
+		statusDto, err := fixture.binanceTradingKeyUseCase.GetStatus(
 			context.Background(), tradingKeyOwnerID)
 
 		require.NoError(t, err)
@@ -329,8 +329,8 @@ func TestBinanceTradingKeyUseCaseReads(t *testing.T) {
 		fixture.binanceTradingKeyRepository.EXPECT().FindByUser(mock.Anything, tradingKeyOwnerID).
 			Return(BinanceTradingKey{}, storageFailure).Times(2)
 
-		_, getError := fixture.binanceTradingKeyUseCase.GetTradingKey(context.Background(), tradingKeyOwnerID)
-		_, statusError := fixture.binanceTradingKeyUseCase.GetTradingKeyStatus(context.Background(), tradingKeyOwnerID)
+		_, getError := fixture.binanceTradingKeyUseCase.Get(context.Background(), tradingKeyOwnerID)
+		_, statusError := fixture.binanceTradingKeyUseCase.GetStatus(context.Background(), tradingKeyOwnerID)
 
 		require.ErrorIs(t, getError, storageFailure)
 		require.ErrorIs(t, statusError, storageFailure)
@@ -342,7 +342,7 @@ func TestBinanceTradingKeyUseCaseRemoveTradingKey(t *testing.T) {
 		fixture := newBinanceTradingKeyUseCaseUnderTest(t)
 		fixture.binanceTradingKeyRepository.EXPECT().DeleteByUser(mock.Anything, tradingKeyOwnerID).Return(nil).Once()
 
-		require.NoError(t, fixture.binanceTradingKeyUseCase.RemoveTradingKey(
+		require.NoError(t, fixture.binanceTradingKeyUseCase.Remove(
 			context.Background(), tradingKeyOwnerID))
 	})
 
@@ -352,7 +352,7 @@ func TestBinanceTradingKeyUseCaseRemoveTradingKey(t *testing.T) {
 		fixture.binanceTradingKeyRepository.EXPECT().DeleteByUser(mock.Anything, tradingKeyOwnerID).
 			Return(storageFailure).Once()
 
-		require.ErrorIs(t, fixture.binanceTradingKeyUseCase.RemoveTradingKey(
+		require.ErrorIs(t, fixture.binanceTradingKeyUseCase.Remove(
 			context.Background(), tradingKeyOwnerID), storageFailure)
 	})
 }

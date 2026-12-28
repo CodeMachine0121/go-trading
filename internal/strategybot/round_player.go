@@ -23,7 +23,7 @@ func (player roundPlayer) play(executionContext context.Context, botDto Strategy
 
 	// The rules and their scripts are read once per round, as the bot's owner, so every symbol follows the same version and edits apply on the next round.
 	// A trading strategy gone is nearly unreachable since deleting a followed one is refused, but like a script gone it halts rather than skips, so the bot does not silently report itself as running.
-	tradingStrategyDto, rulesError := player.tradingStrategyUseCase.GetTradingStrategy(
+	tradingStrategyDto, rulesError := player.tradingStrategyUseCase.Get(
 		executionContext, botDto.OwnerID, botDto.TradingStrategyID)
 	rules := StrategyBotRulesDto{
 		TradingStrategy: tradingStrategyDto,

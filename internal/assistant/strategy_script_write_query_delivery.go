@@ -45,7 +45,7 @@ func (strategyScriptCreateAssistantQuery *StrategyScriptCreateAssistantQuery) Ru
 		return "", argumentsError
 	}
 
-	strategyScriptDto, createError := strategyScriptCreateAssistantQuery.strategyScriptUseCase.CreateStrategyScript(
+	strategyScriptDto, createError := strategyScriptCreateAssistantQuery.strategyScriptUseCase.Create(
 		executionContext, writeArguments.ToWriteDto(0, origin.ViewerID))
 	if createError != nil {
 		return "", createError
@@ -121,7 +121,7 @@ func (strategyScriptRevisionApplier *StrategyScriptRevisionApplier) Inspect(
 		return strategyscript.RewriteTargetDto{}, readError
 	}
 
-	return strategyScriptRevisionApplier.strategyScriptUseCase.InspectStrategyScriptRewrite(
+	return strategyScriptRevisionApplier.strategyScriptUseCase.InspectRewrite(
 		executionContext, writeDto)
 }
 
@@ -133,7 +133,7 @@ func (strategyScriptRevisionApplier *StrategyScriptRevisionApplier) Apply(
 		return "", readError
 	}
 
-	strategyScriptDto, updateError := strategyScriptRevisionApplier.strategyScriptUseCase.UpdateStrategyScript(
+	strategyScriptDto, updateError := strategyScriptRevisionApplier.strategyScriptUseCase.Update(
 		executionContext, writeDto)
 	if updateError != nil {
 		return "", updateError

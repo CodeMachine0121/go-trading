@@ -264,7 +264,7 @@ func (underTest autoOrderExecutionUnderTest) botHolds(direction string, quantity
 }
 
 func (underTest autoOrderExecutionUnderTest) execute(t *testing.T) {
-	_, executeError := underTest.executionUseCase.ExecuteDueAutoOrders(t.Context())
+	_, executeError := underTest.executionUseCase.ExecuteDue(t.Context())
 
 	require.NoError(t, executeError)
 }

@@ -54,8 +54,8 @@ func NewContractBacktestUseCase(
 	}
 }
 
-// ValidateContractBacktests judges one or more requests for the same symbol exactly as a replay would, venue rules included, before reading any bar; it answers the index of the first request refused, or -1 when none was or the venue rules cannot be read.
-func (contractBacktestUseCase *ContractBacktestUseCase) ValidateContractBacktests(
+// Validate judges one or more requests for the same symbol exactly as a replay would, venue rules included, before reading any bar; it answers the index of the first request refused, or -1 when none was or the venue rules cannot be read.
+func (contractBacktestUseCase *ContractBacktestUseCase) Validate(
 	executionContext context.Context, requestDtos []ContractBacktestRequestDto,
 ) (int, error) {
 	// Refused before the venue rules are read, since a portfolio may name no symbol to read them for.
@@ -82,8 +82,8 @@ func (contractBacktestUseCase *ContractBacktestUseCase) ValidateContractBacktest
 	return -1, nil
 }
 
-// ValidateContractTradingStrategyBacktests is ValidateContractBacktests for trading strategies.
-func (contractBacktestUseCase *ContractBacktestUseCase) ValidateContractTradingStrategyBacktests(
+// ValidateTradingStrategies is Validate for trading strategies.
+func (contractBacktestUseCase *ContractBacktestUseCase) ValidateTradingStrategies(
 	executionContext context.Context, requestDtos []ContractTradingStrategyBacktestRequestDto,
 ) (int, error) {
 	// Refused before the venue rules are read, since a portfolio may name no symbol to read them for.
@@ -110,8 +110,8 @@ func (contractBacktestUseCase *ContractBacktestUseCase) ValidateContractTradingS
 	return -1, nil
 }
 
-// RunContractBacktest replays one contract script once per finished bar, each run seeing the bars up to its own within the declared look-back; nothing is stored.
-func (contractBacktestUseCase *ContractBacktestUseCase) RunContractBacktest(
+// Run replays one contract script once per finished bar, each run seeing the bars up to its own within the declared look-back; nothing is stored.
+func (contractBacktestUseCase *ContractBacktestUseCase) Run(
 	executionContext context.Context,
 	requestDto ContractBacktestRequestDto,
 	progress indicator.IReplayProgressSink,
@@ -146,8 +146,8 @@ func (contractBacktestUseCase *ContractBacktestUseCase) RunContractBacktest(
 	return contractBacktestDomain.ReplayOver(bars.Alignment, signals, bars.Settlements, nil), nil
 }
 
-// RunContractBacktestOn replays one contract script on market data prepared by the caller instead of the stored minute candles; position statistics read as absent.
-func (contractBacktestUseCase *ContractBacktestUseCase) RunContractBacktestOn(
+// RunOn replays one contract script on market data prepared by the caller instead of the stored minute candles; position statistics read as absent.
+func (contractBacktestUseCase *ContractBacktestUseCase) RunOn(
 	executionContext context.Context,
 	requestDto ContractBacktestRequestDto,
 	replayInput ContractReplayInputDomain,
@@ -193,8 +193,8 @@ func (contractBacktestUseCase *ContractBacktestUseCase) RunContractBacktestOn(
 	return contractBacktestDomain.ReplayOver(alignment, signals, settlements, nil), nil
 }
 
-// RunContractTradingStrategyBacktest replays a contract trading strategy by its trading mode; bars are read once so every source sees the identical stretch.
-func (contractBacktestUseCase *ContractBacktestUseCase) RunContractTradingStrategyBacktest(
+// RunTradingStrategy replays a contract trading strategy by its trading mode; bars are read once so every source sees the identical stretch.
+func (contractBacktestUseCase *ContractBacktestUseCase) RunTradingStrategy(
 	executionContext context.Context,
 	requestDto ContractTradingStrategyBacktestRequestDto,
 	progress indicator.IReplayProgressSink,

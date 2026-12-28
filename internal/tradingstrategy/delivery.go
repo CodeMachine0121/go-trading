@@ -23,11 +23,11 @@ type Deps struct {
 // Register registers the routes of the feature.
 func Register(router gin.IRouter, deps Deps) {
 	tradingStrategyHandler := NewTradingStrategyHandler(deps.UseCase)
-	router.POST("/trading-strategies", deps.RequiresSignIn, tradingStrategyHandler.CreateTradingStrategy)
-	router.GET("/trading-strategies", deps.RequiresSignIn, tradingStrategyHandler.ListTradingStrategies)
-	router.GET("/trading-strategies/:id", deps.RequiresSignIn, tradingStrategyHandler.GetTradingStrategy)
-	router.PUT("/trading-strategies/:id", deps.RequiresSignIn, tradingStrategyHandler.UpdateTradingStrategy)
-	router.DELETE("/trading-strategies/:id", deps.RequiresSignIn, tradingStrategyHandler.DeleteTradingStrategy)
+	router.POST("/trading-strategies", deps.RequiresSignIn, tradingStrategyHandler.Create)
+	router.GET("/trading-strategies", deps.RequiresSignIn, tradingStrategyHandler.List)
+	router.GET("/trading-strategies/:id", deps.RequiresSignIn, tradingStrategyHandler.Get)
+	router.PUT("/trading-strategies/:id", deps.RequiresSignIn, tradingStrategyHandler.Update)
+	router.DELETE("/trading-strategies/:id", deps.RequiresSignIn, tradingStrategyHandler.Delete)
 }
 
 // TradingStrategyRequest serves create and full rewrite; the ID and owner never come from the body, and it holds rules only, no bot settings.
@@ -123,8 +123,8 @@ func NewTradingStrategyHandler(
 	return &TradingStrategyHandler{tradingStrategyUseCase: tradingStrategyUseCase}
 }
 
-// CreateTradingStrategy handles POST /trading-strategies.
-func (tradingStrategyHandler *TradingStrategyHandler) CreateTradingStrategy(
+// Create handles POST /trading-strategies.
+func (tradingStrategyHandler *TradingStrategyHandler) Create(
 	ginContext *gin.Context,
 ) {
 	var tradingStrategyRequest TradingStrategyRequest
@@ -134,7 +134,7 @@ func (tradingStrategyHandler *TradingStrategyHandler) CreateTradingStrategy(
 		return
 	}
 
-	tradingStrategyDto, err := tradingStrategyHandler.tradingStrategyUseCase.CreateTradingStrategy(
+	tradingStrategyDto, err := tradingStrategyHandler.tradingStrategyUseCase.Create(
 		ginContext.Request.Context(),
 		user.CurrentUserID(ginContext),
 		tradingStrategyRequest.ToWriteDto(0))
@@ -146,11 +146,11 @@ func (tradingStrategyHandler *TradingStrategyHandler) CreateTradingStrategy(
 	ginContext.JSON(http.StatusCreated, tradingStrategyDto)
 }
 
-// ListTradingStrategies handles GET /trading-strategies.
-func (tradingStrategyHandler *TradingStrategyHandler) ListTradingStrategies(
+// List handles GET /trading-strategies.
+func (tradingStrategyHandler *TradingStrategyHandler) List(
 	ginContext *gin.Context,
 ) {
-	tradingStrategyDtos, err := tradingStrategyHandler.tradingStrategyUseCase.ListTradingStrategies(
+	tradingStrategyDtos, err := tradingStrategyHandler.tradingStrategyUseCase.List(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext))
 	if err != nil {
 		tradingStrategyHandler.respondWithError(ginContext, err)
@@ -160,8 +160,8 @@ func (tradingStrategyHandler *TradingStrategyHandler) ListTradingStrategies(
 	ginContext.JSON(http.StatusOK, tradingStrategyDtos)
 }
 
-// GetTradingStrategy handles GET /trading-strategies/:id, and serves owners only.
-func (tradingStrategyHandler *TradingStrategyHandler) GetTradingStrategy(
+// Get handles GET /trading-strategies/:id, and serves owners only.
+func (tradingStrategyHandler *TradingStrategyHandler) Get(
 	ginContext *gin.Context,
 ) {
 	id, idIsReadable := tradingStrategyHandler.readID(ginContext)
@@ -169,7 +169,7 @@ func (tradingStrategyHandler *TradingStrategyHandler) GetTradingStrategy(
 		return
 	}
 
-	tradingStrategyDto, err := tradingStrategyHandler.tradingStrategyUseCase.GetTradingStrategy(
+	tradingStrategyDto, err := tradingStrategyHandler.tradingStrategyUseCase.Get(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
 		tradingStrategyHandler.respondWithError(ginContext, err)
@@ -179,8 +179,8 @@ func (tradingStrategyHandler *TradingStrategyHandler) GetTradingStrategy(
 	ginContext.JSON(http.StatusOK, tradingStrategyDto)
 }
 
-// UpdateTradingStrategy handles PUT /trading-strategies/:id.
-func (tradingStrategyHandler *TradingStrategyHandler) UpdateTradingStrategy(
+// Update handles PUT /trading-strategies/:id.
+func (tradingStrategyHandler *TradingStrategyHandler) Update(
 	ginContext *gin.Context,
 ) {
 	id, idIsReadable := tradingStrategyHandler.readID(ginContext)
@@ -195,7 +195,7 @@ func (tradingStrategyHandler *TradingStrategyHandler) UpdateTradingStrategy(
 		return
 	}
 
-	tradingStrategyDto, err := tradingStrategyHandler.tradingStrategyUseCase.UpdateTradingStrategy(
+	tradingStrategyDto, err := tradingStrategyHandler.tradingStrategyUseCase.Update(
 		ginContext.Request.Context(),
 		user.CurrentUserID(ginContext),
 		tradingStrategyRequest.ToWriteDto(id))
@@ -207,8 +207,8 @@ func (tradingStrategyHandler *TradingStrategyHandler) UpdateTradingStrategy(
 	ginContext.JSON(http.StatusOK, tradingStrategyDto)
 }
 
-// DeleteTradingStrategy handles DELETE /trading-strategies/:id.
-func (tradingStrategyHandler *TradingStrategyHandler) DeleteTradingStrategy(
+// Delete handles DELETE /trading-strategies/:id.
+func (tradingStrategyHandler *TradingStrategyHandler) Delete(
 	ginContext *gin.Context,
 ) {
 	id, idIsReadable := tradingStrategyHandler.readID(ginContext)
@@ -216,7 +216,7 @@ func (tradingStrategyHandler *TradingStrategyHandler) DeleteTradingStrategy(
 		return
 	}
 
-	if err := tradingStrategyHandler.tradingStrategyUseCase.DeleteTradingStrategy(
+	if err := tradingStrategyHandler.tradingStrategyUseCase.Delete(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id); err != nil {
 		tradingStrategyHandler.respondWithError(ginContext, err)
 		return

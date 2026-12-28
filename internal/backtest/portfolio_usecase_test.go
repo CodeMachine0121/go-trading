@@ -133,7 +133,7 @@ func TestPortfolioReplaysEverySymbolIntoOneReport(t *testing.T) {
 			mock.InOrder(progress.EXPECT().ReplayAdvanced(3, 9).Once(), progress.EXPECT().ReplayAdvanced(6, 9).Once(),
 				progress.EXPECT().ReplayAdvanced(9, 9).Once())
 
-			resultDto, portfolioError := portfolioUseCase.RunPortfolioBacktest(
+			resultDto, portfolioError := portfolioUseCase.Run(
 				t.Context(), BacktestPortfolioRequestDto{Request: request}, progress)
 
 			require.NoError(t, portfolioError)
@@ -150,7 +150,7 @@ func TestPortfolioCountsTheConflictsOfEverySymbol(t *testing.T) {
 	request.SpotTradingStrategy.SellCondition = request.SpotTradingStrategy.BuyCondition
 	portfolioUseCase := newPortfolioUseCase(t, portfolioCloses, portfolioSymbolReader(t, nil, nil), buyingAndHolding)
 
-	resultDto, portfolioError := portfolioUseCase.RunPortfolioBacktest(
+	resultDto, portfolioError := portfolioUseCase.Run(
 		t.Context(), BacktestPortfolioRequestDto{Request: request}, nil)
 
 	require.NoError(t, portfolioError)
@@ -188,7 +188,7 @@ func TestPortfolioGivesUpWhenOneSymbolCannotBeReplayed(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			portfolioUseCase := newPortfolioUseCase(t, testCase.closes, portfolioSymbolReader(t, nil, nil), testCase.replay)
 
-			resultDto, portfolioError := portfolioUseCase.RunPortfolioBacktest(
+			resultDto, portfolioError := portfolioUseCase.Run(
 				t.Context(), BacktestPortfolioRequestDto{Request: testCase.request}, nil)
 
 			require.ErrorContains(t, portfolioError, testCase.expectedMessage)
@@ -212,7 +212,7 @@ func TestOneAllowanceBoundsTheWholePortfolio(t *testing.T) {
 			return buyingAndHolding(executionContext, kCandles, nil)
 		})
 
-	_, portfolioError := portfolioUseCase.RunPortfolioBacktest(t.Context(), BacktestPortfolioRequestDto{
+	_, portfolioError := portfolioUseCase.Run(t.Context(), BacktestPortfolioRequestDto{
 		Request: scriptPortfolioRun("0050", "2330", "2454"), TimeAllowance: 50 * time.Millisecond}, nil)
 
 	require.ErrorContains(t, portfolioError, "0.05 秒")
@@ -249,7 +249,7 @@ func TestValidatePortfolioBacktest(t *testing.T) {
 			portfolioUseCase := newPortfolioUseCase(
 				t, nil, portfolioSymbolReader(t, testCase.markets, testCase.findError), buyingAndHolding)
 
-			validationError := portfolioUseCase.ValidatePortfolioBacktest(t.Context(), testCase.request)
+			validationError := portfolioUseCase.Validate(t.Context(), testCase.request)
 
 			require.ErrorIs(t, validationError, testCase.expectedError)
 			field, _ := BacktestFieldName(validationError)

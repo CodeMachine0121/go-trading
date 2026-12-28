@@ -47,7 +47,7 @@ func (tradingStrategyListAssistantQuery *TradingStrategyListAssistantQuery) Run(
 	executionContext context.Context, origin AssistantQueryOriginVo, _ string,
 ) (string, error) {
 	tradingStrategyDtos, listError := tradingStrategyListAssistantQuery.tradingStrategyUseCase.
-		ListTradingStrategies(executionContext, origin.ViewerID)
+		List(executionContext, origin.ViewerID)
 	if listError != nil {
 		return "", listError
 	}
@@ -114,7 +114,7 @@ func (tradingStrategyGetAssistantQuery *TradingStrategyGetAssistantQuery) Run(
 	}
 
 	tradingStrategyDto, findError := tradingStrategyGetAssistantQuery.tradingStrategyUseCase.
-		GetTradingStrategy(executionContext, origin.ViewerID, getArguments.TradingStrategyID)
+		Get(executionContext, origin.ViewerID, getArguments.TradingStrategyID)
 	if findError != nil {
 		return "", findError
 	}

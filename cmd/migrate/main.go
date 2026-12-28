@@ -68,14 +68,14 @@ func main() {
 		)
 
 		// Deliberately not interruptible: it is short and idempotent, and a half-applied run is worse.
-		registeredSymbols, registerError := tradingSymbolUseCase.RegisterDefaultTradingSymbols(
+		registeredSymbols, registerError := tradingSymbolUseCase.RegisterDefaults(
 			context.Background())
 		if registerError != nil {
 			return fmt.Errorf("registering the default trading symbols failed: %w", registerError)
 		}
 		logRegistered("default trading symbols", registeredSymbols, "nothing to add")
 
-		backfilledSymbols, backfillError := tradingSymbolUseCase.RegisterHeldTradingSymbols(
+		backfilledSymbols, backfillError := tradingSymbolUseCase.RegisterHeld(
 			context.Background())
 		if backfillError != nil {
 			return fmt.Errorf("backfilling held trading symbols failed: %w", backfillError)
@@ -89,7 +89,7 @@ func main() {
 			currentTime,
 		)
 		backfilledContracts, contractBackfillError := contractTradingSymbolUseCase.
-			RegisterHeldContractTradingSymbols(context.Background())
+			RegisterHeld(context.Background())
 		if contractBackfillError != nil {
 			return fmt.Errorf("backfilling held contract trading symbols failed: %w", contractBackfillError)
 		}

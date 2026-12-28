@@ -64,7 +64,7 @@ func newTradingStrategyBacktestRouterUnderTest(t *testing.T) tradingStrategyBack
 
 	engine := gin.New()
 	engine.POST("/trading-strategies/:id/backtests", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID),
-		tradingStrategyBacktestHandler.SubmitTradingStrategyBacktest)
+		tradingStrategyBacktestHandler.Submit)
 
 	return tradingStrategyBacktestRouterUnderTest{
 		engine:                    engine,

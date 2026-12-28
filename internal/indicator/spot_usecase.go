@@ -39,10 +39,10 @@ func NewSpotIndicatorCalculationUseCase(
 	}
 }
 
-// CalculateIndicator runs the script over the requested number of finished aggregated candles, answering over what is stored and reporting expected versus used bucket counts.
+// Calculate runs the script over the requested number of finished aggregated candles, answering over what is stored and reporting expected versus used bucket counts.
 //
 // Results are repeatable only for settled stretches: at the live edge a bucket may count as finished before its last candle is ingested, so callers needing a stable answer should pass a past end time.
-func (spotIndicatorCalculationUseCase *SpotIndicatorCalculationUseCase) CalculateIndicator(
+func (spotIndicatorCalculationUseCase *SpotIndicatorCalculationUseCase) Calculate(
 	executionContext context.Context, requestDto IndicatorCalculationRequestDto,
 ) (IndicatorCalculationResultDto, error) {
 	// An unregistered symbol reads as the round-the-clock market, matching its behaviour before markets existed.

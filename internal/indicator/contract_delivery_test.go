@@ -79,7 +79,7 @@ func newContractIndicatorRouterUnderTest(t *testing.T) contractIndicatorRouterUn
 
 	engine := gin.New()
 	engine.POST("/contract-indicator-calculations",
-		testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), indicatorCalculationHandler.CalculateContractIndicator)
+		testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), indicatorCalculationHandler.CalculateContract)
 
 	return contractIndicatorRouterUnderTest{
 		engine:                              engine,

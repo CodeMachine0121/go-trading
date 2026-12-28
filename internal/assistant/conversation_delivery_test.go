@@ -57,8 +57,8 @@ func newChatRouterUnderTest(t *testing.T) chatRouterUnderTest {
 
 	engine := gin.New()
 	engine.POST("/chat", requiresSignIn, assistantConversationHandler.Ask)
-	engine.GET("/chat/conversations", requiresSignIn, assistantConversationHandler.ListConversations)
-	engine.GET("/chat/conversations/:id", requiresSignIn, assistantConversationHandler.GetConversation)
+	engine.GET("/chat/conversations", requiresSignIn, assistantConversationHandler.List)
+	engine.GET("/chat/conversations/:id", requiresSignIn, assistantConversationHandler.Get)
 
 	return chatRouterUnderTest{
 		engine:                 engine,

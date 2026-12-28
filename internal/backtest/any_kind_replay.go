@@ -27,13 +27,13 @@ func (anyKindReplay anyKindReplay) ValidateAll(
 	switch kind {
 	case BacktestRunSpotScript:
 		for requestIndex, request := range requests {
-			if refusal := anyKindReplay.backtestUseCase.ValidateBacktest(*request.SpotScript); refusal != nil {
+			if refusal := anyKindReplay.backtestUseCase.Validate(*request.SpotScript); refusal != nil {
 				return requestIndex, refusal
 			}
 		}
 	case BacktestRunSpotTradingStrategy:
 		for requestIndex, request := range requests {
-			if refusal := anyKindReplay.backtestUseCase.ValidateTradingStrategyBacktest(
+			if refusal := anyKindReplay.backtestUseCase.ValidateTradingStrategy(
 				*request.SpotTradingStrategy); refusal != nil {
 				return requestIndex, refusal
 			}
@@ -44,14 +44,14 @@ func (anyKindReplay anyKindReplay) ValidateAll(
 			contractRequests = append(contractRequests, *request.ContractScript)
 		}
 
-		return anyKindReplay.contractBacktestUseCase.ValidateContractBacktests(executionContext, contractRequests)
+		return anyKindReplay.contractBacktestUseCase.Validate(executionContext, contractRequests)
 	case BacktestRunContractTradingStrategy:
 		contractRequests := make([]ContractTradingStrategyBacktestRequestDto, 0, len(requests))
 		for _, request := range requests {
 			contractRequests = append(contractRequests, *request.ContractTradingStrategy)
 		}
 
-		return anyKindReplay.contractBacktestUseCase.ValidateContractTradingStrategyBacktests(
+		return anyKindReplay.contractBacktestUseCase.ValidateTradingStrategies(
 			executionContext, contractRequests)
 	}
 
@@ -70,27 +70,27 @@ func (anyKindReplay anyKindReplay) Replay(
 	case BacktestRunSpotScript:
 		requestDto := *request.SpotScript
 		requestDto.TimeAllowance = timeAllowance
-		resultDto, replayError := anyKindReplay.backtestUseCase.RunBacktest(executionContext, requestDto, progress)
+		resultDto, replayError := anyKindReplay.backtestUseCase.Run(executionContext, requestDto, progress)
 
 		return BacktestRunResultDto{Spot: &resultDto}, replayError
 	case BacktestRunSpotTradingStrategy:
 		requestDto := *request.SpotTradingStrategy
 		requestDto.TimeAllowance = timeAllowance
-		resultDto, replayError := anyKindReplay.backtestUseCase.RunTradingStrategyBacktest(
+		resultDto, replayError := anyKindReplay.backtestUseCase.RunTradingStrategy(
 			executionContext, requestDto, progress)
 
 		return BacktestRunResultDto{Spot: &resultDto}, replayError
 	case BacktestRunContractScript:
 		requestDto := *request.ContractScript
 		requestDto.TimeAllowance = timeAllowance
-		resultDto, replayError := anyKindReplay.contractBacktestUseCase.RunContractBacktest(
+		resultDto, replayError := anyKindReplay.contractBacktestUseCase.Run(
 			executionContext, requestDto, progress)
 
 		return BacktestRunResultDto{Contract: &resultDto}, replayError
 	case BacktestRunContractTradingStrategy:
 		requestDto := *request.ContractTradingStrategy
 		requestDto.TimeAllowance = timeAllowance
-		resultDto, replayError := anyKindReplay.contractBacktestUseCase.RunContractTradingStrategyBacktest(
+		resultDto, replayError := anyKindReplay.contractBacktestUseCase.RunTradingStrategy(
 			executionContext, requestDto, progress)
 
 		return BacktestRunResultDto{Contract: &resultDto}, replayError

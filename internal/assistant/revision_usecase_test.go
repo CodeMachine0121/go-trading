@@ -96,7 +96,7 @@ func TestAssistantRevisionUseCaseReportsStorageFailuresWhileActingOnAProposal(t 
 			act: func(fixture assistantRevisionUseCaseUnderTest) error {
 				fixture.pendingRevisionRepository.EXPECT().FindByID(mock.Anything, uint(70)).
 					Return(AssistantPendingRevision{}, errRevisionStorageUnreachable).Once()
-				_, confirmError := fixture.assistantRevisionUseCase.ConfirmPendingRevision(t.Context(), 1, 70)
+				_, confirmError := fixture.assistantRevisionUseCase.Confirm(t.Context(), 1, 70)
 
 				return confirmError
 			},
@@ -109,7 +109,7 @@ func TestAssistantRevisionUseCaseReportsStorageFailuresWhileActingOnAProposal(t 
 				fixture.expectAnUnchangedSubject()
 				fixture.pendingRevisionRepository.EXPECT().TransitionStatus(mock.Anything, uint(70), "pending", "confirmed").
 					Return(false, errRevisionStorageUnreachable).Once()
-				_, confirmError := fixture.assistantRevisionUseCase.ConfirmPendingRevision(t.Context(), 1, 70)
+				_, confirmError := fixture.assistantRevisionUseCase.Confirm(t.Context(), 1, 70)
 
 				return confirmError
 			},
@@ -119,7 +119,7 @@ func TestAssistantRevisionUseCaseReportsStorageFailuresWhileActingOnAProposal(t 
 			act: func(fixture assistantRevisionUseCaseUnderTest) error {
 				fixture.pendingRevisionRepository.EXPECT().FindByID(mock.Anything, uint(70)).
 					Return(AssistantPendingRevision{}, errRevisionStorageUnreachable).Once()
-				_, rejectError := fixture.assistantRevisionUseCase.RejectPendingRevision(t.Context(), 1, 70)
+				_, rejectError := fixture.assistantRevisionUseCase.Reject(t.Context(), 1, 70)
 
 				return rejectError
 			},
@@ -158,7 +158,7 @@ func TestAssistantRevisionUseCaseConfirmReportsARefusedRewriteEvenWhenItCannotBe
 	fixture.pendingRevisionRepository.EXPECT().TransitionStatus(mock.Anything, uint(70), "confirmed", "pending").
 		Return(false, errRevisionStorageUnreachable).Once()
 
-	_, confirmError := fixture.assistantRevisionUseCase.ConfirmPendingRevision(t.Context(), 1, 70)
+	_, confirmError := fixture.assistantRevisionUseCase.Confirm(t.Context(), 1, 70)
 
 	require.ErrorIs(t, confirmError, strategyscript.ErrStrategyScriptNameConflict)
 	require.ErrorIs(t, confirmError, errRevisionStorageUnreachable)
@@ -169,7 +169,7 @@ func TestAssistantRevisionUseCaseRefusesAProposalForAnAnonymousViewer(t *testing
 	fixture := newAssistantRevisionUseCaseUnderTest(t)
 	fixture.pendingRevisionRepository.EXPECT().FindByID(mock.Anything, uint(70)).Return(aPendingRevisionOwnedBy(0), nil).Once()
 
-	_, confirmError := fixture.assistantRevisionUseCase.ConfirmPendingRevision(t.Context(), 0, 70)
+	_, confirmError := fixture.assistantRevisionUseCase.Confirm(t.Context(), 0, 70)
 
 	require.ErrorIs(t, confirmError, ErrAssistantPendingRevisionNotFound)
 }
@@ -299,7 +299,7 @@ func TestAssistantRevisionUseCaseConfirmWritesTheProposedRewrite(t *testing.T) {
 			return strategyScript, nil
 		}).Once()
 
-	confirmed, confirmError := fixture.revision.application.ConfirmPendingRevision(
+	confirmed, confirmError := fixture.revision.application.Confirm(
 		t.Context(), assistantViewerID, proposedPendingRevisionID)
 
 	require.NoError(t, confirmError)
@@ -352,7 +352,7 @@ func TestAssistantRevisionUseCaseConfirmRefusesWithoutWriting(t *testing.T) {
 			fixture.expectTheStoredScript()
 			fixture.expectTheProposal(testCase.proposal)
 
-			_, confirmError := fixture.revision.application.ConfirmPendingRevision(
+			_, confirmError := fixture.revision.application.Confirm(
 				t.Context(), assistantViewerID, proposedPendingRevisionID)
 
 			require.ErrorIs(t, confirmError, testCase.expectedError)
@@ -401,7 +401,7 @@ func TestAssistantRevisionUseCaseConfirmLeavesTheProposalPendingWhenTheRewriteIs
 					Return(strategyscript.StrategyScript{}, testCase.storageAnswer).Once()
 			}
 
-			_, confirmError := fixture.revision.application.ConfirmPendingRevision(
+			_, confirmError := fixture.revision.application.Confirm(
 				t.Context(), assistantViewerID, proposedPendingRevisionID)
 
 			require.ErrorIs(t, confirmError, testCase.expectedError)
@@ -417,7 +417,7 @@ func TestAssistantRevisionUseCaseConfirmLosingARaceReadsAsAlreadyHandled(t *test
 	fixture.expectTheProposal(aProposedStrategyScriptRewrite(AssistantPendingRevisionPending))
 	fixture.expectStatusMove("pending", "confirmed", false)
 
-	_, confirmError := fixture.revision.application.ConfirmPendingRevision(
+	_, confirmError := fixture.revision.application.Confirm(
 		t.Context(), assistantViewerID, proposedPendingRevisionID)
 
 	require.ErrorIs(t, confirmError, ErrAssistantPendingRevisionResolved)
@@ -429,7 +429,7 @@ func TestAssistantRevisionUseCaseRejectWritesNothing(t *testing.T) {
 	fixture.expectTheProposal(aProposedStrategyScriptRewrite(AssistantPendingRevisionPending))
 	fixture.expectStatusMove("pending", "rejected", true)
 
-	rejected, rejectError := fixture.revision.application.RejectPendingRevision(
+	rejected, rejectError := fixture.revision.application.Reject(
 		t.Context(), assistantViewerID, proposedPendingRevisionID)
 
 	require.NoError(t, rejectError)
@@ -462,7 +462,7 @@ func TestAssistantRevisionUseCaseRejectRefusesWhatItMayNotReject(t *testing.T) {
 			fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 			fixture.expectTheProposal(testCase.proposal)
 
-			_, rejectError := fixture.revision.application.RejectPendingRevision(
+			_, rejectError := fixture.revision.application.Reject(
 				t.Context(), assistantViewerID, proposedPendingRevisionID)
 
 			require.ErrorIs(t, rejectError, testCase.expectedError)
@@ -475,7 +475,7 @@ func TestAssistantRevisionUseCaseConfirmReportsAProposalThatIsNotThere(t *testin
 	fixture.revision.pendingRevisionRepository.EXPECT().FindByID(mock.Anything, uint(404)).
 		Return(AssistantPendingRevision{}, AssistantPendingRevisionNotFound(404)).Once()
 
-	_, confirmError := fixture.revision.application.ConfirmPendingRevision(t.Context(), assistantViewerID, 404)
+	_, confirmError := fixture.revision.application.Confirm(t.Context(), assistantViewerID, 404)
 
 	require.ErrorIs(t, confirmError, ErrAssistantPendingRevisionNotFound)
 }
@@ -558,7 +558,7 @@ func TestAssistantRevisionUseCaseConfirmReportsASubjectThatIsGoneAndLeavesItPend
 	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(1)).
 		Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(1)).Once()
 
-	_, confirmError := fixture.revision.application.ConfirmPendingRevision(
+	_, confirmError := fixture.revision.application.Confirm(
 		t.Context(), assistantViewerID, proposedPendingRevisionID)
 
 	require.ErrorIs(t, confirmError, strategyscript.ErrStrategyScriptNotFound)
@@ -572,7 +572,7 @@ func TestAssistantRevisionUseCaseRefusesAKindNobodyCarriesOut(t *testing.T) {
 		fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 		fixture.expectTheProposal(unknownKindProposal)
 
-		_, confirmError := fixture.revision.application.ConfirmPendingRevision(
+		_, confirmError := fixture.revision.application.Confirm(
 			t.Context(), assistantViewerID, proposedPendingRevisionID)
 
 		assert.ErrorContains(t, confirmError, "strategyBot")
@@ -644,7 +644,7 @@ func TestAssistantRevisionUseCaseConfirmOfATradingStrategyIsRefusedWhileABotRuns
 			TransitionStatus(mock.Anything, proposedPendingRevisionID, "confirmed", "pending").Return(true, nil).Once(),
 	)
 
-	_, confirmError := fixture.revision.application.ConfirmPendingRevision(
+	_, confirmError := fixture.revision.application.Confirm(
 		t.Context(), assistantViewerID, proposedPendingRevisionID)
 
 	require.ErrorIs(t, confirmError, tradingstrategy.ErrTradingStrategyBotRunning)
@@ -691,8 +691,8 @@ func TestAssistantRevisionUseCaseConfirmOfOneProposalVoidsTheOtherOnTheSameScrip
 	fixture.expectTheProposal(secondProposal)
 	fixture.expectStatusMove("pending", "confirmed", true)
 
-	_, firstError := fixture.revision.application.ConfirmPendingRevision(t.Context(), assistantViewerID, firstProposal.ID)
-	_, secondError := fixture.revision.application.ConfirmPendingRevision(t.Context(), assistantViewerID, secondProposal.ID)
+	_, firstError := fixture.revision.application.Confirm(t.Context(), assistantViewerID, firstProposal.ID)
+	_, secondError := fixture.revision.application.Confirm(t.Context(), assistantViewerID, secondProposal.ID)
 
 	require.NoError(t, firstError)
 	require.ErrorIs(t, secondError, ErrAssistantPendingRevisionStale)
@@ -721,7 +721,7 @@ func TestAssistantRevisionUseCaseConfirmHandsTheProposalBackEvenWhenThePressIsAb
 			return handedBack, handBackContext.Err()
 		}).Once()
 
-	_, confirmError := fixture.revision.application.ConfirmPendingRevision(
+	_, confirmError := fixture.revision.application.Confirm(
 		pressContext, assistantViewerID, proposedPendingRevisionID)
 
 	require.ErrorIs(t, confirmError, context.Canceled)
@@ -836,7 +836,7 @@ func TestAStoredStrategyScriptRevisionIsWrittenAsItWasProposed(t *testing.T) {
 			return strategyScript, nil
 		}).Once()
 
-	_, confirmError := fixture.revision.application.ConfirmPendingRevision(
+	_, confirmError := fixture.revision.application.Confirm(
 		t.Context(), assistantViewerID, proposedPendingRevisionID)
 
 	require.NoError(t, confirmError)
@@ -872,7 +872,7 @@ func TestAStoredTradingStrategyRevisionIsWrittenAsItWasProposed(t *testing.T) {
 			return tradingStrategy, nil
 		}).Once()
 
-	_, confirmError := fixture.revision.application.ConfirmPendingRevision(
+	_, confirmError := fixture.revision.application.Confirm(
 		t.Context(), assistantViewerID, proposedPendingRevisionID)
 
 	require.NoError(t, confirmError)

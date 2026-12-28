@@ -24,8 +24,8 @@ func NewTelegramDeliveryUseCase(
 	}
 }
 
-// GetDeliverySetting returns the user's setting, or Configured=false when none exists, without ever unsealing the token.
-func (telegramDeliveryUseCase *TelegramDeliveryUseCase) GetDeliverySetting(
+// GetSetting returns the user's setting, or Configured=false when none exists, without ever unsealing the token.
+func (telegramDeliveryUseCase *TelegramDeliveryUseCase) GetSetting(
 	executionContext context.Context, userID uint,
 ) (TelegramDeliveryDto, error) {
 	delivery, findError := telegramDeliveryUseCase.telegramDeliveryRepository.FindByUser(
@@ -40,8 +40,8 @@ func (telegramDeliveryUseCase *TelegramDeliveryUseCase) GetDeliverySetting(
 	return delivery.ToDto(), nil
 }
 
-// SaveDeliverySetting seals the token before upserting and refuses when sealing is unavailable rather than storing it in the clear.
-func (telegramDeliveryUseCase *TelegramDeliveryUseCase) SaveDeliverySetting(
+// SaveSetting seals the token before upserting and refuses when sealing is unavailable rather than storing it in the clear.
+func (telegramDeliveryUseCase *TelegramDeliveryUseCase) SaveSetting(
 	executionContext context.Context, userID uint, writeDto TelegramDeliveryWriteDto,
 ) (TelegramDeliveryDto, error) {
 	deliverySetting, validationError := NewTelegramDeliveryDomain(writeDto)
@@ -64,7 +64,7 @@ func (telegramDeliveryUseCase *TelegramDeliveryUseCase) SaveDeliverySetting(
 	return savedDelivery.ToDto(), nil
 }
 
-func (telegramDeliveryUseCase *TelegramDeliveryUseCase) RemoveDeliverySetting(
+func (telegramDeliveryUseCase *TelegramDeliveryUseCase) RemoveSetting(
 	executionContext context.Context, userID uint,
 ) error {
 	return telegramDeliveryUseCase.telegramDeliveryRepository.DeleteByUser(

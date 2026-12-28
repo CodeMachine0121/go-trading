@@ -89,7 +89,7 @@ func (chartDrawingUseCase *ChartDrawingUseCase) AddAssistantDrawings(
 	anchorCandles := make([]ChartDrawingAnchorCandleDto, 0)
 	for _, seriesQueryDto := range batch.AnchorCandleQueries() {
 		if batch.Place().IsContract() {
-			seriesDto, seriesError := chartDrawingUseCase.contractKCandleUseCase.GetContractKCandleSeries(
+			seriesDto, seriesError := chartDrawingUseCase.contractKCandleUseCase.GetSeries(
 				executionContext, seriesQueryDto)
 			if seriesError != nil {
 				return AssistantChartDrawingAdditionDto{}, seriesError
@@ -103,7 +103,7 @@ func (chartDrawingUseCase *ChartDrawingUseCase) AddAssistantDrawings(
 			continue
 		}
 
-		seriesDto, seriesError := chartDrawingUseCase.kCandleUseCase.GetKCandleSeries(executionContext, seriesQueryDto)
+		seriesDto, seriesError := chartDrawingUseCase.kCandleUseCase.GetSeries(executionContext, seriesQueryDto)
 		if seriesError != nil {
 			return AssistantChartDrawingAdditionDto{}, seriesError
 		}

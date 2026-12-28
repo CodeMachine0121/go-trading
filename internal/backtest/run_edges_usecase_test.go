@@ -194,7 +194,7 @@ func TestContractBacktestUseCaseReplaysMarketDataPreparedByTheCaller(t *testing.
 		requestDto.EndTime = start.Add(2 * time.Hour)
 
 		resultDto, err := newContractBacktestUseCaseUnderTest(t, readsNothing).
-			RunContractBacktestOn(t.Context(), requestDto, inputOf(specification, nil), nil)
+			RunOn(t.Context(), requestDto, inputOf(specification, nil), nil)
 
 		require.NoError(t, err)
 		assert.Equal(t, 2, resultDto.UsedCandleCount)
@@ -233,7 +233,7 @@ func TestContractBacktestUseCaseReplaysMarketDataPreparedByTheCaller(t *testing.
 			testCase.change(&requestDto)
 
 			_, err := newContractBacktestUseCaseUnderTest(t, testCase.arrange).
-				RunContractBacktestOn(t.Context(), requestDto, inputOf(testCase.specification, nil), nil)
+				RunOn(t.Context(), requestDto, inputOf(testCase.specification, nil), nil)
 
 			require.ErrorIs(t, err, testCase.expectedError)
 		})
@@ -247,7 +247,7 @@ func TestContractBacktestUseCaseReplaysMarketDataPreparedByTheCaller(t *testing.
 			MaintenanceMarginRate: decimal.RequireFromString("0.01"), MaximumLeverage: 10}}
 
 		_, err := newContractBacktestUseCaseUnderTest(t, readsNothing).
-			RunContractBacktestOn(t.Context(), requestDto, inputOf(specification, tiers), nil)
+			RunOn(t.Context(), requestDto, inputOf(specification, tiers), nil)
 
 		require.EqualError(t, err, "backtest validation failed: 這個合約標的最高只能開 10 倍槓桿")
 	})
@@ -265,7 +265,7 @@ func TestReplaysThatRunOutOfTimeSaySoWhateverStoppedThem(t *testing.T) {
 				Return(tradingsymbol.ContractTradingSymbol{}, false, errors.New("context deadline exceeded")).Once()
 		})
 
-		_, err := contractBacktestUseCase.RunContractBacktest(t.Context(), requestDto, nil)
+		_, err := contractBacktestUseCase.Run(t.Context(), requestDto, nil)
 
 		require.EqualError(t, err, expected)
 	})
@@ -275,7 +275,7 @@ func TestReplaysThatRunOutOfTimeSaySoWhateverStoppedThem(t *testing.T) {
 		requestDto.TimeAllowance = allowance
 
 		resultDto, err := newContractBacktestUseCaseUnderTest(t, func(contractBacktestUseCaseMocks) {}).
-			RunContractBacktest(t.Context(), requestDto, nil)
+			Run(t.Context(), requestDto, nil)
 
 		require.NoError(t, err)
 		assert.Equal(t, string(position.ContractTradingModeLongShort), resultDto.TradingMode)
@@ -287,7 +287,7 @@ func TestReplaysThatRunOutOfTimeSaySoWhateverStoppedThem(t *testing.T) {
 		requestDto.TradingMode = "sideways"
 
 		_, err := newContractBacktestUseCaseUnderTest(t, func(contractBacktestUseCaseMocks) {}).
-			RunContractBacktest(t.Context(), requestDto, nil)
+			Run(t.Context(), requestDto, nil)
 
 		require.ErrorIs(t, err, ErrBacktestValidation)
 	})

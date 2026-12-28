@@ -177,7 +177,7 @@ func (journal *journalledExecution) useCase() *ContractAutoOrderUseCase {
 		}).Maybe()
 
 	bots := NewMockAutoOrderBotReader(journal.t)
-	bots.EXPECT().ReadAutoOrderBot(mock.Anything, journalBotID, "BTCUSDT").
+	bots.EXPECT().GetAutoOrderBot(mock.Anything, journalBotID, "BTCUSDT").
 		RunAndReturn(func(context.Context, uint, string) (AutoOrderBotVo, error) {
 			journal.write("read bot")
 
@@ -317,7 +317,7 @@ func (journal *journalledExecution) execute() (int, string) {
 		log.SetFlags(previousFlags)
 	}()
 
-	settledCount, executeError := journal.useCase().ExecuteDueAutoOrders(journal.t.Context())
+	settledCount, executeError := journal.useCase().ExecuteDue(journal.t.Context())
 	require.NoError(journal.t, executeError)
 
 	return settledCount, recorded.String()
@@ -764,7 +764,7 @@ func TestWhatTheVenueDidIsWrittenDownAfterTheCallerHasGone(t *testing.T) {
 		assert.WithinDuration(t, time.Now().Add(journalExecutionTimeout), deadline, time.Minute)
 	}
 
-	settledCount, executeError := journal.useCase().ExecuteDueAutoOrders(executionContext)
+	settledCount, executeError := journal.useCase().ExecuteDue(executionContext)
 
 	require.NoError(t, executeError)
 	assert.Equal(t, 1, settledCount)
@@ -797,7 +797,7 @@ func TestAutoOrdersAreCarriedOutSideBySideUpToTheLimit(t *testing.T) {
 			}).Times(5)
 		orders.EXPECT().SaveProgress(mock.Anything, mock.Anything, mock.Anything).Return(true, nil).Times(3)
 		bots := NewMockAutoOrderBotReader(t)
-		bots.EXPECT().ReadAutoOrderBot(mock.Anything, mock.Anything, mock.Anything).Return(AutoOrderBotVo{}, nil).Times(3)
+		bots.EXPECT().GetAutoOrderBot(mock.Anything, mock.Anything, mock.Anything).Return(AutoOrderBotVo{}, nil).Times(3)
 		symbols := tradingsymbol.NewMockContractTradingSymbolRepository(t)
 		symbols.EXPECT().FindBySymbol(mock.Anything, mock.Anything).Return(tradingsymbol.ContractTradingSymbol{}, false, nil).Times(3)
 		keys := binancetradingkey.NewMockBinanceTradingKeyRepository(t)
@@ -813,7 +813,7 @@ func TestAutoOrdersAreCarriedOutSideBySideUpToTheLimit(t *testing.T) {
 
 		settled := make(chan int, 1)
 		go func() {
-			settledCount, _ := useCase.ExecuteDueAutoOrders(t.Context())
+			settledCount, _ := useCase.ExecuteDue(t.Context())
 			settled <- settledCount
 		}()
 

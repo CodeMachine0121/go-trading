@@ -45,7 +45,7 @@ func TestContractTradingSymbolUseCaseListsRegisteredSymbolsSortedByName(t *testi
 			{Symbol: "1000PEPEUSDT", IsWatched: false},
 		}, nil).Once()
 
-	contractSymbols, listError := underTest.useCase.ListContractTradingSymbols(t.Context())
+	contractSymbols, listError := underTest.useCase.List(t.Context())
 
 	require.NoError(t, listError)
 	require.Len(t, contractSymbols, 3)
@@ -134,7 +134,7 @@ func TestContractTradingSymbolUseCasePassesStorageFailuresOn(t *testing.T) {
 	underTest.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
 		Return(ContractTradingSymbol{}, false, errContractVenueUnreachable).Once()
 
-	_, listError := underTest.useCase.ListContractTradingSymbols(t.Context())
+	_, listError := underTest.useCase.List(t.Context())
 	removeError := underTest.useCase.RemoveFromWatchlist(t.Context(), "BTCUSDT")
 
 	assert.ErrorIs(t, listError, errContractVenueUnreachable)
@@ -153,7 +153,7 @@ func TestContractTradingSymbolUseCaseBackfillsHeldSymbolsIdempotently(t *testing
 			{Symbol: "1000PEPEUSDT", IsWatched: false},
 		}).Return(nil).Once()
 
-		registered, err := underTest.useCase.RegisterHeldContractTradingSymbols(t.Context())
+		registered, err := underTest.useCase.RegisterHeld(t.Context())
 
 		require.NoError(t, err)
 		assert.Equal(t, []string{"1000PEPEUSDT", "ETHUSDT"}, registered)
@@ -166,7 +166,7 @@ func TestContractTradingSymbolUseCaseBackfillsHeldSymbolsIdempotently(t *testing
 		underTest.candleSymbolLister.EXPECT().ListDistinctSymbols(mock.Anything).Return(
 			[]string{"BTCUSDT"}, nil).Once()
 
-		registered, err := underTest.useCase.RegisterHeldContractTradingSymbols(t.Context())
+		registered, err := underTest.useCase.RegisterHeld(t.Context())
 
 		require.NoError(t, err)
 		assert.Empty(t, registered)
@@ -177,7 +177,7 @@ func TestContractTradingSymbolUseCaseBackfillsHeldSymbolsIdempotently(t *testing
 		underTest.symbolRepository.EXPECT().List(mock.Anything).Return([]ContractTradingSymbol{}, nil).Once()
 		underTest.candleSymbolLister.EXPECT().ListDistinctSymbols(mock.Anything).Return(nil, errContractVenueUnreachable).Once()
 
-		_, err := underTest.useCase.RegisterHeldContractTradingSymbols(t.Context())
+		_, err := underTest.useCase.RegisterHeld(t.Context())
 
 		assert.ErrorIs(t, err, errContractVenueUnreachable)
 	})
@@ -352,7 +352,7 @@ func TestContractTradingSymbolUseCaseListsEachContractWithItsSpecification(t *te
 		{Symbol: "ETHUSDT", IsWatched: true},
 	}, nil).Once()
 
-	listed, listError := underTest.useCase.ListContractTradingSymbols(t.Context())
+	listed, listError := underTest.useCase.List(t.Context())
 
 	require.NoError(t, listError)
 	require.Len(t, listed, 2)

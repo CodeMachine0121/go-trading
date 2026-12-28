@@ -163,7 +163,7 @@ func TestContractApplicationListsAndStopsFollowingContracts(t *testing.T) {
 		Symbol: "BTCUSDT", IsWatched: false,
 	}).Return(nil).Once()
 
-	contractSymbols, listError := underTest.symbolUseCase.ListContractTradingSymbols(t.Context())
+	contractSymbols, listError := underTest.symbolUseCase.List(t.Context())
 	removeError := underTest.watchlistUseCase.RemoveFromWatchlist(t.Context(), "BTCUSDT")
 
 	require.NoError(t, listError)
@@ -364,8 +364,8 @@ func TestRemovingAContractOnlyStopsFollowingIt(t *testing.T) {
 	fundingRateReport, fundingRateError := fundingRateUseCase.RunRound(t.Context())
 	positionStatisticReport, positionStatisticError := positionStatisticUseCase.RunRound(t.Context())
 	aDay := kcandle.KCandleQueryDto{Symbol: "BTCUSDT", StartTime: settledAt.Add(-time.Hour), EndTime: settledAt.Add(time.Hour)}
-	heldSettlements, settlementsError := fundingRateUseCase.GetSettlementsInRange(t.Context(), aDay)
-	heldStatistics, statisticsError := positionStatisticUseCase.GetStatisticsInRange(t.Context(), aDay)
+	heldSettlements, settlementsError := fundingRateUseCase.ListSettlementsInRange(t.Context(), aDay)
+	heldStatistics, statisticsError := positionStatisticUseCase.ListInRange(t.Context(), aDay)
 
 	require.NoError(t, removeError)
 	require.NoError(t, fundingRateError)

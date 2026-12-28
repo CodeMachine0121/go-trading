@@ -26,7 +26,7 @@ func NewStrategyBotAccessUseCase(
 	}
 }
 
-func (accessUseCase *StrategyBotAccessUseCase) GetStrategyBot(
+func (accessUseCase *StrategyBotAccessUseCase) Get(
 	executionContext context.Context, viewerID uint, id uint,
 ) (StrategyBotDto, error) {
 	bot, findError := accessUseCase.findOwnedBot(executionContext, viewerID, id)
@@ -37,9 +37,9 @@ func (accessUseCase *StrategyBotAccessUseCase) GetStrategyBot(
 	return bot.ToDto(), nil
 }
 
-// ReadReferencesTo counts the bots following a trading strategy and names the running ones, from one read so both refusals see the same moment.
+// GetReferencesTo counts the bots following a trading strategy and names the running ones, from one read so both refusals see the same moment.
 // The caller has already established ownership of the strategy.
-func (accessUseCase *StrategyBotAccessUseCase) ReadReferencesTo(
+func (accessUseCase *StrategyBotAccessUseCase) GetReferencesTo(
 	executionContext context.Context, tradingStrategyID uint,
 ) (tradingstrategy.TradingStrategyReferencesDto, error) {
 	bots, findError := accessUseCase.strategyBotRepository.ListByTradingStrategy(
@@ -61,8 +61,8 @@ func (accessUseCase *StrategyBotAccessUseCase) ReadReferencesTo(
 	}, nil
 }
 
-// ReadReferencesToStrategyScript names only the owner's running bots, since those are the ones the owner can stop; bots only ever run their owner's scripts.
-func (accessUseCase *StrategyBotAccessUseCase) ReadReferencesToStrategyScript(
+// GetReferencesToStrategyScript names only the owner's running bots, since those are the ones the owner can stop; bots only ever run their owner's scripts.
+func (accessUseCase *StrategyBotAccessUseCase) GetReferencesToStrategyScript(
 	executionContext context.Context, ownerID uint, strategyScriptID uint,
 ) (strategyscript.StrategyScriptReferencesDto, error) {
 	bots, findError := accessUseCase.strategyBotRepository.ListByStrategyScript(
@@ -84,8 +84,8 @@ func (accessUseCase *StrategyBotAccessUseCase) ReadReferencesToStrategyScript(
 	}, nil
 }
 
-// ReadAutoOrderBot answers for any owner's bot, since auto orders are carried out by the system rather than for a viewer.
-func (accessUseCase *StrategyBotAccessUseCase) ReadAutoOrderBot(
+// GetAutoOrderBot answers for any owner's bot, since auto orders are carried out by the system rather than for a viewer.
+func (accessUseCase *StrategyBotAccessUseCase) GetAutoOrderBot(
 	executionContext context.Context, strategyBotID uint, symbol string,
 ) (autoorder.AutoOrderBotVo, error) {
 	bot, findError := accessUseCase.strategyBotRepository.FindByID(executionContext, strategyBotID)

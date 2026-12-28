@@ -42,7 +42,7 @@ func NewContractTradeOpeningUseCase(
 func (openingUseCase *ContractTradeOpeningUseCase) Open(
 	executionContext context.Context, viewerID uint, writeDto ContractTradeRecordWriteDto,
 ) (ContractTradeRecordDomain, error) {
-	linkRound := openingUseCase.tradeJournalLinkUseCase.FindOwnedRoundIfRemembered(
+	linkRound := openingUseCase.tradeJournalLinkUseCase.GetOwnedRoundIfRemembered(
 		executionContext, viewerID, writeDto.JournalLinkIdentifier)
 
 	contractSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(writeDto.Symbol))

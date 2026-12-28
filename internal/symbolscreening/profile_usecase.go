@@ -148,7 +148,7 @@ func (profileUseCase *SymbolScreeningProfileUseCase) acceptedProfile(
 		return SymbolScreeningProfileDomain{}, strategyscript.RunnableStrategyScriptDto{}, validationError
 	}
 
-	runnableScript, resolveError := profileUseCase.strategyScriptAccessUseCase.ResolveOwnedStrategyScript(
+	runnableScript, resolveError := profileUseCase.strategyScriptAccessUseCase.ResolveOwned(
 		executionContext, ownerID, writeDto.StrategyScriptID)
 	if resolveError != nil {
 		return SymbolScreeningProfileDomain{}, strategyscript.RunnableStrategyScriptDto{}, resolveError
@@ -170,8 +170,8 @@ func (profileUseCase *SymbolScreeningProfileUseCase) acceptedProfile(
 	return profileDomain, runnableScript, nil
 }
 
-// ReadNamesUsingStrategyScript names the screening profiles screening with the script.
-func (profileUseCase *SymbolScreeningProfileUseCase) ReadNamesUsingStrategyScript(
+// ListNamesUsingStrategyScript names the screening profiles screening with the script.
+func (profileUseCase *SymbolScreeningProfileUseCase) ListNamesUsingStrategyScript(
 	executionContext context.Context, strategyScriptID uint,
 ) ([]string, error) {
 	return profileUseCase.profileRepository.ListNamesByStrategyScript(executionContext, strategyScriptID)

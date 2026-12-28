@@ -63,8 +63,8 @@ func NewStrategyBotUseCase(
 	}
 }
 
-// CreateStrategyBot saves a new, stopped bot of the viewer's.
-func (botUseCase *StrategyBotUseCase) CreateStrategyBot(
+// Create saves a new, stopped bot of the viewer's.
+func (botUseCase *StrategyBotUseCase) Create(
 	executionContext context.Context, viewerID uint, writeDto StrategyBotWriteDto,
 ) (StrategyBotDto, error) {
 	followedTradingStrategy, readError := botUseCase.readFollowedTradingStrategy(
@@ -89,8 +89,8 @@ func (botUseCase *StrategyBotUseCase) CreateStrategyBot(
 	return savedBot.ToDto(), nil
 }
 
-// ListStrategyBots returns the owner's bots, optionally narrowed to one market kind; an unknown kind is refused so it cannot read as "you have none".
-func (botUseCase *StrategyBotUseCase) ListStrategyBots(
+// List returns the owner's bots, optionally narrowed to one market kind; an unknown kind is refused so it cannot read as "you have none".
+func (botUseCase *StrategyBotUseCase) List(
 	executionContext context.Context, ownerID uint, marketDataKind string,
 ) ([]StrategyBotDto, error) {
 	narrowsToKind := strings.TrimSpace(marketDataKind) != ""
@@ -119,14 +119,14 @@ func (botUseCase *StrategyBotUseCase) ListStrategyBots(
 	return botDtos, nil
 }
 
-func (botUseCase *StrategyBotUseCase) GetStrategyBot(
+func (botUseCase *StrategyBotUseCase) Get(
 	executionContext context.Context, viewerID uint, id uint,
 ) (StrategyBotDto, error) {
-	return botUseCase.accessUseCase.GetStrategyBot(executionContext, viewerID, id)
+	return botUseCase.accessUseCase.Get(executionContext, viewerID, id)
 }
 
-// UpdateStrategyBot rewrites a stopped bot under the same rules as creation, keeping the market kind it was created with.
-func (botUseCase *StrategyBotUseCase) UpdateStrategyBot(
+// Update rewrites a stopped bot under the same rules as creation, keeping the market kind it was created with.
+func (botUseCase *StrategyBotUseCase) Update(
 	executionContext context.Context, viewerID uint, writeDto StrategyBotWriteDto,
 ) (StrategyBotDto, error) {
 	followedTradingStrategy, readError := botUseCase.readFollowedTradingStrategy(
@@ -187,8 +187,8 @@ func (botUseCase *StrategyBotUseCase) UpdateStrategyBot(
 	return savedBot.ToDto(), nil
 }
 
-// DeleteStrategyBot removes the viewer's bot even while running, since a deleted bot is never picked up again; an entry order still resting at the venue keeps it, since nothing would look after that order once the bot is gone.
-func (botUseCase *StrategyBotUseCase) DeleteStrategyBot(
+// Delete removes the viewer's bot even while running, since a deleted bot is never picked up again; an entry order still resting at the venue keeps it, since nothing would look after that order once the bot is gone.
+func (botUseCase *StrategyBotUseCase) Delete(
 	executionContext context.Context, viewerID uint, id uint,
 ) error {
 	if _, findError := botUseCase.accessUseCase.findOwnedBot(executionContext, viewerID, id); findError != nil {
@@ -207,11 +207,11 @@ func (botUseCase *StrategyBotUseCase) DeleteStrategyBot(
 	return botUseCase.strategyBotRepository.Delete(executionContext, id)
 }
 
-// StartStrategyBot starts the bot, due immediately; starting a running bot is a no-op that keeps its sent-signal memory and announces nothing.
-func (botUseCase *StrategyBotUseCase) StartStrategyBot(
+// Start starts the bot, due immediately; starting a running bot is a no-op that keeps its sent-signal memory and announces nothing.
+func (botUseCase *StrategyBotUseCase) Start(
 	executionContext context.Context, viewerID uint, id uint,
 ) (StrategyBotDto, error) {
-	deliverySetting, deliveryError := botUseCase.telegramDeliveryUseCase.GetDeliverySetting(executionContext, viewerID)
+	deliverySetting, deliveryError := botUseCase.telegramDeliveryUseCase.GetSetting(executionContext, viewerID)
 	if deliveryError != nil {
 		return StrategyBotDto{}, deliveryError
 	}
@@ -247,8 +247,8 @@ func (botUseCase *StrategyBotUseCase) StartStrategyBot(
 	return startedBotDto, nil
 }
 
-// StopStrategyBot stops the bot; stopping a stopped bot is not a failure, clears why it halted and announces nothing.
-func (botUseCase *StrategyBotUseCase) StopStrategyBot(
+// Stop stops the bot; stopping a stopped bot is not a failure, clears why it halted and announces nothing.
+func (botUseCase *StrategyBotUseCase) Stop(
 	executionContext context.Context, viewerID uint, id uint,
 ) (StrategyBotDto, error) {
 	storedBot, findError := botUseCase.accessUseCase.findOwnedBot(executionContext, viewerID, id)
@@ -275,7 +275,7 @@ func (botUseCase *StrategyBotUseCase) StopStrategyBot(
 func (botUseCase *StrategyBotUseCase) EnableAutoOrder(
 	executionContext context.Context, viewerID uint, id uint,
 ) (StrategyBotDto, error) {
-	binanceTradingKeyStatus, statusError := botUseCase.binanceTradingKeyUseCase.GetTradingKeyStatus(executionContext, viewerID)
+	binanceTradingKeyStatus, statusError := botUseCase.binanceTradingKeyUseCase.GetStatus(executionContext, viewerID)
 	if statusError != nil {
 		return StrategyBotDto{}, statusError
 	}
@@ -391,7 +391,7 @@ func (botUseCase *StrategyBotUseCase) readFollowedTradingStrategy(
 		return tradingstrategy.TradingStrategyDto{}, nil
 	}
 
-	return botUseCase.tradingStrategyUseCase.GetTradingStrategy(
+	return botUseCase.tradingStrategyUseCase.Get(
 		executionContext, viewerID, tradingStrategyID)
 }
 

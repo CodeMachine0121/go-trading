@@ -104,8 +104,8 @@ type ITransactionRepository interface {
 
 // IAutoOrderBotReader reads the bot an auto order belongs to, together with what it holds on the order's symbol.
 type IAutoOrderBotReader interface {
-	// ReadAutoOrderBot fails for a bot that no longer exists.
-	ReadAutoOrderBot(executionContext context.Context, strategyBotID uint, symbol string) (AutoOrderBotVo, error)
+	// GetAutoOrderBot fails for a bot that no longer exists.
+	GetAutoOrderBot(executionContext context.Context, strategyBotID uint, symbol string) (AutoOrderBotVo, error)
 }
 
 // IStrategyBotPositionRecorder writes down what auto orders left a strategy bot holding.

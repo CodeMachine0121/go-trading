@@ -185,8 +185,8 @@ func (runUseCase *SymbolScreeningRunUseCase) Cancel(
 	return cancelled.ToDto(), nil
 }
 
-// RunClaimedScreening takes the oldest queued run when this replica is screening nothing.
-func (runUseCase *SymbolScreeningRunUseCase) RunClaimedScreening(executionContext context.Context) (bool, error) {
+// RunClaimed takes the oldest queued run when this replica is screening nothing.
+func (runUseCase *SymbolScreeningRunUseCase) RunClaimed(executionContext context.Context) (bool, error) {
 	if runUseCase.running.Load() != nil {
 		return false, nil
 	}

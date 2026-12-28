@@ -20,7 +20,7 @@ func (underTest symbolScreeningUnderTest) isNotOnTheVenue(symbol string) {
 }
 
 func (underTest symbolScreeningUnderTest) startsScreening(t *testing.T) {
-	started, claimError := underTest.runs.RunClaimedScreening(t.Context())
+	started, claimError := underTest.runs.RunClaimed(t.Context())
 	require.NoError(t, claimError)
 	require.True(t, started)
 }

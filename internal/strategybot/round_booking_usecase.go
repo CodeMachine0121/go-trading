@@ -38,8 +38,8 @@ func NewStrategyBotRoundBookingUseCase(
 	}
 }
 
-// ClaimDueStrategyBots claims for this replica up to limit running bots whose next round has come, oldest first, with no viewer since the clock asked; another replica's live claim keeps a bot out.
-func (bookingUseCase *StrategyBotRoundBookingUseCase) ClaimDueStrategyBots(
+// ClaimDue claims for this replica up to limit running bots whose next round has come, oldest first, with no viewer since the clock asked; another replica's live claim keeps a bot out.
+func (bookingUseCase *StrategyBotRoundBookingUseCase) ClaimDue(
 	executionContext context.Context, limit int, claimant string, claimDuration time.Duration,
 ) ([]StrategyBotDto, error) {
 	now := bookingUseCase.now()
@@ -58,8 +58,8 @@ func (bookingUseCase *StrategyBotRoundBookingUseCase) ClaimDueStrategyBots(
 	return botDtos, nil
 }
 
-// ClaimStrategyBot claims one bot for a round asked for by hand; a bot some replica is already running refuses.
-func (bookingUseCase *StrategyBotRoundBookingUseCase) ClaimStrategyBot(
+// Claim claims one bot for a round asked for by hand; a bot some replica is already running refuses.
+func (bookingUseCase *StrategyBotRoundBookingUseCase) Claim(
 	executionContext context.Context, id uint, claimant string, claimDuration time.Duration,
 ) error {
 	now := bookingUseCase.now()
@@ -76,8 +76,8 @@ func (bookingUseCase *StrategyBotRoundBookingUseCase) ClaimStrategyBot(
 	return nil
 }
 
-// ReleaseStrategyBotClaim frees claimant's claim on a bot whose round could not be booked in.
-func (bookingUseCase *StrategyBotRoundBookingUseCase) ReleaseStrategyBotClaim(
+// ReleaseClaim frees claimant's claim on a bot whose round could not be booked in.
+func (bookingUseCase *StrategyBotRoundBookingUseCase) ReleaseClaim(
 	executionContext context.Context, id uint, claimant string,
 ) error {
 	return bookingUseCase.strategyBotRepository.ReleaseRoundClaim(executionContext, id, claimant)

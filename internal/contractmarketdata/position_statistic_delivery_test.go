@@ -27,7 +27,7 @@ func positionStatisticRouterUnderTest(t *testing.T) (*gin.Engine, *MockContractP
 			now, queryMaxResults))
 
 	engine := gin.New()
-	engine.GET("/contract-position-statistics", statisticHandler.GetStatisticsInRange)
+	engine.GET("/contract-position-statistics", statisticHandler.ListInRange)
 
 	return engine, statisticRepository
 }

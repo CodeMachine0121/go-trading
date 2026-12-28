@@ -62,7 +62,7 @@ func (switchableDuty switchableDuty) set(t *testing.T, onDuty bool) {
 	t.Helper()
 
 	switchableDuty.held.Store(onDuty)
-	_, renewError := switchableDuty.application.RenewLeadership(t.Context())
+	_, renewError := switchableDuty.application.Renew(t.Context())
 	require.NoError(t, renewError)
 }
 

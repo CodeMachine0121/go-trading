@@ -35,18 +35,18 @@ type IStrategyScriptRepository interface {
 
 // IStrategyBotReferenceReader tells which strategy bots run a strategy script, so a rewrite of it can be refused or announced.
 type IStrategyBotReferenceReader interface {
-	// ReadReferencesToStrategyScript counts every bot that runs the script and names the owner's running ones, which the owner can stop.
-	ReadReferencesToStrategyScript(
+	// GetReferencesToStrategyScript counts every bot that runs the script and names the owner's running ones, which the owner can stop.
+	GetReferencesToStrategyScript(
 		executionContext context.Context, ownerID uint, strategyScriptID uint,
 	) (StrategyScriptReferencesDto, error)
 }
 
 // ITradingStrategyNameReader names the trading strategies that compute with a strategy script.
 type ITradingStrategyNameReader interface {
-	ReadNamesUsingStrategyScript(executionContext context.Context, strategyScriptID uint) ([]string, error)
+	ListNamesUsingStrategyScript(executionContext context.Context, strategyScriptID uint) ([]string, error)
 }
 
 // ISymbolScreeningProfileNameReader names the screening profiles that screen with a strategy script.
 type ISymbolScreeningProfileNameReader interface {
-	ReadNamesUsingStrategyScript(executionContext context.Context, strategyScriptID uint) ([]string, error)
+	ListNamesUsingStrategyScript(executionContext context.Context, strategyScriptID uint) ([]string, error)
 }

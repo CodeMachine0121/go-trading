@@ -109,9 +109,9 @@ func (assistantRevisionUseCase *AssistantRevisionUseCase) RecordCreation(
 	}
 }
 
-// ConfirmPendingRevision claims the proposal before writing, so it is written at most once, and hands it back to
+// Confirm claims the proposal before writing, so it is written at most once, and hands it back to
 // pending when the ordinary rewrite refuses it, so the owner can deal with the reason and confirm again.
-func (assistantRevisionUseCase *AssistantRevisionUseCase) ConfirmPendingRevision(
+func (assistantRevisionUseCase *AssistantRevisionUseCase) Confirm(
 	executionContext context.Context, viewerID uint, id uint,
 ) (AssistantPendingRevisionDto, error) {
 	revisionDomain, findError := assistantRevisionUseCase.findActionable(executionContext, viewerID, id)
@@ -154,7 +154,7 @@ func (assistantRevisionUseCase *AssistantRevisionUseCase) ConfirmPendingRevision
 	return confirmedRevision, nil
 }
 
-func (assistantRevisionUseCase *AssistantRevisionUseCase) RejectPendingRevision(
+func (assistantRevisionUseCase *AssistantRevisionUseCase) Reject(
 	executionContext context.Context, viewerID uint, id uint,
 ) (AssistantPendingRevisionDto, error) {
 	revisionDomain, findError := assistantRevisionUseCase.findActionable(executionContext, viewerID, id)

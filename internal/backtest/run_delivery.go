@@ -20,8 +20,8 @@ func NewBacktestRunHandler(backtestRunUseCase *BacktestRunUseCase) *BacktestRunH
 	return &BacktestRunHandler{backtestRunUseCase: backtestRunUseCase}
 }
 
-// ListRuns handles GET /backtest-runs; limit and the two source filters are read leniently, falling back rather than failing.
-func (backtestRunHandler *BacktestRunHandler) ListRuns(ginContext *gin.Context) {
+// List handles GET /backtest-runs; limit and the two source filters are read leniently, falling back rather than failing.
+func (backtestRunHandler *BacktestRunHandler) List(ginContext *gin.Context) {
 	limit, _ := strconv.Atoi(ginContext.Query("limit"))
 	strategyScriptID, _ := strconv.ParseUint(ginContext.Query("strategyScriptId"), 10, strconv.IntSize)
 	tradingStrategyID, _ := strconv.ParseUint(ginContext.Query("tradingStrategyId"), 10, strconv.IntSize)
@@ -41,7 +41,7 @@ func (backtestRunHandler *BacktestRunHandler) ListRuns(ginContext *gin.Context) 
 	ginContext.JSON(http.StatusOK, pageDto)
 }
 
-func (backtestRunHandler *BacktestRunHandler) GetRun(ginContext *gin.Context) {
+func (backtestRunHandler *BacktestRunHandler) Get(ginContext *gin.Context) {
 	id, idIsReadable := backtestRunHandler.readID(ginContext)
 	if !idIsReadable {
 		return
@@ -59,7 +59,7 @@ func (backtestRunHandler *BacktestRunHandler) GetRun(ginContext *gin.Context) {
 	ginContext.JSON(http.StatusOK, detailDto)
 }
 
-func (backtestRunHandler *BacktestRunHandler) CancelRun(ginContext *gin.Context) {
+func (backtestRunHandler *BacktestRunHandler) Cancel(ginContext *gin.Context) {
 	id, idIsReadable := backtestRunHandler.readID(ginContext)
 	if !idIsReadable {
 		return

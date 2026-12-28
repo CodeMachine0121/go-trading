@@ -120,7 +120,7 @@ func TestSubmitBacktest(t *testing.T) {
 		fixture := newBacktestUnderTest(t)
 		saved := fixture.runQueue.acceptsOneRun(0)
 
-		runDto, err := fixture.backtestSubmissionUseCase.SubmitBacktest(t.Context(), backtestViewerID, BacktestSubmissionDto{
+		runDto, err := fixture.backtestSubmissionUseCase.Submit(t.Context(), backtestViewerID, BacktestSubmissionDto{
 			RunSubject: namingStrategyScript(backtestStrategyScriptID), Request: backtestRequestDto(),
 		})
 
@@ -145,7 +145,7 @@ func TestSubmitBacktest(t *testing.T) {
 		requestDto := backtestRequestDto()
 		requestDto.EndTime = backtestStart.Add(2 * time.Hour)
 
-		runDto, err := fixture.backtestSubmissionUseCase.SubmitBacktest(t.Context(), backtestViewerID, BacktestSubmissionDto{
+		runDto, err := fixture.backtestSubmissionUseCase.Submit(t.Context(), backtestViewerID, BacktestSubmissionDto{
 			RunSubject: namingStrategyScript(backtestStrategyScriptID), Request: requestDto,
 		})
 
@@ -157,7 +157,7 @@ func TestSubmitBacktest(t *testing.T) {
 		fixture := newBacktestUnderTest(t)
 		saved := fixture.runQueue.acceptsOneRun(0)
 
-		runDto, err := fixture.backtestSubmissionUseCase.SubmitBacktest(t.Context(), backtestViewerID, BacktestSubmissionDto{
+		runDto, err := fixture.backtestSubmissionUseCase.Submit(t.Context(), backtestViewerID, BacktestSubmissionDto{
 			RunSubject: carrying("written here"), Request: backtestRequestDto(),
 		})
 
@@ -173,7 +173,7 @@ func TestSubmitBacktest(t *testing.T) {
 		requestDto.StartTime = backtestStart.Add(10 * time.Hour)
 		requestDto.EndTime = backtestStart
 
-		_, err := fixture.backtestSubmissionUseCase.SubmitBacktest(t.Context(), backtestViewerID, BacktestSubmissionDto{
+		_, err := fixture.backtestSubmissionUseCase.Submit(t.Context(), backtestViewerID, BacktestSubmissionDto{
 			RunSubject: namingStrategyScript(backtestStrategyScriptID), Request: requestDto,
 		})
 
@@ -185,7 +185,7 @@ func TestSubmitBacktest(t *testing.T) {
 		requestDto := backtestRequestDto()
 		requestDto.InitialCapital = decimal.Zero
 
-		_, err := fixture.backtestSubmissionUseCase.SubmitBacktest(t.Context(), backtestViewerID, BacktestSubmissionDto{
+		_, err := fixture.backtestSubmissionUseCase.Submit(t.Context(), backtestViewerID, BacktestSubmissionDto{
 			RunSubject: namingStrategyScript(backtestStrategyScriptID), Request: requestDto,
 		})
 
@@ -197,7 +197,7 @@ func TestSubmitBacktest(t *testing.T) {
 		requestDto := backtestRequestDto()
 		requestDto.ParameterValues = []strategyscript.StrategyScriptParameterValueDto{{Name: "不存在的旋鈕", Value: 3}}
 
-		_, err := fixture.backtestSubmissionUseCase.SubmitBacktest(t.Context(), backtestViewerID, BacktestSubmissionDto{
+		_, err := fixture.backtestSubmissionUseCase.Submit(t.Context(), backtestViewerID, BacktestSubmissionDto{
 			RunSubject: namingStrategyScript(backtestStrategyScriptID), Request: requestDto,
 		})
 
@@ -209,7 +209,7 @@ func TestSubmitBacktest(t *testing.T) {
 		fixture := newBacktestUnderTest(t)
 		fixture.runQueue.refusesAtTheLimit()
 
-		_, err := fixture.backtestSubmissionUseCase.SubmitBacktest(t.Context(), backtestViewerID, BacktestSubmissionDto{
+		_, err := fixture.backtestSubmissionUseCase.Submit(t.Context(), backtestViewerID, BacktestSubmissionDto{
 			RunSubject: namingStrategyScript(backtestStrategyScriptID), Request: backtestRequestDto(),
 		})
 
@@ -221,7 +221,7 @@ func TestSubmitBacktest(t *testing.T) {
 
 		invalid := backtestRequestDto()
 		invalid.InitialCapital = decimal.Zero
-		_, invalidError := fixture.backtestSubmissionUseCase.SubmitBacktest(t.Context(), backtestViewerID, BacktestSubmissionDto{
+		_, invalidError := fixture.backtestSubmissionUseCase.Submit(t.Context(), backtestViewerID, BacktestSubmissionDto{
 			RunSubject: namingStrategyScript(backtestStrategyScriptID), Request: invalid,
 		})
 
@@ -233,7 +233,7 @@ func TestSubmitBacktest(t *testing.T) {
 		fixture := newBacktestUnderTest(t)
 		saved := fixture.runQueue.acceptsOneRun(backtestRunOwnerActiveLimit - 1)
 
-		_, err := fixture.backtestSubmissionUseCase.SubmitBacktest(t.Context(), backtestViewerID, BacktestSubmissionDto{
+		_, err := fixture.backtestSubmissionUseCase.Submit(t.Context(), backtestViewerID, BacktestSubmissionDto{
 			RunSubject: namingStrategyScript(backtestStrategyScriptID), Request: backtestRequestDto(),
 		})
 
@@ -263,7 +263,7 @@ func TestRunBacktest(t *testing.T) {
 			ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(indicatortest.SignalsSaying(position.SignalHold, position.SignalHold), nil).Once()
 
-		_, err := fixture.backtestUseCase.RunBacktest(t.Context(), replayRequestDto(), nil)
+		_, err := fixture.backtestUseCase.Run(t.Context(), replayRequestDto(), nil)
 
 		assert.NoError(t, err)
 	})
@@ -295,7 +295,7 @@ func TestRunBacktest(t *testing.T) {
 				return indicatortest.SignalsSaying(position.SignalHold, position.SignalHold, position.SignalHold), nil
 			}).Once()
 
-		_, err := fixture.backtestUseCase.RunBacktest(t.Context(), replayRequestDto(), nil)
+		_, err := fixture.backtestUseCase.Run(t.Context(), replayRequestDto(), nil)
 
 		assert.NoError(t, err)
 	})
@@ -312,7 +312,7 @@ func TestRunBacktest(t *testing.T) {
 			ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(indicatortest.SignalsSaying(position.SignalBuy, position.SignalSell, position.SignalHold), nil).Once()
 
-		result, err := fixture.backtestUseCase.RunBacktest(t.Context(), replayRequestDto(), nil)
+		result, err := fixture.backtestUseCase.Run(t.Context(), replayRequestDto(), nil)
 
 		require.NoError(t, err)
 		assert.Equal(t, "BTCUSDT", result.Symbol)
@@ -342,7 +342,7 @@ func TestRunBacktest(t *testing.T) {
 			ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(indicatortest.SignalsSaying(position.SignalHold, position.SignalHold), nil).Once()
 
-		result, err := fixture.backtestUseCase.RunBacktest(t.Context(), replayRequestDto(), nil)
+		result, err := fixture.backtestUseCase.Run(t.Context(), replayRequestDto(), nil)
 
 		require.NoError(t, err)
 		assert.Empty(t, result.ClosedTrades)
@@ -356,7 +356,7 @@ func TestRunBacktest(t *testing.T) {
 		fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return([]kcandle.KCandle{storedHourlyCandle(0, "100")}, nil).Once()
 
-		_, err := fixture.backtestUseCase.RunBacktest(t.Context(), replayRequestDto(), nil)
+		_, err := fixture.backtestUseCase.Run(t.Context(), replayRequestDto(), nil)
 
 		assert.ErrorIs(t, err, ErrBacktestValidation)
 	})
@@ -366,7 +366,7 @@ func TestRunBacktest(t *testing.T) {
 		fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return(nil, nil).Once()
 
-		_, err := fixture.backtestUseCase.RunBacktest(t.Context(), replayRequestDto(), nil)
+		_, err := fixture.backtestUseCase.Run(t.Context(), replayRequestDto(), nil)
 
 		assert.ErrorIs(t, err, ErrBacktestValidation)
 	})
@@ -381,7 +381,7 @@ func TestRunBacktest(t *testing.T) {
 			ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(nil, strategyscript.ErrIndicatorScriptFailed).Once()
 
-		_, err := fixture.backtestUseCase.RunBacktest(t.Context(), replayRequestDto(), nil)
+		_, err := fixture.backtestUseCase.Run(t.Context(), replayRequestDto(), nil)
 
 		assert.ErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
 	})
@@ -396,7 +396,7 @@ func TestRunBacktest(t *testing.T) {
 			ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(nil, indicator.UndeclaredParameter("period")).Once()
 
-		_, err := fixture.backtestUseCase.RunBacktest(t.Context(), replayRequestDto(), nil)
+		_, err := fixture.backtestUseCase.Run(t.Context(), replayRequestDto(), nil)
 
 		parameterName, isUndeclared := indicator.UndeclaredParameterName(err)
 		assert.True(t, isUndeclared)
@@ -409,7 +409,7 @@ func TestRunBacktest(t *testing.T) {
 		fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return(nil, storageError).Once()
 
-		_, err := fixture.backtestUseCase.RunBacktest(t.Context(), replayRequestDto(), nil)
+		_, err := fixture.backtestUseCase.Run(t.Context(), replayRequestDto(), nil)
 
 		assert.ErrorIs(t, err, storageError)
 	})
@@ -421,7 +421,7 @@ func TestSubmitBacktestWalksTheSameGatesACalculationWalks(t *testing.T) {
 		fixture := newBacktestGateUnderTest(t, true, "calculation")
 		saved := fixture.runQueue.acceptsOneRun(0)
 
-		_, err := fixture.backtestSubmissionUseCase.SubmitBacktest(t.Context(), backtestStrangerID, BacktestSubmissionDto{
+		_, err := fixture.backtestSubmissionUseCase.Submit(t.Context(), backtestStrangerID, BacktestSubmissionDto{
 			RunSubject: namingStrategyScript(backtestStrategyScriptID), Request: backtestRequestDto(),
 		})
 
@@ -433,7 +433,7 @@ func TestSubmitBacktestWalksTheSameGatesACalculationWalks(t *testing.T) {
 	t.Run("somebody else's unpublished strategy script is not there", func(t *testing.T) {
 		fixture := newBacktestGateUnderTest(t, false, "calculation")
 
-		_, err := fixture.backtestSubmissionUseCase.SubmitBacktest(t.Context(), backtestStrangerID, BacktestSubmissionDto{
+		_, err := fixture.backtestSubmissionUseCase.Submit(t.Context(), backtestStrangerID, BacktestSubmissionDto{
 			RunSubject: namingStrategyScript(backtestStrategyScriptID), Request: backtestRequestDto(),
 		})
 
@@ -443,7 +443,7 @@ func TestSubmitBacktestWalksTheSameGatesACalculationWalks(t *testing.T) {
 	t.Run("a chart strategy script is not replayed", func(t *testing.T) {
 		fixture := newBacktestGateUnderTest(t, true, "chart")
 
-		_, err := fixture.backtestSubmissionUseCase.SubmitBacktest(t.Context(), backtestStrangerID, BacktestSubmissionDto{
+		_, err := fixture.backtestSubmissionUseCase.Submit(t.Context(), backtestStrangerID, BacktestSubmissionDto{
 			RunSubject: namingStrategyScript(backtestStrategyScriptID), Request: backtestRequestDto(),
 		})
 
@@ -454,7 +454,7 @@ func TestSubmitBacktestWalksTheSameGatesACalculationWalks(t *testing.T) {
 	t.Run("a strategy script whose usage cannot be read is not replayed", func(t *testing.T) {
 		fixture := newBacktestGateUnderTest(t, true, "sideways")
 
-		_, err := fixture.backtestSubmissionUseCase.SubmitBacktest(t.Context(), backtestStrangerID, BacktestSubmissionDto{
+		_, err := fixture.backtestSubmissionUseCase.Submit(t.Context(), backtestStrangerID, BacktestSubmissionDto{
 			RunSubject: namingStrategyScript(backtestStrategyScriptID), Request: backtestRequestDto(),
 		})
 
@@ -524,7 +524,7 @@ func carryingWithOrderFlow() strategyscript.RunSubjectDto {
 func TestASpotBacktestOfAnAlgorithmDeclaringOrderFlowIsRefusedBeforeItIsQueued(t *testing.T) {
 	fixture := newBacktestUnderTest(t)
 
-	_, err := fixture.backtestSubmissionUseCase.SubmitBacktest(t.Context(), backtestViewerID, BacktestSubmissionDto{
+	_, err := fixture.backtestSubmissionUseCase.Submit(t.Context(), backtestViewerID, BacktestSubmissionDto{
 		RunSubject: carryingWithOrderFlow(), Request: backtestRequestDto(),
 	})
 
@@ -537,7 +537,7 @@ func TestASpotReplayDeclaringOrderFlowIsRefusedBeforeReadingAnything(t *testing.
 	requestDto := replayRequestDto()
 	requestDto.Parameters = []strategyscript.StrategyScriptParameterWriteDto{{Name: "寬", Kind: "orderFlowPriceStep", DefaultValue: 10}}
 
-	_, err := fixture.backtestUseCase.RunBacktest(t.Context(), requestDto, nil)
+	_, err := fixture.backtestUseCase.Run(t.Context(), requestDto, nil)
 
 	require.ErrorIs(t, err, ErrBacktestValidation)
 	assert.Contains(t, err.Error(), spotRefusesOrderFlow)
@@ -581,7 +581,7 @@ func TestSpotReplayStopsWhenItsTimeAllowanceRunsOut(t *testing.T) {
 		kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0)
 
 	t.Run("replaying a script", func(t *testing.T) {
-		_, err := backtestUseCase.RunBacktest(context.Background(), BacktestRequestDto{
+		_, err := backtestUseCase.Run(context.Background(), BacktestRequestDto{
 			Symbol: "BTCUSDT", AggregationInterval: "1h",
 			StartTime: contractBacktestUseCaseStart, EndTime: contractBacktestUseCaseStart.Add(4 * time.Hour),
 			Script: "the script", InitialCapital: decimal.NewFromInt(10000),
@@ -593,7 +593,7 @@ func TestSpotReplayStopsWhenItsTimeAllowanceRunsOut(t *testing.T) {
 	})
 
 	t.Run("replaying a trading strategy", func(t *testing.T) {
-		_, err := backtestUseCase.RunTradingStrategyBacktest(context.Background(), TradingStrategyBacktestRequestDto{
+		_, err := backtestUseCase.RunTradingStrategy(context.Background(), TradingStrategyBacktestRequestDto{
 			Symbol:    "BTCUSDT",
 			StartTime: contractBacktestUseCaseStart, EndTime: contractBacktestUseCaseStart.Add(4 * time.Hour),
 			SignalSources: []ResolvedSignalSourceDto{
@@ -612,7 +612,7 @@ func TestSpotReplayStopsWhenItsTimeAllowanceRunsOut(t *testing.T) {
 		askerContext, giveUp := context.WithCancel(context.Background())
 		giveUp()
 
-		_, err := backtestUseCase.RunBacktest(askerContext, BacktestRequestDto{
+		_, err := backtestUseCase.Run(askerContext, BacktestRequestDto{
 			Symbol: "BTCUSDT", AggregationInterval: "1h",
 			StartTime: contractBacktestUseCaseStart, EndTime: contractBacktestUseCaseStart.Add(4 * time.Hour),
 			Script: "the script", InitialCapital: decimal.NewFromInt(10000),
@@ -636,7 +636,7 @@ func TestContractReplayStopsWhenItsTimeAllowanceRunsOut(t *testing.T) {
 		requestDto := contractBacktestUseCaseRequest()
 		requestDto.TimeAllowance = replayTimeAllowanceUnderTest
 
-		_, err := contractBacktestUseCase.RunContractBacktest(context.Background(), requestDto, nil)
+		_, err := contractBacktestUseCase.Run(context.Background(), requestDto, nil)
 
 		require.ErrorIs(t, err, ErrBacktestTimeAllowanceSpent)
 		assert.Contains(t, err.Error(), "0.02 秒")
@@ -647,7 +647,7 @@ func TestContractReplayStopsWhenItsTimeAllowanceRunsOut(t *testing.T) {
 		requestDto := contractTradingStrategyBacktestUseCaseRequest()
 		requestDto.TimeAllowance = replayTimeAllowanceUnderTest
 
-		_, err := contractBacktestUseCase.RunContractTradingStrategyBacktest(context.Background(), requestDto, nil)
+		_, err := contractBacktestUseCase.RunTradingStrategy(context.Background(), requestDto, nil)
 
 		require.ErrorIs(t, err, ErrBacktestTimeAllowanceSpent)
 	})
@@ -687,7 +687,7 @@ func TestContractReplayAllowanceCoversEverySourceTogether(t *testing.T) {
 		requestDto.TimeAllowance = replayTimeAllowanceUnderTest
 		contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, takesFifteenMilliseconds)
 
-		_, err := contractBacktestUseCase.RunContractTradingStrategyBacktest(context.Background(), requestDto, nil)
+		_, err := contractBacktestUseCase.RunTradingStrategy(context.Background(), requestDto, nil)
 
 		require.ErrorIs(t, err, ErrBacktestTimeAllowanceSpent)
 	})
@@ -706,7 +706,7 @@ func TestContractSplitReplayRunsTheScriptOnceOverTheWholeHistory(t *testing.T) {
 	requestDto.ValidationStartTime = contractBacktestUseCaseStart.Add(time.Hour)
 
 	resultDto, err := newContractBacktestUseCaseUnderTest(t, onceOverEveryBar).
-		RunContractBacktest(context.Background(), requestDto, nil)
+		Run(context.Background(), requestDto, nil)
 
 	require.NoError(t, err)
 	require.NotNil(t, resultDto.Validation)
@@ -725,7 +725,7 @@ func TestSpotReplayAllowanceCoversReadingTheMarket(t *testing.T) {
 	backtestUseCase := NewBacktestUseCase(
 		kCandleRepository, indicator.NewMockIndicatorScriptProxy(t), now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0)
 
-	_, err := backtestUseCase.RunBacktest(context.Background(), BacktestRequestDto{
+	_, err := backtestUseCase.Run(context.Background(), BacktestRequestDto{
 		Symbol: "BTCUSDT", AggregationInterval: "1h",
 		StartTime: contractBacktestUseCaseStart, EndTime: contractBacktestUseCaseStart.Add(4 * time.Hour),
 		Script: "the script", InitialCapital: decimal.NewFromInt(10000),
@@ -748,7 +748,7 @@ func TestContractReplayAllowanceCoversReadingTheMarket(t *testing.T) {
 	requestDto := contractBacktestUseCaseRequest()
 	requestDto.TimeAllowance = replayTimeAllowanceUnderTest
 
-	_, err := newContractBacktestUseCaseUnderTest(t, readsSlowly).RunContractBacktest(context.Background(), requestDto, nil)
+	_, err := newContractBacktestUseCaseUnderTest(t, readsSlowly).Run(context.Background(), requestDto, nil)
 
 	require.ErrorIs(t, err, ErrBacktestTimeAllowanceSpent)
 }
@@ -776,7 +776,7 @@ func TestReplayWaitingForACompartmentIsBlamedOnWhoeverStoppedTheWait(t *testing.
 
 		_, err := NewBacktestUseCase(
 			kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0,
-		).RunBacktest(executionContext, BacktestRequestDto{
+		).Run(executionContext, BacktestRequestDto{
 			Symbol: "BTCUSDT", AggregationInterval: "1h",
 			StartTime: contractBacktestUseCaseStart, EndTime: contractBacktestUseCaseStart.Add(4 * time.Hour),
 			Script: "the script", InitialCapital: decimal.NewFromInt(10000),
@@ -794,7 +794,7 @@ func TestReplayWaitingForACompartmentIsBlamedOnWhoeverStoppedTheWait(t *testing.
 		requestDto := contractBacktestUseCaseRequest()
 		requestDto.TimeAllowance = replayTimeAllowanceUnderTest
 
-		_, err := contractBacktestUseCase.RunContractBacktest(executionContext, requestDto, nil)
+		_, err := contractBacktestUseCase.Run(executionContext, requestDto, nil)
 		return err
 	}
 	callerGivingUpFirst := func(t *testing.T) context.Context {
@@ -897,17 +897,17 @@ func TestASplitOnTheCandleTheStretchStopsBeforeChangesNothing(t *testing.T) {
 		run  func(*BacktestUseCase, *BacktestPortfolioUseCase) (BacktestResultDto, error)
 	}{
 		{"a script", func(backtestUseCase *BacktestUseCase, _ *BacktestPortfolioUseCase) (BacktestResultDto, error) {
-			return backtestUseCase.RunBacktest(t.Context(), scriptRequest, nil)
+			return backtestUseCase.Run(t.Context(), scriptRequest, nil)
 		}},
 		{"a trading strategy", func(backtestUseCase *BacktestUseCase, _ *BacktestPortfolioUseCase) (BacktestResultDto, error) {
-			return backtestUseCase.RunTradingStrategyBacktest(t.Context(), strategyRequest, nil)
+			return backtestUseCase.RunTradingStrategy(t.Context(), strategyRequest, nil)
 		}},
 		{"a script portfolio", func(_ *BacktestUseCase, portfolioUseCase *BacktestPortfolioUseCase) (BacktestResultDto, error) {
-			return portfolioUseCase.RunPortfolioBacktest(t.Context(), BacktestPortfolioRequestDto{
+			return portfolioUseCase.Run(t.Context(), BacktestPortfolioRequestDto{
 				Request: BacktestRunRequestDto{SpotScript: &scriptRequest, Portfolio: portfolio}}, nil)
 		}},
 		{"a trading strategy portfolio", func(_ *BacktestUseCase, portfolioUseCase *BacktestPortfolioUseCase) (BacktestResultDto, error) {
-			return portfolioUseCase.RunPortfolioBacktest(t.Context(), BacktestPortfolioRequestDto{
+			return portfolioUseCase.Run(t.Context(), BacktestPortfolioRequestDto{
 				Request: BacktestRunRequestDto{SpotTradingStrategy: &strategyRequest, Portfolio: portfolio}}, nil)
 		}},
 	}
@@ -966,14 +966,14 @@ func TestASplitOnTheCandleTheStretchStopsBeforeChangesNothing(t *testing.T) {
 func TestASplitDoesNotDistortTheReport(t *testing.T) {
 	splitEnd := splitStart.AddDate(0, 0, 4)
 	runScript := func(backtestUseCase *BacktestUseCase) (BacktestResultDto, error) {
-		return backtestUseCase.RunBacktest(context.Background(), BacktestRequestDto{
+		return backtestUseCase.Run(context.Background(), BacktestRequestDto{
 			Symbol: "0050", AggregationInterval: "1d", Script: "the script",
 			StartTime: splitStart, EndTime: splitEnd, InitialCapital: decimal.NewFromInt(10000),
 		}, nil)
 	}
 	runStrategy := func(backtestUseCase *BacktestUseCase) (BacktestResultDto, error) {
 		// The finer source sets the pace, so the daily one has to aggregate the stored candles itself.
-		return backtestUseCase.RunTradingStrategyBacktest(context.Background(), TradingStrategyBacktestRequestDto{
+		return backtestUseCase.RunTradingStrategy(context.Background(), TradingStrategyBacktestRequestDto{
 			Symbol: "0050", StartTime: splitStart, EndTime: splitEnd, InitialCapital: decimal.NewFromInt(10000),
 			SignalSources: []ResolvedSignalSourceDto{
 				{Label: "A", AggregationInterval: "4h", Script: "fine"},
@@ -1128,10 +1128,10 @@ func TestSpotReplaysAnnualiseByTheSymbolsMarket(t *testing.T) {
 		replay func(*BacktestUseCase) (BacktestResultDto, error)
 	}{
 		{"replaying a script", func(backtestUseCase *BacktestUseCase) (BacktestResultDto, error) {
-			return backtestUseCase.RunBacktest(context.Background(), riskAdjustedScriptRequest(), nil)
+			return backtestUseCase.Run(context.Background(), riskAdjustedScriptRequest(), nil)
 		}},
 		{"replaying a trading strategy", func(backtestUseCase *BacktestUseCase) (BacktestResultDto, error) {
-			return backtestUseCase.RunTradingStrategyBacktest(context.Background(), riskAdjustedStrategyRequest(), nil)
+			return backtestUseCase.RunTradingStrategy(context.Background(), riskAdjustedStrategyRequest(), nil)
 		}},
 	}
 	testCases := []struct {
@@ -1183,13 +1183,13 @@ func TestSpotReplaysFindALowercaseSymbolsMarket(t *testing.T) {
 			requestDto := riskAdjustedScriptRequest()
 			requestDto.Symbol = "00631l"
 
-			return backtestUseCase.RunBacktest(context.Background(), requestDto, nil)
+			return backtestUseCase.Run(context.Background(), requestDto, nil)
 		}},
 		{"replaying a trading strategy", func(backtestUseCase *BacktestUseCase) (BacktestResultDto, error) {
 			requestDto := riskAdjustedStrategyRequest()
 			requestDto.Symbol = "00631l"
 
-			return backtestUseCase.RunTradingStrategyBacktest(context.Background(), requestDto, nil)
+			return backtestUseCase.RunTradingStrategy(context.Background(), requestDto, nil)
 		}},
 	}
 
@@ -1218,13 +1218,13 @@ func TestEveryReplayCarriesTheBuyAndHoldBenchmark(t *testing.T) {
 	}{
 		{"replaying a script", func(t *testing.T) (BacktestSummaryDto, error) {
 			resultDto, err := riskAdjustedBacktestUseCase(t, registeredAsTaiwanStock, true).
-				RunBacktest(context.Background(), riskAdjustedScriptRequest(), nil)
+				Run(context.Background(), riskAdjustedScriptRequest(), nil)
 
 			return resultDto.Summary, err
 		}, 0.089},
 		{"replaying a trading strategy", func(t *testing.T) (BacktestSummaryDto, error) {
 			resultDto, err := riskAdjustedBacktestUseCase(t, registeredAsTaiwanStock, true).
-				RunTradingStrategyBacktest(context.Background(), riskAdjustedStrategyRequest(), nil)
+				RunTradingStrategy(context.Background(), riskAdjustedStrategyRequest(), nil)
 
 			return resultDto.Summary, err
 		}, 0.089},
@@ -1248,13 +1248,13 @@ func TestEveryReplayCarriesTheBuyAndHoldBenchmark(t *testing.T) {
 	}{
 		{"replaying a contract script", func(t *testing.T) (ContractBacktestSummaryDto, error) {
 			resultDto, err := newContractBacktestUseCaseUnderTest(t, func(contractBacktestUseCaseMocks) {}).
-				RunContractBacktest(context.Background(), contractBacktestUseCaseRequest(), nil)
+				Run(context.Background(), contractBacktestUseCaseRequest(), nil)
 
 			return resultDto.Summary, err
 		}},
 		{"replaying a contract trading strategy", func(t *testing.T) (ContractBacktestSummaryDto, error) {
 			resultDto, err := newContractBacktestUseCaseUnderTest(t, func(contractBacktestUseCaseMocks) {}).
-				RunContractTradingStrategyBacktest(context.Background(), contractTradingStrategyBacktestUseCaseRequest(), nil)
+				RunTradingStrategy(context.Background(), contractTradingStrategyBacktestUseCaseRequest(), nil)
 
 			return resultDto.Summary, err
 		}},
@@ -1369,7 +1369,7 @@ func TestSinglePositionReportKeepsItsJson(t *testing.T) {
 			}
 			testCase.request(&requestDto)
 
-			resultDto, replayError := goldenReportUseCase(t).RunBacktest(context.Background(), requestDto, nil)
+			resultDto, replayError := goldenReportUseCase(t).Run(context.Background(), requestDto, nil)
 			require.NoError(t, replayError)
 			report, encodeError := json.MarshalIndent(BacktestRunResultDto{Spot: &resultDto}, "", "  ")
 			require.NoError(t, encodeError)

@@ -39,8 +39,8 @@ func NewTradingSymbolUseCase(
 	}
 }
 
-// ListTradingSymbols returns registered symbols sorted by name, computing the live-follow roster from the same snapshot to avoid redundant storage scans.
-func (tradingSymbolUseCase *TradingSymbolUseCase) ListTradingSymbols(
+// List returns registered symbols sorted by name, computing the live-follow roster from the same snapshot to avoid redundant storage scans.
+func (tradingSymbolUseCase *TradingSymbolUseCase) List(
 	executionContext context.Context,
 ) ([]TradingSymbolDto, error) {
 	registeredSymbols, findRegisteredError := tradingSymbolUseCase.tradingSymbolRepository.List(
@@ -91,8 +91,8 @@ func (tradingSymbolUseCase *TradingSymbolUseCase) ListTradingSymbols(
 	return tradingSymbolDtos, nil
 }
 
-// RegisterHeldTradingSymbols backfills any unregistered symbols that already hold candles as unwatched so list reads need not scan the candle table.
-func (tradingSymbolUseCase *TradingSymbolUseCase) RegisterHeldTradingSymbols(
+// RegisterHeld backfills any unregistered symbols that already hold candles as unwatched so list reads need not scan the candle table.
+func (tradingSymbolUseCase *TradingSymbolUseCase) RegisterHeld(
 	executionContext context.Context,
 ) ([]string, error) {
 	registeredSymbols, findRegisteredError := tradingSymbolUseCase.tradingSymbolRepository.List(executionContext)
@@ -133,9 +133,9 @@ func (tradingSymbolUseCase *TradingSymbolUseCase) RegisterHeldTradingSymbols(
 	return newcomerNames, nil
 }
 
-// RegisterDefaultTradingSymbols registers any missing default symbols as watched and returns the new ones, so reruns do nothing.
+// RegisterDefaults registers any missing default symbols as watched and returns the new ones, so reruns do nothing.
 // They start watched so fresh installs and upgrades from settings-based watchlists keep fetching them.
-func (tradingSymbolUseCase *TradingSymbolUseCase) RegisterDefaultTradingSymbols(
+func (tradingSymbolUseCase *TradingSymbolUseCase) RegisterDefaults(
 	executionContext context.Context,
 ) ([]string, error) {
 	registeredSymbols, findError := tradingSymbolUseCase.tradingSymbolRepository.List(executionContext)

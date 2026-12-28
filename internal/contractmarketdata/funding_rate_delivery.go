@@ -22,8 +22,8 @@ func NewContractFundingRateSettlementHandler(
 	}
 }
 
-// GetSettlementsInRange handles GET /contract-funding-rate-settlements.
-func (settlementHandler *ContractFundingRateSettlementHandler) GetSettlementsInRange(
+// ListInRange handles GET /contract-funding-rate-settlements.
+func (settlementHandler *ContractFundingRateSettlementHandler) ListInRange(
 	ginContext *gin.Context,
 ) {
 	startTime, startTimeError := time.Parse(time.RFC3339, ginContext.Query("startTime"))
@@ -41,7 +41,7 @@ func (settlementHandler *ContractFundingRateSettlementHandler) GetSettlementsInR
 	}
 
 	settlementDtos, findError := settlementHandler.contractFundingRateUseCase.
-		GetSettlementsInRange(ginContext.Request.Context(), kcandle.KCandleQueryDto{
+		ListSettlementsInRange(ginContext.Request.Context(), kcandle.KCandleQueryDto{
 			Symbol:    ginContext.Query("symbol"),
 			StartTime: startTime,
 			EndTime:   endTime,

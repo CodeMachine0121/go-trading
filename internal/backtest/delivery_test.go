@@ -75,7 +75,7 @@ func newBacktestRouterUnderTest(t *testing.T) backtestRouterUnderTest {
 		runs.backtestRunUseCase))
 
 	engine := gin.New()
-	engine.POST("/backtests", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), backtestHandler.SubmitBacktest)
+	engine.POST("/backtests", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), backtestHandler.Submit)
 
 	return backtestRouterUnderTest{engine: engine, runs: runs}
 }

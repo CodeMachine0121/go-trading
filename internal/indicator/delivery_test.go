@@ -85,7 +85,7 @@ func newIndicatorRouterRunning(t *testing.T, declaredResultType string) indicato
 
 	engine := gin.New()
 	engine.POST("/indicator-calculations",
-		testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), indicatorCalculationHandler.CalculateIndicator)
+		testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), indicatorCalculationHandler.Calculate)
 
 	return indicatorRouterUnderTest{
 		engine: engine, kCandleRepository: kCandleRepository, kCandleSummaryDayRepository: kCandleSummaryDayRepository,
@@ -438,7 +438,7 @@ func TestCalculateIndicatorNamesAStretchThatHoldsNoMarketAsItsOwnKind(t *testing
 
 	engine := gin.New()
 	engine.POST("/indicator-calculations",
-		testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), indicatorCalculationHandler.CalculateIndicator)
+		testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), indicatorCalculationHandler.Calculate)
 
 	// 2026-09-12 是週六，整天都沒有交易。
 	request := httptest.NewRequest(http.MethodPost, "/indicator-calculations", strings.NewReader(

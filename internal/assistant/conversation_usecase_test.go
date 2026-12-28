@@ -791,7 +791,7 @@ func TestListConversationsPutsTheMostRecentlyActiveFirst(t *testing.T) {
 			{ID: 1, LastActiveAt: askedAt.Add(-time.Hour)},
 		}, nil).Once()
 
-	summaryDtos, listError := fixture.assistantConversationUseCase.ListConversations(t.Context(), 3)
+	summaryDtos, listError := fixture.assistantConversationUseCase.List(t.Context(), 3)
 
 	require.NoError(t, listError)
 	require.Len(t, summaryDtos, 2)
@@ -806,7 +806,7 @@ func TestListConversationsAnswersHoldingNoneWithAnEmptyList(t *testing.T) {
 	fixture.conversationRepository.EXPECT().ListByOwner(mock.Anything, uint(3)).
 		Return([]Conversation{}, nil).Once()
 
-	summaryDtos, listError := fixture.assistantConversationUseCase.ListConversations(t.Context(), 3)
+	summaryDtos, listError := fixture.assistantConversationUseCase.List(t.Context(), 3)
 
 	require.NoError(t, listError)
 	assert.Empty(t, summaryDtos)
@@ -817,7 +817,7 @@ func TestListConversationsReportsAFailureToRead(t *testing.T) {
 	fixture.conversationRepository.EXPECT().ListByOwner(mock.Anything, uint(3)).
 		Return(nil, errors.New("storage unavailable")).Once()
 
-	_, listError := fixture.assistantConversationUseCase.ListConversations(t.Context(), 3)
+	_, listError := fixture.assistantConversationUseCase.List(t.Context(), 3)
 
 	require.Error(t, listError)
 }
@@ -831,7 +831,7 @@ func TestGetConversationHandsBackEveryMessageEverSaid(t *testing.T) {
 			{Ask: "問 2", Answer: "答 2", CreatedAt: askedAt},
 		}}, nil).Once()
 
-	conversationDto, findError := fixture.assistantConversationUseCase.GetConversation(t.Context(), 3, 7)
+	conversationDto, findError := fixture.assistantConversationUseCase.Get(t.Context(), 3, 7)
 
 	require.NoError(t, findError)
 	require.Len(t, conversationDto.Messages, 4)
@@ -845,7 +845,7 @@ func TestGetConversationRefusesSomebodyElsesAsOneThatIsNotThere(t *testing.T) {
 	fixture.conversationRepository.EXPECT().FindByID(mock.Anything, uint(7)).
 		Return(Conversation{ID: 7, OwnerID: 9, LastActiveAt: askedAt}, nil).Once()
 
-	_, findError := fixture.assistantConversationUseCase.GetConversation(t.Context(), 3, 7)
+	_, findError := fixture.assistantConversationUseCase.Get(t.Context(), 3, 7)
 
 	require.ErrorIs(t, findError, ErrConversationNotFound)
 }
@@ -870,7 +870,7 @@ func TestGetConversationReportsOneThatIsNotThere(t *testing.T) {
 	fixture.conversationRepository.EXPECT().FindByID(mock.Anything, uint(99)).
 		Return(Conversation{}, ConversationNotFound(99)).Once()
 
-	_, findError := fixture.assistantConversationUseCase.GetConversation(t.Context(), 3, 99)
+	_, findError := fixture.assistantConversationUseCase.Get(t.Context(), 3, 99)
 
 	require.ErrorIs(t, findError, ErrConversationNotFound)
 }

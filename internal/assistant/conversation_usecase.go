@@ -102,8 +102,8 @@ func (assistantConversationUseCase *AssistantConversationUseCase) Ask(
 	}, nil
 }
 
-// ListConversations returns this person's conversations, most recently active first; ownership is filtered by the store.
-func (assistantConversationUseCase *AssistantConversationUseCase) ListConversations(
+// List returns this person's conversations, most recently active first; ownership is filtered by the store.
+func (assistantConversationUseCase *AssistantConversationUseCase) List(
 	executionContext context.Context, viewerID uint,
 ) ([]ConversationSummaryDto, error) {
 	conversations, findError := assistantConversationUseCase.conversationRepository.ListByOwner(
@@ -120,8 +120,8 @@ func (assistantConversationUseCase *AssistantConversationUseCase) ListConversati
 	return summaryDtos, nil
 }
 
-// GetConversation returns one of this person's conversations with every message.
-func (assistantConversationUseCase *AssistantConversationUseCase) GetConversation(
+// Get returns one of this person's conversations with every message.
+func (assistantConversationUseCase *AssistantConversationUseCase) Get(
 	executionContext context.Context, viewerID uint, id uint,
 ) (ConversationDto, error) {
 	conversation, findError := assistantConversationUseCase.ownedConversations.Get(executionContext, viewerID, id)

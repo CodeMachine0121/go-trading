@@ -38,9 +38,9 @@ func newBacktestRunRouterUnderTest(t *testing.T) *backtestRunRouterUnderTest {
 		runs.backtestRunUseCase)
 
 	engine := gin.New()
-	engine.GET("/backtest-runs", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), backtestRunHandler.ListRuns)
-	engine.GET("/backtest-runs/:id", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), backtestRunHandler.GetRun)
-	engine.POST("/backtest-runs/:id/cancel", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), backtestRunHandler.CancelRun)
+	engine.GET("/backtest-runs", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), backtestRunHandler.List)
+	engine.GET("/backtest-runs/:id", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), backtestRunHandler.Get)
+	engine.POST("/backtest-runs/:id/cancel", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), backtestRunHandler.Cancel)
 
 	fixture.engine, fixture.runs = engine, runs
 

@@ -47,8 +47,8 @@ func NewContractIndicatorCalculationUseCase(
 	}
 }
 
-// CalculateContractIndicator runs the script over the requested number of finished contract bars, reading stored summaries where they exist and the funding and positioning it needs at once; nothing is fetched to fill gaps, except order flow, which is never stored.
-func (contractIndicatorCalculationUseCase *ContractIndicatorCalculationUseCase) CalculateContractIndicator(
+// Calculate runs the script over the requested number of finished contract bars, reading stored summaries where they exist and the funding and positioning it needs at once; nothing is fetched to fill gaps, except order flow, which is never stored.
+func (contractIndicatorCalculationUseCase *ContractIndicatorCalculationUseCase) Calculate(
 	executionContext context.Context, requestDto IndicatorCalculationRequestDto,
 ) (IndicatorCalculationResultDto, error) {
 	now := contractIndicatorCalculationUseCase.now()

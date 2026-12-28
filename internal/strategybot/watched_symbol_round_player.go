@@ -27,7 +27,7 @@ func (player watchedSymbolRoundPlayer) play(
 	// reference price; spot markets close, so a spot round reads it only for its price.
 	reference := StrategyBotReferencePriceDto{}
 	if round.IsOnContract() {
-		newestCandle, hasNewestCandle, candleError := player.contractKCandleUseCase.GetLatestContractKCandle(
+		newestCandle, hasNewestCandle, candleError := player.contractKCandleUseCase.GetLatest(
 			executionContext, round.Symbol())
 		if candleError == nil && hasNewestCandle {
 			reference = StrategyBotReferencePriceDto{Price: newestCandle.Close, Time: newestCandle.OpenTime, IsKnown: true}
@@ -66,7 +66,7 @@ func (player watchedSymbolRoundPlayer) play(
 
 	// A price that cannot be read still yields a message, since the conclusion matters more than the price.
 	if !round.IsOnContract() {
-		newestCandle, hasNewestCandle, candleError := player.kCandleUseCase.GetLatestKCandle(executionContext, round.Symbol())
+		newestCandle, hasNewestCandle, candleError := player.kCandleUseCase.GetLatest(executionContext, round.Symbol())
 		if candleError == nil && hasNewestCandle {
 			reference = StrategyBotReferencePriceDto{Price: newestCandle.Close, Time: newestCandle.OpenTime, IsKnown: true}
 		}

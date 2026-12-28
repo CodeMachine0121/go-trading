@@ -21,9 +21,9 @@ func NewStrategyScriptMarketplaceHandler(
 	return &StrategyScriptMarketplaceHandler{strategyScriptMarketplaceUseCase: strategyScriptMarketplaceUseCase}
 }
 
-// BrowseMarketplace handles GET /marketplace/strategy-scripts.
-func (strategyScriptMarketplaceHandler *StrategyScriptMarketplaceHandler) BrowseMarketplace(ginContext *gin.Context) {
-	publishedStrategyScriptDtos, err := strategyScriptMarketplaceHandler.strategyScriptMarketplaceUseCase.BrowseMarketplace(
+// Browse handles GET /marketplace/strategy-scripts.
+func (strategyScriptMarketplaceHandler *StrategyScriptMarketplaceHandler) Browse(ginContext *gin.Context) {
+	publishedStrategyScriptDtos, err := strategyScriptMarketplaceHandler.strategyScriptMarketplaceUseCase.Browse(
 		ginContext.Request.Context())
 	if err != nil {
 		strategyScriptMarketplaceHandler.respondWithError(ginContext, err)
@@ -33,15 +33,15 @@ func (strategyScriptMarketplaceHandler *StrategyScriptMarketplaceHandler) Browse
 	ginContext.JSON(http.StatusOK, publishedStrategyScriptDtos)
 }
 
-// PublishStrategyScript handles POST /strategy-scripts/:id/publication.
+// Publish handles POST /strategy-scripts/:id/publication.
 // Publishing sets a state, so repeating it is idempotent.
-func (strategyScriptMarketplaceHandler *StrategyScriptMarketplaceHandler) PublishStrategyScript(ginContext *gin.Context) {
+func (strategyScriptMarketplaceHandler *StrategyScriptMarketplaceHandler) Publish(ginContext *gin.Context) {
 	id, idIsReadable := strategyScriptMarketplaceHandler.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	if err := strategyScriptMarketplaceHandler.strategyScriptMarketplaceUseCase.PublishStrategyScript(
+	if err := strategyScriptMarketplaceHandler.strategyScriptMarketplaceUseCase.Publish(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id); err != nil {
 		strategyScriptMarketplaceHandler.respondWithError(ginContext, err)
 		return
@@ -50,14 +50,14 @@ func (strategyScriptMarketplaceHandler *StrategyScriptMarketplaceHandler) Publis
 	ginContext.Status(http.StatusNoContent)
 }
 
-// WithdrawStrategyScript handles DELETE /strategy-scripts/:id/publication.
-func (strategyScriptMarketplaceHandler *StrategyScriptMarketplaceHandler) WithdrawStrategyScript(ginContext *gin.Context) {
+// Withdraw handles DELETE /strategy-scripts/:id/publication.
+func (strategyScriptMarketplaceHandler *StrategyScriptMarketplaceHandler) Withdraw(ginContext *gin.Context) {
 	id, idIsReadable := strategyScriptMarketplaceHandler.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	if err := strategyScriptMarketplaceHandler.strategyScriptMarketplaceUseCase.WithdrawStrategyScript(
+	if err := strategyScriptMarketplaceHandler.strategyScriptMarketplaceUseCase.Withdraw(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id); err != nil {
 		strategyScriptMarketplaceHandler.respondWithError(ginContext, err)
 		return
@@ -66,14 +66,14 @@ func (strategyScriptMarketplaceHandler *StrategyScriptMarketplaceHandler) Withdr
 	ginContext.Status(http.StatusNoContent)
 }
 
-// AdoptStrategyScript handles POST /marketplace/strategy-scripts/:id/adoption.
-func (strategyScriptMarketplaceHandler *StrategyScriptMarketplaceHandler) AdoptStrategyScript(ginContext *gin.Context) {
+// Adopt handles POST /marketplace/strategy-scripts/:id/adoption.
+func (strategyScriptMarketplaceHandler *StrategyScriptMarketplaceHandler) Adopt(ginContext *gin.Context) {
 	id, idIsReadable := strategyScriptMarketplaceHandler.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	if err := strategyScriptMarketplaceHandler.strategyScriptMarketplaceUseCase.AdoptStrategyScript(
+	if err := strategyScriptMarketplaceHandler.strategyScriptMarketplaceUseCase.Adopt(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id); err != nil {
 		strategyScriptMarketplaceHandler.respondWithError(ginContext, err)
 		return

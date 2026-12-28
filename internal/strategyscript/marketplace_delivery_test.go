@@ -38,10 +38,10 @@ func newMarketplaceRouterUnderTest(t *testing.T) marketplaceRouterUnderTest {
 
 	engine := gin.New()
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
-	engine.POST("/strategy-scripts/:id/publication", requiresSignIn, marketplaceHandler.PublishStrategyScript)
-	engine.DELETE("/strategy-scripts/:id/publication", requiresSignIn, marketplaceHandler.WithdrawStrategyScript)
-	engine.GET("/marketplace/strategy-scripts", requiresSignIn, marketplaceHandler.BrowseMarketplace)
-	engine.POST("/marketplace/strategy-scripts/:id/adoption", requiresSignIn, marketplaceHandler.AdoptStrategyScript)
+	engine.POST("/strategy-scripts/:id/publication", requiresSignIn, marketplaceHandler.Publish)
+	engine.DELETE("/strategy-scripts/:id/publication", requiresSignIn, marketplaceHandler.Withdraw)
+	engine.GET("/marketplace/strategy-scripts", requiresSignIn, marketplaceHandler.Browse)
+	engine.POST("/marketplace/strategy-scripts/:id/adoption", requiresSignIn, marketplaceHandler.Adopt)
 
 	return marketplaceRouterUnderTest{
 		engine:                            engine,

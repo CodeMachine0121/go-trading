@@ -39,11 +39,11 @@ func newTelegramDeliveryRouterUnderTest(t *testing.T) telegramDeliveryRouterUnde
 
 	engine := gin.New()
 	engine.GET("/users/me/telegram-delivery",
-		requiresSignIn, telegramDeliveryHandler.GetDeliverySetting)
+		requiresSignIn, telegramDeliveryHandler.GetSetting)
 	engine.PUT("/users/me/telegram-delivery",
-		requiresSignIn, telegramDeliveryHandler.SaveDeliverySetting)
+		requiresSignIn, telegramDeliveryHandler.SaveSetting)
 	engine.DELETE("/users/me/telegram-delivery",
-		requiresSignIn, telegramDeliveryHandler.RemoveDeliverySetting)
+		requiresSignIn, telegramDeliveryHandler.RemoveSetting)
 	engine.POST("/users/me/telegram-delivery/test-message",
 		requiresSignIn, telegramDeliveryHandler.SendTestMessage)
 

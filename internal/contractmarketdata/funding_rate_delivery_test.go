@@ -27,7 +27,7 @@ func fundingRateRouterUnderTest(t *testing.T) (*gin.Engine, *MockContractFunding
 			now, queryMaxResults))
 
 	engine := gin.New()
-	engine.GET("/contract-funding-rate-settlements", settlementHandler.GetSettlementsInRange)
+	engine.GET("/contract-funding-rate-settlements", settlementHandler.ListInRange)
 
 	return engine, settlementRepository
 }

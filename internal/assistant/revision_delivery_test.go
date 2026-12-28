@@ -38,8 +38,8 @@ func newPendingRevisionRouterUnderTest(t *testing.T) pendingRevisionRouterUnderT
 
 	engine := gin.New()
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
-	engine.POST("/chat/pending-revisions/:id/confirm", requiresSignIn, pendingRevisionHandler.ConfirmPendingRevision)
-	engine.POST("/chat/pending-revisions/:id/reject", requiresSignIn, pendingRevisionHandler.RejectPendingRevision)
+	engine.POST("/chat/pending-revisions/:id/confirm", requiresSignIn, pendingRevisionHandler.Confirm)
+	engine.POST("/chat/pending-revisions/:id/reject", requiresSignIn, pendingRevisionHandler.Reject)
 
 	return pendingRevisionRouterUnderTest{
 		engine: engine, pendingRevisionRepository: pendingRevisionRepository, applier: applier,

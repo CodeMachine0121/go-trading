@@ -50,7 +50,7 @@ func (background backgroundWork) start() context.CancelFunc {
 	if background.jobLeadership != nil {
 		renewal, endRenewal := context.WithTimeout(context.Background(), leadershipCallTimeout)
 		defer endRenewal()
-		if _, renewError := background.jobLeadership.RenewLeadership(renewal); renewError != nil {
+		if _, renewError := background.jobLeadership.Renew(renewal); renewError != nil {
 			log.Printf("job leadership could not be taken at startup: %v", renewError)
 		}
 	}
@@ -83,7 +83,7 @@ func (background backgroundWork) end(cutOffRounds context.CancelFunc) {
 	release, endRelease := context.WithTimeout(context.Background(), leadershipCallTimeout)
 	defer endRelease()
 
-	released, releaseError := background.jobLeadership.ReleaseLeadership(release)
+	released, releaseError := background.jobLeadership.Release(release)
 	if releaseError != nil {
 		log.Printf("job leadership could not be given back; the next replica waits out the lease: %v",
 			releaseError)

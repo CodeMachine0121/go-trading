@@ -51,7 +51,7 @@ func Register(router gin.IRouter, deps Deps) (*UserUseCase, *UserIdentityMemory,
 	authenticationMiddleware := NewAuthenticationMiddleware(authenticationUseCase)
 	userHandler := NewUserHandler(userUseCase, authenticationUseCase)
 
-	router.POST("/users", deps.CredentialRequest, userHandler.RegisterUser)
+	router.POST("/users", deps.CredentialRequest, userHandler.Register)
 	router.POST("/sessions", deps.CredentialRequest, userHandler.SignIn)
 	// POSTs rather than DELETE because the refresh token must travel in a body.
 	router.POST("/sessions/renewal", deps.CredentialRequest, userHandler.RenewSession)
@@ -74,8 +74,8 @@ func NewUserHandler(userUseCase *UserUseCase, authenticationUseCase *Authenticat
 	return &UserHandler{userUseCase: userUseCase, authenticationUseCase: authenticationUseCase}
 }
 
-// RegisterUser handles POST /users.
-func (userHandler *UserHandler) RegisterUser(ginContext *gin.Context) {
+// Register handles POST /users.
+func (userHandler *UserHandler) Register(ginContext *gin.Context) {
 	var userRegistrationRequest UserRegistrationRequest
 
 	if bindError := ginContext.ShouldBindJSON(&userRegistrationRequest); bindError != nil {
@@ -83,7 +83,7 @@ func (userHandler *UserHandler) RegisterUser(ginContext *gin.Context) {
 		return
 	}
 
-	userDto, err := userHandler.userUseCase.RegisterUser(
+	userDto, err := userHandler.userUseCase.Register(
 		ginContext.Request.Context(), userRegistrationRequest.ToRegistrationDto())
 	if err != nil {
 		userHandler.respondWithError(ginContext, err)

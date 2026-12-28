@@ -185,7 +185,7 @@ func TestCalculateIndicator(t *testing.T) {
 			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(map[string]IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil).Once()
 
-		_, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(), lastMinutesRequest("BTCUSDT", 3))
+		_, err := fixture.spotIndicatorCalculationUseCase.Calculate(t.Context(), lastMinutesRequest("BTCUSDT", 3))
 
 		assert.NoError(t, err)
 	})
@@ -209,7 +209,7 @@ func TestCalculateIndicator(t *testing.T) {
 				return map[string]IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil
 			}).Once()
 
-		_, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(), lastMinutesRequest("BTCUSDT", 3))
+		_, err := fixture.spotIndicatorCalculationUseCase.Calculate(t.Context(), lastMinutesRequest("BTCUSDT", 3))
 
 		assert.NoError(t, err)
 	})
@@ -223,7 +223,7 @@ func TestCalculateIndicator(t *testing.T) {
 				"high": {Numbers: []float64{120}}, "low": {Numbers: []float64{100}},
 			}, nil).Once()
 
-		resultDto, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(),
+		resultDto, err := fixture.spotIndicatorCalculationUseCase.Calculate(t.Context(),
 			lastMinutesRequest("BTCUSDT", 3))
 
 		assert.NoError(t, err)
@@ -240,7 +240,7 @@ func TestCalculateIndicator(t *testing.T) {
 			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(map[string]IndicatorValueVo{}, nil).Once()
 
-		resultDto, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(),
+		resultDto, err := fixture.spotIndicatorCalculationUseCase.Calculate(t.Context(),
 			lastMinutesRequest("BTCUSDT", 1))
 
 		assert.NoError(t, err)
@@ -251,7 +251,7 @@ func TestCalculateIndicator(t *testing.T) {
 	t.Run("never reaches storage when the request breaks a rule", func(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
 
-		_, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(), lastMinutesRequest("BTCUSDT", 0))
+		_, err := fixture.spotIndicatorCalculationUseCase.Calculate(t.Context(), lastMinutesRequest("BTCUSDT", 0))
 
 		assert.ErrorIs(t, err, ErrIndicatorCalculationValidation)
 		assert.Contains(t, err.Error(), "起點必須早於終點")
@@ -260,7 +260,7 @@ func TestCalculateIndicator(t *testing.T) {
 	t.Run("never reaches storage when too many candles are requested", func(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
 
-		_, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(),
+		_, err := fixture.spotIndicatorCalculationUseCase.Calculate(t.Context(),
 			lastMinutesRequest("BTCUSDT", serviceMaxCandleCount+1))
 
 		assert.ErrorIs(t, err, ErrIndicatorCalculationValidation)
@@ -277,7 +277,7 @@ func TestCalculateIndicator(t *testing.T) {
 			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(map[string]IndicatorValueVo{}, nil).Once()
 
-		resultDto, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(
+		resultDto, err := fixture.spotIndicatorCalculationUseCase.Calculate(
 			t.Context(), lastMinutesRequest("BTCUSDT", 30))
 
 		require.NoError(t, err)
@@ -295,7 +295,7 @@ func TestCalculateIndicator(t *testing.T) {
 			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(map[string]IndicatorValueVo{}, nil).Once()
 
-		resultDto, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(
+		resultDto, err := fixture.spotIndicatorCalculationUseCase.Calculate(
 			t.Context(), lastMinutesRequest("BTCUSDT", 3))
 
 		require.NoError(t, err)
@@ -310,7 +310,7 @@ func TestCalculateIndicator(t *testing.T) {
 			ListLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 31).
 			Return(nil, nil).Once()
 
-		_, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(
+		_, err := fixture.spotIndicatorCalculationUseCase.Calculate(
 			t.Context(), lastMinutesRequest("BTCUSDT", 30))
 
 		assert.ErrorIs(t, err, ErrIndicatorCalculationCandleCoverageTooThin)
@@ -341,7 +341,7 @@ func TestCalculateIndicator(t *testing.T) {
 				return nil, strategyscript.ErrIndicatorScriptFailed
 			}).Once()
 
-		_, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(
+		_, err := fixture.spotIndicatorCalculationUseCase.Calculate(
 			t.Context(), lastMinutesRequest("BTCUSDT", 30))
 
 		assert.ErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
@@ -354,7 +354,7 @@ func TestCalculateIndicator(t *testing.T) {
 		storageFailure := errors.New("storage unreachable")
 		fixture.kCandleRepository.EXPECT().ListLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 4).Return(nil, storageFailure).Once()
 
-		resultDto, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(),
+		resultDto, err := fixture.spotIndicatorCalculationUseCase.Calculate(t.Context(),
 			lastMinutesRequest("BTCUSDT", 3))
 
 		assert.ErrorIs(t, err, storageFailure)
@@ -370,7 +370,7 @@ func TestCalculateIndicator(t *testing.T) {
 			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(nil, strategyscript.ErrIndicatorScriptFailed).Once()
 
-		resultDto, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(),
+		resultDto, err := fixture.spotIndicatorCalculationUseCase.Calculate(t.Context(),
 			lastMinutesRequest("BTCUSDT", 3))
 
 		assert.ErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
@@ -396,7 +396,7 @@ func TestCalculateIndicatorCarriesTheDeclaredResultType(t *testing.T) {
 				return map[string]IndicatorValueVo{}, nil
 			}).Once()
 
-		_, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(),
+		_, err := fixture.spotIndicatorCalculationUseCase.Calculate(t.Context(),
 			lastMinutesRequestOf("BTCUSDT", 3, "floatList"))
 
 		assert.NoError(t, err)
@@ -411,7 +411,7 @@ func TestCalculateIndicatorCarriesTheDeclaredResultType(t *testing.T) {
 				"red": {IsList: true, Booleans: []bool{true, false}},
 			}, nil).Once()
 
-		resultDto, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(),
+		resultDto, err := fixture.spotIndicatorCalculationUseCase.Calculate(t.Context(),
 			lastMinutesRequestOf("BTCUSDT", 3, "boolList"))
 
 		assert.NoError(t, err)
@@ -436,7 +436,7 @@ func TestCalculateIndicatorCarriesTheDeclaredResultType(t *testing.T) {
 				return map[string]IndicatorValueVo{position.SignalIndicatorKey: {Signal: position.SignalBuy}}, nil
 			}).Once()
 
-		resultDto, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(),
+		resultDto, err := fixture.spotIndicatorCalculationUseCase.Calculate(t.Context(),
 			lastMinutesRequestOf("BTCUSDT", 3, "signal"))
 
 		assert.NoError(t, err)
@@ -452,7 +452,7 @@ func TestCalculateIndicatorCarriesTheDeclaredResultType(t *testing.T) {
 			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(map[string]IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil).Once()
 
-		resultDto, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(),
+		resultDto, err := fixture.spotIndicatorCalculationUseCase.Calculate(t.Context(),
 			lastMinutesRequest("BTCUSDT", 1))
 
 		assert.NoError(t, err)
@@ -462,7 +462,7 @@ func TestCalculateIndicatorCarriesTheDeclaredResultType(t *testing.T) {
 	t.Run("never reaches storage when the declared kind is not on offer", func(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
 
-		_, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(),
+		_, err := fixture.spotIndicatorCalculationUseCase.Calculate(t.Context(),
 			lastMinutesRequestOf("BTCUSDT", 3, "string"))
 
 		assert.ErrorIs(t, err, ErrIndicatorCalculationValidation)
@@ -474,7 +474,7 @@ func TestCalculateIndicatorKeepsEveryOtherRuleWhateverTheKindIs(t *testing.T) {
 	t.Run("a stretch of no length is refused just the same", func(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
 
-		_, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(),
+		_, err := fixture.spotIndicatorCalculationUseCase.Calculate(t.Context(),
 			lastMinutesRequestOf("BTCUSDT", 0, "floatList"))
 
 		assert.ErrorIs(t, err, ErrIndicatorCalculationValidation)
@@ -490,7 +490,7 @@ func TestCalculateIndicatorKeepsEveryOtherRuleWhateverTheKindIs(t *testing.T) {
 			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(map[string]IndicatorValueVo{}, nil).Once()
 
-		resultDto, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(),
+		resultDto, err := fixture.spotIndicatorCalculationUseCase.Calculate(t.Context(),
 			lastMinutesRequestOf("BTCUSDT", 30, "bool"))
 
 		require.NoError(t, err)
@@ -504,7 +504,7 @@ func TestCalculateIndicatorKeepsEveryOtherRuleWhateverTheKindIs(t *testing.T) {
 			ListLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 31).
 			Return(nil, nil).Once()
 
-		_, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(),
+		_, err := fixture.spotIndicatorCalculationUseCase.Calculate(t.Context(),
 			lastMinutesRequestOf("BTCUSDT", 30, "bool"))
 
 		assert.ErrorIs(t, err, ErrIndicatorCalculationCandleCoverageTooThin)
@@ -529,7 +529,7 @@ func TestCalculateIndicatorKeepsEveryOtherRuleWhateverTheKindIs(t *testing.T) {
 				return map[string]IndicatorValueVo{}, nil
 			}).Once()
 
-		resultDto, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(),
+		resultDto, err := fixture.spotIndicatorCalculationUseCase.Calculate(t.Context(),
 			lastMinutesRequestOf("BTCUSDT", 3, "floatList"))
 
 		assert.NoError(t, err)
@@ -557,7 +557,7 @@ func TestCalculateIndicatorReadsAtTheCoarsenessItWasAsked(t *testing.T) {
 		// Two hours of market is two hourly slots.
 		requestDto.StartTime = serviceCalculationNow.Add(-2 * time.Hour)
 
-		_, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(), requestDto)
+		_, err := fixture.spotIndicatorCalculationUseCase.Calculate(t.Context(), requestDto)
 
 		// Only the read matters here; the refusal on an empty result is covered above.
 		assert.ErrorIs(t, err, ErrIndicatorCalculationValidation)
@@ -576,7 +576,7 @@ func TestCalculateIndicatorReadsAtTheCoarsenessItWasAsked(t *testing.T) {
 		requestDto.EndTime = time.Date(2025, 3, 1, 14, 30, 0, 0, time.UTC)
 		requestDto.StartTime = requestDto.EndTime.Add(-2 * time.Hour)
 
-		_, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(), requestDto)
+		_, err := fixture.spotIndicatorCalculationUseCase.Calculate(t.Context(), requestDto)
 
 		assert.ErrorIs(t, err, ErrIndicatorCalculationValidation)
 	})
@@ -593,7 +593,7 @@ func TestCalculateIndicatorReadsAtTheCoarsenessItWasAsked(t *testing.T) {
 		requestDto := lastMinutesRequest("BTCUSDT", 3)
 		requestDto.EndTime = serviceCalculationNow.Add(24 * time.Hour)
 
-		_, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(), requestDto)
+		_, err := fixture.spotIndicatorCalculationUseCase.Calculate(t.Context(), requestDto)
 
 		assert.NoError(t, err)
 	})
@@ -612,7 +612,7 @@ func TestCalculateIndicatorSaysWhichStretchOfMarketItRead(t *testing.T) {
 				"ma": {IsList: true, Numbers: []float64{101, 102, 103}},
 			}, nil).Once()
 
-		resultDto, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(),
+		resultDto, err := fixture.spotIndicatorCalculationUseCase.Calculate(t.Context(),
 			lastMinutesRequestOf("BTCUSDT", 3, "floatList"))
 
 		assert.NoError(t, err)
@@ -633,7 +633,7 @@ func TestCalculateIndicatorSaysWhichStretchOfMarketItRead(t *testing.T) {
 			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(map[string]IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil).Once()
 
-		resultDto, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(),
+		resultDto, err := fixture.spotIndicatorCalculationUseCase.Calculate(t.Context(),
 			lastMinutesRequest("BTCUSDT", 3))
 
 		assert.NoError(t, err)
@@ -649,7 +649,7 @@ func TestCalculateIndicatorSaysWhichStretchOfMarketItRead(t *testing.T) {
 			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(map[string]IndicatorValueVo{}, nil).Once()
 
-		resultDto, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(),
+		resultDto, err := fixture.spotIndicatorCalculationUseCase.Calculate(t.Context(),
 			lastMinutesRequest("BTCUSDT", 3))
 
 		assert.NoError(t, err)
@@ -681,7 +681,7 @@ func TestCalculateIndicatorSaysWhichStretchOfMarketItRead(t *testing.T) {
 				requestDto := lastMinutesRequest("BTCUSDT", 1)
 				requestDto.AggregationInterval = testCase.declaredInterval
 
-				resultDto, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(
+				resultDto, err := fixture.spotIndicatorCalculationUseCase.Calculate(
 					t.Context(), requestDto)
 
 				assert.NoError(t, err)
@@ -735,7 +735,7 @@ func TestCalculateIndicatorSizesTheReadByTheSymbolsOwnMarket(t *testing.T) {
 			ListLatestBefore(mock.Anything, "2330", sessionEnd, 275).
 			Return([]kcandle.KCandle{}, nil).Once()
 
-		_, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(
+		_, err := fixture.spotIndicatorCalculationUseCase.Calculate(
 			t.Context(), requestOver(sessionEnd.Add(-24*time.Hour), sessionEnd))
 
 		// 讀到什麼是別的案例在驗的；這裡驗的是它問了多少。
@@ -749,7 +749,7 @@ func TestCalculateIndicatorSizesTheReadByTheSymbolsOwnMarket(t *testing.T) {
 			ListLatestBefore(mock.Anything, "2330", sessionEnd, 1445).
 			Return([]kcandle.KCandle{}, nil).Once()
 
-		_, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(
+		_, err := fixture.spotIndicatorCalculationUseCase.Calculate(
 			t.Context(), requestOver(sessionEnd.Add(-24*time.Hour), sessionEnd))
 
 		assert.ErrorIs(t, err, ErrIndicatorCalculationValidation)
@@ -758,7 +758,7 @@ func TestCalculateIndicatorSizesTheReadByTheSymbolsOwnMarket(t *testing.T) {
 	t.Run("a stretch a shutting market holds none of never reaches storage", func(t *testing.T) {
 		fixture := buildFixture(t, market.MarketTaiwanStock)
 
-		_, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(
+		_, err := fixture.spotIndicatorCalculationUseCase.Calculate(
 			t.Context(), requestOver(sessionEnd.Add(3*time.Hour), sessionEnd.Add(5*time.Hour)))
 
 		assert.ErrorIs(t, err, ErrObservationWindowHoldsNoTrading)
@@ -780,7 +780,7 @@ func TestCalculateIndicatorSizesTheReadByTheSymbolsOwnMarket(t *testing.T) {
 			NewMockIndicatorScriptProxy(t), now,
 			marketCatalog(), serviceMaxCandleCount, nil)
 
-		_, err := spotIndicatorCalculationUseCase.CalculateIndicator(
+		_, err := spotIndicatorCalculationUseCase.Calculate(
 			t.Context(), requestOver(sessionEnd.Add(-24*time.Hour), sessionEnd))
 
 		assert.ErrorIs(t, err, ErrIndicatorCalculationValidation)
@@ -797,7 +797,7 @@ func TestCalculateIndicatorSizesTheReadByTheSymbolsOwnMarket(t *testing.T) {
 			NewMockIndicatorScriptProxy(t), now,
 			marketCatalog(), serviceMaxCandleCount, nil)
 
-		_, err := spotIndicatorCalculationUseCase.CalculateIndicator(
+		_, err := spotIndicatorCalculationUseCase.Calculate(
 			t.Context(), requestOver(sessionStart, sessionEnd))
 
 		assert.ErrorContains(t, err, "資料庫讀不到")
@@ -835,7 +835,7 @@ func (fixture calculationUnderTest) candlesHandedToTheScript(
 			return map[string]IndicatorValueVo{}, nil
 		}).Once()
 
-	resultDto, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(), requestDto)
+	resultDto, err := fixture.spotIndicatorCalculationUseCase.Calculate(t.Context(), requestDto)
 	require.NoError(t, err)
 
 	return handedCandles, resultDto
@@ -959,7 +959,7 @@ func TestCalculateIndicatorStopsWhenAnEarlierCandleCannotBeLookedFor(t *testing.
 	fixture.kCandleRepository.EXPECT().
 		ListLatestBefore(mock.Anything, "BTCUSDT", mock.Anything, 1).Return(nil, storageDown).Once()
 
-	_, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(), dailyRequestEndingNow(2))
+	_, err := fixture.spotIndicatorCalculationUseCase.Calculate(t.Context(), dailyRequestEndingNow(2))
 
 	require.ErrorIs(t, err, storageDown)
 }
@@ -970,7 +970,7 @@ func TestCalculateIndicatorStopsWhenSummariesCannotBeRead(t *testing.T) {
 	fixture.kCandleSummaryDayRepository.EXPECT().
 		ListDaysInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, storageDown).Once()
 
-	_, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(), dailyRequestEndingNow(2))
+	_, err := fixture.spotIndicatorCalculationUseCase.Calculate(t.Context(), dailyRequestEndingNow(2))
 
 	require.ErrorIs(t, err, storageDown)
 }
@@ -1059,7 +1059,7 @@ func TestSpotSummaryFlightSharesCoalescingAcrossSeriesAndIndicatorCalculation(t 
 
 	go func() {
 		defer waitGroup.Done()
-		_, seriesErr = kCandleUseCase.GetKCandleSeries(t.Context(), kcandle.KCandleSeriesQueryDto{
+		_, seriesErr = kCandleUseCase.GetSeries(t.Context(), kcandle.KCandleSeriesQueryDto{
 			Symbol: "BTCUSDT", StartTime: octoberDay(11), EndTime: octoberDay(12), Interval: "1d",
 		})
 	}()
@@ -1068,7 +1068,7 @@ func TestSpotSummaryFlightSharesCoalescingAcrossSeriesAndIndicatorCalculation(t 
 
 	go func() {
 		defer waitGroup.Done()
-		_, indicatorErr = indicatorService.CalculateIndicator(t.Context(), IndicatorCalculationRequestDto{
+		_, indicatorErr = indicatorService.Calculate(t.Context(), IndicatorCalculationRequestDto{
 			Symbol:              "BTCUSDT",
 			AggregationInterval: "1d",
 			StartTime:           octoberDay(11),
@@ -1165,7 +1165,7 @@ func TestIndicatorCalculationUseCase(t *testing.T) {
 			Execute(mock.Anything, "the script", mock.Anything, mock.Anything, mock.Anything).
 			Return(map[string]IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil).Once()
 
-		resultDto, err := fixture.indicatorCalculationUseCase.CalculateIndicator(t.Context(), indicatorViewerID, namingStrategyScript(indicatorStrategyScriptID), indicatorRequest(2))
+		resultDto, err := fixture.indicatorCalculationUseCase.Calculate(t.Context(), indicatorViewerID, namingStrategyScript(indicatorStrategyScriptID), indicatorRequest(2))
 
 		assert.NoError(t, err)
 		assert.Equal(t, "BTCUSDT", resultDto.Symbol)
@@ -1191,7 +1191,7 @@ func TestIndicatorCalculationUseCase(t *testing.T) {
 		// Two hours of market is two hourly slots.
 		requestDto.StartTime = indicatorNow.Add(-2 * time.Hour)
 
-		resultDto, err := fixture.indicatorCalculationUseCase.CalculateIndicator(t.Context(), indicatorViewerID, namingStrategyScript(indicatorStrategyScriptID), requestDto)
+		resultDto, err := fixture.indicatorCalculationUseCase.Calculate(t.Context(), indicatorViewerID, namingStrategyScript(indicatorStrategyScriptID), requestDto)
 
 		assert.NoError(t, err)
 		assert.Equal(t, "1h", resultDto.Interval)
@@ -1203,7 +1203,7 @@ func TestIndicatorCalculationUseCase(t *testing.T) {
 	t.Run("refuses a request whose stretch of market has no length", func(t *testing.T) {
 		fixture := newIndicatorUnderTest(t)
 
-		_, err := fixture.indicatorCalculationUseCase.CalculateIndicator(t.Context(), indicatorViewerID, namingStrategyScript(indicatorStrategyScriptID), indicatorRequest(0))
+		_, err := fixture.indicatorCalculationUseCase.Calculate(t.Context(), indicatorViewerID, namingStrategyScript(indicatorStrategyScriptID), indicatorRequest(0))
 
 		assert.ErrorIs(t, err, ErrIndicatorCalculationValidation)
 		assert.Contains(t, err.Error(), "起點必須早於終點")
@@ -1220,7 +1220,7 @@ func TestIndicatorCalculationUseCase(t *testing.T) {
 			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(map[string]IndicatorValueVo{}, nil).Once()
 
-		resultDto, err := fixture.indicatorCalculationUseCase.CalculateIndicator(
+		resultDto, err := fixture.indicatorCalculationUseCase.Calculate(
 			t.Context(), indicatorViewerID, namingStrategyScript(indicatorStrategyScriptID), indicatorRequest(3))
 
 		require.NoError(t, err)
@@ -1234,7 +1234,7 @@ func TestIndicatorCalculationUseCase(t *testing.T) {
 			ListLatestBefore(mock.Anything, "BTCUSDT", indicatorCutoff, 4).
 			Return(nil, nil).Once()
 
-		_, err := fixture.indicatorCalculationUseCase.CalculateIndicator(
+		_, err := fixture.indicatorCalculationUseCase.Calculate(
 			t.Context(), indicatorViewerID, namingStrategyScript(indicatorStrategyScriptID), indicatorRequest(3))
 
 		assert.ErrorIs(t, err, ErrIndicatorCalculationCandleCoverageTooThin)
@@ -1254,7 +1254,7 @@ func TestIndicatorCalculationUseCase(t *testing.T) {
 			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(nil, fmt.Errorf("%w: 算式無法解讀", strategyscript.ErrIndicatorScriptFailed)).Once()
 
-		resultDto, err := fixture.indicatorCalculationUseCase.CalculateIndicator(t.Context(), indicatorViewerID, namingStrategyScript(indicatorStrategyScriptID), indicatorRequest(1))
+		resultDto, err := fixture.indicatorCalculationUseCase.Calculate(t.Context(), indicatorViewerID, namingStrategyScript(indicatorStrategyScriptID), indicatorRequest(1))
 
 		assert.ErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
 		assert.Contains(t, err.Error(), "算式無法解讀")
@@ -1276,7 +1276,7 @@ func TestIndicatorCalculationUseCaseComputesEitherUsage(t *testing.T) {
 			Execute(mock.Anything, "the script", mock.Anything, mock.Anything, mock.Anything).
 			Return(map[string]IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil).Once()
 
-		resultDto, err := fixture.indicatorCalculationUseCase.CalculateIndicator(
+		resultDto, err := fixture.indicatorCalculationUseCase.Calculate(
 			t.Context(), indicatorViewerID, namingStrategyScript(strategyScriptID), indicatorRequest(2))
 
 		require.NoError(t, err, strategyScriptID)
@@ -1294,7 +1294,7 @@ func TestRunningAnAlgorithmNobodySavedNeverTouchesTheStrategyScriptStore(t *test
 		Execute(mock.Anything, "剛剛寫的那一段", mock.Anything, mock.Anything, mock.Anything).
 		Return(map[string]IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil).Once()
 
-	_, err := fixture.indicatorCalculationUseCase.CalculateIndicator(
+	_, err := fixture.indicatorCalculationUseCase.Calculate(
 		t.Context(), indicatorViewerID, carrying("剛剛寫的那一段"), indicatorRequest(1))
 
 	require.NoError(t, err)
@@ -1367,7 +1367,7 @@ func TestIndicatorCalculationUseCaseMarksOnlySomeoneElsesScriptFailures(t *testi
 					queryMaxResults, nil),
 				nil)
 
-			_, err := indicatorCalculationUseCase.CalculateIndicator(
+			_, err := indicatorCalculationUseCase.Calculate(
 				t.Context(), indicatorViewerID,
 				strategyscript.RunSubjectDto{StrategyScriptID: testCase.strategyScriptID, Script: testCase.ownAlgorithm},
 				indicatorRequest(1))
@@ -1385,7 +1385,7 @@ func TestASpotCalculationOfAnAlgorithmDeclaringOrderFlowIsRefusedBeforeReadingAn
 		{Name: "寬", Kind: "orderFlowPriceStep", DefaultValue: 10},
 	}}
 
-	_, err := fixture.indicatorCalculationUseCase.CalculateIndicator(
+	_, err := fixture.indicatorCalculationUseCase.Calculate(
 		t.Context(), indicatorViewerID, runSubjectDto, indicatorRequest(2))
 
 	require.ErrorIs(t, err, ErrIndicatorCalculationValidation)

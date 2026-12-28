@@ -118,14 +118,14 @@ func Register(router gin.IRouter, deps Deps) Feature {
 			deps.AutoOrders, deps.Transactions, deps.Strategies, deps.TelegramDelivery, deps.TradingKeys,
 			deps.PendingMessages, deps.Now),
 		feature.Rounds)
-	router.POST("/strategy-bots", deps.RequiresSignIn, strategyBotHandler.CreateStrategyBot)
-	router.GET("/strategy-bots", deps.RequiresSignIn, strategyBotHandler.ListStrategyBots)
-	router.GET("/strategy-bots/:id", deps.RequiresSignIn, strategyBotHandler.GetStrategyBot)
-	router.PUT("/strategy-bots/:id", deps.RequiresSignIn, strategyBotHandler.UpdateStrategyBot)
-	router.DELETE("/strategy-bots/:id", deps.RequiresSignIn, strategyBotHandler.DeleteStrategyBot)
+	router.POST("/strategy-bots", deps.RequiresSignIn, strategyBotHandler.Create)
+	router.GET("/strategy-bots", deps.RequiresSignIn, strategyBotHandler.List)
+	router.GET("/strategy-bots/:id", deps.RequiresSignIn, strategyBotHandler.Get)
+	router.PUT("/strategy-bots/:id", deps.RequiresSignIn, strategyBotHandler.Update)
+	router.DELETE("/strategy-bots/:id", deps.RequiresSignIn, strategyBotHandler.Delete)
 	// Power is an idempotent subresource; named /power rather than /run to avoid confusion with /runs.
-	router.POST("/strategy-bots/:id/power", deps.RequiresSignIn, strategyBotHandler.StartStrategyBot)
-	router.DELETE("/strategy-bots/:id/power", deps.RequiresSignIn, strategyBotHandler.StopStrategyBot)
+	router.POST("/strategy-bots/:id/power", deps.RequiresSignIn, strategyBotHandler.Start)
+	router.DELETE("/strategy-bots/:id/power", deps.RequiresSignIn, strategyBotHandler.Stop)
 	router.GET("/strategy-bots/:id/runs", deps.RequiresSignIn, strategyBotHandler.ListRunRecords)
 	// 立刻跑一輪，與排程那一輪走完全同一條路。
 	router.POST("/strategy-bots/:id/runs", deps.RequiresSignIn, strategyBotHandler.RunRoundNow)
@@ -152,8 +152,8 @@ func NewStrategyBotHandler(
 	}
 }
 
-// CreateStrategyBot handles POST /strategy-bots.
-func (strategyBotHandler *StrategyBotHandler) CreateStrategyBot(ginContext *gin.Context) {
+// Create handles POST /strategy-bots.
+func (strategyBotHandler *StrategyBotHandler) Create(ginContext *gin.Context) {
 	var strategyBotRequest StrategyBotRequest
 
 	if bindError := ginContext.ShouldBindJSON(&strategyBotRequest); bindError != nil {
@@ -161,7 +161,7 @@ func (strategyBotHandler *StrategyBotHandler) CreateStrategyBot(ginContext *gin.
 		return
 	}
 
-	strategyBotDto, err := strategyBotHandler.strategyBotUseCase.CreateStrategyBot(
+	strategyBotDto, err := strategyBotHandler.strategyBotUseCase.Create(
 		ginContext.Request.Context(),
 		user.CurrentUserID(ginContext),
 		strategyBotRequest.ToWriteDto(0))
@@ -173,9 +173,9 @@ func (strategyBotHandler *StrategyBotHandler) CreateStrategyBot(ginContext *gin.
 	ginContext.JSON(http.StatusCreated, strategyBotDto)
 }
 
-// ListStrategyBots handles GET /strategy-bots, optionally filtered by the marketDataKind query.
-func (strategyBotHandler *StrategyBotHandler) ListStrategyBots(ginContext *gin.Context) {
-	strategyBotDtos, err := strategyBotHandler.strategyBotUseCase.ListStrategyBots(
+// List handles GET /strategy-bots, optionally filtered by the marketDataKind query.
+func (strategyBotHandler *StrategyBotHandler) List(ginContext *gin.Context) {
+	strategyBotDtos, err := strategyBotHandler.strategyBotUseCase.List(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext),
 		ginContext.Query("marketDataKind"))
 	if err != nil {
@@ -186,14 +186,14 @@ func (strategyBotHandler *StrategyBotHandler) ListStrategyBots(ginContext *gin.C
 	ginContext.JSON(http.StatusOK, strategyBotDtos)
 }
 
-// GetStrategyBot handles GET /strategy-bots/:id, and serves owners only.
-func (strategyBotHandler *StrategyBotHandler) GetStrategyBot(ginContext *gin.Context) {
+// Get handles GET /strategy-bots/:id, and serves owners only.
+func (strategyBotHandler *StrategyBotHandler) Get(ginContext *gin.Context) {
 	id, idIsReadable := strategyBotHandler.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	strategyBotDto, err := strategyBotHandler.strategyBotUseCase.GetStrategyBot(
+	strategyBotDto, err := strategyBotHandler.strategyBotUseCase.Get(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
 		strategyBotHandler.respondWithError(ginContext, err)
@@ -203,8 +203,8 @@ func (strategyBotHandler *StrategyBotHandler) GetStrategyBot(ginContext *gin.Con
 	ginContext.JSON(http.StatusOK, strategyBotDto)
 }
 
-// UpdateStrategyBot handles PUT /strategy-bots/:id.
-func (strategyBotHandler *StrategyBotHandler) UpdateStrategyBot(ginContext *gin.Context) {
+// Update handles PUT /strategy-bots/:id.
+func (strategyBotHandler *StrategyBotHandler) Update(ginContext *gin.Context) {
 	id, idIsReadable := strategyBotHandler.readID(ginContext)
 	if !idIsReadable {
 		return
@@ -217,7 +217,7 @@ func (strategyBotHandler *StrategyBotHandler) UpdateStrategyBot(ginContext *gin.
 		return
 	}
 
-	strategyBotDto, err := strategyBotHandler.strategyBotUseCase.UpdateStrategyBot(
+	strategyBotDto, err := strategyBotHandler.strategyBotUseCase.Update(
 		ginContext.Request.Context(),
 		user.CurrentUserID(ginContext),
 		strategyBotRequest.ToWriteDto(id))
@@ -229,14 +229,14 @@ func (strategyBotHandler *StrategyBotHandler) UpdateStrategyBot(ginContext *gin.
 	ginContext.JSON(http.StatusOK, strategyBotDto)
 }
 
-// DeleteStrategyBot handles DELETE /strategy-bots/:id, running or not.
-func (strategyBotHandler *StrategyBotHandler) DeleteStrategyBot(ginContext *gin.Context) {
+// Delete handles DELETE /strategy-bots/:id, running or not.
+func (strategyBotHandler *StrategyBotHandler) Delete(ginContext *gin.Context) {
 	id, idIsReadable := strategyBotHandler.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	if err := strategyBotHandler.strategyBotUseCase.DeleteStrategyBot(
+	if err := strategyBotHandler.strategyBotUseCase.Delete(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id); err != nil {
 		strategyBotHandler.respondWithError(ginContext, err)
 		return
@@ -245,15 +245,15 @@ func (strategyBotHandler *StrategyBotHandler) DeleteStrategyBot(ginContext *gin.
 	ginContext.Status(http.StatusNoContent)
 }
 
-// StartStrategyBot handles POST /strategy-bots/:id/power.
+// Start handles POST /strategy-bots/:id/power.
 // Start and stop create and delete one subresource, so repeating either is harmless.
-func (strategyBotHandler *StrategyBotHandler) StartStrategyBot(ginContext *gin.Context) {
+func (strategyBotHandler *StrategyBotHandler) Start(ginContext *gin.Context) {
 	id, idIsReadable := strategyBotHandler.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	strategyBotDto, err := strategyBotHandler.strategyBotUseCase.StartStrategyBot(
+	strategyBotDto, err := strategyBotHandler.strategyBotUseCase.Start(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
 		strategyBotHandler.respondWithError(ginContext, err)
@@ -263,14 +263,14 @@ func (strategyBotHandler *StrategyBotHandler) StartStrategyBot(ginContext *gin.C
 	ginContext.JSON(http.StatusOK, strategyBotDto)
 }
 
-// StopStrategyBot handles DELETE /strategy-bots/:id/power.
-func (strategyBotHandler *StrategyBotHandler) StopStrategyBot(ginContext *gin.Context) {
+// Stop handles DELETE /strategy-bots/:id/power.
+func (strategyBotHandler *StrategyBotHandler) Stop(ginContext *gin.Context) {
 	id, idIsReadable := strategyBotHandler.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	strategyBotDto, err := strategyBotHandler.strategyBotUseCase.StopStrategyBot(
+	strategyBotDto, err := strategyBotHandler.strategyBotUseCase.Stop(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
 		strategyBotHandler.respondWithError(ginContext, err)

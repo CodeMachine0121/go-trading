@@ -33,8 +33,8 @@ func NewContractTradingSymbolUseCase(
 	}
 }
 
-// ListContractTradingSymbols returns registered contracts once each, ordered by name.
-func (contractTradingSymbolUseCase *ContractTradingSymbolUseCase) ListContractTradingSymbols(
+// List returns registered contracts once each, ordered by name.
+func (contractTradingSymbolUseCase *ContractTradingSymbolUseCase) List(
 	executionContext context.Context,
 ) ([]ContractTradingSymbolDto, error) {
 	registeredSymbols, findRegisteredError := contractTradingSymbolUseCase.
@@ -56,8 +56,8 @@ func (contractTradingSymbolUseCase *ContractTradingSymbolUseCase) ListContractTr
 	return contractTradingSymbolDtos, nil
 }
 
-// RegisterHeldContractTradingSymbols backfills any unregistered contracts that already hold candles as unwatched so list reads need not scan the candle table.
-func (contractTradingSymbolUseCase *ContractTradingSymbolUseCase) RegisterHeldContractTradingSymbols(
+// RegisterHeld backfills any unregistered contracts that already hold candles as unwatched so list reads need not scan the candle table.
+func (contractTradingSymbolUseCase *ContractTradingSymbolUseCase) RegisterHeld(
 	executionContext context.Context,
 ) ([]string, error) {
 	registeredSymbols, findRegisteredError := contractTradingSymbolUseCase.

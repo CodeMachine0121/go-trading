@@ -23,7 +23,7 @@ type IJobLeadershipReader interface {
 
 // IJobLeadershipRenewer takes or keeps the duty for this replica, and says what changed.
 type IJobLeadershipRenewer interface {
-	RenewLeadership(executionContext context.Context) (replica.JobLeadershipChangeDto, error)
+	Renew(executionContext context.Context) (replica.JobLeadershipChangeDto, error)
 }
 
 // IReplicaHeartbeatRecorder records that this replica is alive.
@@ -81,12 +81,12 @@ type IStrategyBotRoundRunner interface {
 
 // IPendingMessageDispatcher sends the queued messages, and counts them.
 type IPendingMessageDispatcher interface {
-	DispatchPendingMessages(executionContext context.Context) (int, error)
+	Dispatch(executionContext context.Context) (int, error)
 }
 
 // IContractAutoOrderExecutor carries out the queued auto orders, and counts them.
 type IContractAutoOrderExecutor interface {
-	ExecuteDueAutoOrders(executionContext context.Context) (int, error)
+	ExecuteDue(executionContext context.Context) (int, error)
 }
 
 // IBacktestRunner replays queued backtest runs in the background.
@@ -104,8 +104,8 @@ type IExpiredBacktestRunDeleter interface {
 
 // ISymbolScreeningRunner screens symbols in the background, one run at a time.
 type ISymbolScreeningRunner interface {
-	// RunClaimedScreening says whether it started a queued run.
-	RunClaimedScreening(executionContext context.Context) (bool, error)
+	// RunClaimed says whether it started a queued run.
+	RunClaimed(executionContext context.Context) (bool, error)
 	// StopRunner cuts off the run in flight and returns once it is marked interrupted.
 	StopRunner()
 }

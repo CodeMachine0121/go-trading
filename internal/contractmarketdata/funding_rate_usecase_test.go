@@ -276,7 +276,7 @@ func TestFundingRateSettlementsReadBackEarliestFirst(t *testing.T) {
 			{Symbol: "BTCUSDT", SettlementTime: settledAt(8), FundingRate: decimal.RequireFromString("-0.0002")},
 		}, nil).Once()
 
-	settlements, findError := underTest.useCase.GetSettlementsInRange(t.Context(), kcandle.KCandleQueryDto{
+	settlements, findError := underTest.useCase.ListSettlementsInRange(t.Context(), kcandle.KCandleQueryDto{
 		Symbol: "BTCUSDT", StartTime: settledAt(0), EndTime: settledAt(8),
 	})
 
@@ -307,7 +307,7 @@ func TestFundingRateSettlementsRefuseAQueryTheyCannotAnswer(t *testing.T) {
 			underTest := newFundingRateUseCaseUnderTest(t)
 			testCase.arrange(underTest)
 
-			_, findError := underTest.useCase.GetSettlementsInRange(t.Context(), testCase.queryDto)
+			_, findError := underTest.useCase.ListSettlementsInRange(t.Context(), testCase.queryDto)
 
 			assert.ErrorIs(t, findError, ErrContractFundingRateSettlementValidation)
 			assert.ErrorContains(t, findError, testCase.expectedMessage)
@@ -320,7 +320,7 @@ func TestFundingRateSettlementsPassAStorageFailureOn(t *testing.T) {
 	underTest.settlementRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return(nil, errors.New("storage unreachable")).Once()
 
-	_, findError := underTest.useCase.GetSettlementsInRange(t.Context(), kcandle.KCandleQueryDto{
+	_, findError := underTest.useCase.ListSettlementsInRange(t.Context(), kcandle.KCandleQueryDto{
 		Symbol: "BTCUSDT", StartTime: settledAt(0), EndTime: settledAt(8),
 	})
 

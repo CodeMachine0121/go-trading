@@ -52,8 +52,8 @@ func (linkUseCase *TradeJournalLinkUseCase) OfferJournalLink(round strategybot.S
 	return round
 }
 
-// FindOwnedRound answers the same not-found for a forgotten round and for somebody else's bot, so links cannot be probed.
-func (linkUseCase *TradeJournalLinkUseCase) FindOwnedRound(
+// GetOwnedRound answers the same not-found for a forgotten round and for somebody else's bot, so links cannot be probed.
+func (linkUseCase *TradeJournalLinkUseCase) GetOwnedRound(
 	executionContext context.Context, viewerID uint, journalLinkIdentifier string,
 ) (JournalLinkRoundDto, error) {
 	runRecord, isRemembered, findError := linkUseCase.strategyBotRunRecordRepository.FindByJournalLinkIdentifier(
@@ -92,15 +92,15 @@ func (linkUseCase *TradeJournalLinkUseCase) FindOwnedRound(
 	}, nil
 }
 
-// FindOwnedRoundIfRemembered is nil for a blank identifier or a round that can no longer be read, so a trade can still be recorded without its source.
-func (linkUseCase *TradeJournalLinkUseCase) FindOwnedRoundIfRemembered(
+// GetOwnedRoundIfRemembered is nil for a blank identifier or a round that can no longer be read, so a trade can still be recorded without its source.
+func (linkUseCase *TradeJournalLinkUseCase) GetOwnedRoundIfRemembered(
 	executionContext context.Context, viewerID uint, journalLinkIdentifier string,
 ) *JournalLinkRoundDto {
 	if journalLinkIdentifier == "" {
 		return nil
 	}
 
-	linkRound, linkError := linkUseCase.FindOwnedRound(executionContext, viewerID, journalLinkIdentifier)
+	linkRound, linkError := linkUseCase.GetOwnedRound(executionContext, viewerID, journalLinkIdentifier)
 	if linkError != nil {
 		return nil
 	}

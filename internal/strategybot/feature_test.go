@@ -447,15 +447,15 @@ func askEverything(journal *botJournal) {
 	ask := func(question string, answer any, askError error) {
 		journal.writeDown("%s answers %s, %v", question, journalJSON(answer), askError)
 	}
-	following, followingError := journal.questions.ReadReferencesTo(askContext, 4)
+	following, followingError := journal.questions.GetReferencesTo(askContext, 4)
 	ask("who follows", following, followingError)
-	running, runningError := journal.questions.ReadReferencesToStrategyScript(askContext, journalOwnerID, 9)
+	running, runningError := journal.questions.GetReferencesToStrategyScript(askContext, journalOwnerID, 9)
 	ask("who runs", running, runningError)
 	for _, symbol := range []string{"ETHUSDT", "SOLUSDT"} {
-		orderBot, orderBotError := journal.questions.ReadAutoOrderBot(askContext, journalBotID, symbol)
+		orderBot, orderBotError := journal.questions.GetAutoOrderBot(askContext, journalBotID, symbol)
 		ask("whose order on "+symbol, orderBot, orderBotError)
 	}
-	missingBot, missingError := journal.questions.ReadAutoOrderBot(askContext, 99, "BTCUSDT")
+	missingBot, missingError := journal.questions.GetAutoOrderBot(askContext, 99, "BTCUSDT")
 	ask("whose order is missing", missingBot, missingError)
 	ask("forget", nil, journal.questions.ForgetSentSignal(askContext, journalBotID, "BTCUSDT", at(9, 0)))
 	for _, refusal := range []pendingmessage.PendingMessageAbandonReasonVo{
@@ -467,9 +467,9 @@ func askEverything(journal *botJournal) {
 	for _, step := range []string{"list bots following strategy", "list bots running script", "lock bot"} {
 		journal.failures[step] = errJournalBroken
 	}
-	following, followingError = journal.questions.ReadReferencesTo(askContext, 4)
+	following, followingError = journal.questions.GetReferencesTo(askContext, 4)
 	ask("who follows", following, followingError)
-	running, runningError = journal.questions.ReadReferencesToStrategyScript(askContext, journalOwnerID, 9)
+	running, runningError = journal.questions.GetReferencesToStrategyScript(askContext, journalOwnerID, 9)
 	ask("who runs", running, runningError)
 	ask("halt", nil, journal.questions.HaltForRefusedMessage(askContext, journalBotID, pendingmessage.PendingMessageAbandonedCredentialRejected, at(9, 20)))
 }

@@ -220,7 +220,7 @@ func TestConnectorAuthorizationUseCaseRegisterConnectorClient(t *testing.T) {
 				startDto := aStartDto()
 				startDto.Resource = testCase.resource
 
-				redirect, err := fixture.connectorAuthorizationUseCase.StartConnectorAuthorization(t.Context(), startDto)
+				redirect, err := fixture.connectorAuthorizationUseCase.Start(t.Context(), startDto)
 
 				require.NoError(t, err)
 				sentBack, parseError := url.Parse(redirect.RedirectTo)
@@ -246,7 +246,7 @@ func TestConnectorAuthorizationUseCaseRegisterConnectorClient(t *testing.T) {
 		startDto := aStartDto()
 		startDto.Resource = "http://localhost:8787/mcp"
 
-		redirect, err := fixture.connectorAuthorizationUseCase.StartConnectorAuthorization(t.Context(), startDto)
+		redirect, err := fixture.connectorAuthorizationUseCase.Start(t.Context(), startDto)
 
 		require.NoError(t, err)
 		assert.Equal(t, "https://web.example.com/connector-authorization?request=request-1", redirect.RedirectTo)
@@ -259,7 +259,7 @@ func TestConnectorAuthorizationUseCaseRegisterConnectorClient(t *testing.T) {
 		startDto.ClientIdentifier = "nobody"
 		startDto.Resource = ""
 
-		redirect, err := fixture.connectorAuthorizationUseCase.StartConnectorAuthorization(t.Context(), startDto)
+		redirect, err := fixture.connectorAuthorizationUseCase.Start(t.Context(), startDto)
 
 		require.ErrorIs(t, err, ErrConnectorClientNotFound)
 		assert.Empty(t, redirect.RedirectTo)
@@ -322,7 +322,7 @@ func TestConnectorAuthorizationUseCaseStartConnectorAuthorization(t *testing.T) 
 				return authorizationRequest, nil
 			}).Once()
 
-		redirect, err := fixture.connectorAuthorizationUseCase.StartConnectorAuthorization(t.Context(), aStartDto())
+		redirect, err := fixture.connectorAuthorizationUseCase.Start(t.Context(), aStartDto())
 
 		require.NoError(t, err)
 		assert.Equal(t, "https://web.example.com/connector-authorization?request=request-1", redirect.RedirectTo)
@@ -346,7 +346,7 @@ func TestConnectorAuthorizationUseCaseStartConnectorAuthorization(t *testing.T) 
 				startDto := aStartDto()
 				testCase.change(&startDto)
 
-				redirect, err := fixture.connectorAuthorizationUseCase.StartConnectorAuthorization(t.Context(), startDto)
+				redirect, err := fixture.connectorAuthorizationUseCase.Start(t.Context(), startDto)
 
 				require.ErrorIs(t, err, testCase.expectedError)
 				assert.Empty(t, redirect.RedirectTo)
@@ -360,7 +360,7 @@ func TestConnectorAuthorizationUseCaseStartConnectorAuthorization(t *testing.T) 
 		startDto := aStartDto()
 		startDto.CodeChallenge = ""
 
-		redirect, err := fixture.connectorAuthorizationUseCase.StartConnectorAuthorization(t.Context(), startDto)
+		redirect, err := fixture.connectorAuthorizationUseCase.Start(t.Context(), startDto)
 
 		require.NoError(t, err)
 		sentBack, parseError := url.Parse(redirect.RedirectTo)
@@ -393,7 +393,7 @@ func TestConnectorAuthorizationUseCaseStartConnectorAuthorization(t *testing.T) 
 				fixture.expectConnectorClients("client-A")
 				testCase.arrange(fixture)
 
-				_, err := fixture.connectorAuthorizationUseCase.StartConnectorAuthorization(t.Context(), aStartDto())
+				_, err := fixture.connectorAuthorizationUseCase.Start(t.Context(), aStartDto())
 
 				require.ErrorIs(t, err, testCase.expectedError)
 			})
@@ -425,7 +425,7 @@ func TestConnectorAuthorizationUseCaseGetConnectorAuthorizationRequest(t *testin
 		fixture.expectConnectorClients("client-A")
 		fixture.expectAuthorizationRequest(aPendingAuthorizationRequest(connectorMoment.Add(-9*time.Minute), nil))
 
-		authorizationRequestDto, err := fixture.connectorAuthorizationUseCase.GetConnectorAuthorizationRequest(
+		authorizationRequestDto, err := fixture.connectorAuthorizationUseCase.GetRequest(
 			t.Context(), "request-1")
 
 		require.NoError(t, err)
@@ -445,7 +445,7 @@ func TestConnectorAuthorizationUseCaseGetConnectorAuthorizationRequest(t *testin
 			fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 			fixture.expectAuthorizationRequest(testCase.authorizationRequest)
 
-			_, err := fixture.connectorAuthorizationUseCase.GetConnectorAuthorizationRequest(t.Context(), "request-1")
+			_, err := fixture.connectorAuthorizationUseCase.GetRequest(t.Context(), "request-1")
 
 			require.ErrorIs(t, err, ErrConnectorAuthorizationRequestNotFound)
 		})
@@ -457,7 +457,7 @@ func TestConnectorAuthorizationUseCaseGetConnectorAuthorizationRequest(t *testin
 			FindByRequestIdentifier(mock.Anything, "request-1").
 			Return(ConnectorAuthorizationRequest{}, ErrConnectorAuthorizationRequestNotFound).Once()
 
-		_, err := fixture.connectorAuthorizationUseCase.GetConnectorAuthorizationRequest(t.Context(), "request-1")
+		_, err := fixture.connectorAuthorizationUseCase.GetRequest(t.Context(), "request-1")
 
 		require.ErrorIs(t, err, ErrConnectorAuthorizationRequestNotFound)
 	})
@@ -467,7 +467,7 @@ func TestConnectorAuthorizationUseCaseGetConnectorAuthorizationRequest(t *testin
 		fixture.expectConnectorClients()
 		fixture.expectAuthorizationRequest(aPendingAuthorizationRequest(connectorMoment, nil))
 
-		_, err := fixture.connectorAuthorizationUseCase.GetConnectorAuthorizationRequest(t.Context(), "request-1")
+		_, err := fixture.connectorAuthorizationUseCase.GetRequest(t.Context(), "request-1")
 
 		require.ErrorIs(t, err, ErrConnectorAuthorizationRequestNotFound)
 	})
@@ -479,7 +479,7 @@ func TestConnectorAuthorizationUseCaseGetConnectorAuthorizationRequest(t *testin
 		fixture.connectorClientRepository.EXPECT().FindByClientIdentifier(mock.Anything, "client-A").
 			Return(ConnectorClient{}, storageFailure).Once()
 
-		_, err := fixture.connectorAuthorizationUseCase.GetConnectorAuthorizationRequest(t.Context(), "request-1")
+		_, err := fixture.connectorAuthorizationUseCase.GetRequest(t.Context(), "request-1")
 
 		require.ErrorIs(t, err, storageFailure)
 	})
@@ -502,7 +502,7 @@ func TestConnectorAuthorizationUseCaseApproveConnectorAuthorization(t *testing.T
 				CreatedAt:                 connectorMoment,
 			}).Return(nil).Once()
 
-		redirect, err := fixture.connectorAuthorizationUseCase.ApproveConnectorAuthorization(t.Context(), "request-1", 7)
+		redirect, err := fixture.connectorAuthorizationUseCase.Approve(t.Context(), "request-1", 7)
 
 		require.NoError(t, err)
 		assert.Equal(t, "http://localhost:51000/callback?code=the-code&state=abc", redirect.RedirectTo)
@@ -515,7 +515,7 @@ func TestConnectorAuthorizationUseCaseApproveConnectorAuthorization(t *testing.T
 		fixture.connectorAuthorizationRequestRepository.EXPECT().Approve(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(ErrConnectorAuthorizationRequestNotFound).Once()
 
-		_, err := fixture.connectorAuthorizationUseCase.ApproveConnectorAuthorization(t.Context(), "request-1", 7)
+		_, err := fixture.connectorAuthorizationUseCase.Approve(t.Context(), "request-1", 7)
 
 		require.ErrorIs(t, err, ErrConnectorAuthorizationRequestNotFound)
 	})
@@ -524,7 +524,7 @@ func TestConnectorAuthorizationUseCaseApproveConnectorAuthorization(t *testing.T
 		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		fixture.expectAuthorizationRequest(aPendingAuthorizationRequest(connectorMoment.Add(-10*time.Minute), nil))
 
-		_, err := fixture.connectorAuthorizationUseCase.ApproveConnectorAuthorization(t.Context(), "request-1", 7)
+		_, err := fixture.connectorAuthorizationUseCase.Approve(t.Context(), "request-1", 7)
 
 		require.ErrorIs(t, err, ErrConnectorAuthorizationRequestNotFound)
 	})
@@ -535,7 +535,7 @@ func TestConnectorAuthorizationUseCaseApproveConnectorAuthorization(t *testing.T
 		requestWithoutResource.Resource = ""
 		fixture.expectAuthorizationRequest(requestWithoutResource)
 
-		_, err := fixture.connectorAuthorizationUseCase.ApproveConnectorAuthorization(t.Context(), "request-1", 7)
+		_, err := fixture.connectorAuthorizationUseCase.Approve(t.Context(), "request-1", 7)
 
 		require.ErrorIs(t, err, ErrConnectorAuthorizationRequestNotFound)
 	})
@@ -546,7 +546,7 @@ func TestConnectorAuthorizationUseCaseApproveConnectorAuthorization(t *testing.T
 		fixture.expectAuthorizationRequest(aPendingAuthorizationRequest(connectorMoment, nil))
 		fixture.opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{}, mintFailure).Once()
 
-		_, err := fixture.connectorAuthorizationUseCase.ApproveConnectorAuthorization(t.Context(), "request-1", 7)
+		_, err := fixture.connectorAuthorizationUseCase.Approve(t.Context(), "request-1", 7)
 
 		require.ErrorIs(t, err, mintFailure)
 	})
@@ -558,7 +558,7 @@ func TestConnectorAuthorizationUseCaseApproveConnectorAuthorization(t *testing.T
 		fixture.expectAuthorizationRequest(authorizationRequest)
 		fixture.opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{Value: "the-code"}, nil).Once()
 
-		_, err := fixture.connectorAuthorizationUseCase.ApproveConnectorAuthorization(t.Context(), "request-1", 7)
+		_, err := fixture.connectorAuthorizationUseCase.Approve(t.Context(), "request-1", 7)
 
 		require.ErrorIs(t, err, ErrConnectorRedirectUriInvalid)
 	})
@@ -570,7 +570,7 @@ func TestConnectorAuthorizationUseCaseDenyConnectorAuthorization(t *testing.T) {
 		fixture.expectAuthorizationRequest(aPendingAuthorizationRequest(connectorMoment, nil))
 		fixture.connectorAuthorizationRequestRepository.EXPECT().Deny(mock.Anything, uint(21), connectorMoment).Return(nil).Once()
 
-		redirect, err := fixture.connectorAuthorizationUseCase.DenyConnectorAuthorization(t.Context(), "request-1")
+		redirect, err := fixture.connectorAuthorizationUseCase.Deny(t.Context(), "request-1")
 
 		require.NoError(t, err)
 		assert.Equal(t, "http://localhost:51000/callback?error=access_denied&state=abc", redirect.RedirectTo)
@@ -581,7 +581,7 @@ func TestConnectorAuthorizationUseCaseDenyConnectorAuthorization(t *testing.T) {
 		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		fixture.expectAuthorizationRequest(aPendingAuthorizationRequest(connectorMoment, &decidedAt))
 
-		_, err := fixture.connectorAuthorizationUseCase.DenyConnectorAuthorization(t.Context(), "request-1")
+		_, err := fixture.connectorAuthorizationUseCase.Deny(t.Context(), "request-1")
 
 		require.ErrorIs(t, err, ErrConnectorAuthorizationRequestNotFound)
 	})
@@ -592,7 +592,7 @@ func TestConnectorAuthorizationUseCaseDenyConnectorAuthorization(t *testing.T) {
 		fixture.connectorAuthorizationRequestRepository.EXPECT().Deny(mock.Anything, uint(21), connectorMoment).
 			Return(ErrConnectorAuthorizationRequestNotFound).Once()
 
-		_, err := fixture.connectorAuthorizationUseCase.DenyConnectorAuthorization(t.Context(), "request-1")
+		_, err := fixture.connectorAuthorizationUseCase.Deny(t.Context(), "request-1")
 
 		require.ErrorIs(t, err, ErrConnectorAuthorizationRequestNotFound)
 	})
@@ -603,7 +603,7 @@ func TestConnectorAuthorizationUseCaseDenyConnectorAuthorization(t *testing.T) {
 		authorizationRequest.RedirectUri = "https://evil.example.com/cb"
 		fixture.expectAuthorizationRequest(authorizationRequest)
 
-		_, err := fixture.connectorAuthorizationUseCase.DenyConnectorAuthorization(t.Context(), "request-1")
+		_, err := fixture.connectorAuthorizationUseCase.Deny(t.Context(), "request-1")
 
 		require.ErrorIs(t, err, ErrConnectorRedirectUriInvalid)
 	})
@@ -1033,7 +1033,7 @@ func TestConnectorAuthorizationUseCaseNeverRedirectsIntoTheFrontEndWithAnUnescap
 	fixture.connectorAuthorizationRequestRepository.EXPECT().Save(mock.Anything, mock.Anything).
 		Return(ConnectorAuthorizationRequest{}, nil).Once()
 
-	redirect, err := fixture.connectorAuthorizationUseCase.StartConnectorAuthorization(t.Context(), aStartDto())
+	redirect, err := fixture.connectorAuthorizationUseCase.Start(t.Context(), aStartDto())
 
 	require.NoError(t, err)
 	assert.True(t, strings.HasSuffix(redirect.RedirectTo, "?request=a+b%26c"))

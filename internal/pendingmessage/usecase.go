@@ -59,10 +59,10 @@ func (pendingMessageUseCase *PendingMessageUseCase) EnqueueLifecycleMessage(
 			pendingMessageUseCase.now()).ToEntity())
 }
 
-// DispatchPendingMessages sends each person's oldest due message and reports how many arrived.
+// Dispatch sends each person's oldest due message and reports how many arrived.
 // A failure on one message is logged and left for its claim to run out, so it never stops the others.
 // Each message reads the clock when its turn comes, so a long batch never claims with a deadline already past.
-func (pendingMessageUseCase *PendingMessageUseCase) DispatchPendingMessages(
+func (pendingMessageUseCase *PendingMessageUseCase) Dispatch(
 	executionContext context.Context,
 ) (int, error) {
 	lookedAt := pendingMessageUseCase.now()

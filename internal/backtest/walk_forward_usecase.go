@@ -27,8 +27,8 @@ func NewBacktestWalkForwardValidationUseCase(
 	}
 }
 
-// ValidateWalkForwardValidation judges the walk-forward validation the request carries, after its sweep has been judged: the two lengths, the selection metric, no validation start, at least one window, the window cap and the trial cap.
-func (walkForwardUseCase *BacktestWalkForwardValidationUseCase) ValidateWalkForwardValidation(
+// Validate judges the walk-forward validation the request carries, after its sweep has been judged: the two lengths, the selection metric, no validation start, at least one window, the window cap and the trial cap.
+func (walkForwardUseCase *BacktestWalkForwardValidationUseCase) Validate(
 	kind string, request BacktestRunRequestDto,
 ) error {
 	runKind := NewBacktestRunKindVo(kind)
@@ -46,8 +46,8 @@ func (walkForwardUseCase *BacktestWalkForwardValidationUseCase) ValidateWalkForw
 	return walkForwardError
 }
 
-// RunWalkForwardValidation runs the windows one after another and reports one step of progress per finished window. A window whose tuning stretch has nothing to choose skips its validation stretch; a failing validation replay is recorded on its window. A cancel or the allowance running out ends it with no result.
-func (walkForwardUseCase *BacktestWalkForwardValidationUseCase) RunWalkForwardValidation(
+// Run runs the windows one after another and reports one step of progress per finished window. A window whose tuning stretch has nothing to choose skips its validation stretch; a failing validation replay is recorded on its window. A cancel or the allowance running out ends it with no result.
+func (walkForwardUseCase *BacktestWalkForwardValidationUseCase) Run(
 	executionContext context.Context,
 	requestDto WalkForwardValidationRequestDto,
 	progress indicator.IReplayProgressSink,
@@ -71,7 +71,7 @@ func (walkForwardUseCase *BacktestWalkForwardValidationUseCase) RunWalkForwardVa
 	windows := walkForwardDomain.Windows()
 	windowDtos := make([]WalkForwardWindowDto, 0, len(windows))
 	for windowIndex, window := range windows {
-		tuningResult, tuningError := walkForwardUseCase.parameterSweepUseCase.RunSweep(
+		tuningResult, tuningError := walkForwardUseCase.parameterSweepUseCase.Run(
 			walkForwardContext, walkForwardDomain.TuningSweepRequest(window), nil)
 		if tuningError != nil {
 			return WalkForwardValidationResultDto{}, allowance.RefusalFor(walkForwardContext, tuningError)
@@ -80,7 +80,7 @@ func (walkForwardUseCase *BacktestWalkForwardValidationUseCase) RunWalkForwardVa
 		tuningDomain := NewWalkForwardTuningDomain(tuningResult, walkForwardDomain.SelectionMetric())
 		validationCell := ParameterSweepCellDto{}
 		if chosenCell, isChosen := tuningDomain.ChosenCell(); isChosen {
-			validationResult, validationError := walkForwardUseCase.parameterSweepUseCase.RunSweep(
+			validationResult, validationError := walkForwardUseCase.parameterSweepUseCase.Run(
 				walkForwardContext, walkForwardDomain.ValidationSweepRequest(window, chosenCell.Values), nil)
 			if validationError != nil {
 				return WalkForwardValidationResultDto{}, allowance.RefusalFor(walkForwardContext, validationError)

@@ -284,12 +284,12 @@ func (_m *MockJobLeadershipRenewer) EXPECT() *MockJobLeadershipRenewer_Expecter 
 	return &MockJobLeadershipRenewer_Expecter{mock: &_m.Mock}
 }
 
-// RenewLeadership provides a mock function for the type MockJobLeadershipRenewer
-func (_mock *MockJobLeadershipRenewer) RenewLeadership(executionContext context.Context) (replica.JobLeadershipChangeDto, error) {
+// Renew provides a mock function for the type MockJobLeadershipRenewer
+func (_mock *MockJobLeadershipRenewer) Renew(executionContext context.Context) (replica.JobLeadershipChangeDto, error) {
 	ret := _mock.Called(executionContext)
 
 	if len(ret) == 0 {
-		panic("no return value specified for RenewLeadership")
+		panic("no return value specified for Renew")
 	}
 
 	var r0 replica.JobLeadershipChangeDto
@@ -310,18 +310,18 @@ func (_mock *MockJobLeadershipRenewer) RenewLeadership(executionContext context.
 	return r0, r1
 }
 
-// MockJobLeadershipRenewer_RenewLeadership_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RenewLeadership'
-type MockJobLeadershipRenewer_RenewLeadership_Call struct {
+// MockJobLeadershipRenewer_Renew_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Renew'
+type MockJobLeadershipRenewer_Renew_Call struct {
 	*mock.Call
 }
 
-// RenewLeadership is a helper method to define mock.On call
+// Renew is a helper method to define mock.On call
 //   - executionContext context.Context
-func (_e *MockJobLeadershipRenewer_Expecter) RenewLeadership(executionContext any) *MockJobLeadershipRenewer_RenewLeadership_Call {
-	return &MockJobLeadershipRenewer_RenewLeadership_Call{Call: _e.mock.On("RenewLeadership", executionContext)}
+func (_e *MockJobLeadershipRenewer_Expecter) Renew(executionContext any) *MockJobLeadershipRenewer_Renew_Call {
+	return &MockJobLeadershipRenewer_Renew_Call{Call: _e.mock.On("Renew", executionContext)}
 }
 
-func (_c *MockJobLeadershipRenewer_RenewLeadership_Call) Run(run func(executionContext context.Context)) *MockJobLeadershipRenewer_RenewLeadership_Call {
+func (_c *MockJobLeadershipRenewer_Renew_Call) Run(run func(executionContext context.Context)) *MockJobLeadershipRenewer_Renew_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -334,12 +334,12 @@ func (_c *MockJobLeadershipRenewer_RenewLeadership_Call) Run(run func(executionC
 	return _c
 }
 
-func (_c *MockJobLeadershipRenewer_RenewLeadership_Call) Return(jobLeadershipChangeDto replica.JobLeadershipChangeDto, err error) *MockJobLeadershipRenewer_RenewLeadership_Call {
+func (_c *MockJobLeadershipRenewer_Renew_Call) Return(jobLeadershipChangeDto replica.JobLeadershipChangeDto, err error) *MockJobLeadershipRenewer_Renew_Call {
 	_c.Call.Return(jobLeadershipChangeDto, err)
 	return _c
 }
 
-func (_c *MockJobLeadershipRenewer_RenewLeadership_Call) RunAndReturn(run func(executionContext context.Context) (replica.JobLeadershipChangeDto, error)) *MockJobLeadershipRenewer_RenewLeadership_Call {
+func (_c *MockJobLeadershipRenewer_Renew_Call) RunAndReturn(run func(executionContext context.Context) (replica.JobLeadershipChangeDto, error)) *MockJobLeadershipRenewer_Renew_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1328,12 +1328,12 @@ func (_m *MockPendingMessageDispatcher) EXPECT() *MockPendingMessageDispatcher_E
 	return &MockPendingMessageDispatcher_Expecter{mock: &_m.Mock}
 }
 
-// DispatchPendingMessages provides a mock function for the type MockPendingMessageDispatcher
-func (_mock *MockPendingMessageDispatcher) DispatchPendingMessages(executionContext context.Context) (int, error) {
+// Dispatch provides a mock function for the type MockPendingMessageDispatcher
+func (_mock *MockPendingMessageDispatcher) Dispatch(executionContext context.Context) (int, error) {
 	ret := _mock.Called(executionContext)
 
 	if len(ret) == 0 {
-		panic("no return value specified for DispatchPendingMessages")
+		panic("no return value specified for Dispatch")
 	}
 
 	var r0 int
@@ -1354,18 +1354,18 @@ func (_mock *MockPendingMessageDispatcher) DispatchPendingMessages(executionCont
 	return r0, r1
 }
 
-// MockPendingMessageDispatcher_DispatchPendingMessages_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DispatchPendingMessages'
-type MockPendingMessageDispatcher_DispatchPendingMessages_Call struct {
+// MockPendingMessageDispatcher_Dispatch_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Dispatch'
+type MockPendingMessageDispatcher_Dispatch_Call struct {
 	*mock.Call
 }
 
-// DispatchPendingMessages is a helper method to define mock.On call
+// Dispatch is a helper method to define mock.On call
 //   - executionContext context.Context
-func (_e *MockPendingMessageDispatcher_Expecter) DispatchPendingMessages(executionContext any) *MockPendingMessageDispatcher_DispatchPendingMessages_Call {
-	return &MockPendingMessageDispatcher_DispatchPendingMessages_Call{Call: _e.mock.On("DispatchPendingMessages", executionContext)}
+func (_e *MockPendingMessageDispatcher_Expecter) Dispatch(executionContext any) *MockPendingMessageDispatcher_Dispatch_Call {
+	return &MockPendingMessageDispatcher_Dispatch_Call{Call: _e.mock.On("Dispatch", executionContext)}
 }
 
-func (_c *MockPendingMessageDispatcher_DispatchPendingMessages_Call) Run(run func(executionContext context.Context)) *MockPendingMessageDispatcher_DispatchPendingMessages_Call {
+func (_c *MockPendingMessageDispatcher_Dispatch_Call) Run(run func(executionContext context.Context)) *MockPendingMessageDispatcher_Dispatch_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1378,12 +1378,12 @@ func (_c *MockPendingMessageDispatcher_DispatchPendingMessages_Call) Run(run fun
 	return _c
 }
 
-func (_c *MockPendingMessageDispatcher_DispatchPendingMessages_Call) Return(n int, err error) *MockPendingMessageDispatcher_DispatchPendingMessages_Call {
+func (_c *MockPendingMessageDispatcher_Dispatch_Call) Return(n int, err error) *MockPendingMessageDispatcher_Dispatch_Call {
 	_c.Call.Return(n, err)
 	return _c
 }
 
-func (_c *MockPendingMessageDispatcher_DispatchPendingMessages_Call) RunAndReturn(run func(executionContext context.Context) (int, error)) *MockPendingMessageDispatcher_DispatchPendingMessages_Call {
+func (_c *MockPendingMessageDispatcher_Dispatch_Call) RunAndReturn(run func(executionContext context.Context) (int, error)) *MockPendingMessageDispatcher_Dispatch_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1424,12 +1424,12 @@ func (_m *MockContractAutoOrderExecutor) EXPECT() *MockContractAutoOrderExecutor
 	return &MockContractAutoOrderExecutor_Expecter{mock: &_m.Mock}
 }
 
-// ExecuteDueAutoOrders provides a mock function for the type MockContractAutoOrderExecutor
-func (_mock *MockContractAutoOrderExecutor) ExecuteDueAutoOrders(executionContext context.Context) (int, error) {
+// ExecuteDue provides a mock function for the type MockContractAutoOrderExecutor
+func (_mock *MockContractAutoOrderExecutor) ExecuteDue(executionContext context.Context) (int, error) {
 	ret := _mock.Called(executionContext)
 
 	if len(ret) == 0 {
-		panic("no return value specified for ExecuteDueAutoOrders")
+		panic("no return value specified for ExecuteDue")
 	}
 
 	var r0 int
@@ -1450,18 +1450,18 @@ func (_mock *MockContractAutoOrderExecutor) ExecuteDueAutoOrders(executionContex
 	return r0, r1
 }
 
-// MockContractAutoOrderExecutor_ExecuteDueAutoOrders_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ExecuteDueAutoOrders'
-type MockContractAutoOrderExecutor_ExecuteDueAutoOrders_Call struct {
+// MockContractAutoOrderExecutor_ExecuteDue_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ExecuteDue'
+type MockContractAutoOrderExecutor_ExecuteDue_Call struct {
 	*mock.Call
 }
 
-// ExecuteDueAutoOrders is a helper method to define mock.On call
+// ExecuteDue is a helper method to define mock.On call
 //   - executionContext context.Context
-func (_e *MockContractAutoOrderExecutor_Expecter) ExecuteDueAutoOrders(executionContext any) *MockContractAutoOrderExecutor_ExecuteDueAutoOrders_Call {
-	return &MockContractAutoOrderExecutor_ExecuteDueAutoOrders_Call{Call: _e.mock.On("ExecuteDueAutoOrders", executionContext)}
+func (_e *MockContractAutoOrderExecutor_Expecter) ExecuteDue(executionContext any) *MockContractAutoOrderExecutor_ExecuteDue_Call {
+	return &MockContractAutoOrderExecutor_ExecuteDue_Call{Call: _e.mock.On("ExecuteDue", executionContext)}
 }
 
-func (_c *MockContractAutoOrderExecutor_ExecuteDueAutoOrders_Call) Run(run func(executionContext context.Context)) *MockContractAutoOrderExecutor_ExecuteDueAutoOrders_Call {
+func (_c *MockContractAutoOrderExecutor_ExecuteDue_Call) Run(run func(executionContext context.Context)) *MockContractAutoOrderExecutor_ExecuteDue_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1474,12 +1474,12 @@ func (_c *MockContractAutoOrderExecutor_ExecuteDueAutoOrders_Call) Run(run func(
 	return _c
 }
 
-func (_c *MockContractAutoOrderExecutor_ExecuteDueAutoOrders_Call) Return(n int, err error) *MockContractAutoOrderExecutor_ExecuteDueAutoOrders_Call {
+func (_c *MockContractAutoOrderExecutor_ExecuteDue_Call) Return(n int, err error) *MockContractAutoOrderExecutor_ExecuteDue_Call {
 	_c.Call.Return(n, err)
 	return _c
 }
 
-func (_c *MockContractAutoOrderExecutor_ExecuteDueAutoOrders_Call) RunAndReturn(run func(executionContext context.Context) (int, error)) *MockContractAutoOrderExecutor_ExecuteDueAutoOrders_Call {
+func (_c *MockContractAutoOrderExecutor_ExecuteDue_Call) RunAndReturn(run func(executionContext context.Context) (int, error)) *MockContractAutoOrderExecutor_ExecuteDue_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1745,12 +1745,12 @@ func (_m *MockSymbolScreeningRunner) EXPECT() *MockSymbolScreeningRunner_Expecte
 	return &MockSymbolScreeningRunner_Expecter{mock: &_m.Mock}
 }
 
-// RunClaimedScreening provides a mock function for the type MockSymbolScreeningRunner
-func (_mock *MockSymbolScreeningRunner) RunClaimedScreening(executionContext context.Context) (bool, error) {
+// RunClaimed provides a mock function for the type MockSymbolScreeningRunner
+func (_mock *MockSymbolScreeningRunner) RunClaimed(executionContext context.Context) (bool, error) {
 	ret := _mock.Called(executionContext)
 
 	if len(ret) == 0 {
-		panic("no return value specified for RunClaimedScreening")
+		panic("no return value specified for RunClaimed")
 	}
 
 	var r0 bool
@@ -1771,18 +1771,18 @@ func (_mock *MockSymbolScreeningRunner) RunClaimedScreening(executionContext con
 	return r0, r1
 }
 
-// MockSymbolScreeningRunner_RunClaimedScreening_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RunClaimedScreening'
-type MockSymbolScreeningRunner_RunClaimedScreening_Call struct {
+// MockSymbolScreeningRunner_RunClaimed_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RunClaimed'
+type MockSymbolScreeningRunner_RunClaimed_Call struct {
 	*mock.Call
 }
 
-// RunClaimedScreening is a helper method to define mock.On call
+// RunClaimed is a helper method to define mock.On call
 //   - executionContext context.Context
-func (_e *MockSymbolScreeningRunner_Expecter) RunClaimedScreening(executionContext any) *MockSymbolScreeningRunner_RunClaimedScreening_Call {
-	return &MockSymbolScreeningRunner_RunClaimedScreening_Call{Call: _e.mock.On("RunClaimedScreening", executionContext)}
+func (_e *MockSymbolScreeningRunner_Expecter) RunClaimed(executionContext any) *MockSymbolScreeningRunner_RunClaimed_Call {
+	return &MockSymbolScreeningRunner_RunClaimed_Call{Call: _e.mock.On("RunClaimed", executionContext)}
 }
 
-func (_c *MockSymbolScreeningRunner_RunClaimedScreening_Call) Run(run func(executionContext context.Context)) *MockSymbolScreeningRunner_RunClaimedScreening_Call {
+func (_c *MockSymbolScreeningRunner_RunClaimed_Call) Run(run func(executionContext context.Context)) *MockSymbolScreeningRunner_RunClaimed_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1795,12 +1795,12 @@ func (_c *MockSymbolScreeningRunner_RunClaimedScreening_Call) Run(run func(execu
 	return _c
 }
 
-func (_c *MockSymbolScreeningRunner_RunClaimedScreening_Call) Return(b bool, err error) *MockSymbolScreeningRunner_RunClaimedScreening_Call {
+func (_c *MockSymbolScreeningRunner_RunClaimed_Call) Return(b bool, err error) *MockSymbolScreeningRunner_RunClaimed_Call {
 	_c.Call.Return(b, err)
 	return _c
 }
 
-func (_c *MockSymbolScreeningRunner_RunClaimedScreening_Call) RunAndReturn(run func(executionContext context.Context) (bool, error)) *MockSymbolScreeningRunner_RunClaimedScreening_Call {
+func (_c *MockSymbolScreeningRunner_RunClaimed_Call) RunAndReturn(run func(executionContext context.Context) (bool, error)) *MockSymbolScreeningRunner_RunClaimed_Call {
 	_c.Call.Return(run)
 	return _c
 }

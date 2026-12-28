@@ -481,12 +481,12 @@ func (_m *MockStrategyBotReferenceReader) EXPECT() *MockStrategyBotReferenceRead
 	return &MockStrategyBotReferenceReader_Expecter{mock: &_m.Mock}
 }
 
-// ReadReferencesTo provides a mock function for the type MockStrategyBotReferenceReader
-func (_mock *MockStrategyBotReferenceReader) ReadReferencesTo(executionContext context.Context, tradingStrategyID uint) (TradingStrategyReferencesDto, error) {
+// GetReferencesTo provides a mock function for the type MockStrategyBotReferenceReader
+func (_mock *MockStrategyBotReferenceReader) GetReferencesTo(executionContext context.Context, tradingStrategyID uint) (TradingStrategyReferencesDto, error) {
 	ret := _mock.Called(executionContext, tradingStrategyID)
 
 	if len(ret) == 0 {
-		panic("no return value specified for ReadReferencesTo")
+		panic("no return value specified for GetReferencesTo")
 	}
 
 	var r0 TradingStrategyReferencesDto
@@ -507,19 +507,19 @@ func (_mock *MockStrategyBotReferenceReader) ReadReferencesTo(executionContext c
 	return r0, r1
 }
 
-// MockStrategyBotReferenceReader_ReadReferencesTo_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ReadReferencesTo'
-type MockStrategyBotReferenceReader_ReadReferencesTo_Call struct {
+// MockStrategyBotReferenceReader_GetReferencesTo_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetReferencesTo'
+type MockStrategyBotReferenceReader_GetReferencesTo_Call struct {
 	*mock.Call
 }
 
-// ReadReferencesTo is a helper method to define mock.On call
+// GetReferencesTo is a helper method to define mock.On call
 //   - executionContext context.Context
 //   - tradingStrategyID uint
-func (_e *MockStrategyBotReferenceReader_Expecter) ReadReferencesTo(executionContext any, tradingStrategyID any) *MockStrategyBotReferenceReader_ReadReferencesTo_Call {
-	return &MockStrategyBotReferenceReader_ReadReferencesTo_Call{Call: _e.mock.On("ReadReferencesTo", executionContext, tradingStrategyID)}
+func (_e *MockStrategyBotReferenceReader_Expecter) GetReferencesTo(executionContext any, tradingStrategyID any) *MockStrategyBotReferenceReader_GetReferencesTo_Call {
+	return &MockStrategyBotReferenceReader_GetReferencesTo_Call{Call: _e.mock.On("GetReferencesTo", executionContext, tradingStrategyID)}
 }
 
-func (_c *MockStrategyBotReferenceReader_ReadReferencesTo_Call) Run(run func(executionContext context.Context, tradingStrategyID uint)) *MockStrategyBotReferenceReader_ReadReferencesTo_Call {
+func (_c *MockStrategyBotReferenceReader_GetReferencesTo_Call) Run(run func(executionContext context.Context, tradingStrategyID uint)) *MockStrategyBotReferenceReader_GetReferencesTo_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -537,12 +537,12 @@ func (_c *MockStrategyBotReferenceReader_ReadReferencesTo_Call) Run(run func(exe
 	return _c
 }
 
-func (_c *MockStrategyBotReferenceReader_ReadReferencesTo_Call) Return(tradingStrategyReferencesDto TradingStrategyReferencesDto, err error) *MockStrategyBotReferenceReader_ReadReferencesTo_Call {
+func (_c *MockStrategyBotReferenceReader_GetReferencesTo_Call) Return(tradingStrategyReferencesDto TradingStrategyReferencesDto, err error) *MockStrategyBotReferenceReader_GetReferencesTo_Call {
 	_c.Call.Return(tradingStrategyReferencesDto, err)
 	return _c
 }
 
-func (_c *MockStrategyBotReferenceReader_ReadReferencesTo_Call) RunAndReturn(run func(executionContext context.Context, tradingStrategyID uint) (TradingStrategyReferencesDto, error)) *MockStrategyBotReferenceReader_ReadReferencesTo_Call {
+func (_c *MockStrategyBotReferenceReader_GetReferencesTo_Call) RunAndReturn(run func(executionContext context.Context, tradingStrategyID uint) (TradingStrategyReferencesDto, error)) *MockStrategyBotReferenceReader_GetReferencesTo_Call {
 	_c.Call.Return(run)
 	return _c
 }

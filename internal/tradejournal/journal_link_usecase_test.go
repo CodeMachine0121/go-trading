@@ -101,7 +101,7 @@ func TestTradeJournalLinkUseCaseFindOwnedRound(t *testing.T) {
 	}
 
 	t.Run("the owner reads the round as it was, with the bot that ran it", func(t *testing.T) {
-		linkRound, findError := newLinkUseCase(t, true, spotBot, nil).FindOwnedRound(context.Background(), ownerID, "abc")
+		linkRound, findError := newLinkUseCase(t, true, spotBot, nil).GetOwnedRound(context.Background(), ownerID, "abc")
 
 		require.NoError(t, findError)
 		assert.Equal(t, "2330", linkRound.Symbol)
@@ -112,14 +112,14 @@ func TestTradeJournalLinkUseCaseFindOwnedRound(t *testing.T) {
 	})
 
 	t.Run("a round the bot has forgotten says so", func(t *testing.T) {
-		_, findError := newLinkUseCase(t, false, spotBot, nil).FindOwnedRound(context.Background(), ownerID, "abc")
+		_, findError := newLinkUseCase(t, false, spotBot, nil).GetOwnedRound(context.Background(), ownerID, "abc")
 
 		assert.ErrorIs(t, findError, ErrJournalLinkNotFound)
 		assert.Contains(t, findError.Error(), "這一輪的建議已不在紀錄中")
 	})
 
 	t.Run("somebody else's bot is not found", func(t *testing.T) {
-		_, findError := newLinkUseCase(t, true, spotBot, nil).FindOwnedRound(context.Background(), ownerID+1, "abc")
+		_, findError := newLinkUseCase(t, true, spotBot, nil).GetOwnedRound(context.Background(), ownerID+1, "abc")
 
 		assert.ErrorIs(t, findError, ErrJournalLinkNotFound)
 		assert.Contains(t, findError.Error(), "找不到這一輪的建議")
@@ -127,21 +127,21 @@ func TestTradeJournalLinkUseCaseFindOwnedRound(t *testing.T) {
 
 	t.Run("a deleted bot is not found", func(t *testing.T) {
 		_, findError := newLinkUseCase(t, true, strategybot.StrategyBot{}, strategybot.StrategyBotNotFound(3)).
-			FindOwnedRound(context.Background(), ownerID, "abc")
+			GetOwnedRound(context.Background(), ownerID, "abc")
 
 		assert.ErrorIs(t, findError, ErrJournalLinkNotFound)
 	})
 
 	t.Run("a bot that cannot be read passes the failure on", func(t *testing.T) {
 		_, findError := newLinkUseCase(t, true, strategybot.StrategyBot{}, errors.New("database down")).
-			FindOwnedRound(context.Background(), ownerID, "abc")
+			GetOwnedRound(context.Background(), ownerID, "abc")
 
 		assert.EqualError(t, findError, "database down")
 	})
 
 	t.Run("a blank identifier or a forgotten round leaves no round to copy", func(t *testing.T) {
-		assert.Nil(t, newLinkUseCase(t, true, spotBot, nil).FindOwnedRoundIfRemembered(context.Background(), ownerID, ""))
-		assert.Nil(t, newLinkUseCase(t, false, spotBot, nil).FindOwnedRoundIfRemembered(context.Background(), ownerID, "abc"))
-		assert.NotNil(t, newLinkUseCase(t, true, spotBot, nil).FindOwnedRoundIfRemembered(context.Background(), ownerID, "abc"))
+		assert.Nil(t, newLinkUseCase(t, true, spotBot, nil).GetOwnedRoundIfRemembered(context.Background(), ownerID, ""))
+		assert.Nil(t, newLinkUseCase(t, false, spotBot, nil).GetOwnedRoundIfRemembered(context.Background(), ownerID, "abc"))
+		assert.NotNil(t, newLinkUseCase(t, true, spotBot, nil).GetOwnedRoundIfRemembered(context.Background(), ownerID, "abc"))
 	})
 }

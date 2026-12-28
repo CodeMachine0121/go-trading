@@ -48,11 +48,11 @@ func newTradingStrategyRouterUnderTest(t *testing.T) tradingStrategyRouterUnderT
 
 	engine := gin.New()
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
-	engine.POST("/trading-strategies", requiresSignIn, tradingStrategyHandler.CreateTradingStrategy)
-	engine.GET("/trading-strategies", requiresSignIn, tradingStrategyHandler.ListTradingStrategies)
-	engine.GET("/trading-strategies/:id", requiresSignIn, tradingStrategyHandler.GetTradingStrategy)
-	engine.PUT("/trading-strategies/:id", requiresSignIn, tradingStrategyHandler.UpdateTradingStrategy)
-	engine.DELETE("/trading-strategies/:id", requiresSignIn, tradingStrategyHandler.DeleteTradingStrategy)
+	engine.POST("/trading-strategies", requiresSignIn, tradingStrategyHandler.Create)
+	engine.GET("/trading-strategies", requiresSignIn, tradingStrategyHandler.List)
+	engine.GET("/trading-strategies/:id", requiresSignIn, tradingStrategyHandler.Get)
+	engine.PUT("/trading-strategies/:id", requiresSignIn, tradingStrategyHandler.Update)
+	engine.DELETE("/trading-strategies/:id", requiresSignIn, tradingStrategyHandler.Delete)
 
 	return tradingStrategyRouterUnderTest{
 		engine:                    engine,

@@ -62,9 +62,9 @@ func Register(router gin.IRouter, deps Deps) Feature {
 	)}
 
 	indicatorCalculationHandler := NewIndicatorCalculationHandler(feature.UseCase)
-	router.POST("/indicator-calculations", deps.RequiresSignIn, indicatorCalculationHandler.CalculateIndicator)
+	router.POST("/indicator-calculations", deps.RequiresSignIn, indicatorCalculationHandler.Calculate)
 	router.POST("/contract-indicator-calculations", deps.RequiresSignIn,
-		indicatorCalculationHandler.CalculateContractIndicator)
+		indicatorCalculationHandler.CalculateContract)
 
 	return feature
 }
@@ -125,19 +125,19 @@ func NewIndicatorCalculationHandler(
 	}
 }
 
-// CalculateIndicator handles POST /indicator-calculations.
-func (indicatorCalculationHandler *IndicatorCalculationHandler) CalculateIndicator(
+// Calculate handles POST /indicator-calculations.
+func (indicatorCalculationHandler *IndicatorCalculationHandler) Calculate(
 	ginContext *gin.Context,
 ) {
-	indicatorCalculationHandler.calculate(ginContext, indicatorCalculationHandler.indicatorCalculationUseCase.CalculateIndicator)
+	indicatorCalculationHandler.calculate(ginContext, indicatorCalculationHandler.indicatorCalculationUseCase.Calculate)
 }
 
-// CalculateContractIndicator handles POST /contract-indicator-calculations with the same body and answers as the spot route, over contract bars.
-func (indicatorCalculationHandler *IndicatorCalculationHandler) CalculateContractIndicator(
+// CalculateContract handles POST /contract-indicator-calculations with the same body and answers as the spot route, over contract bars.
+func (indicatorCalculationHandler *IndicatorCalculationHandler) CalculateContract(
 	ginContext *gin.Context,
 ) {
 	indicatorCalculationHandler.calculate(
-		ginContext, indicatorCalculationHandler.indicatorCalculationUseCase.CalculateContractIndicator)
+		ginContext, indicatorCalculationHandler.indicatorCalculationUseCase.CalculateContract)
 }
 
 func (indicatorCalculationHandler *IndicatorCalculationHandler) calculate(

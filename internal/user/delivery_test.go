@@ -49,7 +49,7 @@ func newUserRouterUnderTest(t *testing.T) userRouterUnderTest {
 		NewAuthenticationUseCase(userRepository, accessTokenProxy, doorActivationPolicy, nil))
 
 	engine := gin.New()
-	engine.POST("/users", userHandler.RegisterUser)
+	engine.POST("/users", userHandler.Register)
 	engine.POST("/sessions", userHandler.SignIn)
 	engine.POST("/sessions/renewal", userHandler.RenewSession)
 	engine.POST("/sessions/revocation", userHandler.RevokeSession)

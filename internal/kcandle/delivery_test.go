@@ -44,12 +44,12 @@ func newRouterUnderTest(t *testing.T) routerUnderTest {
 
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 	engine := gin.New()
-	engine.POST("/k-candles", requiresSignIn, kCandleHandler.CreateKCandle)
-	engine.GET("/k-candles", kCandleHandler.GetKCandlesInRange)
-	engine.GET("/k-candles/series", kCandleHandler.GetKCandleSeries)
-	engine.GET("/k-candles/:symbol/:openTime", kCandleHandler.GetKCandle)
-	engine.PUT("/k-candles/:symbol/:openTime", requiresSignIn, kCandleHandler.UpdateKCandle)
-	engine.DELETE("/k-candles/:symbol/:openTime", requiresSignIn, kCandleHandler.DeleteKCandle)
+	engine.POST("/k-candles", requiresSignIn, kCandleHandler.Create)
+	engine.GET("/k-candles", kCandleHandler.ListInRange)
+	engine.GET("/k-candles/series", kCandleHandler.GetSeries)
+	engine.GET("/k-candles/:symbol/:openTime", kCandleHandler.Get)
+	engine.PUT("/k-candles/:symbol/:openTime", requiresSignIn, kCandleHandler.Update)
+	engine.DELETE("/k-candles/:symbol/:openTime", requiresSignIn, kCandleHandler.Delete)
 
 	return routerUnderTest{engine: engine, kCandleRepository: kCandleRepository}
 }
