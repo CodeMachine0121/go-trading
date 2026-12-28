@@ -152,7 +152,7 @@ func TestSymbolScreeningPeriodWarmsUpByTheScriptsOwnLookBack(t *testing.T) {
 
 func TestContractReplayInputFiltersWhatAReplayReads(t *testing.T) {
 	start := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
-	kCandles := []contractkcandle.KCandleContract{{OpenTime: start}, {OpenTime: start.Add(4 * time.Hour)}, {OpenTime: start.Add(8 * time.Hour)}}
+	kCandles := []contractkcandle.ContractKCandle{{OpenTime: start}, {OpenTime: start.Add(4 * time.Hour)}, {OpenTime: start.Add(8 * time.Hour)}}
 	settlements := []contractmarketdata.ContractFundingRateSettlement{
 		{SettlementTime: start.Add(-8 * time.Hour)}, {SettlementTime: start}, {SettlementTime: start.Add(8 * time.Hour)},
 	}
@@ -322,10 +322,10 @@ func aScreeningPeriod(historyDays int, segmentCount int) SymbolScreeningPeriodDo
 	return NewSymbolScreeningPeriodDomain(aScreeningSnapshot(historyDays, segmentCount), screeningNow, 0)
 }
 
-func dailyCandlesSince(firstOpen time.Time, quoteVolume decimal.Decimal) []contractkcandle.KCandleContract {
-	kCandles := []contractkcandle.KCandleContract{}
+func dailyCandlesSince(firstOpen time.Time, quoteVolume decimal.Decimal) []contractkcandle.ContractKCandle {
+	kCandles := []contractkcandle.ContractKCandle{}
 	for openTime := firstOpen; openTime.Before(lastFinishedDayEnd); openTime = openTime.Add(24 * time.Hour) {
-		kCandles = append(kCandles, contractkcandle.KCandleContract{OpenTime: openTime, QuoteVolume: quoteVolume})
+		kCandles = append(kCandles, contractkcandle.ContractKCandle{OpenTime: openTime, QuoteVolume: quoteVolume})
 	}
 
 	return kCandles
@@ -340,7 +340,7 @@ func TestSymbolScreeningBasicConditionInOrder(t *testing.T) {
 		name            string
 		symbol          string
 		listing         tradingsymbol.ContractSymbolListingVo
-		kCandles        []contractkcandle.KCandleContract
+		kCandles        []contractkcandle.ContractKCandle
 		expectedPassed  bool
 		expectedMessage string
 	}{

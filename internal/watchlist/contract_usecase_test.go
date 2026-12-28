@@ -27,7 +27,7 @@ func contractWatchlistAt(hour int, minute int) time.Time {
 type contractWatchlistUnderTest struct {
 	symbolUseCase        *tradingsymbol.ContractTradingSymbolUseCase
 	watchlistUseCase     *ContractWatchlistUseCase
-	candleRepository     *contractkcandle.MockKCandleContractRepository
+	candleRepository     *contractkcandle.MockContractKCandleRepository
 	symbolRepository     *tradingsymbol.MockContractTradingSymbolRepository
 	marketDataProxy      *contractkcandle.MockContractMarketDataProxy
 	lookupProxy          *tradingsymbol.MockContractSymbolLookupProxy
@@ -42,7 +42,7 @@ type contractWatchlistUnderTest struct {
 func newContractWatchlistUnderTest(t *testing.T) contractWatchlistUnderTest {
 	t.Helper()
 
-	candleRepository := contractkcandle.NewMockKCandleContractRepository(t)
+	candleRepository := contractkcandle.NewMockContractKCandleRepository(t)
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
 	marketDataProxy := contractkcandle.NewMockContractMarketDataProxy(t)
 	lookupProxy := tradingsymbol.NewMockContractSymbolLookupProxy(t)
@@ -57,7 +57,7 @@ func newContractWatchlistUnderTest(t *testing.T) contractWatchlistUnderTest {
 		statisticRepository, symbolRepository, statisticProxy,
 		contractmarketdata.NewMockContractPositionStatisticArchiveProxy(t), now, 1000)
 	ingestionUseCase := contractkcandle.NewContractKCandleIngestionUseCase(
-		candleRepository, contractkcandle.NewMockKCandleContractHistorySyncRunRepository(t), symbolRepository,
+		candleRepository, contractkcandle.NewMockContractKCandleHistorySyncRunRepository(t), symbolRepository,
 		marketDataProxy, now, testsupport.NeverSleeps(t),
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 		5, 24*time.Hour, positionStatisticUseCase, 2, "replica-under-test")
@@ -107,7 +107,7 @@ func TestContractApplicationCatchesAContractUpTheMomentItIsAdded(t *testing.T) {
 	underTest.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
 		tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Times(3)
 	underTest.candleRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT", 1).
-		Return([]contractkcandle.KCandleContract{}, nil).Once()
+		Return([]contractkcandle.ContractKCandle{}, nil).Once()
 	underTest.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
 		Return([]contractkcandle.ContractMarketKCandleVo{}, nil).Once()
 	// Its whole funding rate history, from its first settlement.
@@ -200,7 +200,7 @@ func TestContractApplicationSaysWhichSeriesCouldNotBeCaughtUpWhenAContractIsAdde
 	underTest.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
 		tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Times(3)
 	underTest.candleRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT", 1).
-		Return([]contractkcandle.KCandleContract{}, nil).Once()
+		Return([]contractkcandle.ContractKCandle{}, nil).Once()
 	underTest.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
 		Return([]contractkcandle.ContractMarketKCandleVo{}, nil).Once()
 	underTest.settlementRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT").
@@ -231,7 +231,7 @@ func (underTest contractWatchlistUnderTest) addingBitcoinCatchesTheOtherSeriesUp
 	underTest.symbolRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(nil).Once()
 	underTest.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
 		tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Times(3)
-	underTest.candleRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT", 1).Return([]contractkcandle.KCandleContract{}, nil).Once()
+	underTest.candleRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT", 1).Return([]contractkcandle.ContractKCandle{}, nil).Once()
 	underTest.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).Return([]contractkcandle.ContractMarketKCandleVo{}, nil).Once()
 	underTest.settlementRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT").
 		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).Once()
@@ -343,7 +343,7 @@ func TestRemovingAContractOnlyStopsFollowingIt(t *testing.T) {
 		contractmarketdata.NewMockContractPositionStatisticArchiveProxy(t), now, 1000)
 	watchlistUseCase := NewContractWatchlistUseCase(
 		tradingsymbol.NewContractTradingSymbolUseCase(symbolRepository,
-			contractkcandle.NewMockKCandleContractRepository(t),
+			contractkcandle.NewMockContractKCandleRepository(t),
 			tradingsymbol.NewMockContractSymbolLookupProxy(t), now),
 		nil, fundingRateUseCase, positionStatisticUseCase, nil)
 	symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").

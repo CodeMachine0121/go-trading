@@ -1121,13 +1121,13 @@ func summaryRangeOf(startTime string, endTime string) [2]time.Time {
 	return [2]time.Time{momentAt(startTime), momentAt(endTime)}
 }
 
-func contractCandlesAt(openTimes ...string) []contractkcandle.KCandleContract {
-	kCandleContracts := make([]contractkcandle.KCandleContract, 0, len(openTimes))
+func contractCandlesAt(openTimes ...string) []contractkcandle.ContractKCandle {
+	contractKCandles := make([]contractkcandle.ContractKCandle, 0, len(openTimes))
 	for _, openTime := range openTimes {
-		kCandleContracts = append(kCandleContracts, contractkcandle.KCandleContract{Symbol: "BTCUSDT", OpenTime: momentAt(openTime)})
+		contractKCandles = append(contractKCandles, contractkcandle.ContractKCandle{Symbol: "BTCUSDT", OpenTime: momentAt(openTime)})
 	}
 
-	return kCandleContracts
+	return contractKCandles
 }
 
 func momentsAt(moments ...string) []time.Time {

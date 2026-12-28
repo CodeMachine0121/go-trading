@@ -123,8 +123,8 @@ func contractReplayBarDuration(aggregationInterval string) time.Duration {
 	return time.Minute
 }
 
-func contractReplayCandles(aggregationInterval string, bars []contractReplayBar) []contractkcandle.KCandleContract {
-	kCandleContracts := make([]contractkcandle.KCandleContract, 0, len(bars))
+func contractReplayCandles(aggregationInterval string, bars []contractReplayBar) []contractkcandle.ContractKCandle {
+	contractKCandles := make([]contractkcandle.ContractKCandle, 0, len(bars))
 	for barIndex, bar := range bars {
 		high, low := bar.high, bar.low
 		if high == 0 {
@@ -151,7 +151,7 @@ func contractReplayCandles(aggregationInterval string, bars []contractReplayBar)
 			markClose = bar.close
 		}
 
-		kCandleContracts = append(kCandleContracts, contractkcandle.KCandleContract{
+		contractKCandles = append(contractKCandles, contractkcandle.ContractKCandle{
 			Symbol:    "BTCUSDT",
 			OpenTime:  contractReplayStart.Add(time.Duration(barIndex) * contractReplayBarDuration(aggregationInterval)),
 			Open:      decimal.NewFromFloat(open),
@@ -165,7 +165,7 @@ func contractReplayCandles(aggregationInterval string, bars []contractReplayBar)
 		})
 	}
 
-	return kCandleContracts
+	return contractKCandles
 }
 
 func contractSettlementAt(settlementTime time.Time, rate string, markPrice string) contractmarketdata.ContractFundingRateSettlement {

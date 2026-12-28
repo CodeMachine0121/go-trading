@@ -26,14 +26,14 @@ const symbolScreeningSettlementFreshness = 8 * time.Hour
 type SymbolScreeningMarketDataDomain struct {
 	symbol      string
 	listing     tradingsymbol.ContractSymbolListingVo
-	kCandles    []contractkcandle.KCandleContract
+	kCandles    []contractkcandle.ContractKCandle
 	replayInput backtest.ContractReplayInputDomain
 }
 
 func NewSymbolScreeningMarketDataDomain(
 	symbol string,
 	listing tradingsymbol.ContractSymbolListingVo,
-	kCandles []contractkcandle.KCandleContract,
+	kCandles []contractkcandle.ContractKCandle,
 	replayInput backtest.ContractReplayInputDomain,
 ) SymbolScreeningMarketDataDomain {
 	return SymbolScreeningMarketDataDomain{symbol: symbol, listing: listing, kCandles: kCandles, replayInput: replayInput}
@@ -144,15 +144,15 @@ func (keptDomain SymbolScreeningKeptKCandlesDomain) Fetched(
 // CompletedWith is the whole series: what was kept followed by what was fetched, which may be nothing.
 func (keptDomain SymbolScreeningKeptKCandlesDomain) CompletedWith(
 	fetched []SymbolScreeningKCandle,
-) []contractkcandle.KCandleContract {
-	kCandleContracts := make([]contractkcandle.KCandleContract, 0, len(keptDomain.kCandles)+len(fetched))
+) []contractkcandle.ContractKCandle {
+	contractKCandles := make([]contractkcandle.ContractKCandle, 0, len(keptDomain.kCandles)+len(fetched))
 	for _, kCandles := range [][]SymbolScreeningKCandle{keptDomain.kCandles, fetched} {
 		for _, kCandle := range kCandles {
-			kCandleContracts = append(kCandleContracts, kCandle.ToKCandleContract())
+			contractKCandles = append(contractKCandles, kCandle.ToContractKCandle())
 		}
 	}
 
-	return kCandleContracts
+	return contractKCandles
 }
 
 // SymbolScreeningKeptSettlementsDomain is what is already kept of the funding settlements a period needs. It is only built on

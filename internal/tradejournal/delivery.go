@@ -29,7 +29,7 @@ type Deps struct {
 	KCandles       kcandle.IKCandleRepository
 
 	ContractTradingSymbols         IContractTradingSymbolReader
-	ContractKCandles               contractkcandle.IKCandleContractRepository
+	ContractKCandles               contractkcandle.IContractKCandleRepository
 	ContractMaintenanceMarginTiers contractmarketdata.IContractMaintenanceMarginTierRepository
 	ContractFundingRateSettlements contractmarketdata.IContractFundingRateSettlementRepository
 

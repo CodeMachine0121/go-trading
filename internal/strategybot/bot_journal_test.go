@@ -622,9 +622,9 @@ func (journal *botJournal) contractMarket(
 	deps *strategybot.Deps, contractSymbols *tradingsymbol.MockContractTradingSymbolRepository,
 	fundingRates *contractmarketdata.MockContractFundingRateSettlementRepository,
 ) {
-	kCandles := contractkcandle.NewMockKCandleContractRepository(journal.t)
-	summaryDays := contractkcandle.NewMockKCandleContractSummaryDayRepository(journal.t)
-	candleAt := func(symbol string, openTime time.Time) contractkcandle.KCandleContract {
+	kCandles := contractkcandle.NewMockContractKCandleRepository(journal.t)
+	summaryDays := contractkcandle.NewMockContractKCandleSummaryDayRepository(journal.t)
+	candleAt := func(symbol string, openTime time.Time) contractkcandle.ContractKCandle {
 		candle := contractkcandletest.StoredAt(openTime)[0]
 		candle.Symbol, candle.Close = symbol, decimal.RequireFromString(journalSymbols[symbol])
 
@@ -632,10 +632,10 @@ func (journal *botJournal) contractMarket(
 	}
 	for symbol := range journalSymbols {
 		contractkcandletest.HoldingCandles(kCandles, summaryDays, symbol,
-			[]contractkcandle.KCandleContract{candleAt(symbol, at(8, 10)), candleAt(symbol, at(9, 10))})
+			[]contractkcandle.ContractKCandle{candleAt(symbol, at(8, 10)), candleAt(symbol, at(9, 10))})
 	}
 	kCandles.EXPECT().FindLatest(mock.Anything, mock.Anything, 1).RunAndReturn(
-		func(_ context.Context, symbol string, _ int) ([]contractkcandle.KCandleContract, error) {
+		func(_ context.Context, symbol string, _ int) ([]contractkcandle.ContractKCandle, error) {
 			journal.writeAside(symbol, "read newest contract candle")
 			if failure := journal.failures["read newest candle of "+symbol]; failure != nil {
 				return nil, failure
@@ -645,7 +645,7 @@ func (journal *botJournal) contractMarket(
 				return nil, nil
 			}
 
-			return []contractkcandle.KCandleContract{candleAt(symbol, openTime)}, nil
+			return []contractkcandle.ContractKCandle{candleAt(symbol, openTime)}, nil
 		}).Maybe()
 	fundingRates.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Maybe()
 	fundingRates.EXPECT().FindLatestBefore(mock.Anything, mock.Anything, mock.Anything).
@@ -664,7 +664,7 @@ func (journal *botJournal) contractMarket(
 	deps.ContractKCandles, deps.ContractKCandleSummaryDays, deps.ContractScripts = kCandles, summaryDays, scripts
 	deps.ContractFundingRateSettlements, deps.ContractPositionStatistics = fundingRates, statistics
 	deps.ContractOrderFlow = contractorderflowtest.NoOrderFlow(journal.t)
-	deps.ContractKCandleUseCase = contractkcandle.NewKCandleContractUseCase(
+	deps.ContractKCandleUseCase = contractkcandle.NewContractKCandleUseCase(
 		kCandles, summaryDays, contractSymbols, deps.Now, deps.Markets, queryMaxResults, nil)
 }
 

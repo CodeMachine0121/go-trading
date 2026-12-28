@@ -31,7 +31,7 @@ type contractTradeJournalUseCaseUnderTest struct {
 	contractTradingSymbolRepository         *tradingsymbol.MockContractTradingSymbolRepository
 	contractMaintenanceMarginTierRepository *contractmarketdata.MockContractMaintenanceMarginTierRepository
 	contractFundingRateSettlementRepository *contractmarketdata.MockContractFundingRateSettlementRepository
-	kCandleContractRepository               *contractkcandle.MockKCandleContractRepository
+	contractKCandleRepository               *contractkcandle.MockContractKCandleRepository
 	strategyBotRepository                   *strategybot.MockStrategyBotRepository
 	strategyBotRunRecordRepository          *strategybot.MockStrategyBotRunRecordRepository
 }
@@ -45,7 +45,7 @@ func newContractTradeJournalUseCaseUnderTest(t *testing.T) contractTradeJournalU
 		contractTradingSymbolRepository:         tradingsymbol.NewMockContractTradingSymbolRepository(t),
 		contractMaintenanceMarginTierRepository: contractmarketdata.NewMockContractMaintenanceMarginTierRepository(t),
 		contractFundingRateSettlementRepository: contractmarketdata.NewMockContractFundingRateSettlementRepository(t),
-		kCandleContractRepository:               contractkcandle.NewMockKCandleContractRepository(t),
+		contractKCandleRepository:               contractkcandle.NewMockContractKCandleRepository(t),
 		strategyBotRepository:                   strategybot.NewMockStrategyBotRepository(t),
 		strategyBotRunRecordRepository:          strategybot.NewMockStrategyBotRunRecordRepository(t),
 	}
@@ -59,7 +59,7 @@ func newContractTradeJournalUseCaseUnderTest(t *testing.T) contractTradeJournalU
 		ContractTradingSymbols:         fixture.contractTradingSymbolRepository,
 		ContractMaintenanceMarginTiers: fixture.contractMaintenanceMarginTierRepository,
 		ContractFundingRateSettlements: fixture.contractFundingRateSettlementRepository,
-		ContractKCandles:               fixture.kCandleContractRepository,
+		ContractKCandles:               fixture.contractKCandleRepository,
 		Now:                            now,
 		JournalLinks: NewTradeJournalLinkUseCase(user.NewMockOpaqueIdentifierProxy(t),
 			fixture.strategyBotRunRecordRepository, fixture.strategyBotRepository, "https://console.example"),
@@ -76,9 +76,9 @@ func (fixture contractTradeJournalUseCaseUnderTest) quietMarket() {
 		RunAndReturn(registeredContracts).Maybe()
 	fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(mock.Anything, mock.Anything).
 		Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).Maybe()
-	fixture.kCandleContractRepository.EXPECT().FindLatestBySymbols(mock.Anything, mock.Anything).
-		Return([]contractkcandle.KCandleContract{}, nil).Maybe()
-	fixture.kCandleContractRepository.EXPECT().FindPriceExtremesInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+	fixture.contractKCandleRepository.EXPECT().FindLatestBySymbols(mock.Anything, mock.Anything).
+		Return([]contractkcandle.ContractKCandle{}, nil).Maybe()
+	fixture.contractKCandleRepository.EXPECT().FindPriceExtremesInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		Return(kcandle.PriceExtremesVo{}, nil).Maybe()
 	fixture.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
 		Return([]contractmarketdata.ContractMaintenanceMarginTier{}, nil).Maybe()
@@ -568,9 +568,9 @@ func TestContractTradeJournalUseCaseGetTrade(t *testing.T) {
 				Symbol: "BTCUSDT", SettlementTime: time.Date(2026, 9, 25, 16, 0, 0, 0, time.UTC),
 				FundingRate: decimal.RequireFromString("0.0001"), MarkPrice: percentage("100000"),
 			}}, nil).Once()
-		fixture.kCandleContractRepository.EXPECT().FindLatestBySymbols(mock.Anything, []string{"BTCUSDT"}).
-			Return([]contractkcandle.KCandleContract{{Symbol: "BTCUSDT", Close: decimal.RequireFromString("98500")}}, nil).Once()
-		fixture.kCandleContractRepository.EXPECT().FindPriceExtremesInRange(mock.Anything, "BTCUSDT", journalEntryAt, journalMoment).
+		fixture.contractKCandleRepository.EXPECT().FindLatestBySymbols(mock.Anything, []string{"BTCUSDT"}).
+			Return([]contractkcandle.ContractKCandle{{Symbol: "BTCUSDT", Close: decimal.RequireFromString("98500")}}, nil).Once()
+		fixture.contractKCandleRepository.EXPECT().FindPriceExtremesInRange(mock.Anything, "BTCUSDT", journalEntryAt, journalMoment).
 			Return(kcandle.PriceExtremesVo{HighestPrice: decimal.RequireFromString("100960"), LowestPrice: decimal.RequireFromString("97110"), Has: true}, nil).
 			Once()
 		fixture.contractTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(27)).Return(stored, nil).Once()
@@ -593,8 +593,8 @@ func TestContractTradeJournalUseCaseGetTrade(t *testing.T) {
 		fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(mock.Anything, mock.Anything).Return(nil, errStorageDown).Once()
 		fixture.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
 		fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(mock.Anything, mock.Anything).Return(nil, errStorageDown).Once()
-		fixture.kCandleContractRepository.EXPECT().FindLatestBySymbols(mock.Anything, mock.Anything).Return(nil, errStorageDown).Once()
-		fixture.kCandleContractRepository.EXPECT().FindPriceExtremesInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		fixture.contractKCandleRepository.EXPECT().FindLatestBySymbols(mock.Anything, mock.Anything).Return(nil, errStorageDown).Once()
+		fixture.contractKCandleRepository.EXPECT().FindPriceExtremesInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(kcandle.PriceExtremesVo{}, errStorageDown).Once()
 		fixture.contractTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(27)).Return(aStoredOpenTrade(), nil).Once()
 
@@ -974,8 +974,8 @@ func TestContractTradeJournalUseCaseReadsMarketFactsOncePerPage(t *testing.T) {
 					{Symbol: "BTCUSDT", StartTime: journalEntryAt.Add(-10 * time.Hour), EndTime: journalMoment},
 					{Symbol: "ETHUSDT", StartTime: journalEntryAt, EndTime: closedAt},
 				}).Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).Once()
-				fixture.kCandleContractRepository.EXPECT().FindLatestBySymbols(mock.Anything, []string{"BTCUSDT"}).
-					Return([]contractkcandle.KCandleContract{{Symbol: "BTCUSDT", Close: decimal.RequireFromString("98500")}}, nil).Once()
+				fixture.contractKCandleRepository.EXPECT().FindLatestBySymbols(mock.Anything, []string{"BTCUSDT"}).
+					Return([]contractkcandle.ContractKCandle{{Symbol: "BTCUSDT", Close: decimal.RequireFromString("98500")}}, nil).Once()
 			},
 			verify: func(t *testing.T, page ContractTradeRecordPageDto) {
 				require.Len(t, page.Trades, 3)
@@ -1006,7 +1006,7 @@ func TestContractTradeJournalUseCaseReadsMarketFactsOncePerPage(t *testing.T) {
 				fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(mock.Anything, mock.Anything).Return(nil, errStorageDown).Once()
 				fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(mock.Anything, mock.Anything).
 					Return(nil, errStorageDown).Once()
-				fixture.kCandleContractRepository.EXPECT().FindLatestBySymbols(mock.Anything, mock.Anything).Return(nil, errStorageDown).Once()
+				fixture.contractKCandleRepository.EXPECT().FindLatestBySymbols(mock.Anything, mock.Anything).Return(nil, errStorageDown).Once()
 			},
 			verify: func(t *testing.T, page ContractTradeRecordPageDto) {
 				require.Len(t, page.Trades, 2)
@@ -1172,7 +1172,7 @@ func TestContractTradeJournalUseCaseAddsSeveralFillsAtOnce(t *testing.T) {
 			}
 			// The excursion is read only by the detail, so it counts how many times the detail was worked out.
 			if testCase.expectedSaves > 0 {
-				fixture.kCandleContractRepository.EXPECT().FindPriceExtremesInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+				fixture.contractKCandleRepository.EXPECT().FindPriceExtremesInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 					Return(kcandle.PriceExtremesVo{}, nil).Times(testCase.expectedSaves)
 			}
 			fixture.quietMarket()

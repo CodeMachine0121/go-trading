@@ -110,15 +110,15 @@ func (contractBacktestDomain ContractBacktestDomain) SourceCandleLimit() int {
 
 // SelectInput merges contract K candles into finished bars, earliest first, returning the alignment for funding and positioning; fewer than two bars is refused.
 func (contractBacktestDomain ContractBacktestDomain) SelectInput(
-	kCandleContracts []contractkcandle.KCandleContract,
+	contractKCandles []contractkcandle.ContractKCandle,
 ) (indicator.ContractKCandleAlignmentDomain, error) {
-	mergedBuckets := contractkcandle.NewKCandleContractSeriesDomain(
+	mergedBuckets := contractkcandle.NewContractKCandleSeriesDomain(
 		contractBacktestDomain.backtest.symbol,
 		contractBacktestDomain.backtest.interval,
-		kCandleContracts,
+		contractKCandles,
 	).ToDto().KCandles
 
-	finishedBuckets := make([]contractkcandle.KCandleContractDto, 0, len(mergedBuckets))
+	finishedBuckets := make([]contractkcandle.ContractKCandleDto, 0, len(mergedBuckets))
 	for _, bucket := range mergedBuckets {
 		if bucket.OpenTime.Before(contractBacktestDomain.backtest.readCutoff) {
 			finishedBuckets = append(finishedBuckets, bucket)
@@ -140,12 +140,12 @@ func (contractBacktestDomain ContractBacktestDomain) SelectInput(
 
 // FinishedAlignmentAt merges the read contract K candles into another interval, keeping only finished buckets.
 func (contractBacktestDomain ContractBacktestDomain) FinishedAlignmentAt(
-	interval market.AggregationIntervalDomain, kCandleContracts []contractkcandle.KCandleContract,
+	interval market.AggregationIntervalDomain, contractKCandles []contractkcandle.ContractKCandle,
 ) (indicator.ContractKCandleAlignmentDomain, bool) {
-	mergedBuckets := contractkcandle.NewKCandleContractSeriesDomain(
-		contractBacktestDomain.backtest.symbol, interval, kCandleContracts).ToDto().KCandles
+	mergedBuckets := contractkcandle.NewContractKCandleSeriesDomain(
+		contractBacktestDomain.backtest.symbol, interval, contractKCandles).ToDto().KCandles
 
-	finishedBuckets := make([]contractkcandle.KCandleContractDto, 0, len(mergedBuckets))
+	finishedBuckets := make([]contractkcandle.ContractKCandleDto, 0, len(mergedBuckets))
 	for _, bucket := range mergedBuckets {
 		if contractBacktestDomain.backtest.isFinishedBy(interval, bucket.OpenTime) {
 			finishedBuckets = append(finishedBuckets, bucket)
@@ -159,12 +159,12 @@ func (contractBacktestDomain ContractBacktestDomain) FinishedAlignmentAt(
 	return indicator.NewContractKCandleAlignmentDomain(interval, finishedBuckets), true
 }
 
-func (contractBacktestDomain ContractBacktestDomain) tradeStartIndex(buckets []contractkcandle.KCandleContractDto) int {
+func (contractBacktestDomain ContractBacktestDomain) tradeStartIndex(buckets []contractkcandle.ContractKCandleDto) int {
 	return contractBacktestDomain.backtest.tradeStartIndex(contractBacktestDomain.openTimesOf(buckets))
 }
 
 // splitIndexOf returns the full length for an unsplit replay.
-func (contractBacktestDomain ContractBacktestDomain) splitIndexOf(tradedBuckets []contractkcandle.KCandleContractDto) (int, error) {
+func (contractBacktestDomain ContractBacktestDomain) splitIndexOf(tradedBuckets []contractkcandle.ContractKCandleDto) (int, error) {
 	if !contractBacktestDomain.backtest.segments.IsSplit() {
 		return len(tradedBuckets), nil
 	}
@@ -172,7 +172,7 @@ func (contractBacktestDomain ContractBacktestDomain) splitIndexOf(tradedBuckets 
 	return contractBacktestDomain.backtest.segments.SplitIndex(contractBacktestDomain.openTimesOf(tradedBuckets))
 }
 
-func (contractBacktestDomain ContractBacktestDomain) openTimesOf(buckets []contractkcandle.KCandleContractDto) []time.Time {
+func (contractBacktestDomain ContractBacktestDomain) openTimesOf(buckets []contractkcandle.ContractKCandleDto) []time.Time {
 	openTimes := make([]time.Time, 0, len(buckets))
 	for _, bucket := range buckets {
 		openTimes = append(openTimes, bucket.OpenTime.UTC())
@@ -201,7 +201,7 @@ func (contractBacktestDomain ContractBacktestDomain) ReplayOver(
 	conflictedFlags = conflictedFlags[tradeStartIndex:]
 
 	replayed := func(
-		partBuckets []contractkcandle.KCandleContractDto, partSignals []position.SignalDomain, partConflictedFlags []bool,
+		partBuckets []contractkcandle.ContractKCandleDto, partSignals []position.SignalDomain, partConflictedFlags []bool,
 	) ContractBacktestResultDto {
 		resultDto := NewContractBacktestSimulationDomain(
 			contractBacktestDomain, partBuckets, partSignals, settlements).ToDto()

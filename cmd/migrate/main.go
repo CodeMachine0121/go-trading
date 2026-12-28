@@ -84,7 +84,7 @@ func main() {
 
 		contractTradingSymbolUseCase := tradingsymbol.NewContractTradingSymbolUseCase(
 			postgres.NewContractTradingSymbolRepository(database),
-			postgres.NewKCandleContractRepository(database),
+			postgres.NewContractKCandleRepository(database),
 			nil,
 			currentTime,
 		)

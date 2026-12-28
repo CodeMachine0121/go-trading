@@ -19,8 +19,8 @@ func reportedSummaryFigure(text string) decimal.NullDecimal {
 	return decimal.NewNullDecimal(decimal.RequireFromString(text))
 }
 
-func contractMinute(hour int, minute int, withIndex bool) KCandleContract {
-	kCandle := KCandleContract{
+func contractMinute(hour int, minute int, withIndex bool) ContractKCandle {
+	kCandle := ContractKCandle{
 		Symbol: "BTCUSDT", OpenTime: summaryDay.Add(time.Duration(hour)*time.Hour + time.Duration(minute)*time.Minute),
 		Open: summaryFigure("100"), High: summaryFigure("110"), Low: summaryFigure("90"), Close: summaryFigure("105"),
 		Volume: summaryFigure("1"), TradeCount: 7,
@@ -37,9 +37,9 @@ func contractMinute(hour int, minute int, withIndex bool) KCandleContract {
 }
 
 func TestContractDayWithOneMinuteMissingTheIndexHasNoIndexForThatDay(t *testing.T) {
-	minutes := []KCandleContract{contractMinute(3, 0, true), contractMinute(3, 1, false), contractMinute(4, 0, true)}
+	minutes := []ContractKCandle{contractMinute(3, 0, true), contractMinute(3, 1, false), contractMinute(4, 0, true)}
 
-	summaryDayEntity := NewKCandleContractSummaryDayDomain("BTCUSDT", summaryDay, 2, minutes).ToEntity()
+	summaryDayEntity := NewContractKCandleSummaryDayDomain("BTCUSDT", summaryDay, 2, minutes).ToEntity()
 
 	assert.True(t, summaryDayEntity.Summarized)
 	assert.Equal(t, int64(2), summaryDayEntity.Revision)
@@ -60,8 +60,8 @@ func TestContractDayWithOneMinuteMissingTheIndexHasNoIndexForThatDay(t *testing.
 	}
 }
 
-func everyFigureContractMinute() KCandleContract {
-	return KCandleContract{
+func everyFigureContractMinute() ContractKCandle {
+	return ContractKCandle{
 		Symbol: "BTCUSDT", OpenTime: summaryDay.Add(5 * time.Hour),
 		Open: summaryFigure("1"), High: summaryFigure("2"), Low: summaryFigure("3"), Close: summaryFigure("4"),
 		Volume: summaryFigure("5"), QuoteVolume: summaryFigure("6"),
@@ -77,12 +77,12 @@ func everyFigureContractMinute() KCandleContract {
 func TestSummaryOfASingleContractMinuteCarriesEveryFigure(t *testing.T) {
 	minute := everyFigureContractMinute()
 
-	summaryDayEntity := NewKCandleContractSummaryDayDomain(
-		"BTCUSDT", summaryDay, 0, []KCandleContract{minute}).ToEntity()
+	summaryDayEntity := NewContractKCandleSummaryDayDomain(
+		"BTCUSDT", summaryDay, 0, []ContractKCandle{minute}).ToEntity()
 
 	require.Len(t, summaryDayEntity.Summaries, 2)
 	for _, summary := range summaryDayEntity.Summaries {
-		roundTripped := summary.ToKCandleContract()
+		roundTripped := summary.ToContractKCandle()
 		roundTripped.OpenTime = minute.OpenTime
 		assert.Equal(t, minute.ToDto(), roundTripped.ToDto(), summary.Interval)
 	}

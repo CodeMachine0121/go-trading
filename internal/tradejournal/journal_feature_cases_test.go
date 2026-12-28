@@ -543,7 +543,7 @@ func repliesWithAReplay(book *tradeBook) {
 		book.spotCandles = append(book.spotCandles, kcandle.KCandle{
 			Symbol: "BTCUSDT", OpenTime: openTime, Open: at, High: at, Low: at, Close: at, Volume: money("1"),
 		})
-		book.contractCandles = append(book.contractCandles, contractkcandle.KCandleContract{
+		book.contractCandles = append(book.contractCandles, contractkcandle.ContractKCandle{
 			Symbol: "BTCUSDT", OpenTime: openTime, Open: at, High: at, Low: at, Close: at, MarkOpen: at, MarkHigh: at, MarkLow: at, MarkClose: at,
 		})
 	}

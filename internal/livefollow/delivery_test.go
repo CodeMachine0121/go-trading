@@ -485,7 +485,7 @@ func TestStoppingTheFeatureEndsBothKindsOfFollow(t *testing.T) {
 	contract, _ := oneContractFeed(t)
 	spotUpdates, spotError := spot.useCase.WatchKCandles(t.Context(), "BTCUSDT")
 	require.NoError(t, spotError)
-	contractUpdates, contractError := contract.useCase.WatchKCandleContracts(t.Context(), "BTCUSDT")
+	contractUpdates, contractError := contract.useCase.WatchContractKCandles(t.Context(), "BTCUSDT")
 	require.NoError(t, contractError)
 
 	Feature{

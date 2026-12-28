@@ -60,8 +60,8 @@ func (symbolScreeningKCandle SymbolScreeningKCandle) TableName() string {
 	return "SymbolScreeningKCandles"
 }
 
-func (symbolScreeningKCandle SymbolScreeningKCandle) ToKCandleContract() contractkcandle.KCandleContract {
-	return contractkcandle.KCandleContract{
+func (symbolScreeningKCandle SymbolScreeningKCandle) ToContractKCandle() contractkcandle.ContractKCandle {
+	return contractkcandle.ContractKCandle{
 		Symbol:              symbolScreeningKCandle.Symbol,
 		OpenTime:            symbolScreeningKCandle.OpenTime.UTC(),
 		Open:                symbolScreeningKCandle.Open,

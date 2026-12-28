@@ -43,8 +43,8 @@ func newChartDrawingAssistantQueriesUnderTest(t *testing.T) chartDrawingAssistan
 		chartDrawingBoardRepository,
 		kcandle.NewKCandleUseCase(kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(t),
 			tradingSymbolRepository, tradingSymbolRepository, now, marketCatalog, queryMaxResults, nil),
-		contractkcandle.NewKCandleContractUseCase(contractkcandle.NewMockKCandleContractRepository(t),
-			contractkcandle.NewMockKCandleContractSummaryDayRepository(t),
+		contractkcandle.NewContractKCandleUseCase(contractkcandle.NewMockContractKCandleRepository(t),
+			contractkcandle.NewMockContractKCandleSummaryDayRepository(t),
 			tradingsymbol.NewMockContractTradingSymbolRepository(t), now, marketCatalog, queryMaxResults, nil),
 		assistantDrawingLimits)
 

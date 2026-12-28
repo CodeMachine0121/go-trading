@@ -112,7 +112,7 @@ func TestContractPositionExitOnTakesTheFirstExitTheBarReaches(t *testing.T) {
 			}
 
 			closedTrade, isClosed := heldContractPosition(t, testCase.direction, exitPrices).ExitOn(
-				contractkcandle.KCandleContractDto{
+				contractkcandle.ContractKCandleDto{
 					Open:     decimal.RequireFromString(testCase.bar.open),
 					High:     decimal.RequireFromString(testCase.bar.high),
 					Low:      decimal.RequireFromString(testCase.bar.low),
@@ -139,7 +139,7 @@ func TestAContractLongWithoutLeverageIsNeverLiquidated(t *testing.T) {
 		contractmarketdata.ContractMaintenanceMarginTierVo{})
 	require.True(t, unborrowed.LiquidationPrice().IsZero())
 
-	_, isClosed := unborrowed.ExitOn(contractkcandle.KCandleContractDto{}, time.Now())
+	_, isClosed := unborrowed.ExitOn(contractkcandle.ContractKCandleDto{}, time.Now())
 
 	assert.False(t, isClosed)
 }

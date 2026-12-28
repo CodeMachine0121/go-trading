@@ -6,16 +6,16 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
-// KCandleContractSummarizedSeriesReader is the reader of the contract K candles.
-type KCandleContractSummarizedSeriesReader = kcandle.SummarizedSeriesReader[KCandleContract, KCandleContractSummaryDay]
+// ContractKCandleSummarizedSeriesReader is the reader of the contract K candles.
+type ContractKCandleSummarizedSeriesReader = kcandle.SummarizedSeriesReader[ContractKCandle, ContractKCandleSummaryDay]
 
-func NewKCandleContractSummarizedSeriesReader(
-	kCandleContractRepository IKCandleContractRepository,
-	summaryDayRepository IKCandleContractSummaryDayRepository,
-	summaryFlight *kcandle.KCandleSummaryFlight[KCandleContractSummaryDay],
-) KCandleContractSummarizedSeriesReader {
-	return kcandle.NewSummarizedSeriesReader(kCandleContractRepository, summaryDayRepository,
-		func(symbol string, day time.Time, revision int64, minutes []KCandleContract) KCandleContractSummaryDay {
-			return NewKCandleContractSummaryDayDomain(symbol, day, revision, minutes).ToEntity()
+func NewContractKCandleSummarizedSeriesReader(
+	contractKCandleRepository IContractKCandleRepository,
+	summaryDayRepository IContractKCandleSummaryDayRepository,
+	summaryFlight *kcandle.KCandleSummaryFlight[ContractKCandleSummaryDay],
+) ContractKCandleSummarizedSeriesReader {
+	return kcandle.NewSummarizedSeriesReader(contractKCandleRepository, summaryDayRepository,
+		func(symbol string, day time.Time, revision int64, minutes []ContractKCandle) ContractKCandleSummaryDay {
+			return NewContractKCandleSummaryDayDomain(symbol, day, revision, minutes).ToEntity()
 		}, summaryFlight)
 }

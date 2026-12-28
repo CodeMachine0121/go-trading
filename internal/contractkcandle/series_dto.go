@@ -1,8 +1,8 @@
 package contractkcandle
 
-// KCandleContractSeriesDto is not stored; candles are earliest first.
-type KCandleContractSeriesDto struct {
+// ContractKCandleSeriesDto is not stored; candles are earliest first.
+type ContractKCandleSeriesDto struct {
 	Symbol   string               `json:"symbol"`
 	Interval string               `json:"interval"`
-	KCandles []KCandleContractDto `json:"kCandles"`
+	KCandles []ContractKCandleDto `json:"kCandles"`
 }

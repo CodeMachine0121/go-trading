@@ -21,10 +21,10 @@ func present(value string) decimal.NullDecimal {
 }
 
 // minuteOfContract derives every figure from one level so a merge picking the wrong candle shows the wrong number.
-func minuteOfContract(minute int, level int64) KCandleContract {
+func minuteOfContract(minute int, level int64) ContractKCandle {
 	price := decimal.NewFromInt(level)
 
-	return KCandleContract{
+	return ContractKCandle{
 		Symbol: "BTCUSDT", OpenTime: seriesMinute(minute),
 		Open: price, High: price.Add(decimal.NewFromInt(1)), Low: price.Sub(decimal.NewFromInt(1)), Close: price,
 		Volume: decimal.NewFromInt(2), QuoteVolume: decimal.NewFromInt(200),
@@ -47,16 +47,16 @@ func fiveMinutes(t *testing.T) market.AggregationIntervalDomain {
 	return interval
 }
 
-func TestKCandleContractSeriesDomainMergesABucketIntoOneCandle(t *testing.T) {
+func TestContractKCandleSeriesDomainMergesABucketIntoOneCandle(t *testing.T) {
 	// Handed over out of order: the merge reads open time, not arrival.
-	kCandles := []KCandleContract{
+	kCandles := []ContractKCandle{
 		minuteOfContract(2, 110), minuteOfContract(0, 100), minuteOfContract(4, 104),
 		minuteOfContract(1, 120), minuteOfContract(3, 90),
 	}
 	kCandles[1].PremiumIndexLow = present("-0.0009")
 	kCandles[3].MarkHigh = decimal.RequireFromString("125")
 
-	series := NewKCandleContractSeriesDomain("BTCUSDT", fiveMinutes(t), kCandles).ToDto()
+	series := NewContractKCandleSeriesDomain("BTCUSDT", fiveMinutes(t), kCandles).ToDto()
 
 	assert.Equal(t, "BTCUSDT", series.Symbol)
 	assert.Equal(t, "5m", series.Interval)
@@ -86,7 +86,7 @@ func TestKCandleContractSeriesDomainMergesABucketIntoOneCandle(t *testing.T) {
 	assert.True(t, decimal.RequireFromString("0.0001").Equal(merged.PremiumIndexClose.Decimal))
 }
 
-func TestKCandleContractSeriesDomainLeavesALineOutOfABucketThatLacksItAnywhere(t *testing.T) {
+func TestContractKCandleSeriesDomainLeavesALineOutOfABucketThatLacksItAnywhere(t *testing.T) {
 	testCases := []struct {
 		name        string
 		lackingAt   int
@@ -100,7 +100,7 @@ func TestKCandleContractSeriesDomainLeavesALineOutOfABucketThatLacksItAnywhere(t
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			kCandles := []KCandleContract{}
+			kCandles := []ContractKCandle{}
 			for minute := range 5 {
 				kCandles = append(kCandles, minuteOfContract(minute, 100))
 			}
@@ -111,7 +111,7 @@ func TestKCandleContractSeriesDomainLeavesALineOutOfABucketThatLacksItAnywhere(t
 				kCandles[testCase.lackingAt].PremiumIndexClose = decimal.NullDecimal{}
 			}
 
-			merged := NewKCandleContractSeriesDomain("BTCUSDT", fiveMinutes(t), kCandles).ToDto().KCandles[0]
+			merged := NewContractKCandleSeriesDomain("BTCUSDT", fiveMinutes(t), kCandles).ToDto().KCandles[0]
 
 			assert.Equal(t, !testCase.lackIndex, merged.IndexOpen.Valid)
 			assert.Equal(t, !testCase.lackIndex, merged.IndexHigh.Valid)
@@ -124,12 +124,12 @@ func TestKCandleContractSeriesDomainLeavesALineOutOfABucketThatLacksItAnywhere(t
 	}
 }
 
-func TestKCandleContractSeriesDomainProducesNothingForAnEmptyBucket(t *testing.T) {
-	kCandles := []KCandleContract{
+func TestContractKCandleSeriesDomainProducesNothingForAnEmptyBucket(t *testing.T) {
+	kCandles := []ContractKCandle{
 		minuteOfContract(0, 100), minuteOfContract(11, 110), minuteOfContract(1, 101),
 	}
 
-	series := NewKCandleContractSeriesDomain("BTCUSDT", fiveMinutes(t), kCandles).ToDto()
+	series := NewContractKCandleSeriesDomain("BTCUSDT", fiveMinutes(t), kCandles).ToDto()
 
 	require.Len(t, series.KCandles, 2)
 	assert.Equal(t, seriesMinute(0), series.KCandles[0].OpenTime)
@@ -137,8 +137,8 @@ func TestKCandleContractSeriesDomainProducesNothingForAnEmptyBucket(t *testing.T
 	assert.Equal(t, int64(14), series.KCandles[0].TradeCount)
 }
 
-func TestKCandleContractSeriesDomainOfNothingIsAnEmptySeries(t *testing.T) {
-	series := NewKCandleContractSeriesDomain("BTCUSDT", fiveMinutes(t), nil).ToDto()
+func TestContractKCandleSeriesDomainOfNothingIsAnEmptySeries(t *testing.T) {
+	series := NewContractKCandleSeriesDomain("BTCUSDT", fiveMinutes(t), nil).ToDto()
 
 	assert.Empty(t, series.KCandles)
 	assert.NotNil(t, series.KCandles)
@@ -154,7 +154,7 @@ func TestKCandleSeriesQueryDomainCutsContractCandlesIntoTheBucketsItChose(t *tes
 	}, roundTheClock, 1000)
 	require.NoError(t, queryError)
 
-	series := NewKCandleContractSeriesDomain(seriesQuery.RangeQuery().Symbol(), seriesQuery.Interval(), []KCandleContract{
+	series := NewContractKCandleSeriesDomain(seriesQuery.RangeQuery().Symbol(), seriesQuery.Interval(), []ContractKCandle{
 		minuteOfContract(0, 100), minuteOfContract(20, 120),
 	}).ToDto()
 

@@ -267,12 +267,12 @@ func (indicatorCalculationDomain IndicatorCalculationDomain) SelectInputCandles(
 
 // SelectContractInput applies SelectInputCandles' rules to contract candles, returning an alignment still to be completed with funding and positioning.
 func (indicatorCalculationDomain IndicatorCalculationDomain) SelectContractInput(
-	newestFirstKCandleContracts []contractkcandle.KCandleContract,
+	newestFirstContractKCandles []contractkcandle.ContractKCandle,
 ) (ContractKCandleAlignmentDomain, error) {
-	buckets := contractkcandle.NewKCandleContractSeriesDomain(
+	buckets := contractkcandle.NewContractKCandleSeriesDomain(
 		indicatorCalculationDomain.symbol,
 		indicatorCalculationDomain.interval,
-		newestFirstKCandleContracts,
+		newestFirstContractKCandles,
 	).ToDto().KCandles
 
 	usedCandleCount, coverageError := indicatorCalculationDomain.usableBucketCount(len(buckets))

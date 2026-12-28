@@ -30,7 +30,7 @@ type interruptedWorkUnderTest struct {
 	replicaHeartbeatRepository    *replica.MockReplicaHeartbeatRepository
 	conversationRepository        *assistant.MockConversationRepository
 	historySyncRunRepository      *kcandle.MockKCandleHistorySyncRunRepository
-	contractHistorySyncRepository *contractkcandle.MockKCandleContractHistorySyncRunRepository
+	contractHistorySyncRepository *contractkcandle.MockContractKCandleHistorySyncRunRepository
 	backtestRunRepository         *backtest.MockBacktestRunRepository
 	screeningRunRepository        *symbolscreening.MockSymbolScreeningRunRepository
 	screeningCandidateRepository  *symbolscreening.MockSymbolScreeningCandidateRepository
@@ -40,7 +40,7 @@ func newInterruptedWorkUnderTest(t *testing.T) interruptedWorkUnderTest {
 	replicaHeartbeatRepository := replica.NewMockReplicaHeartbeatRepository(t)
 	conversationRepository := assistant.NewMockConversationRepository(t)
 	historySyncRunRepository := kcandle.NewMockKCandleHistorySyncRunRepository(t)
-	contractHistorySyncRepository := contractkcandle.NewMockKCandleContractHistorySyncRunRepository(t)
+	contractHistorySyncRepository := contractkcandle.NewMockContractKCandleHistorySyncRunRepository(t)
 	backtestRunRepository := backtest.NewMockBacktestRunRepository(t)
 	screeningRunRepository := symbolscreening.NewMockSymbolScreeningRunRepository(t)
 	screeningCandidateRepository := symbolscreening.NewMockSymbolScreeningCandidateRepository(t)
@@ -60,7 +60,7 @@ func newInterruptedWorkUnderTest(t *testing.T) interruptedWorkUnderTest {
 			kcandle.NewKCandleIngestionUseCase(kcandle.NewMockKCandleRepository(t), historySyncRunRepository,
 				tradingsymbol.NewMockTradingSymbolRepository(t), kcandle.NewMockMarketDataProxy(t), now, testsupport.NeverSleeps(t),
 				catalog, 5, 24*time.Hour, 2, thisSweepingReplica),
-			contractkcandle.NewContractKCandleIngestionUseCase(contractkcandle.NewMockKCandleContractRepository(t),
+			contractkcandle.NewContractKCandleIngestionUseCase(contractkcandle.NewMockContractKCandleRepository(t),
 				contractHistorySyncRepository, tradingsymbol.NewMockContractTradingSymbolRepository(t),
 				contractkcandle.NewMockContractMarketDataProxy(t), now, testsupport.NeverSleeps(t), catalog, 5, 24*time.Hour, nil, 2,
 				thisSweepingReplica),

@@ -26,9 +26,9 @@ type repositories struct {
 	conversation                         *postgres.ConversationRepository
 	jobLeadershipLease                   *postgres.JobLeadershipLeaseRepository
 	kCandle                              *postgres.KCandleRepository
-	kCandleContract                      *postgres.KCandleContractRepository
-	kCandleContractHistorySyncRun        *postgres.KCandleContractHistorySyncRunRepository
-	kCandleContractSummaryDay            *postgres.KCandleContractSummaryDayRepository
+	contractKCandle                      *postgres.ContractKCandleRepository
+	contractKCandleHistorySyncRun        *postgres.ContractKCandleHistorySyncRunRepository
+	contractKCandleSummaryDay            *postgres.ContractKCandleSummaryDayRepository
 	kCandleHistorySyncRun                *postgres.KCandleHistorySyncRunRepository
 	kCandleSummaryDay                    *postgres.KCandleSummaryDayRepository
 	liveKCandleSnapshot                  *postgres.LiveKCandleSnapshotRepository
@@ -74,9 +74,9 @@ func newRepositories(database *gorm.DB) repositories {
 		conversation:                         postgres.NewConversationRepository(database),
 		jobLeadershipLease:                   postgres.NewJobLeadershipLeaseRepository(database),
 		kCandle:                              postgres.NewKCandleRepository(database),
-		kCandleContract:                      postgres.NewKCandleContractRepository(database),
-		kCandleContractHistorySyncRun:        postgres.NewKCandleContractHistorySyncRunRepository(database),
-		kCandleContractSummaryDay:            postgres.NewKCandleContractSummaryDayRepository(database),
+		contractKCandle:                      postgres.NewContractKCandleRepository(database),
+		contractKCandleHistorySyncRun:        postgres.NewContractKCandleHistorySyncRunRepository(database),
+		contractKCandleSummaryDay:            postgres.NewContractKCandleSummaryDayRepository(database),
 		kCandleHistorySyncRun:                postgres.NewKCandleHistorySyncRunRepository(database),
 		kCandleSummaryDay:                    postgres.NewKCandleSummaryDayRepository(database),
 		liveKCandleSnapshot:                  postgres.NewLiveKCandleSnapshotRepository(database),

@@ -16,18 +16,18 @@ import (
 type ContractKCandleAlignmentDomain struct {
 	interval market.AggregationIntervalDomain
 	// buckets are oldest first and never empty.
-	buckets []contractkcandle.KCandleContractDto
+	buckets []contractkcandle.ContractKCandleDto
 }
 
 // NewContractKCandleAlignmentDomain takes buckets oldest first; only buckets with a contract K candle become bars, whatever settlements or statistics the stretch holds.
 func NewContractKCandleAlignmentDomain(
-	interval market.AggregationIntervalDomain, buckets []contractkcandle.KCandleContractDto,
+	interval market.AggregationIntervalDomain, buckets []contractkcandle.ContractKCandleDto,
 ) ContractKCandleAlignmentDomain {
 	return ContractKCandleAlignmentDomain{interval: interval, buckets: buckets}
 }
 
 // Buckets are the finished bars, oldest first and never empty.
-func (alignmentDomain ContractKCandleAlignmentDomain) Buckets() []contractkcandle.KCandleContractDto {
+func (alignmentDomain ContractKCandleAlignmentDomain) Buckets() []contractkcandle.ContractKCandleDto {
 	return alignmentDomain.buckets
 }
 

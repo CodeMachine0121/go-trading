@@ -71,7 +71,7 @@ type tradeBook struct {
 	round             *strategybot.StrategyBotRunRecord
 	bot               *strategybot.StrategyBot
 	spotCandles       []kcandle.KCandle
-	contractCandles   []contractkcandle.KCandleContract
+	contractCandles   []contractkcandle.ContractKCandle
 	scriptSignals     []position.SignalVo
 	carriedBySpot     int64
 	carriedByContract int64
@@ -554,14 +554,14 @@ func (book *tradeBook) contractMarket(deps *tradejournal.Deps) {
 
 			return found, failure
 		}).Maybe()
-	kCandles := contractkcandle.NewMockKCandleContractRepository(book.t)
+	kCandles := contractkcandle.NewMockContractKCandleRepository(book.t)
 	kCandles.EXPECT().FindLatestBySymbols(mock.Anything, mock.Anything).RunAndReturn(
-		func(_ context.Context, symbols []string) ([]contractkcandle.KCandleContract, error) {
+		func(_ context.Context, symbols []string) ([]contractkcandle.ContractKCandle, error) {
 			failure := book.step("read latest contract prices", "of %v", symbols)
-			candles := []contractkcandle.KCandleContract{}
+			candles := []contractkcandle.ContractKCandle{}
 			for _, symbol := range symbols {
 				if price, isKnown := book.latestPrices[symbol]; isKnown {
-					candles = append(candles, contractkcandle.KCandleContract{Symbol: symbol, Close: money(price)})
+					candles = append(candles, contractkcandle.ContractKCandle{Symbol: symbol, Close: money(price)})
 				}
 			}
 
@@ -573,7 +573,7 @@ func (book *tradeBook) contractMarket(deps *tradejournal.Deps) {
 				book.step("read contract extremes", "of %s from %s to %s", symbol, written(startTime), written(endTime))
 		}).Maybe()
 	kCandles.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
-		func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]contractkcandle.KCandleContract, error) {
+		func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]contractkcandle.ContractKCandle, error) {
 			failure := book.step("read contract candles", "of %s from %s to %s, at most %d",
 				query.Symbol(), written(query.StartTime()), written(query.EndTime()), limit)
 

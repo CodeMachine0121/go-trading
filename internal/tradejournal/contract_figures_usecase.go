@@ -15,7 +15,7 @@ import (
 type ContractTradeFiguresUseCase struct {
 	contractTradingSymbolReader             IContractTradingSymbolReader
 	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository
-	kCandleContractRepository               contractkcandle.IKCandleContractRepository
+	contractKCandleRepository               contractkcandle.IContractKCandleRepository
 	marketFactsUseCase                      *ContractTradeMarketFactsUseCase
 	followedStrategyUseCase                 *FollowedStrategyUseCase
 	now                                     func() time.Time
@@ -24,7 +24,7 @@ type ContractTradeFiguresUseCase struct {
 func NewContractTradeFiguresUseCase(
 	contractTradingSymbolReader IContractTradingSymbolReader,
 	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository,
-	kCandleContractRepository contractkcandle.IKCandleContractRepository,
+	contractKCandleRepository contractkcandle.IContractKCandleRepository,
 	marketFactsUseCase *ContractTradeMarketFactsUseCase,
 	followedStrategyUseCase *FollowedStrategyUseCase,
 	now func() time.Time,
@@ -32,7 +32,7 @@ func NewContractTradeFiguresUseCase(
 	return &ContractTradeFiguresUseCase{
 		contractTradingSymbolReader:             contractTradingSymbolReader,
 		contractMaintenanceMarginTierRepository: contractMaintenanceMarginTierRepository,
-		kCandleContractRepository:               kCandleContractRepository,
+		contractKCandleRepository:               contractKCandleRepository,
 		marketFactsUseCase:                      marketFactsUseCase,
 		followedStrategyUseCase:                 followedStrategyUseCase,
 		now:                                     now,
@@ -49,7 +49,7 @@ func (figuresUseCase *ContractTradeFiguresUseCase) DetailOf(
 		executionContext, NewContractTradeHoldingsDomain([]ContractTradeRecord{record}), contractSymbols)[record.ID]
 
 	holdingEnd := recordDomain.HoldingEnd(figuresUseCase.now)
-	extremes, extremesError := figuresUseCase.kCandleContractRepository.FindPriceExtremesInRange(
+	extremes, extremesError := figuresUseCase.contractKCandleRepository.FindPriceExtremesInRange(
 		executionContext, record.Symbol, recordDomain.Ledger().FirstEntryAt().Truncate(time.Minute), holdingEnd)
 	facts.ExtremesRequested = true
 	if extremesError == nil {

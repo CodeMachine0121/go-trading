@@ -299,11 +299,11 @@ func newWholeFeatureUnderTest(t *testing.T) *wholeFeatureUnderTest {
 					MaintenanceMarginRate: decimal.RequireFromString("0.01"), MaintenanceAmount: decimal.NewFromInt(300), MaximumLeverage: 20},
 			}, nil
 		}).Maybe()
-	contractKCandles := contractkcandle.NewMockKCandleContractRepository(t)
+	contractKCandles := contractkcandle.NewMockContractKCandleRepository(t)
 	contractKCandles.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
-		func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]contractkcandle.KCandleContract, error) {
+		func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]contractkcandle.ContractKCandle, error) {
 			fixture.hear("read contract candles %s", wholeFeatureStretch(query, limit))
-			found := []contractkcandle.KCandleContract{}
+			found := []contractkcandle.ContractKCandle{}
 			for hour := range 24 * 40 {
 				openTime := wholeFeatureNow.Add(time.Duration(hour-24*40) * time.Hour)
 				if openTime.Before(query.StartTime()) || openTime.After(query.EndTime()) || len(found) == limit {
@@ -311,7 +311,7 @@ func newWholeFeatureUnderTest(t *testing.T) *wholeFeatureUnderTest {
 				}
 				opened, closed := wholeFeaturePrice(query.Symbol(), hour), wholeFeaturePrice(query.Symbol(), hour+1)
 				high, low := decimal.Max(opened, closed).Add(decimal.New(int64(hour%5), -1)), decimal.Min(opened, closed).Sub(decimal.New(int64(hour%3), -1))
-				found = append(found, contractkcandle.KCandleContract{Symbol: query.Symbol(), OpenTime: openTime,
+				found = append(found, contractkcandle.ContractKCandle{Symbol: query.Symbol(), OpenTime: openTime,
 					Open: opened, Close: closed, High: high, Low: low, Volume: decimal.NewFromInt(int64(10 + hour%9)),
 					MarkOpen: opened, MarkClose: closed.Add(decimal.New(int64(hour%4), -2)), MarkHigh: high, MarkLow: low})
 			}

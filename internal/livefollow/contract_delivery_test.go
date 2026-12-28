@@ -59,7 +59,7 @@ func newContractFollowRouterUnderTest(t *testing.T, repositoryError error) contr
 			return tradingsymbol.ContractTradingSymbol{}, false, nil
 		}).Maybe()
 
-	contractFollowUseCase := NewKCandleContractFollowUseCase(
+	contractFollowUseCase := NewContractKCandleFollowUseCase(
 		contractLiveMarketDataProxy, contractTradingSymbolRepository, now,
 		time.Nanosecond, time.Hour, 10*time.Millisecond)
 	t.Cleanup(contractFollowUseCase.Stop)
@@ -76,7 +76,7 @@ func newContractFollowRouterUnderTest(t *testing.T, repositoryError error) contr
 		contractFollowUseCase)
 	engine := gin.New()
 	engine.GET("/k-candles/live", followHandler.WatchKCandles)
-	engine.GET("/contract-k-candles/live", followHandler.WatchKCandleContracts)
+	engine.GET("/contract-k-candles/live", followHandler.WatchContractKCandles)
 
 	return contractFollowRouterUnderTest{
 		engine: engine, liveKCandles: liveKCandles, stop: contractFollowUseCase.Stop,

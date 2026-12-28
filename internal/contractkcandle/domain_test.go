@@ -14,8 +14,8 @@ func tradeCountOf(tradeCount int64) *int64 {
 	return &tradeCount
 }
 
-func validContractWriteDto() KCandleContractWriteDto {
-	return KCandleContractWriteDto{
+func validContractWriteDto() ContractKCandleWriteDto {
+	return ContractKCandleWriteDto{
 		Symbol:              "BTCUSDT",
 		OpenTime:            time.Date(2026, 9, 22, 9, 0, 0, 0, time.UTC),
 		Open:                decimal.RequireFromString("85570.30"),
@@ -46,10 +46,10 @@ func figure(value string) decimal.NullDecimal {
 	return decimal.NewNullDecimal(decimal.RequireFromString(value))
 }
 
-func TestNewKCandleContractDomainStoresEveryFigureWhenAllAreGiven(t *testing.T) {
+func TestNewContractKCandleDomainStoresEveryFigureWhenAllAreGiven(t *testing.T) {
 	writeDto := validContractWriteDto()
 
-	contractDomain, buildError := NewKCandleContractDomain(writeDto, contractCurrentTime)
+	contractDomain, buildError := NewContractKCandleDomain(writeDto, contractCurrentTime)
 
 	assert.NoError(t, buildError)
 	storedCandle := contractDomain.ToEntity()
@@ -67,43 +67,43 @@ func TestNewKCandleContractDomainStoresEveryFigureWhenAllAreGiven(t *testing.T) 
 	assert.True(t, decimal.RequireFromString("85574.49072464").Equal(storedCandle.MarkClose))
 }
 
-func TestNewKCandleContractDomainRejectsAMissingFigure(t *testing.T) {
+func TestNewContractKCandleDomainRejectsAMissingFigure(t *testing.T) {
 	testCases := []struct {
 		name            string
-		breakWriteDto   func(writeDto *KCandleContractWriteDto)
+		breakWriteDto   func(writeDto *ContractKCandleWriteDto)
 		expectedMessage string
 	}{
 		{
 			name: "沒給標記價格就不是一根合約 K 線",
-			breakWriteDto: func(writeDto *KCandleContractWriteDto) {
+			breakWriteDto: func(writeDto *ContractKCandleWriteDto) {
 				writeDto.MarkClose = decimal.NullDecimal{}
 			},
 			expectedMessage: "標記價格不得留白",
 		},
 		{
 			name: "沒給成交筆數也拒絕",
-			breakWriteDto: func(writeDto *KCandleContractWriteDto) {
+			breakWriteDto: func(writeDto *ContractKCandleWriteDto) {
 				writeDto.TradeCount = nil
 			},
 			expectedMessage: "成交筆數不得留白",
 		},
 		{
 			name: "沒給成交額也拒絕",
-			breakWriteDto: func(writeDto *KCandleContractWriteDto) {
+			breakWriteDto: func(writeDto *ContractKCandleWriteDto) {
 				writeDto.QuoteVolume = decimal.NullDecimal{}
 			},
 			expectedMessage: "成交額不得留白",
 		},
 		{
 			name: "沒給主動買入量也拒絕",
-			breakWriteDto: func(writeDto *KCandleContractWriteDto) {
+			breakWriteDto: func(writeDto *ContractKCandleWriteDto) {
 				writeDto.TakerBuyBaseVolume = decimal.NullDecimal{}
 			},
 			expectedMessage: "主動買入量不得留白",
 		},
 		{
 			name: "沒給主動買入額也拒絕",
-			breakWriteDto: func(writeDto *KCandleContractWriteDto) {
+			breakWriteDto: func(writeDto *ContractKCandleWriteDto) {
 				writeDto.TakerBuyQuoteVolume = decimal.NullDecimal{}
 			},
 			expectedMessage: "主動買入額不得留白",
@@ -115,23 +115,23 @@ func TestNewKCandleContractDomainRejectsAMissingFigure(t *testing.T) {
 			writeDto := validContractWriteDto()
 			testCase.breakWriteDto(&writeDto)
 
-			_, buildError := NewKCandleContractDomain(writeDto, contractCurrentTime)
+			_, buildError := NewContractKCandleDomain(writeDto, contractCurrentTime)
 
-			assert.ErrorIs(t, buildError, ErrKCandleContractValidation)
+			assert.ErrorIs(t, buildError, ErrContractKCandleValidation)
 			assert.Contains(t, buildError.Error(), testCase.expectedMessage)
 		})
 	}
 }
 
-func TestNewKCandleContractDomainRejectsAnUnlawfulFigure(t *testing.T) {
+func TestNewContractKCandleDomainRejectsAnUnlawfulFigure(t *testing.T) {
 	testCases := []struct {
 		name            string
-		breakWriteDto   func(writeDto *KCandleContractWriteDto)
+		breakWriteDto   func(writeDto *ContractKCandleWriteDto)
 		expectedMessage string
 	}{
 		{
 			name: "標記的最高價低於最低價",
-			breakWriteDto: func(writeDto *KCandleContractWriteDto) {
+			breakWriteDto: func(writeDto *ContractKCandleWriteDto) {
 				writeDto.MarkHigh = decimal.NewNullDecimal(decimal.RequireFromString("100"))
 				writeDto.MarkLow = decimal.NewNullDecimal(decimal.RequireFromString("200"))
 			},
@@ -139,35 +139,35 @@ func TestNewKCandleContractDomainRejectsAnUnlawfulFigure(t *testing.T) {
 		},
 		{
 			name: "標記價格為負",
-			breakWriteDto: func(writeDto *KCandleContractWriteDto) {
+			breakWriteDto: func(writeDto *ContractKCandleWriteDto) {
 				writeDto.MarkLow = decimal.NewNullDecimal(decimal.RequireFromString("-1"))
 			},
 			expectedMessage: "標記價格不得為負數",
 		},
 		{
 			name: "成交筆數為負",
-			breakWriteDto: func(writeDto *KCandleContractWriteDto) {
+			breakWriteDto: func(writeDto *ContractKCandleWriteDto) {
 				writeDto.TradeCount = tradeCountOf(-1)
 			},
 			expectedMessage: "成交筆數不得為負數",
 		},
 		{
 			name: "起始時間指向未來",
-			breakWriteDto: func(writeDto *KCandleContractWriteDto) {
+			breakWriteDto: func(writeDto *ContractKCandleWriteDto) {
 				writeDto.OpenTime = contractCurrentTime.Add(time.Hour)
 			},
 			expectedMessage: "起始時間不得指向未來",
 		},
 		{
 			name: "起始時間不在一分鐘刻度上",
-			breakWriteDto: func(writeDto *KCandleContractWriteDto) {
+			breakWriteDto: func(writeDto *ContractKCandleWriteDto) {
 				writeDto.OpenTime = writeDto.OpenTime.Add(30 * time.Second)
 			},
 			expectedMessage: "起始時間必須落在",
 		},
 		{
 			name: "最高價低於最低價",
-			breakWriteDto: func(writeDto *KCandleContractWriteDto) {
+			breakWriteDto: func(writeDto *ContractKCandleWriteDto) {
 				writeDto.High = decimal.RequireFromString("1")
 				writeDto.Low = decimal.RequireFromString("2")
 			},
@@ -180,25 +180,25 @@ func TestNewKCandleContractDomainRejectsAnUnlawfulFigure(t *testing.T) {
 			writeDto := validContractWriteDto()
 			testCase.breakWriteDto(&writeDto)
 
-			_, buildError := NewKCandleContractDomain(writeDto, contractCurrentTime)
+			_, buildError := NewContractKCandleDomain(writeDto, contractCurrentTime)
 
-			assert.ErrorIs(t, buildError, ErrKCandleContractValidation)
+			assert.ErrorIs(t, buildError, ErrContractKCandleValidation)
 			assert.Contains(t, buildError.Error(), testCase.expectedMessage)
 		})
 	}
 }
 
-func TestNewKCandleContractDomainAcceptsAZeroTradeCount(t *testing.T) {
+func TestNewContractKCandleDomainAcceptsAZeroTradeCount(t *testing.T) {
 	writeDto := validContractWriteDto()
 	writeDto.TradeCount = tradeCountOf(0)
 
-	contractDomain, buildError := NewKCandleContractDomain(writeDto, contractCurrentTime)
+	contractDomain, buildError := NewContractKCandleDomain(writeDto, contractCurrentTime)
 
 	assert.NoError(t, buildError)
 	assert.Equal(t, int64(0), contractDomain.ToEntity().TradeCount)
 }
 
-func TestNewKCandleContractDomainAcceptsAMarkPriceFarFromTheLastPrice(t *testing.T) {
+func TestNewContractKCandleDomainAcceptsAMarkPriceFarFromTheLastPrice(t *testing.T) {
 	writeDto := validContractWriteDto()
 	writeDto.Open = decimal.RequireFromString("100")
 	writeDto.High = decimal.RequireFromString("100")
@@ -209,7 +209,7 @@ func TestNewKCandleContractDomainAcceptsAMarkPriceFarFromTheLastPrice(t *testing
 	writeDto.MarkLow = decimal.NewNullDecimal(decimal.RequireFromString("100000"))
 	writeDto.MarkClose = decimal.NewNullDecimal(decimal.RequireFromString("100000"))
 
-	contractDomain, buildError := NewKCandleContractDomain(writeDto, contractCurrentTime)
+	contractDomain, buildError := NewContractKCandleDomain(writeDto, contractCurrentTime)
 
 	assert.NoError(t, buildError)
 	storedCandle := contractDomain.ToEntity()
@@ -217,7 +217,7 @@ func TestNewKCandleContractDomainAcceptsAMarkPriceFarFromTheLastPrice(t *testing
 	assert.True(t, decimal.RequireFromString("100000").Equal(storedCandle.MarkClose))
 }
 
-func TestNewKCandleContractDomainKeepsTheIndexPriceAndPremiumIndexAsGiven(t *testing.T) {
+func TestNewContractKCandleDomainKeepsTheIndexPriceAndPremiumIndexAsGiven(t *testing.T) {
 	testCases := []struct {
 		name                                               string
 		premiumOpen, premiumHigh, premiumLow, premiumClose string
@@ -235,7 +235,7 @@ func TestNewKCandleContractDomainKeepsTheIndexPriceAndPremiumIndexAsGiven(t *tes
 			writeDto.PremiumIndexLow = figure(testCase.premiumLow)
 			writeDto.PremiumIndexClose = figure(testCase.premiumClose)
 
-			contractDomain, buildError := NewKCandleContractDomain(writeDto, contractCurrentTime)
+			contractDomain, buildError := NewContractKCandleDomain(writeDto, contractCurrentTime)
 
 			assert.NoError(t, buildError)
 			storedCandle := contractDomain.ToEntity()
@@ -253,15 +253,15 @@ func TestNewKCandleContractDomainKeepsTheIndexPriceAndPremiumIndexAsGiven(t *tes
 	}
 }
 
-func TestNewKCandleContractDomainJudgesTheIndexPriceAndPremiumIndex(t *testing.T) {
+func TestNewContractKCandleDomainJudgesTheIndexPriceAndPremiumIndex(t *testing.T) {
 	testCases := []struct {
 		name            string
-		breakWriteDto   func(writeDto *KCandleContractWriteDto)
+		breakWriteDto   func(writeDto *ContractKCandleWriteDto)
 		expectedMessage string
 	}{
 		{
 			name: "溢價指數高低於低",
-			breakWriteDto: func(writeDto *KCandleContractWriteDto) {
+			breakWriteDto: func(writeDto *ContractKCandleWriteDto) {
 				writeDto.PremiumIndexHigh = figure("-0.0008")
 				writeDto.PremiumIndexLow = figure("-0.0003")
 			},
@@ -269,21 +269,21 @@ func TestNewKCandleContractDomainJudgesTheIndexPriceAndPremiumIndex(t *testing.T
 		},
 		{
 			name: "指數價格的低為負",
-			breakWriteDto: func(writeDto *KCandleContractWriteDto) {
+			breakWriteDto: func(writeDto *ContractKCandleWriteDto) {
 				writeDto.IndexLow = figure("-1")
 			},
 			expectedMessage: "指數價格不得為負",
 		},
 		{
 			name: "指數價格的開盤為負,最低不是負的",
-			breakWriteDto: func(writeDto *KCandleContractWriteDto) {
+			breakWriteDto: func(writeDto *ContractKCandleWriteDto) {
 				writeDto.IndexOpen = figure("-1")
 			},
 			expectedMessage: "指數價格不得為負",
 		},
 		{
 			name: "指數價格高低於低",
-			breakWriteDto: func(writeDto *KCandleContractWriteDto) {
+			breakWriteDto: func(writeDto *ContractKCandleWriteDto) {
 				writeDto.IndexHigh = figure("86000")
 				writeDto.IndexLow = figure("87000")
 			},
@@ -291,14 +291,14 @@ func TestNewKCandleContractDomainJudgesTheIndexPriceAndPremiumIndex(t *testing.T
 		},
 		{
 			name: "沒給指數價格",
-			breakWriteDto: func(writeDto *KCandleContractWriteDto) {
+			breakWriteDto: func(writeDto *ContractKCandleWriteDto) {
 				writeDto.IndexClose = decimal.NullDecimal{}
 			},
 			expectedMessage: "指數價格必填",
 		},
 		{
 			name: "沒給溢價指數",
-			breakWriteDto: func(writeDto *KCandleContractWriteDto) {
+			breakWriteDto: func(writeDto *ContractKCandleWriteDto) {
 				writeDto.PremiumIndexOpen = decimal.NullDecimal{}
 			},
 			expectedMessage: "溢價指數必填",
@@ -310,21 +310,21 @@ func TestNewKCandleContractDomainJudgesTheIndexPriceAndPremiumIndex(t *testing.T
 			writeDto := validContractWriteDto()
 			testCase.breakWriteDto(&writeDto)
 
-			_, buildError := NewKCandleContractDomain(writeDto, contractCurrentTime)
+			_, buildError := NewContractKCandleDomain(writeDto, contractCurrentTime)
 
-			assert.ErrorIs(t, buildError, ErrKCandleContractValidation)
+			assert.ErrorIs(t, buildError, ErrContractKCandleValidation)
 			assert.ErrorContains(t, buildError, testCase.expectedMessage)
 		})
 	}
 }
 
-func TestNewKCandleContractDomainAcceptsAnIndexPriceFarFromTheLastPrice(t *testing.T) {
+func TestNewContractKCandleDomainAcceptsAnIndexPriceFarFromTheLastPrice(t *testing.T) {
 	writeDto := validContractWriteDto()
 	writeDto.Close = decimal.RequireFromString("90000")
 	writeDto.High = decimal.RequireFromString("90000")
 	writeDto.IndexClose = figure("87000")
 
-	_, buildError := NewKCandleContractDomain(writeDto, contractCurrentTime)
+	_, buildError := NewContractKCandleDomain(writeDto, contractCurrentTime)
 
 	assert.NoError(t, buildError)
 }

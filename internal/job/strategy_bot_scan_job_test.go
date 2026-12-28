@@ -87,7 +87,7 @@ func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *StrategyBot
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				1000, nil),
 			indicator.NewContractIndicatorCalculationUseCase(
-				contractkcandle.NewMockKCandleContractRepository(t), contractkcandle.NewMockKCandleContractSummaryDayRepository(t),
+				contractkcandle.NewMockContractKCandleRepository(t), contractkcandle.NewMockContractKCandleSummaryDayRepository(t),
 				contractmarketdata.NewMockContractFundingRateSettlementRepository(t),
 				contractmarketdata.NewMockContractPositionStatisticRepository(t),
 				indicator.NewMockContractIndicatorScriptProxy(t), contractorderflowtest.NoOrderFlow(t), now,
@@ -97,8 +97,8 @@ func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *StrategyBot
 				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(t), tradingSymbolRepository, tradingSymbolRepository, now,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				1000, nil),
-			contractkcandle.NewKCandleContractUseCase(
-				contractkcandle.NewMockKCandleContractRepository(t), contractkcandle.NewMockKCandleContractSummaryDayRepository(t),
+			contractkcandle.NewContractKCandleUseCase(
+				contractkcandle.NewMockContractKCandleRepository(t), contractkcandle.NewMockContractKCandleSummaryDayRepository(t),
 				tradingsymbol.NewMockContractTradingSymbolRepository(t), now,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				1000, nil),

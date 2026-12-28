@@ -127,7 +127,7 @@ func (positionDomain ContractBacktestPositionDomain) ValueAt(price decimal.Decim
 
 // ExitOn settles the open first (a mark open past liquidation liquidates, a traded open past the stop fills there), then the nearer of stop and liquidation within the bar, then the take profit.
 func (positionDomain ContractBacktestPositionDomain) ExitOn(
-	bucket contractkcandle.KCandleContractDto, exitTime time.Time,
+	bucket contractkcandle.ContractKCandleDto, exitTime time.Time,
 ) (ContractClosedTradeVo, bool) {
 	exitPrices := positionDomain.exitPrices
 	liquidationPrice := positionDomain.LiquidationPrice()

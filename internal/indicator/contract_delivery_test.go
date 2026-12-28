@@ -29,8 +29,8 @@ const contractRouterSpotStrategyScriptID = uint(31)
 
 type contractIndicatorRouterUnderTest struct {
 	engine                              *gin.Engine
-	kCandleContractRepository           *contractkcandle.MockKCandleContractRepository
-	kCandleContractSummaryDayRepository *contractkcandle.MockKCandleContractSummaryDayRepository
+	contractKCandleRepository           *contractkcandle.MockContractKCandleRepository
+	contractKCandleSummaryDayRepository *contractkcandle.MockContractKCandleSummaryDayRepository
 	contractIndicatorScriptProxy        *MockContractIndicatorScriptProxy
 	tradeHistoryProxy                   *contractorderflow.MockContractTradeHistoryProxy
 }
@@ -49,8 +49,8 @@ func newContractIndicatorRouterUnderTest(t *testing.T) contractIndicatorRouterUn
 		Return(strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNotFound).Maybe()
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
 
-	kCandleContractRepository := contractkcandle.NewMockKCandleContractRepository(t)
-	kCandleContractSummaryDayRepository := contractkcandle.NewMockKCandleContractSummaryDayRepository(t)
+	contractKCandleRepository := contractkcandle.NewMockContractKCandleRepository(t)
+	contractKCandleSummaryDayRepository := contractkcandle.NewMockContractKCandleSummaryDayRepository(t)
 	contractFundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(t)
 	contractFundingRateSettlementRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return(nil, nil).Maybe()
@@ -70,7 +70,7 @@ func newContractIndicatorRouterUnderTest(t *testing.T) contractIndicatorRouterUn
 			// Nothing here calculates over spot candles.
 			nil,
 			NewContractIndicatorCalculationUseCase(
-				kCandleContractRepository, kCandleContractSummaryDayRepository, contractFundingRateSettlementRepository, contractPositionStatisticRepository,
+				contractKCandleRepository, contractKCandleSummaryDayRepository, contractFundingRateSettlementRepository, contractPositionStatisticRepository,
 				contractIndicatorScriptProxy,
 				contractorderflow.NewContractOrderFlowUseCase(tradeHistoryProxy, now, contractorderflow.NewContractOrderFlowMemory(1<<20)),
 				now,
@@ -83,8 +83,8 @@ func newContractIndicatorRouterUnderTest(t *testing.T) contractIndicatorRouterUn
 
 	return contractIndicatorRouterUnderTest{
 		engine:                              engine,
-		kCandleContractRepository:           kCandleContractRepository,
-		kCandleContractSummaryDayRepository: kCandleContractSummaryDayRepository,
+		contractKCandleRepository:           contractKCandleRepository,
+		contractKCandleSummaryDayRepository: contractKCandleSummaryDayRepository,
 		contractIndicatorScriptProxy:        contractIndicatorScriptProxy,
 		tradeHistoryProxy:                   tradeHistoryProxy,
 	}
@@ -102,9 +102,9 @@ func (fixture contractIndicatorRouterUnderTest) post(body string) *httptest.Resp
 
 func (fixture contractIndicatorRouterUnderTest) expectOneStoredContractCandle() {
 	figure := decimal.RequireFromString("100")
-	fixture.kCandleContractRepository.EXPECT().
+	fixture.contractKCandleRepository.EXPECT().
 		FindLatestBefore(mock.Anything, "BTCUSDT", mock.Anything, mock.Anything).
-		Return([]contractkcandle.KCandleContract{{
+		Return([]contractkcandle.ContractKCandle{{
 			Symbol: "BTCUSDT", OpenTime: indicatorRouterNow.Add(-2 * time.Minute),
 			Open: figure, High: figure, Low: figure, Close: figure,
 			MarkOpen: figure, MarkHigh: figure, MarkLow: figure, MarkClose: figure,
@@ -169,7 +169,7 @@ func TestContractIndicatorRouteAnswersLikeTheSpotRouteWhenSomethingGoesWrong(t *
 
 	t.Run("a stretch too thin to yield a value, with both counts", func(t *testing.T) {
 		fixture := newContractIndicatorRouterUnderTest(t)
-		fixture.kCandleContractRepository.EXPECT().
+		fixture.contractKCandleRepository.EXPECT().
 			FindLatestBefore(mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Once()
 
 		recorder := fixture.post(aContractAlgorithmBody())
@@ -217,20 +217,20 @@ func orderFlowAlgorithmBody(daysBack int) string {
 
 func (fixture contractIndicatorRouterUnderTest) expectDailyContractCandles(dayCount int) {
 	figure := decimal.RequireFromString("100")
-	newestFirst := []contractkcandle.KCandleContract{}
+	newestFirst := []contractkcandle.ContractKCandle{}
 	for daysBack := 1; daysBack <= dayCount; daysBack++ {
-		newestFirst = append(newestFirst, contractkcandle.KCandleContract{
+		newestFirst = append(newestFirst, contractkcandle.ContractKCandle{
 			Symbol: "BTCUSDT", OpenTime: indicatorRouterNow.Truncate(24*time.Hour).AddDate(0, 0, -daysBack),
 			Open: figure, High: figure, Low: figure, Close: figure,
 			MarkOpen: figure, MarkHigh: figure, MarkLow: figure, MarkClose: figure,
 		})
 	}
-	fixture.kCandleContractSummaryDayRepository.EXPECT().
+	fixture.contractKCandleSummaryDayRepository.EXPECT().
 		FindDaysInRange(mock.Anything, "BTCUSDT", mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Maybe()
-	fixture.kCandleContractSummaryDayRepository.EXPECT().SaveSummarized(mock.Anything, mock.Anything).Return(true, nil).Maybe()
-	fixture.kCandleContractRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
-		RunAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]contractkcandle.KCandleContract, error) {
-			earliestFirst := []contractkcandle.KCandleContract{}
+	fixture.contractKCandleSummaryDayRepository.EXPECT().SaveSummarized(mock.Anything, mock.Anything).Return(true, nil).Maybe()
+	fixture.contractKCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]contractkcandle.ContractKCandle, error) {
+			earliestFirst := []contractkcandle.ContractKCandle{}
 			for index := len(newestFirst) - 1; index >= 0; index-- {
 				openTime := newestFirst[index].OpenTime
 				if !openTime.Before(query.StartTime()) && !openTime.After(query.EndTime()) {

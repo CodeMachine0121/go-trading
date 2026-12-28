@@ -21,14 +21,14 @@ type IContractMarketDataProxy interface {
 	) ([]ContractMarketKCandleVo, error)
 }
 
-// IKCandleContractHistorySyncRunRepository persists runs before the first fetch, since the row is the only record of work in progress.
-type IKCandleContractHistorySyncRunRepository interface {
+// IContractKCandleHistorySyncRunRepository persists runs before the first fetch, since the row is the only record of work in progress.
+type IContractKCandleHistorySyncRunRepository interface {
 	Save(
-		executionContext context.Context, syncRun KCandleContractHistorySyncRun,
-	) (KCandleContractHistorySyncRun, error)
+		executionContext context.Context, syncRun ContractKCandleHistorySyncRun,
+	) (ContractKCandleHistorySyncRun, error)
 	FindOne(
 		executionContext context.Context, id uint,
-	) (KCandleContractHistorySyncRun, bool, error)
+	) (ContractKCandleHistorySyncRun, bool, error)
 	CountRunning(executionContext context.Context) (int, error)
 	// FailRunningOutside closes running runs whose replica is not among liveReplicaNames, since that replica is gone and so is the fetching.
 	FailRunningOutside(
@@ -36,15 +36,15 @@ type IKCandleContractHistorySyncRunRepository interface {
 	) (int, error)
 }
 
-// IKCandleContractRepository is separate from IKCandleRepository because contract candles require a mark price; instances are venue-bound, so lookups take no market.
-type IKCandleContractRepository interface {
+// IContractKCandleRepository is separate from IKCandleRepository because contract candles require a mark price; instances are venue-bound, so lookups take no market.
+type IContractKCandleRepository interface {
 	// Save replaces any candle held for the same symbol and open time.
 	Save(
-		executionContext context.Context, kCandleContract KCandleContract,
-	) (KCandleContract, error)
+		executionContext context.Context, contractKCandle ContractKCandle,
+	) (ContractKCandle, error)
 	// SaveAllIfAbsent returns how many were stored, so interrupted syncs can re-run; legacy candles lacking index/premium lines get only those filled in.
 	SaveAllIfAbsent(
-		executionContext context.Context, kCandleContracts []KCandleContract,
+		executionContext context.Context, contractKCandles []ContractKCandle,
 	) (int, error)
 	// CountInRange counts only complete candles (both ends included) to decide whether a sync day needs fetching.
 	// Minutes the venue lacks mark/index/premium for can never be stored, so such days are harmlessly re-fetched on every sync.
@@ -52,24 +52,24 @@ type IKCandleContractRepository interface {
 		executionContext context.Context, symbol string, startTime time.Time, endTime time.Time,
 	) (int, error)
 	Update(
-		executionContext context.Context, kCandleContract KCandleContract,
-	) (KCandleContract, error)
+		executionContext context.Context, contractKCandle ContractKCandle,
+	) (ContractKCandle, error)
 	FindOne(
 		executionContext context.Context, symbol string, openTime time.Time,
-	) (KCandleContract, error)
+	) (ContractKCandle, error)
 	FindInRange(
 		executionContext context.Context, query kcandle.KCandleQueryDomain, limit int,
-	) ([]KCandleContract, error)
+	) ([]ContractKCandle, error)
 	// FindDistinctSymbols returns each symbol with stored candles once, ordered by name.
 	FindDistinctSymbols(executionContext context.Context) ([]string, error)
 	// FindLatest returns newest first; a backfill uses it to find where to resume.
 	FindLatest(
 		executionContext context.Context, symbol string, limit int,
-	) ([]KCandleContract, error)
+	) ([]ContractKCandle, error)
 	// FindLatestBefore returns candles strictly before cutoffTime, newest first.
 	FindLatestBefore(
 		executionContext context.Context, symbol string, cutoffTime time.Time, limit int,
-	) ([]KCandleContract, error)
+	) ([]ContractKCandle, error)
 	Delete(executionContext context.Context, symbol string, openTime time.Time) error
 	// FindPriceExtremesInRange answers the highest high and lowest low with both ends included, without reading every candle.
 	FindPriceExtremesInRange(
@@ -78,19 +78,19 @@ type IKCandleContractRepository interface {
 	// FindLatestBySymbols returns the newest candle of each symbol that has any; symbols without candles are absent and duplicates count once.
 	FindLatestBySymbols(
 		executionContext context.Context, symbols []string,
-	) ([]KCandleContract, error)
+	) ([]ContractKCandle, error)
 }
 
-type IKCandleContractSummaryDayRepository interface {
+type IContractKCandleSummaryDayRepository interface {
 	FindDaysInRange(
 		executionContext context.Context,
 		symbol string,
 		interval market.AggregationIntervalVo,
 		startTime time.Time,
 		endTime time.Time,
-	) ([]KCandleContractSummaryDay, error)
+	) ([]ContractKCandleSummaryDay, error)
 	SaveSummarized(
-		executionContext context.Context, summaryDay KCandleContractSummaryDay,
+		executionContext context.Context, summaryDay ContractKCandleSummaryDay,
 	) (bool, error)
 }
 

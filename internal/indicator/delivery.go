@@ -28,9 +28,9 @@ type Deps struct {
 	KCandleSummaryDays   kcandle.IKCandleSummaryDayRepository
 	KCandleSummaryFlight *kcandle.KCandleSummaryFlight[kcandle.KCandleSummaryDay]
 
-	ContractKCandles               contractkcandle.IKCandleContractRepository
-	ContractKCandleSummaryDays     contractkcandle.IKCandleContractSummaryDayRepository
-	ContractKCandleSummaryFlight   *kcandle.KCandleSummaryFlight[contractkcandle.KCandleContractSummaryDay]
+	ContractKCandles               contractkcandle.IContractKCandleRepository
+	ContractKCandleSummaryDays     contractkcandle.IContractKCandleSummaryDayRepository
+	ContractKCandleSummaryFlight   *kcandle.KCandleSummaryFlight[contractkcandle.ContractKCandleSummaryDay]
 	ContractFundingRateSettlements contractmarketdata.IContractFundingRateSettlementRepository
 	ContractPositionStatistics     contractmarketdata.IContractPositionStatisticRepository
 	ContractOrderFlow              *contractorderflow.ContractOrderFlowUseCase

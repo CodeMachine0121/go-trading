@@ -6,25 +6,25 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
-// KCandleContractSummaryDayDomain is KCandleSummaryDayDomain for contracts, merging through the contract series so missing index and premium lines stay missing.
-type KCandleContractSummaryDayDomain struct {
+// ContractKCandleSummaryDayDomain is KCandleSummaryDayDomain for contracts, merging through the contract series so missing index and premium lines stay missing.
+type ContractKCandleSummaryDayDomain struct {
 	symbol   string
 	day      time.Time
 	revision int64
-	kCandles []KCandleContract
+	kCandles []ContractKCandle
 }
 
-func NewKCandleContractSummaryDayDomain(
-	symbol string, day time.Time, revision int64, kCandles []KCandleContract,
-) KCandleContractSummaryDayDomain {
-	return KCandleContractSummaryDayDomain{symbol: symbol, day: day.UTC(), revision: revision, kCandles: kCandles}
+func NewContractKCandleSummaryDayDomain(
+	symbol string, day time.Time, revision int64, kCandles []ContractKCandle,
+) ContractKCandleSummaryDayDomain {
+	return ContractKCandleSummaryDayDomain{symbol: symbol, day: day.UTC(), revision: revision, kCandles: kCandles}
 }
 
-func (summaryDayDomain KCandleContractSummaryDayDomain) ToEntity() KCandleContractSummaryDay {
-	summaries := make([]KCandleContractSummary, 0, 25)
+func (summaryDayDomain ContractKCandleSummaryDayDomain) ToEntity() ContractKCandleSummaryDay {
+	summaries := make([]ContractKCandleSummary, 0, 25)
 	for _, interval := range market.SummaryAggregationIntervals() {
-		for _, merged := range NewKCandleContractSeriesDomain(summaryDayDomain.symbol, interval, summaryDayDomain.kCandles).ToDto().KCandles {
-			summaries = append(summaries, KCandleContractSummary{
+		for _, merged := range NewContractKCandleSeriesDomain(summaryDayDomain.symbol, interval, summaryDayDomain.kCandles).ToDto().KCandles {
+			summaries = append(summaries, ContractKCandleSummary{
 				Symbol:              summaryDayDomain.symbol,
 				Interval:            string(interval.Value()),
 				OpenTime:            merged.OpenTime,
@@ -53,7 +53,7 @@ func (summaryDayDomain KCandleContractSummaryDayDomain) ToEntity() KCandleContra
 		}
 	}
 
-	return KCandleContractSummaryDay{
+	return ContractKCandleSummaryDay{
 		Symbol:     summaryDayDomain.symbol,
 		Day:        summaryDayDomain.day,
 		Revision:   summaryDayDomain.revision,

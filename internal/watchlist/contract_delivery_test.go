@@ -24,7 +24,7 @@ var errWatchlistStorageUnreachable = errors.New("storage unreachable")
 
 type contractWatchlistRouterUnderTest struct {
 	engine           *gin.Engine
-	candleRepository *contractkcandle.MockKCandleContractRepository
+	candleRepository *contractkcandle.MockContractKCandleRepository
 	symbolRepository *tradingsymbol.MockContractTradingSymbolRepository
 	marketDataProxy  *contractkcandle.MockContractMarketDataProxy
 	lookupProxy      *tradingsymbol.MockContractSymbolLookupProxy
@@ -32,7 +32,7 @@ type contractWatchlistRouterUnderTest struct {
 
 func newContractWatchlistRouterUnderTest(t *testing.T) contractWatchlistRouterUnderTest {
 	gin.SetMode(gin.TestMode)
-	candleRepository := contractkcandle.NewMockKCandleContractRepository(t)
+	candleRepository := contractkcandle.NewMockContractKCandleRepository(t)
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
 	marketDataProxy := contractkcandle.NewMockContractMarketDataProxy(t)
 	lookupProxy := tradingsymbol.NewMockContractSymbolLookupProxy(t)
@@ -46,7 +46,7 @@ func newContractWatchlistRouterUnderTest(t *testing.T) contractWatchlistRouterUn
 		statisticRepository, symbolRepository, statisticProxy,
 		contractmarketdata.NewMockContractPositionStatisticArchiveProxy(t), now, 1000)
 	ingestionUseCase := contractkcandle.NewContractKCandleIngestionUseCase(
-		candleRepository, contractkcandle.NewMockKCandleContractHistorySyncRunRepository(t), symbolRepository,
+		candleRepository, contractkcandle.NewMockContractKCandleHistorySyncRunRepository(t), symbolRepository,
 		marketDataProxy, now, testsupport.NeverSleeps(t),
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 		5, 24*time.Hour, positionStatisticUseCase, 2, "replica-under-test")
@@ -134,7 +134,7 @@ func TestContractWatchlistResponses(t *testing.T) {
 		fixture.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
 			tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Times(3)
 		fixture.candleRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT", 1).
-			Return([]contractkcandle.KCandleContract{}, nil).Once()
+			Return([]contractkcandle.ContractKCandle{}, nil).Once()
 		fixture.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
 			Return([]contractkcandle.ContractMarketKCandleVo{}, nil).Once()
 

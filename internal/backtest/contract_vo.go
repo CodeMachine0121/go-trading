@@ -11,7 +11,7 @@ type ContractReplayBarsVo struct {
 	Alignment   indicator.ContractKCandleAlignmentDomain
 	ScriptBars  []contractkcandle.ContractKCandleVo
 	Settlements []contractmarketdata.ContractFundingRateSettlement
-	// Statistics and KCandleContracts are empty for market data the caller prepared, which no trading strategy replays.
+	// Statistics and ContractKCandles are empty for market data the caller prepared, which no trading strategy replays.
 	Statistics       []contractmarketdata.ContractPositionStatistic
-	KCandleContracts []contractkcandle.KCandleContract
+	ContractKCandles []contractkcandle.ContractKCandle
 }

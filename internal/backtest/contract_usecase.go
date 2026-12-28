@@ -16,7 +16,7 @@ import (
 
 // ContractBacktestUseCase is the application layer's only entry point for contract replays on an isolated account; it only sequences the domain steps.
 type ContractBacktestUseCase struct {
-	kCandleContractRepository               contractkcandle.IKCandleContractRepository
+	contractKCandleRepository               contractkcandle.IContractKCandleRepository
 	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository
 	contractPositionStatisticRepository     contractmarketdata.IContractPositionStatisticRepository
 	contractTradingSymbolReader             IContractTradingSymbolReader
@@ -29,7 +29,7 @@ type ContractBacktestUseCase struct {
 }
 
 func NewContractBacktestUseCase(
-	kCandleContractRepository contractkcandle.IKCandleContractRepository,
+	contractKCandleRepository contractkcandle.IContractKCandleRepository,
 	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository,
 	contractPositionStatisticRepository contractmarketdata.IContractPositionStatisticRepository,
 	contractTradingSymbolReader IContractTradingSymbolReader,
@@ -41,7 +41,7 @@ func NewContractBacktestUseCase(
 	defaultWarmupBarCount int,
 ) *ContractBacktestUseCase {
 	return &ContractBacktestUseCase{
-		kCandleContractRepository:               kCandleContractRepository,
+		contractKCandleRepository:               contractKCandleRepository,
 		contractFundingRateSettlementRepository: contractFundingRateSettlementRepository,
 		contractPositionStatisticRepository:     contractPositionStatisticRepository,
 		contractTradingSymbolReader:             contractTradingSymbolReader,
@@ -304,13 +304,13 @@ func (contractBacktestUseCase *ContractBacktestUseCase) readTradingRules(
 func (contractBacktestUseCase *ContractBacktestUseCase) readReplayBars(
 	executionContext context.Context, contractBacktestDomain ContractBacktestDomain,
 ) (ContractReplayBarsVo, error) {
-	kCandleContracts, findCandlesError := contractBacktestUseCase.kCandleContractRepository.FindInRange(
+	contractKCandles, findCandlesError := contractBacktestUseCase.contractKCandleRepository.FindInRange(
 		executionContext, contractBacktestDomain.KCandleQuery(), contractBacktestDomain.SourceCandleLimit())
 	if findCandlesError != nil {
 		return ContractReplayBarsVo{}, findCandlesError
 	}
 
-	alignment, selectionError := contractBacktestDomain.SelectInput(kCandleContracts)
+	alignment, selectionError := contractBacktestDomain.SelectInput(contractKCandles)
 	if selectionError != nil {
 		return ContractReplayBarsVo{}, selectionError
 	}
@@ -342,6 +342,6 @@ func (contractBacktestUseCase *ContractBacktestUseCase) readReplayBars(
 		ScriptBars:       alignment.Aligning(settlements, statistics),
 		Settlements:      settlements,
 		Statistics:       statistics,
-		KCandleContracts: kCandleContracts,
+		ContractKCandles: contractKCandles,
 	}, nil
 }

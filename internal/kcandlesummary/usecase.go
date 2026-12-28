@@ -17,7 +17,7 @@ const recentSummaryWindow = 48 * time.Hour
 // KCandleSummaryUseCase fills watched symbols' recently finished days ahead of viewers; older gaps are filled when someone looks at them.
 type KCandleSummaryUseCase struct {
 	summarizedSeriesReader             kcandle.KCandleSummarizedSeriesReader
-	contractSummarizedSeriesReader     contractkcandle.KCandleContractSummarizedSeriesReader
+	contractSummarizedSeriesReader     contractkcandle.ContractKCandleSummarizedSeriesReader
 	watchedTradingSymbolLister         IWatchedTradingSymbolLister
 	watchedContractTradingSymbolLister IWatchedContractTradingSymbolLister
 	now                                func() time.Time
@@ -27,20 +27,20 @@ type KCandleSummaryUseCase struct {
 func NewKCandleSummaryUseCase(
 	kCandleRepository kcandle.IKCandleRepository,
 	kCandleSummaryDayRepository kcandle.IKCandleSummaryDayRepository,
-	kCandleContractRepository contractkcandle.IKCandleContractRepository,
-	kCandleContractSummaryDayRepository contractkcandle.IKCandleContractSummaryDayRepository,
+	contractKCandleRepository contractkcandle.IContractKCandleRepository,
+	contractKCandleSummaryDayRepository contractkcandle.IContractKCandleSummaryDayRepository,
 	watchedTradingSymbolLister IWatchedTradingSymbolLister,
 	watchedContractTradingSymbolLister IWatchedContractTradingSymbolLister,
 	now func() time.Time,
 	marketCatalogDomain market.MarketCatalogDomain,
 	spotSummaryFlight *kcandle.KCandleSummaryFlight[kcandle.KCandleSummaryDay],
-	contractSummaryFlight *kcandle.KCandleSummaryFlight[contractkcandle.KCandleContractSummaryDay],
+	contractSummaryFlight *kcandle.KCandleSummaryFlight[contractkcandle.ContractKCandleSummaryDay],
 ) *KCandleSummaryUseCase {
 	return &KCandleSummaryUseCase{
 		summarizedSeriesReader: kcandle.NewKCandleSummarizedSeriesReader(
 			kCandleRepository, kCandleSummaryDayRepository, spotSummaryFlight),
-		contractSummarizedSeriesReader: contractkcandle.NewKCandleContractSummarizedSeriesReader(
-			kCandleContractRepository, kCandleContractSummaryDayRepository, contractSummaryFlight),
+		contractSummarizedSeriesReader: contractkcandle.NewContractKCandleSummarizedSeriesReader(
+			contractKCandleRepository, contractKCandleSummaryDayRepository, contractSummaryFlight),
 		watchedTradingSymbolLister:         watchedTradingSymbolLister,
 		watchedContractTradingSymbolLister: watchedContractTradingSymbolLister,
 		now:                                now,

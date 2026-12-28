@@ -38,8 +38,8 @@ func newSummaryJobUnderTest(
 	summaryJob := NewKCandleSummaryJob(
 		kcandlesummary.NewKCandleSummaryUseCase(
 			kcandle.NewMockKCandleRepository(t), kcandle.NewMockKCandleSummaryDayRepository(t),
-			contractkcandle.NewMockKCandleContractRepository(t),
-			contractkcandle.NewMockKCandleContractSummaryDayRepository(t),
+			contractkcandle.NewMockContractKCandleRepository(t),
+			contractkcandle.NewMockContractKCandleSummaryDayRepository(t),
 			tradingSymbolRepository, contractTradingSymbolRepository, now,
 			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), nil, nil),
 		jobLeadershipUseCase, testInterval)

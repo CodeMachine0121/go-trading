@@ -37,7 +37,7 @@ func NewStrategyBotRoundUseCase(
 	spotIndicatorCalculationUseCase *indicator.SpotIndicatorCalculationUseCase,
 	contractIndicatorCalculationUseCase *indicator.ContractIndicatorCalculationUseCase,
 	kCandleUseCase *kcandle.KCandleUseCase,
-	kCandleContractUseCase *contractkcandle.KCandleContractUseCase,
+	contractKCandleUseCase *contractkcandle.ContractKCandleUseCase,
 	contractTradingSymbolReader IContractTradingSymbolReader,
 	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository,
 	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository,
@@ -59,7 +59,7 @@ func NewStrategyBotRoundUseCase(
 			strategyScriptAccessUseCase: strategyScriptAccessUseCase,
 			watchedSymbolRoundPlayer: watchedSymbolRoundPlayer{
 				kCandleUseCase:         kCandleUseCase,
-				kCandleContractUseCase: kCandleContractUseCase,
+				contractKCandleUseCase: contractKCandleUseCase,
 				now:                    now,
 				signalReader: signalReader{
 					spotIndicatorCalculationUseCase:     spotIndicatorCalculationUseCase,

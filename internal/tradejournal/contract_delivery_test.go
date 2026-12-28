@@ -61,9 +61,9 @@ func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest 
 	maintenanceMarginTierRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
 	fundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(t)
 	fundingRateSettlementRepository.EXPECT().FindInSymbolWindows(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
-	kCandleContractRepository := contractkcandle.NewMockKCandleContractRepository(t)
-	kCandleContractRepository.EXPECT().FindLatestBySymbols(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
-	kCandleContractRepository.EXPECT().FindPriceExtremesInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+	contractKCandleRepository := contractkcandle.NewMockContractKCandleRepository(t)
+	contractKCandleRepository.EXPECT().FindLatestBySymbols(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
+	contractKCandleRepository.EXPECT().FindPriceExtremesInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		Return(kcandle.PriceExtremesVo{}, nil).Maybe()
 	fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(mock.Anything, mock.Anything).
 		Return(TradeJournalSetting{}, false, nil).Maybe()
@@ -76,7 +76,7 @@ func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest 
 		ContractTradingSymbols:         contractTradingSymbolRepository,
 		ContractMaintenanceMarginTiers: maintenanceMarginTierRepository,
 		ContractFundingRateSettlements: fundingRateSettlementRepository,
-		ContractKCandles:               kCandleContractRepository,
+		ContractKCandles:               contractKCandleRepository,
 		Now:                            now,
 		JournalLinks: NewTradeJournalLinkUseCase(
 			user.NewMockOpaqueIdentifierProxy(t), fixture.strategyBotRunRecordRepository,
@@ -90,7 +90,7 @@ func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest 
 				strategyscript.NewMockStrategyScriptRepository(t),
 				strategyscript.NewMockPublishedStrategyScriptRepository(t))),
 			backtest.NewContractBacktestUseCase(
-				kCandleContractRepository, fundingRateSettlementRepository,
+				contractKCandleRepository, fundingRateSettlementRepository,
 				contractmarketdata.NewMockContractPositionStatisticRepository(t), contractTradingSymbolRepository,
 				maintenanceMarginTierRepository, indicator.NewMockContractIndicatorScriptProxy(t), contractorderflowtest.NoOrderFlow(t),
 				now, 1000, 0), time.Minute),

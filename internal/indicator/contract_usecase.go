@@ -13,7 +13,7 @@ import (
 
 // ContractIndicatorCalculationUseCase is the only entry point for running an already resolved script over contract bars; request rules are the spot calculation's, with a round-the-clock calendar.
 type ContractIndicatorCalculationUseCase struct {
-	summarizedSeriesReader       contractkcandle.KCandleContractSummarizedSeriesReader
+	summarizedSeriesReader       contractkcandle.ContractKCandleSummarizedSeriesReader
 	alignmentRecordReader        contractAlignmentRecordReader
 	contractIndicatorScriptProxy IContractIndicatorScriptProxy
 	contractOrderFlowUseCase     *contractorderflow.ContractOrderFlowUseCase
@@ -23,8 +23,8 @@ type ContractIndicatorCalculationUseCase struct {
 }
 
 func NewContractIndicatorCalculationUseCase(
-	kCandleContractRepository contractkcandle.IKCandleContractRepository,
-	kCandleContractSummaryDayRepository contractkcandle.IKCandleContractSummaryDayRepository,
+	contractKCandleRepository contractkcandle.IContractKCandleRepository,
+	contractKCandleSummaryDayRepository contractkcandle.IContractKCandleSummaryDayRepository,
 	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository,
 	contractPositionStatisticRepository contractmarketdata.IContractPositionStatisticRepository,
 	contractIndicatorScriptProxy IContractIndicatorScriptProxy,
@@ -32,11 +32,11 @@ func NewContractIndicatorCalculationUseCase(
 	now func() time.Time,
 	marketCatalogDomain market.MarketCatalogDomain,
 	maxCandleCount int,
-	summaryFlight *kcandle.KCandleSummaryFlight[contractkcandle.KCandleContractSummaryDay],
+	summaryFlight *kcandle.KCandleSummaryFlight[contractkcandle.ContractKCandleSummaryDay],
 ) *ContractIndicatorCalculationUseCase {
 	return &ContractIndicatorCalculationUseCase{
-		summarizedSeriesReader: contractkcandle.NewKCandleContractSummarizedSeriesReader(
-			kCandleContractRepository, kCandleContractSummaryDayRepository, summaryFlight),
+		summarizedSeriesReader: contractkcandle.NewContractKCandleSummarizedSeriesReader(
+			contractKCandleRepository, contractKCandleSummaryDayRepository, summaryFlight),
 		alignmentRecordReader: newContractAlignmentRecordReader(
 			contractFundingRateSettlementRepository, contractPositionStatisticRepository),
 		contractIndicatorScriptProxy: contractIndicatorScriptProxy,
@@ -62,13 +62,13 @@ func (contractIndicatorCalculationUseCase *ContractIndicatorCalculationUseCase) 
 		return IndicatorCalculationResultDto{}, validationError
 	}
 
-	sourceKCandleContracts, findCandlesError := contractIndicatorCalculationUseCase.summarizedSeriesReader.
+	sourceContractKCandles, findCandlesError := contractIndicatorCalculationUseCase.summarizedSeriesReader.
 		ReadLatestBuckets(executionContext, calculationDomain.SourceReach(), now)
 	if findCandlesError != nil {
 		return IndicatorCalculationResultDto{}, findCandlesError
 	}
 
-	alignmentDomain, selectionError := calculationDomain.SelectContractInput(sourceKCandleContracts)
+	alignmentDomain, selectionError := calculationDomain.SelectContractInput(sourceContractKCandles)
 	if selectionError != nil {
 		return IndicatorCalculationResultDto{}, selectionError
 	}

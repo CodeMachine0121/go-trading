@@ -19,8 +19,8 @@ const AssistantTurnOneRunningPerConversationIndex = "idx_assistant_turns_one_run
 // KCandleHistorySyncOneRunningPerSymbolIndex enforces one running history sync per symbol in the database, since a check-then-start lets concurrent requests both pass; its violation means a double submit, not a fault.
 const KCandleHistorySyncOneRunningPerSymbolIndex = "idx_k_candle_history_sync_runs_one_running_per_symbol"
 
-// KCandleContractHistorySyncOneRunningPerSymbolIndex is the contract-venue counterpart, separate so a spot sync does not block a contract sync of the same name.
-const KCandleContractHistorySyncOneRunningPerSymbolIndex = "idx_k_candle_contract_history_sync_runs_one_running_per_symbol"
+// ContractKCandleHistorySyncOneRunningPerSymbolIndex is the contract-venue counterpart, separate so a spot sync does not block a contract sync of the same name.
+const ContractKCandleHistorySyncOneRunningPerSymbolIndex = "idx_k_candle_contract_history_sync_runs_one_running_per_symbol"
 
 // ContractTradeOneOpenPerSymbolDirectionIndex keeps one open trade not deleted per owner, symbol and direction in the database, as the venue keeps one position; its violation means a second trade was started instead of adding a fill.
 const ContractTradeOneOpenPerSymbolDirectionIndex = "idx_contract_trade_records_one_live_open_per_symbol_direction"
@@ -56,8 +56,8 @@ var partialUniqueIndexes = partialUniqueIndexList{
 			kcandle.KCandleHistorySyncRunning),
 	},
 	{
-		name:  KCandleContractHistorySyncOneRunningPerSymbolIndex,
-		table: contractkcandle.KCandleContractHistorySyncRun{}.TableName(),
+		name:  ContractKCandleHistorySyncOneRunningPerSymbolIndex,
+		table: contractkcandle.ContractKCandleHistorySyncRun{}.TableName(),
 		statement: fmt.Sprintf(
 			"CREATE UNIQUE INDEX IF NOT EXISTS ? ON ? (symbol) WHERE status = '%s'",
 			kcandle.KCandleHistorySyncRunning),

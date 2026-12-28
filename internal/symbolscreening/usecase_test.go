@@ -92,7 +92,7 @@ func newSymbolScreeningUnderTest(t *testing.T, timeAllowance time.Duration) symb
 	}
 
 	contractBacktestUseCase := backtest.NewContractBacktestUseCase(
-		contractkcandle.NewMockKCandleContractRepository(t), contractmarketdata.NewMockContractFundingRateSettlementRepository(t),
+		contractkcandle.NewMockContractKCandleRepository(t), contractmarketdata.NewMockContractFundingRateSettlementRepository(t),
 		contractmarketdata.NewMockContractPositionStatisticRepository(t), tradingsymbol.NewMockContractTradingSymbolRepository(t),
 		contractmarketdata.NewMockContractMaintenanceMarginTierRepository(t), underTest.contractScriptProxy,
 		contractorderflowtest.NoOrderFlow(t), now, 50000, 0)

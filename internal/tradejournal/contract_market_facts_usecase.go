@@ -12,18 +12,18 @@ import (
 // ContractTradeMarketFactsUseCase reads what the contract market said while trades were held.
 type ContractTradeMarketFactsUseCase struct {
 	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository
-	kCandleContractRepository               contractkcandle.IKCandleContractRepository
+	contractKCandleRepository               contractkcandle.IContractKCandleRepository
 	now                                     func() time.Time
 }
 
 func NewContractTradeMarketFactsUseCase(
 	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository,
-	kCandleContractRepository contractkcandle.IKCandleContractRepository,
+	contractKCandleRepository contractkcandle.IContractKCandleRepository,
 	now func() time.Time,
 ) *ContractTradeMarketFactsUseCase {
 	return &ContractTradeMarketFactsUseCase{
 		contractFundingRateSettlementRepository: contractFundingRateSettlementRepository,
-		kCandleContractRepository:               kCandleContractRepository,
+		contractKCandleRepository:               contractKCandleRepository,
 		now:                                     now,
 	}
 }
@@ -50,7 +50,7 @@ func (marketFactsUseCase *ContractTradeMarketFactsUseCase) FactsOf(
 
 	latestPricesBySymbol := map[string]ContractTradeMarketFactsVo{}
 	if openSymbols := holdings.OpenSymbols(); len(openSymbols) > 0 {
-		latestCandles, latestError := marketFactsUseCase.kCandleContractRepository.FindLatestBySymbols(executionContext, openSymbols)
+		latestCandles, latestError := marketFactsUseCase.contractKCandleRepository.FindLatestBySymbols(executionContext, openSymbols)
 		if latestError == nil {
 			for _, latestCandle := range latestCandles {
 				latestPricesBySymbol[latestCandle.Symbol] = ContractTradeMarketFactsVo{

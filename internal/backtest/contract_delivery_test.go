@@ -56,7 +56,7 @@ func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnde
 	gin.SetMode(gin.TestMode)
 	now := func() time.Time { return backtestRouterNow }
 
-	kCandleContractRepository := contractkcandle.NewMockKCandleContractRepository(t)
+	contractKCandleRepository := contractkcandle.NewMockContractKCandleRepository(t)
 	settlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(t)
 	settlementRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).Maybe()
@@ -92,7 +92,7 @@ func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnde
 		kcandle.NewMockKCandleRepository(t), indicator.NewMockIndicatorScriptProxy(t),
 		now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestRouterQueryMaxResults, 0)
 	contractBacktestUseCase := NewContractBacktestUseCase(
-		kCandleContractRepository, settlementRepository, statisticRepository,
+		contractKCandleRepository, settlementRepository, statisticRepository,
 		contractTradingSymbolReader, tierRepository, contractIndicatorScriptProxy, contractorderflowtest.NoOrderFlow(t), now, backtestRouterQueryMaxResults, 0)
 
 	runs := newRouterBacktestRuns(t, now, testsupport.NeverSleeps(t), backtestUseCase, contractBacktestUseCase)

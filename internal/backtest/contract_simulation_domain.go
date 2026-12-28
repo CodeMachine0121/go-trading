@@ -35,7 +35,7 @@ func NewContractBacktestAccountDomain(
 
 // SettleFundingWithin applies the bar's own settlements (from its open up to but excluding its close) to the position carried into it; a settlement without a mark price uses the bar's mark close.
 func (accountDomain *ContractBacktestAccountDomain) SettleFundingWithin(
-	bucket contractkcandle.KCandleContractDto, settlements []contractmarketdata.ContractFundingRateSettlement,
+	bucket contractkcandle.ContractKCandleDto, settlements []contractmarketdata.ContractFundingRateSettlement,
 ) {
 	if !accountDomain.hasOpenPosition {
 		return
@@ -53,7 +53,7 @@ func (accountDomain *ContractBacktestAccountDomain) SettleFundingWithin(
 
 // ApplyExitLevels closes the open position if the bar reached its stop, liquidation price or take profit.
 func (accountDomain *ContractBacktestAccountDomain) ApplyExitLevels(
-	bucket contractkcandle.KCandleContractDto, candleTime time.Time,
+	bucket contractkcandle.ContractKCandleDto, candleTime time.Time,
 ) {
 	if !accountDomain.hasOpenPosition {
 		return
@@ -213,7 +213,7 @@ func (accountDomain *ContractBacktestAccountDomain) SummaryDto() ContractBacktes
 // ContractBacktestSimulationDomain replays a contract account bar by bar as pure arithmetic, kept separate from the spot simulation because it follows venue rules.
 type ContractBacktestSimulationDomain struct {
 	contractBacktest ContractBacktestDomain
-	buckets          []contractkcandle.KCandleContractDto
+	buckets          []contractkcandle.ContractKCandleDto
 	// signals holds exactly one opinion per bar.
 	signals     []position.SignalDomain
 	settlements []contractmarketdata.ContractFundingRateSettlement
@@ -221,7 +221,7 @@ type ContractBacktestSimulationDomain struct {
 
 func NewContractBacktestSimulationDomain(
 	contractBacktest ContractBacktestDomain,
-	buckets []contractkcandle.KCandleContractDto,
+	buckets []contractkcandle.ContractKCandleDto,
 	signals []position.SignalDomain,
 	settlements []contractmarketdata.ContractFundingRateSettlement,
 ) ContractBacktestSimulationDomain {

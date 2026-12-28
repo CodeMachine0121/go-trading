@@ -15,20 +15,20 @@ const assistantBoardWriteAttempts = 3
 type ChartDrawingUseCase struct {
 	chartDrawingBoardRepository IChartDrawingBoardRepository
 	kCandleUseCase              *kcandle.KCandleUseCase
-	kCandleContractUseCase      *contractkcandle.KCandleContractUseCase
+	contractKCandleUseCase      *contractkcandle.ContractKCandleUseCase
 	limits                      ChartDrawingLimitsVo
 }
 
 func NewChartDrawingUseCase(
 	chartDrawingBoardRepository IChartDrawingBoardRepository,
 	kCandleUseCase *kcandle.KCandleUseCase,
-	kCandleContractUseCase *contractkcandle.KCandleContractUseCase,
+	contractKCandleUseCase *contractkcandle.ContractKCandleUseCase,
 	limits ChartDrawingLimitsVo,
 ) *ChartDrawingUseCase {
 	return &ChartDrawingUseCase{
 		chartDrawingBoardRepository: chartDrawingBoardRepository,
 		kCandleUseCase:              kCandleUseCase,
-		kCandleContractUseCase:      kCandleContractUseCase,
+		contractKCandleUseCase:      contractKCandleUseCase,
 		limits:                      limits,
 	}
 }
@@ -89,15 +89,15 @@ func (chartDrawingUseCase *ChartDrawingUseCase) AddAssistantDrawings(
 	anchorCandles := make([]ChartDrawingAnchorCandleDto, 0)
 	for _, seriesQueryDto := range batch.AnchorCandleQueries() {
 		if batch.Place().IsContract() {
-			seriesDto, seriesError := chartDrawingUseCase.kCandleContractUseCase.GetKCandleContractSeries(
+			seriesDto, seriesError := chartDrawingUseCase.contractKCandleUseCase.GetContractKCandleSeries(
 				executionContext, seriesQueryDto)
 			if seriesError != nil {
 				return AssistantChartDrawingAdditionDto{}, seriesError
 			}
-			for _, kCandleContractDto := range seriesDto.KCandles {
+			for _, contractKCandleDto := range seriesDto.KCandles {
 				// The traded prices, the line the contract chart draws.
 				anchorCandles = append(anchorCandles, ChartDrawingAnchorCandleDto{
-					OpenTime: kCandleContractDto.OpenTime, Open: kCandleContractDto.Open, High: kCandleContractDto.High, Low: kCandleContractDto.Low, Close: kCandleContractDto.Close,
+					OpenTime: contractKCandleDto.OpenTime, Open: contractKCandleDto.Open, High: contractKCandleDto.High, Low: contractKCandleDto.Low, Close: contractKCandleDto.Close,
 				})
 			}
 			continue

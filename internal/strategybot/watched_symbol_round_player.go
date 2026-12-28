@@ -13,7 +13,7 @@ import (
 // bots share one path and differ only in how the market is read.
 type watchedSymbolRoundPlayer struct {
 	kCandleUseCase         *kcandle.KCandleUseCase
-	kCandleContractUseCase *contractkcandle.KCandleContractUseCase
+	contractKCandleUseCase *contractkcandle.ContractKCandleUseCase
 	signalReader           signalReader
 	positionSuggester      positionSuggester
 	now                    func() time.Time
@@ -27,7 +27,7 @@ func (player watchedSymbolRoundPlayer) play(
 	// reference price; spot markets close, so a spot round reads it only for its price.
 	reference := StrategyBotReferencePriceDto{}
 	if round.IsOnContract() {
-		newestCandle, hasNewestCandle, candleError := player.kCandleContractUseCase.GetLatestKCandleContract(
+		newestCandle, hasNewestCandle, candleError := player.contractKCandleUseCase.GetLatestContractKCandle(
 			executionContext, round.Symbol())
 		if candleError == nil && hasNewestCandle {
 			reference = StrategyBotReferencePriceDto{Price: newestCandle.Close, Time: newestCandle.OpenTime, Known: true}

@@ -74,8 +74,8 @@ func reportedContractCandleWithoutMarkPrice(openTime time.Time) ContractMarketKC
 
 type contractIngestionUnderTest struct {
 	useCase                   *ContractKCandleIngestionUseCase
-	kCandleContractRepository *MockKCandleContractRepository
-	syncRunRepository         *MockKCandleContractHistorySyncRunRepository
+	contractKCandleRepository *MockContractKCandleRepository
+	syncRunRepository         *MockContractKCandleHistorySyncRunRepository
 	symbolRepository          *tradingsymbol.MockContractTradingSymbolRepository
 	marketDataProxy           *MockContractMarketDataProxy
 	statisticRepository       *contractmarketdata.MockContractPositionStatisticRepository
@@ -137,8 +137,8 @@ func newContractHistorySyncUnderTestCounting(
 ) contractIngestionUnderTest {
 	t.Helper()
 
-	kCandleContractRepository := NewMockKCandleContractRepository(t)
-	syncRunRepository := NewMockKCandleContractHistorySyncRunRepository(t)
+	contractKCandleRepository := NewMockContractKCandleRepository(t)
+	syncRunRepository := NewMockContractKCandleHistorySyncRunRepository(t)
 	syncRunRepository.EXPECT().CountRunning(mock.Anything).RunAndReturn(countRunning).Maybe()
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
 	marketDataProxy := NewMockContractMarketDataProxy(t)
@@ -150,7 +150,7 @@ func newContractHistorySyncUnderTestCounting(
 
 	return contractIngestionUnderTest{
 		useCase: NewContractKCandleIngestionUseCase(
-			kCandleContractRepository, syncRunRepository, symbolRepository,
+			contractKCandleRepository, syncRunRepository, symbolRepository,
 			marketDataProxy, now, sleep,
 			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 			roundCandleCount, lookback,
@@ -158,7 +158,7 @@ func newContractHistorySyncUnderTestCounting(
 				statisticRepository, symbolRepository,
 				contractmarketdata.NewMockContractPositionStatisticProxy(t),
 				archiveProxy, now, 1000), 2, "replica-under-test"),
-		kCandleContractRepository: kCandleContractRepository,
+		contractKCandleRepository: contractKCandleRepository,
 		syncRunRepository:         syncRunRepository,
 		symbolRepository:          symbolRepository,
 		marketDataProxy:           marketDataProxy,
@@ -185,8 +185,8 @@ func (underTest contractIngestionUnderTest) registered(symbol string) {
 }
 
 func (underTest contractIngestionUnderTest) storingEveryCandle() {
-	underTest.kCandleContractRepository.EXPECT().Save(mock.Anything, mock.Anything).
-		Return(KCandleContract{}, nil).Maybe()
+	underTest.contractKCandleRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		Return(ContractKCandle{}, nil).Maybe()
 }
 
 func TestContractRoundStoresTheCandlesTheVenueAnsweredWith(t *testing.T) {
@@ -198,8 +198,8 @@ func TestContractRoundStoresTheCandlesTheVenueAnsweredWith(t *testing.T) {
 			reportedContractCandle(ingestionAt(9, 5, 0)),
 			reportedContractCandle(ingestionAt(9, 6, 0)),
 		}, nil).Once()
-	underTest.kCandleContractRepository.EXPECT().Save(mock.Anything, mock.Anything).
-		Return(KCandleContract{}, nil).Times(3)
+	underTest.contractKCandleRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		Return(ContractKCandle{}, nil).Times(3)
 
 	report, runError := underTest.useCase.RunScheduledRound(t.Context())
 
@@ -219,8 +219,8 @@ func TestContractRoundSkipsTheMinuteWhoseMarkPriceNeverArrived(t *testing.T) {
 			reportedContractCandle(ingestionAt(9, 5, 0)),
 			reportedContractCandleWithoutMarkPrice(ingestionAt(9, 6, 0)),
 		}, nil).Once()
-	underTest.kCandleContractRepository.EXPECT().Save(mock.Anything, mock.Anything).
-		Return(KCandleContract{}, nil).Once()
+	underTest.contractKCandleRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		Return(ContractKCandle{}, nil).Once()
 
 	report, runError := underTest.useCase.RunScheduledRound(t.Context())
 
@@ -243,8 +243,8 @@ func TestContractRoundSkipsTheMinuteWhosePremiumIndexNeverArrived(t *testing.T) 
 	withoutPremiumIndex.PremiumIndexClose = decimal.NullDecimal{}
 	underTest.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).Return(
 		[]ContractMarketKCandleVo{reportedContractCandle(ingestionAt(9, 5, 0)), withoutPremiumIndex}, nil).Once()
-	underTest.kCandleContractRepository.EXPECT().Save(mock.Anything, mock.Anything).
-		Return(KCandleContract{}, nil).Once()
+	underTest.contractKCandleRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		Return(ContractKCandle{}, nil).Once()
 
 	report, runError := underTest.useCase.RunScheduledRound(t.Context())
 
@@ -280,10 +280,10 @@ func TestContractRoundDoesNotStoreTheMinuteStillRunning(t *testing.T) {
 		}, nil).Once()
 
 	storedOpenTimes := make([]time.Time, 0)
-	underTest.kCandleContractRepository.EXPECT().Save(mock.Anything, mock.Anything).
+	underTest.contractKCandleRepository.EXPECT().Save(mock.Anything, mock.Anything).
 		RunAndReturn(func(
-			_ context.Context, storedCandle KCandleContract,
-		) (KCandleContract, error) {
+			_ context.Context, storedCandle ContractKCandle,
+		) (ContractKCandle, error) {
 			storedOpenTimes = append(storedOpenTimes, storedCandle.OpenTime)
 
 			return storedCandle, nil
@@ -345,8 +345,8 @@ func TestContractRoundLeavesOneContractsFailureToItself(t *testing.T) {
 func TestContractBackfillResumesAfterTheNewestStoredCandle(t *testing.T) {
 	underTest := newContractIngestionUnderTest(t, ingestionAt(9, 7, 30))
 	underTest.watching("BTCUSDT")
-	underTest.kCandleContractRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT", 1).Return(
-		[]KCandleContract{{Symbol: "BTCUSDT", OpenTime: ingestionAt(9, 0, 0)}}, nil).Once()
+	underTest.contractKCandleRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT", 1).Return(
+		[]ContractKCandle{{Symbol: "BTCUSDT", OpenTime: ingestionAt(9, 0, 0)}}, nil).Once()
 
 	askedWindow := market.KCandleFetchWindowVo{}
 	underTest.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
@@ -385,14 +385,14 @@ func TestContractBackfillForOneContractRefusesABlankName(t *testing.T) {
 
 // contractHistorySyncRuns collects every run write so a case can wait for the run to close rather than guess how long it takes.
 type contractHistorySyncRuns struct {
-	ended chan KCandleContractHistorySyncRun
+	ended chan ContractKCandleHistorySyncRun
 	// started is the first write, made before any fetching.
-	started chan KCandleContractHistorySyncRun
+	started chan ContractKCandleHistorySyncRun
 }
 
 func (runs *contractHistorySyncRuns) record(
-	syncRun KCandleContractHistorySyncRun,
-) (KCandleContractHistorySyncRun, error) {
+	syncRun ContractKCandleHistorySyncRun,
+) (ContractKCandleHistorySyncRun, error) {
 	if syncRun.ID == 0 {
 		syncRun.ID = 1
 		select {
@@ -410,7 +410,7 @@ func (runs *contractHistorySyncRuns) record(
 	return syncRun, nil
 }
 
-func (runs *contractHistorySyncRuns) awaitEnding(t *testing.T) KCandleContractHistorySyncRun {
+func (runs *contractHistorySyncRuns) awaitEnding(t *testing.T) ContractKCandleHistorySyncRun {
 	t.Helper()
 
 	select {
@@ -419,18 +419,18 @@ func (runs *contractHistorySyncRuns) awaitEnding(t *testing.T) KCandleContractHi
 	case <-time.After(5 * time.Second):
 		t.Fatal("合約歷史同步沒有收尾")
 
-		return KCandleContractHistorySyncRun{}
+		return ContractKCandleHistorySyncRun{}
 	}
 }
 
 func (underTest contractIngestionUnderTest) recordsEveryContractSyncRun() *contractHistorySyncRuns {
 	runs := &contractHistorySyncRuns{
-		ended: make(chan KCandleContractHistorySyncRun, 1), started: make(chan KCandleContractHistorySyncRun, 1),
+		ended: make(chan ContractKCandleHistorySyncRun, 1), started: make(chan ContractKCandleHistorySyncRun, 1),
 	}
 	underTest.syncRunRepository.EXPECT().Save(mock.Anything, mock.Anything).
 		RunAndReturn(func(
-			_ context.Context, syncRun KCandleContractHistorySyncRun,
-		) (KCandleContractHistorySyncRun, error) {
+			_ context.Context, syncRun ContractKCandleHistorySyncRun,
+		) (ContractKCandleHistorySyncRun, error) {
 			return runs.record(syncRun)
 		}).Maybe()
 
@@ -442,7 +442,7 @@ func TestContractHistorySyncAnswersBeforeItHasFetchedAnything(t *testing.T) {
 	underTest := newContractIngestionUnderTest(t, ingestionAt(9, 7, 30))
 	underTest.registered("BTCUSDT")
 	runs := underTest.recordsEveryContractSyncRun()
-	underTest.kCandleContractRepository.EXPECT().
+	underTest.contractKCandleRepository.EXPECT().
 		CountInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(0, nil).Maybe()
 
 	letGo := make(chan struct{})
@@ -454,7 +454,7 @@ func TestContractHistorySyncAnswersBeforeItHasFetchedAnything(t *testing.T) {
 
 			return []ContractMarketKCandleVo{}, nil
 		}).Maybe()
-	underTest.kCandleContractRepository.EXPECT().
+	underTest.contractKCandleRepository.EXPECT().
 		SaveAllIfAbsent(mock.Anything, mock.Anything).Return(0, nil).Maybe()
 
 	startedRun, startError := underTest.useCase.StartSymbolHistorySync(
@@ -475,7 +475,7 @@ func TestContractHistorySyncDoesNotAskAboutADayItAlreadyHoldsWhole(t *testing.T)
 	underTest := newContractIngestionUnderTest(t, ingestionAt(9, 7, 30))
 	underTest.registered("BTCUSDT")
 	runs := underTest.recordsEveryContractSyncRun()
-	underTest.kCandleContractRepository.EXPECT().
+	underTest.contractKCandleRepository.EXPECT().
 		CountInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		Return(100000, nil).Maybe()
 
@@ -493,11 +493,11 @@ func TestContractHistorySyncAsksAgainAboutADayItOnlyHoldsHalfOf(t *testing.T) {
 	underTest := newContractIngestionUnderTest(t, ingestionAt(9, 7, 30))
 	underTest.registered("BTCUSDT")
 	runs := underTest.recordsEveryContractSyncRun()
-	underTest.kCandleContractRepository.EXPECT().
+	underTest.contractKCandleRepository.EXPECT().
 		CountInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(1, nil).Maybe()
 	underTest.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).Return(
 		[]ContractMarketKCandleVo{reportedContractCandle(ingestionAt(9, 5, 0))}, nil).Maybe()
-	underTest.kCandleContractRepository.EXPECT().
+	underTest.contractKCandleRepository.EXPECT().
 		SaveAllIfAbsent(mock.Anything, mock.Anything).Return(1, nil).Maybe()
 
 	_, startError := underTest.useCase.StartSymbolHistorySync(
@@ -515,11 +515,11 @@ func TestContractHistorySyncSucceedsWhenTheContractDidNotYetExist(t *testing.T) 
 	underTest := newContractIngestionUnderTest(t, ingestionAt(9, 7, 30))
 	underTest.registered("BTCUSDT")
 	runs := underTest.recordsEveryContractSyncRun()
-	underTest.kCandleContractRepository.EXPECT().
+	underTest.contractKCandleRepository.EXPECT().
 		CountInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(0, nil).Maybe()
 	underTest.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
 		Return([]ContractMarketKCandleVo{}, nil).Maybe()
-	underTest.kCandleContractRepository.EXPECT().
+	underTest.contractKCandleRepository.EXPECT().
 		SaveAllIfAbsent(mock.Anything, mock.Anything).Return(0, nil).Maybe()
 
 	_, startError := underTest.useCase.StartSymbolHistorySync(
@@ -537,7 +537,7 @@ func TestContractHistorySyncWritesWhatTheVenueRefusedWithoutFailingTheRun(t *tes
 	underTest := newContractIngestionUnderTest(t, ingestionAt(9, 7, 30))
 	underTest.registered("BTCUSDT")
 	runs := underTest.recordsEveryContractSyncRun()
-	underTest.kCandleContractRepository.EXPECT().
+	underTest.contractKCandleRepository.EXPECT().
 		CountInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(0, nil).Maybe()
 	underTest.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
 		Return(nil, errSourceUnreachable).Maybe()
@@ -557,7 +557,7 @@ func TestContractHistorySyncFailsTheRunWhenStorageBreaks(t *testing.T) {
 	underTest := newContractIngestionUnderTest(t, ingestionAt(9, 7, 30))
 	underTest.registered("BTCUSDT")
 	runs := underTest.recordsEveryContractSyncRun()
-	underTest.kCandleContractRepository.EXPECT().
+	underTest.contractKCandleRepository.EXPECT().
 		CountInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		Return(0, errSourceUnreachable).Maybe()
 
@@ -590,7 +590,7 @@ func TestContractHistorySyncRefusesASecondRunOnTheSameContract(t *testing.T) {
 	underTest := newContractIngestionUnderTest(t, ingestionAt(9, 7, 30))
 	underTest.registered("BTCUSDT")
 	underTest.syncRunRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(
-		KCandleContractHistorySyncRun{},
+		ContractKCandleHistorySyncRun{},
 		kcandle.KCandleHistorySyncInProgress("BTCUSDT")).Once()
 
 	_, startError := underTest.useCase.StartSymbolHistorySync(
@@ -603,12 +603,12 @@ func TestContractHistorySyncRefusesASecondRunOnTheSameContract(t *testing.T) {
 func TestContractHistorySyncRunIsReadableByItsNumber(t *testing.T) {
 	underTest := newContractIngestionUnderTest(t, ingestionAt(9, 7, 30))
 	underTest.syncRunRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(
-		KCandleContractHistorySyncRun{
+		ContractKCandleHistorySyncRun{
 			ID: 7, Symbol: "BTCUSDT", Status: string(kcandle.KCandleHistorySyncRunning),
 			StartedAt: ingestionAt(9, 0, 0),
 		}, true, nil).Once()
 	underTest.syncRunRepository.EXPECT().FindOne(mock.Anything, uint(8)).Return(
-		KCandleContractHistorySyncRun{}, false, nil).Once()
+		ContractKCandleHistorySyncRun{}, false, nil).Once()
 
 	foundRun, foundError := underTest.useCase.GetSymbolHistorySync(t.Context(), 7)
 	_, missingError := underTest.useCase.GetSymbolHistorySync(t.Context(), 8)
@@ -636,8 +636,8 @@ func TestContractRoundRefusesRulesItCannotSettle(t *testing.T) {
 	now := func() time.Time { return ingestionAt(9, 7, 30) }
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
 	brokenUseCase := NewContractKCandleIngestionUseCase(
-		NewMockKCandleContractRepository(t),
-		NewMockKCandleContractHistorySyncRunRepository(t),
+		NewMockContractKCandleRepository(t),
+		NewMockContractKCandleHistorySyncRunRepository(t),
 		symbolRepository,
 		NewMockContractMarketDataProxy(t),
 		now, testsupport.NeverSleeps(t),
@@ -668,7 +668,7 @@ func TestContractRoundReportsAWatchlistItCannotRead(t *testing.T) {
 func TestContractBackfillReportsStorageItCannotReadTheGapFrom(t *testing.T) {
 	underTest := newContractIngestionUnderTest(t, ingestionAt(9, 7, 30))
 	underTest.watching("BTCUSDT")
-	underTest.kCandleContractRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT", 1).
+	underTest.contractKCandleRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT", 1).
 		Return(nil, errSourceUnreachable).Once()
 
 	report, runError := underTest.useCase.RunBackfill(t.Context())
@@ -680,8 +680,8 @@ func TestContractBackfillReportsStorageItCannotReadTheGapFrom(t *testing.T) {
 func TestContractBackfillAsksForNothingWhenTheGapIsAlreadyClosed(t *testing.T) {
 	underTest := newContractIngestionUnderTest(t, ingestionAt(9, 7, 30))
 	underTest.watching("BTCUSDT")
-	underTest.kCandleContractRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT", 1).Return(
-		[]KCandleContract{{Symbol: "BTCUSDT", OpenTime: ingestionAt(9, 6, 0)}}, nil).Once()
+	underTest.contractKCandleRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT", 1).Return(
+		[]ContractKCandle{{Symbol: "BTCUSDT", OpenTime: ingestionAt(9, 6, 0)}}, nil).Once()
 
 	report, runError := underTest.useCase.RunBackfill(t.Context())
 
@@ -695,8 +695,8 @@ func TestContractRoundNotesACandleStorageWouldNotTake(t *testing.T) {
 	underTest.watching("BTCUSDT")
 	underTest.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).Return(
 		[]ContractMarketKCandleVo{reportedContractCandle(ingestionAt(9, 6, 0))}, nil).Once()
-	underTest.kCandleContractRepository.EXPECT().Save(mock.Anything, mock.Anything).
-		Return(KCandleContract{}, errSourceUnreachable).Once()
+	underTest.contractKCandleRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		Return(ContractKCandle{}, errSourceUnreachable).Once()
 
 	report, runError := underTest.useCase.RunScheduledRound(t.Context())
 
@@ -731,11 +731,11 @@ func TestContractHistorySyncFailsTheRunWhenStoringABatchBreaks(t *testing.T) {
 	underTest := newContractIngestionUnderTest(t, ingestionAt(9, 7, 30))
 	underTest.registered("BTCUSDT")
 	runs := underTest.recordsEveryContractSyncRun()
-	underTest.kCandleContractRepository.EXPECT().
+	underTest.contractKCandleRepository.EXPECT().
 		CountInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(0, nil).Maybe()
 	underTest.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).Return(
 		[]ContractMarketKCandleVo{reportedContractCandle(ingestionAt(9, 5, 0))}, nil).Maybe()
-	underTest.kCandleContractRepository.EXPECT().
+	underTest.contractKCandleRepository.EXPECT().
 		SaveAllIfAbsent(mock.Anything, mock.Anything).Return(0, errSourceUnreachable).Maybe()
 
 	_, startError := underTest.useCase.StartSymbolHistorySync(
@@ -763,15 +763,15 @@ func TestContractHistorySyncKeepsTryingToCloseOffARunStorageKeepsRefusing(t *tes
 	// A lost closing write leaves the row running for the process's lifetime, so it is retried where progress writes are not.
 	underTest := newContractIngestionUnderTest(t, ingestionAt(9, 7, 30))
 	underTest.registered("BTCUSDT")
-	underTest.kCandleContractRepository.EXPECT().
+	underTest.contractKCandleRepository.EXPECT().
 		CountInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		Return(100000, nil).Maybe()
 
 	closingAttempts := make(chan struct{}, 8)
 	underTest.syncRunRepository.EXPECT().Save(mock.Anything, mock.Anything).
 		RunAndReturn(func(
-			_ context.Context, syncRun KCandleContractHistorySyncRun,
-		) (KCandleContractHistorySyncRun, error) {
+			_ context.Context, syncRun ContractKCandleHistorySyncRun,
+		) (ContractKCandleHistorySyncRun, error) {
 			if syncRun.ID == 0 {
 				syncRun.ID = 1
 
@@ -784,7 +784,7 @@ func TestContractHistorySyncKeepsTryingToCloseOffARunStorageKeepsRefusing(t *tes
 				}
 			}
 
-			return KCandleContractHistorySyncRun{}, errSourceUnreachable
+			return ContractKCandleHistorySyncRun{}, errSourceUnreachable
 		}).Maybe()
 
 	_, startError := underTest.useCase.StartSymbolHistorySync(
@@ -806,7 +806,7 @@ func TestContractHistorySyncClosesTheRunOffWhenTheWalkBreaksDown(t *testing.T) {
 	underTest := newContractIngestionUnderTest(t, ingestionAt(9, 7, 30))
 	underTest.registered("BTCUSDT")
 	runs := underTest.recordsEveryContractSyncRun()
-	underTest.kCandleContractRepository.EXPECT().
+	underTest.contractKCandleRepository.EXPECT().
 		CountInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, _ string, _ time.Time, _ time.Time) (int, error) {
 			panic("storage went away mid-walk")
@@ -827,9 +827,9 @@ func TestContractHistorySyncAsksForTheWholeStretchTheCallerNamedOneDayAtATime(t 
 	underTest := newContractIngestionUnderTest(t, ingestionAt(9, 7, 30))
 	underTest.registered("BTCUSDT")
 	runs := underTest.recordsEveryContractSyncRun()
-	underTest.kCandleContractRepository.EXPECT().
+	underTest.contractKCandleRepository.EXPECT().
 		CountInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(0, nil).Maybe()
-	underTest.kCandleContractRepository.EXPECT().
+	underTest.contractKCandleRepository.EXPECT().
 		SaveAllIfAbsent(mock.Anything, mock.Anything).Return(1, nil).Maybe()
 
 	askedWindows := make([]market.KCandleFetchWindowVo, 0)
@@ -866,7 +866,7 @@ func TestContractHistorySyncStoresNothingForAStretchWithNoMarkPriceAtAll(t *test
 	underTest := newContractIngestionUnderTest(t, ingestionAt(9, 7, 30))
 	underTest.registered("BTCUSDT")
 	runs := underTest.recordsEveryContractSyncRun()
-	underTest.kCandleContractRepository.EXPECT().
+	underTest.contractKCandleRepository.EXPECT().
 		CountInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(0, nil).Maybe()
 	underTest.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).Return(
 		[]ContractMarketKCandleVo{
@@ -874,9 +874,9 @@ func TestContractHistorySyncStoresNothingForAStretchWithNoMarkPriceAtAll(t *test
 			reportedContractCandleWithoutMarkPrice(ingestionAt(9, 5, 0)),
 		}, nil).Maybe()
 	// Nothing survives judgement, so every batch handed to storage is empty.
-	underTest.kCandleContractRepository.EXPECT().
-		SaveAllIfAbsent(mock.Anything, mock.MatchedBy(func(kCandleContracts []KCandleContract) bool {
-			return len(kCandleContracts) == 0
+	underTest.contractKCandleRepository.EXPECT().
+		SaveAllIfAbsent(mock.Anything, mock.MatchedBy(func(contractKCandles []ContractKCandle) bool {
+			return len(contractKCandles) == 0
 		})).Return(0, nil).Maybe()
 
 	_, startError := underTest.useCase.StartSymbolHistorySync(
@@ -896,7 +896,7 @@ func TestContractHistorySyncLeavesOldCandlesAsTheyWereWhenTheVenueNoLongerHasThe
 	underTest := newContractIngestionUnderTest(t, ingestionAt(9, 7, 30))
 	underTest.registered("BTCUSDT")
 	runs := underTest.recordsEveryContractSyncRun()
-	underTest.kCandleContractRepository.EXPECT().
+	underTest.contractKCandleRepository.EXPECT().
 		CountInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(0, nil).Maybe()
 	withoutIndexPrice := reportedContractCandle(ingestionAt(9, 4, 0))
 	withoutIndexPrice.IndexOpen = decimal.NullDecimal{}
@@ -905,9 +905,9 @@ func TestContractHistorySyncLeavesOldCandlesAsTheyWereWhenTheVenueNoLongerHasThe
 	withoutIndexPrice.IndexClose = decimal.NullDecimal{}
 	underTest.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
 		Return([]ContractMarketKCandleVo{withoutIndexPrice}, nil).Maybe()
-	underTest.kCandleContractRepository.EXPECT().
-		SaveAllIfAbsent(mock.Anything, mock.MatchedBy(func(kCandleContracts []KCandleContract) bool {
-			return len(kCandleContracts) == 0
+	underTest.contractKCandleRepository.EXPECT().
+		SaveAllIfAbsent(mock.Anything, mock.MatchedBy(func(contractKCandles []ContractKCandle) bool {
+			return len(contractKCandles) == 0
 		})).Return(0, nil).Maybe()
 
 	_, startError := underTest.useCase.StartSymbolHistorySync(
@@ -933,8 +933,8 @@ func TestContractRoundDoesNotReachBackToAnOldCandleBeforeItsRecentMinutes(t *tes
 
 			return []ContractMarketKCandleVo{reportedContractCandle(ingestionAt(9, 6, 0))}, nil
 		}).Once()
-	underTest.kCandleContractRepository.EXPECT().Save(mock.Anything, mock.Anything).RunAndReturn(
-		func(_ context.Context, candle KCandleContract) (KCandleContract, error) {
+	underTest.contractKCandleRepository.EXPECT().Save(mock.Anything, mock.Anything).RunAndReturn(
+		func(_ context.Context, candle ContractKCandle) (ContractKCandle, error) {
 			assert.NotEqual(t, oldCandleOpenTime, candle.OpenTime)
 
 			return candle, nil
@@ -961,12 +961,12 @@ func TestContractHistorySyncStartsWhileAPlaceIsFree(t *testing.T) {
 				t, ingestionAt(9, 7, 30), testCase.otherRunningSyncs)
 			underTest.registered("ETHUSDT")
 			runs := underTest.recordsEveryContractSyncRun()
-			underTest.kCandleContractRepository.EXPECT().
+			underTest.contractKCandleRepository.EXPECT().
 				CountInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 				Return(0, nil).Maybe()
 			underTest.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
 				Return([]ContractMarketKCandleVo{}, nil).Maybe()
-			underTest.kCandleContractRepository.EXPECT().
+			underTest.contractKCandleRepository.EXPECT().
 				SaveAllIfAbsent(mock.Anything, mock.Anything).Return(0, nil).Maybe()
 
 			startedRun, startError := underTest.useCase.StartSymbolHistorySync(
@@ -993,14 +993,14 @@ func TestContractHistorySyncIsRefusedWhileEveryPlaceIsTaken(t *testing.T) {
 }
 
 func TestContractHistorySyncStartsNothingWhenTheRunningSyncsCannotBeCounted(t *testing.T) {
-	syncRunRepository := NewMockKCandleContractHistorySyncRunRepository(t)
+	syncRunRepository := NewMockContractKCandleHistorySyncRunRepository(t)
 	syncRunRepository.EXPECT().CountRunning(mock.Anything).Return(0, errors.New("storage unavailable")).Once()
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
 	symbolRepository.EXPECT().FindBySymbol(mock.Anything, "ETHUSDT").Return(
 		tradingsymbol.ContractTradingSymbol{Symbol: "ETHUSDT", IsWatched: true}, true, nil).Once()
 	now := func() time.Time { return ingestionAt(9, 7, 30) }
 	ingestionUseCase := NewContractKCandleIngestionUseCase(
-		NewMockKCandleContractRepository(t), syncRunRepository, symbolRepository,
+		NewMockContractKCandleRepository(t), syncRunRepository, symbolRepository,
 		NewMockContractMarketDataProxy(t), now, testsupport.NeverSleeps(t),
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 		roundCandleCount, lookback, nil, 2, "replica-under-test")
@@ -1029,14 +1029,14 @@ func TestContractHistorySyncLetsOnlyOneOfTwoSimultaneousStartsTakeTheLastPlace(t
 		})
 	underTest.registered("ETHUSDT")
 	underTest.registered("SOLUSDT")
-	underTest.kCandleContractRepository.EXPECT().
+	underTest.contractKCandleRepository.EXPECT().
 		CountInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		Return(100000, nil).Maybe()
 	admittedRunEnded := make(chan struct{}, 1)
 	underTest.syncRunRepository.EXPECT().Save(mock.Anything, mock.Anything).
 		RunAndReturn(func(
-			_ context.Context, syncRun KCandleContractHistorySyncRun,
-		) (KCandleContractHistorySyncRun, error) {
+			_ context.Context, syncRun ContractKCandleHistorySyncRun,
+		) (ContractKCandleHistorySyncRun, error) {
 			if syncRun.ID == 0 {
 				placesMutex.Lock()
 				runningSyncs++

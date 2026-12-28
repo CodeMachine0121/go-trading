@@ -6,10 +6,10 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-// KCandleContract is separate from KCandle and fully NOT NULL because its single source
+// ContractKCandle is separate from KCandle and fully NOT NULL because its single source
 // reports every figure; only the index price and premium index lines are nullable, for rows
 // stored before those lines existed.
-type KCandleContract struct {
+type ContractKCandle struct {
 	ID       uint      `gorm:"column:id;primaryKey"`
 	Symbol   string    `gorm:"column:symbol;size:64;not null;uniqueIndex:idx_k_candle_contracts_symbol_open_time,priority:1"`
 	OpenTime time.Time `gorm:"column:open_time;type:timestamptz;not null;uniqueIndex:idx_k_candle_contracts_symbol_open_time,priority:2"`
@@ -40,39 +40,39 @@ type KCandleContract struct {
 	PremiumIndexClose decimal.NullDecimal `gorm:"column:premium_index_close;type:numeric(38,18)"`
 }
 
-func (kCandleContract KCandleContract) TableName() string {
+func (contractKCandle ContractKCandle) TableName() string {
 	return "KCandleContracts"
 }
 
-func (kCandleContract KCandleContract) OpenedAt() time.Time {
-	return kCandleContract.OpenTime
+func (contractKCandle ContractKCandle) OpenedAt() time.Time {
+	return contractKCandle.OpenTime
 }
 
 // ToDto returns the open time in UTC regardless of the zone it was read back in.
-func (kCandleContract KCandleContract) ToDto() KCandleContractDto {
-	return KCandleContractDto{
-		Symbol:              kCandleContract.Symbol,
-		OpenTime:            kCandleContract.OpenTime.UTC(),
-		Open:                kCandleContract.Open,
-		High:                kCandleContract.High,
-		Low:                 kCandleContract.Low,
-		Close:               kCandleContract.Close,
-		Volume:              kCandleContract.Volume,
-		QuoteVolume:         kCandleContract.QuoteVolume,
-		TakerBuyBaseVolume:  kCandleContract.TakerBuyBaseVolume,
-		TakerBuyQuoteVolume: kCandleContract.TakerBuyQuoteVolume,
-		TradeCount:          kCandleContract.TradeCount,
-		MarkOpen:            kCandleContract.MarkOpen,
-		MarkHigh:            kCandleContract.MarkHigh,
-		MarkLow:             kCandleContract.MarkLow,
-		MarkClose:           kCandleContract.MarkClose,
-		IndexOpen:           kCandleContract.IndexOpen,
-		IndexHigh:           kCandleContract.IndexHigh,
-		IndexLow:            kCandleContract.IndexLow,
-		IndexClose:          kCandleContract.IndexClose,
-		PremiumIndexOpen:    kCandleContract.PremiumIndexOpen,
-		PremiumIndexHigh:    kCandleContract.PremiumIndexHigh,
-		PremiumIndexLow:     kCandleContract.PremiumIndexLow,
-		PremiumIndexClose:   kCandleContract.PremiumIndexClose,
+func (contractKCandle ContractKCandle) ToDto() ContractKCandleDto {
+	return ContractKCandleDto{
+		Symbol:              contractKCandle.Symbol,
+		OpenTime:            contractKCandle.OpenTime.UTC(),
+		Open:                contractKCandle.Open,
+		High:                contractKCandle.High,
+		Low:                 contractKCandle.Low,
+		Close:               contractKCandle.Close,
+		Volume:              contractKCandle.Volume,
+		QuoteVolume:         contractKCandle.QuoteVolume,
+		TakerBuyBaseVolume:  contractKCandle.TakerBuyBaseVolume,
+		TakerBuyQuoteVolume: contractKCandle.TakerBuyQuoteVolume,
+		TradeCount:          contractKCandle.TradeCount,
+		MarkOpen:            contractKCandle.MarkOpen,
+		MarkHigh:            contractKCandle.MarkHigh,
+		MarkLow:             contractKCandle.MarkLow,
+		MarkClose:           contractKCandle.MarkClose,
+		IndexOpen:           contractKCandle.IndexOpen,
+		IndexHigh:           contractKCandle.IndexHigh,
+		IndexLow:            contractKCandle.IndexLow,
+		IndexClose:          contractKCandle.IndexClose,
+		PremiumIndexOpen:    contractKCandle.PremiumIndexOpen,
+		PremiumIndexHigh:    contractKCandle.PremiumIndexHigh,
+		PremiumIndexLow:     contractKCandle.PremiumIndexLow,
+		PremiumIndexClose:   contractKCandle.PremiumIndexClose,
 	}
 }

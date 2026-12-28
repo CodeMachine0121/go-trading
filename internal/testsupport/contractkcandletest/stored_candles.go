@@ -15,35 +15,35 @@ import (
 
 // HoldingCandles answers every read of the symbol's contract candles, by count or by range, from these stored minutes, with no day summarized yet.
 func HoldingCandles(
-	kCandleContractRepository *contractkcandle.MockKCandleContractRepository,
-	summaryDayRepository *contractkcandle.MockKCandleContractSummaryDayRepository,
+	contractKCandleRepository *contractkcandle.MockContractKCandleRepository,
+	summaryDayRepository *contractkcandle.MockContractKCandleSummaryDayRepository,
 	symbol string,
-	kCandleContracts []contractkcandle.KCandleContract,
+	contractKCandles []contractkcandle.ContractKCandle,
 ) {
-	kCandleContractRepository.EXPECT().FindLatestBefore(mock.Anything, symbol, mock.Anything, mock.Anything).
-		RunAndReturn(func(_ context.Context, _ string, cutoffTime time.Time, limit int) ([]contractkcandle.KCandleContract, error) {
-			newestFirst := []contractkcandle.KCandleContract{}
-			for _, kCandleContract := range kCandleContracts {
-				if kCandleContract.OpenTime.Before(cutoffTime) {
-					newestFirst = append(newestFirst, kCandleContract)
+	contractKCandleRepository.EXPECT().FindLatestBefore(mock.Anything, symbol, mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, _ string, cutoffTime time.Time, limit int) ([]contractkcandle.ContractKCandle, error) {
+			newestFirst := []contractkcandle.ContractKCandle{}
+			for _, contractKCandle := range contractKCandles {
+				if contractKCandle.OpenTime.Before(cutoffTime) {
+					newestFirst = append(newestFirst, contractKCandle)
 				}
 			}
-			slices.SortFunc(newestFirst, func(former, latter contractkcandle.KCandleContract) int {
+			slices.SortFunc(newestFirst, func(former, latter contractkcandle.ContractKCandle) int {
 				return latter.OpenTime.Compare(former.OpenTime)
 			})
 			return newestFirst[:min(limit, len(newestFirst))], nil
 		}).Maybe()
 	// Only range reads of that symbol.
-	kCandleContractRepository.EXPECT().FindInRange(mock.Anything, mock.MatchedBy(func(query kcandle.KCandleQueryDomain) bool { return query.Symbol() == symbol }),
+	contractKCandleRepository.EXPECT().FindInRange(mock.Anything, mock.MatchedBy(func(query kcandle.KCandleQueryDomain) bool { return query.Symbol() == symbol }),
 		mock.Anything).
-		RunAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]contractkcandle.KCandleContract, error) {
-			earliestFirst := []contractkcandle.KCandleContract{}
-			for _, kCandleContract := range kCandleContracts {
-				if !kCandleContract.OpenTime.Before(query.StartTime()) && !kCandleContract.OpenTime.After(query.EndTime()) {
-					earliestFirst = append(earliestFirst, kCandleContract)
+		RunAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]contractkcandle.ContractKCandle, error) {
+			earliestFirst := []contractkcandle.ContractKCandle{}
+			for _, contractKCandle := range contractKCandles {
+				if !contractKCandle.OpenTime.Before(query.StartTime()) && !contractKCandle.OpenTime.After(query.EndTime()) {
+					earliestFirst = append(earliestFirst, contractKCandle)
 				}
 			}
-			slices.SortFunc(earliestFirst, func(former, latter contractkcandle.KCandleContract) int {
+			slices.SortFunc(earliestFirst, func(former, latter contractkcandle.ContractKCandle) int {
 				return former.OpenTime.Compare(latter.OpenTime)
 			})
 			return earliestFirst[:min(limit, len(earliestFirst))], nil
@@ -54,15 +54,15 @@ func HoldingCandles(
 }
 
 // StoredAt are complete contract K candles at those moments.
-func StoredAt(openTimes ...time.Time) []contractkcandle.KCandleContract {
-	kCandleContracts := make([]contractkcandle.KCandleContract, 0, len(openTimes))
+func StoredAt(openTimes ...time.Time) []contractkcandle.ContractKCandle {
+	contractKCandles := make([]contractkcandle.ContractKCandle, 0, len(openTimes))
 	for _, openTime := range openTimes {
 		figure := decimal.RequireFromString("100")
-		kCandleContracts = append(kCandleContracts, contractkcandle.KCandleContract{
+		contractKCandles = append(contractKCandles, contractkcandle.ContractKCandle{
 			Symbol: "BTCUSDT", OpenTime: openTime, Open: figure, High: figure, Low: figure, Close: figure,
 			MarkOpen: figure, MarkHigh: figure, MarkLow: figure, MarkClose: figure,
 		})
 	}
 
-	return kCandleContracts
+	return contractKCandles
 }

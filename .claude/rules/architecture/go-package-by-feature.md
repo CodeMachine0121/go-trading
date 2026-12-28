@@ -225,7 +225,7 @@ PTY → 算式隔間；Daemon → server；Worktree 沒有對應，只當命名�
 | `SchemaMigrator` | `DROP INDEX`、`ALTER INDEX … RENAME` | GORM 在 PostgreSQL 產生的名稱帶 schema，語法不合法 |
 | `SchemaMigrator` | `setval` | GORM 不能推進序號 |
 | `SchemaMigrator` | `pg_advisory_lock`、`pg_advisory_unlock` | GORM 沒有資料庫鎖 |
-| `KCandleRepository`、`KCandleContractRepository` | 找每個標的最新一根的 `CROSS JOIN LATERAL` | GORM 寫不出 lateral join，別的寫法會讀完每個標的的所有 K 線 |
+| `KCandleRepository`、`ContractKCandleRepository` | 找每個標的最新一根的 `CROSS JOIN LATERAL` | GORM 寫不出 lateral join，別的寫法會讀完每個標的的所有 K 線 |
 
 `SchemaMigrator` 另外有六句 `CREATE UNIQUE INDEX … WHERE`。GORM 的 index tag 有 `where:`，寫得出來，所以它們**不是例外而是待改**：
 另開一份工作改掉，並對一個真的 PostgreSQL 確認，不跟搬移混在一起。不要照著再寫新的。

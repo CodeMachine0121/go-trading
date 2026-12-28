@@ -737,8 +737,8 @@ func TestSpotReplayAllowanceCoversReadingTheMarket(t *testing.T) {
 
 func TestContractReplayAllowanceCoversReadingTheMarket(t *testing.T) {
 	readsSlowly := func(boundaries contractBacktestUseCaseMocks) {
-		boundaries.kCandleContractRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
-			RunAndReturn(func(executionContext context.Context, _ kcandle.KCandleQueryDomain, _ int) ([]contractkcandle.KCandleContract, error) {
+		boundaries.contractKCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+			RunAndReturn(func(executionContext context.Context, _ kcandle.KCandleQueryDomain, _ int) ([]contractkcandle.ContractKCandle, error) {
 				<-executionContext.Done()
 
 				return nil, executionContext.Err()

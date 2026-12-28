@@ -8,9 +8,9 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
-// KCandleContractDto has nil index price and premium index only on candles stored before
+// ContractKCandleDto has nil index price and premium index only on candles stored before
 // those lines existed.
-type KCandleContractDto struct {
+type ContractKCandleDto struct {
 	Symbol              string              `json:"symbol"`
 	OpenTime            time.Time           `json:"openTime"`
 	Open                decimal.Decimal     `json:"open"`
@@ -38,45 +38,45 @@ type KCandleContractDto struct {
 
 // ToVo is the bar a script reads: a missing index price or premium index reads as zero, and the funding and positioning are
 // left for whoever lines them up with the bar.
-func (kCandleContractDto KCandleContractDto) ToVo() ContractKCandleVo {
+func (contractKCandleDto ContractKCandleDto) ToVo() ContractKCandleVo {
 	return ContractKCandleVo{
 		KCandleVo: kcandle.KCandleVo{
-			Symbol:              kCandleContractDto.Symbol,
-			OpenTimeUnixSeconds: kCandleContractDto.OpenTime.Unix(),
-			Open:                kCandleContractDto.Open.InexactFloat64(),
-			High:                kCandleContractDto.High.InexactFloat64(),
-			Low:                 kCandleContractDto.Low.InexactFloat64(),
-			Close:               kCandleContractDto.Close.InexactFloat64(),
-			Volume:              kCandleContractDto.Volume.InexactFloat64(),
-			QuoteVolume:         kCandleContractDto.QuoteVolume.InexactFloat64(),
-			TakerBuyBaseVolume:  kCandleContractDto.TakerBuyBaseVolume.InexactFloat64(),
-			TakerBuyQuoteVolume: kCandleContractDto.TakerBuyQuoteVolume.InexactFloat64(),
+			Symbol:              contractKCandleDto.Symbol,
+			OpenTimeUnixSeconds: contractKCandleDto.OpenTime.Unix(),
+			Open:                contractKCandleDto.Open.InexactFloat64(),
+			High:                contractKCandleDto.High.InexactFloat64(),
+			Low:                 contractKCandleDto.Low.InexactFloat64(),
+			Close:               contractKCandleDto.Close.InexactFloat64(),
+			Volume:              contractKCandleDto.Volume.InexactFloat64(),
+			QuoteVolume:         contractKCandleDto.QuoteVolume.InexactFloat64(),
+			TakerBuyBaseVolume:  contractKCandleDto.TakerBuyBaseVolume.InexactFloat64(),
+			TakerBuyQuoteVolume: contractKCandleDto.TakerBuyQuoteVolume.InexactFloat64(),
 		},
-		TradeCount: kCandleContractDto.TradeCount,
+		TradeCount: contractKCandleDto.TradeCount,
 		Mark: PriceLineVo{
-			Open:  kCandleContractDto.MarkOpen.InexactFloat64(),
-			High:  kCandleContractDto.MarkHigh.InexactFloat64(),
-			Low:   kCandleContractDto.MarkLow.InexactFloat64(),
-			Close: kCandleContractDto.MarkClose.InexactFloat64(),
+			Open:  contractKCandleDto.MarkOpen.InexactFloat64(),
+			High:  contractKCandleDto.MarkHigh.InexactFloat64(),
+			Low:   contractKCandleDto.MarkLow.InexactFloat64(),
+			Close: contractKCandleDto.MarkClose.InexactFloat64(),
 		},
 		Index: PriceLineVo{
-			Open:  kcandle.NewOptionalFigureDomain(kCandleContractDto.IndexOpen).AsScriptFigure(),
-			High:  kcandle.NewOptionalFigureDomain(kCandleContractDto.IndexHigh).AsScriptFigure(),
-			Low:   kcandle.NewOptionalFigureDomain(kCandleContractDto.IndexLow).AsScriptFigure(),
-			Close: kcandle.NewOptionalFigureDomain(kCandleContractDto.IndexClose).AsScriptFigure(),
+			Open:  kcandle.NewOptionalFigureDomain(contractKCandleDto.IndexOpen).AsScriptFigure(),
+			High:  kcandle.NewOptionalFigureDomain(contractKCandleDto.IndexHigh).AsScriptFigure(),
+			Low:   kcandle.NewOptionalFigureDomain(contractKCandleDto.IndexLow).AsScriptFigure(),
+			Close: kcandle.NewOptionalFigureDomain(contractKCandleDto.IndexClose).AsScriptFigure(),
 		},
 		PremiumIndex: PriceLineVo{
-			Open:  kcandle.NewOptionalFigureDomain(kCandleContractDto.PremiumIndexOpen).AsScriptFigure(),
-			High:  kcandle.NewOptionalFigureDomain(kCandleContractDto.PremiumIndexHigh).AsScriptFigure(),
-			Low:   kcandle.NewOptionalFigureDomain(kCandleContractDto.PremiumIndexLow).AsScriptFigure(),
-			Close: kcandle.NewOptionalFigureDomain(kCandleContractDto.PremiumIndexClose).AsScriptFigure(),
+			Open:  kcandle.NewOptionalFigureDomain(contractKCandleDto.PremiumIndexOpen).AsScriptFigure(),
+			High:  kcandle.NewOptionalFigureDomain(contractKCandleDto.PremiumIndexHigh).AsScriptFigure(),
+			Low:   kcandle.NewOptionalFigureDomain(contractKCandleDto.PremiumIndexLow).AsScriptFigure(),
+			Close: kcandle.NewOptionalFigureDomain(contractKCandleDto.PremiumIndexClose).AsScriptFigure(),
 		},
 	}
 }
 
-// KCandleContractWriteDto uses optional figures so the domain alone rejects missing ones,
+// ContractKCandleWriteDto uses optional figures so the domain alone rejects missing ones,
 // whether omitted by a caller or missing from a partial market source response.
-type KCandleContractWriteDto struct {
+type ContractKCandleWriteDto struct {
 	Symbol              string
 	OpenTime            time.Time
 	Open                decimal.Decimal

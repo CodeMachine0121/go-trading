@@ -19,7 +19,7 @@ type symbolScreeningKCandleStore struct {
 // covering answers the symbol's candles from the period's warm-up to its end, stamping what it had to fetch with now.
 func (kCandleStore symbolScreeningKCandleStore) covering(
 	executionContext context.Context, symbol string, period SymbolScreeningPeriodDomain, now time.Time,
-) ([]contractkcandle.KCandleContract, error) {
+) ([]contractkcandle.ContractKCandle, error) {
 	window := period.FetchWindow(symbol)
 	stored, findError := kCandleStore.kCandleRepository.FindInRange(
 		executionContext, symbol, window.Interval, window.StartTime, period.EndTime())

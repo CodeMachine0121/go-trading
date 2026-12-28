@@ -11,24 +11,24 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-// KCandleContractHistorySyncHandler fetches a stretch of one contract's history on demand; the operator-set ceiling is the contract venue's own, since venues hold different amounts of history.
-type KCandleContractHistorySyncHandler struct {
+// ContractKCandleHistorySyncHandler fetches a stretch of one contract's history on demand; the operator-set ceiling is the contract venue's own, since venues hold different amounts of history.
+type ContractKCandleHistorySyncHandler struct {
 	contractKCandleIngestionUseCase *ContractKCandleIngestionUseCase
 	lookbackCeilingDays             int
 }
 
-func NewKCandleContractHistorySyncHandler(
+func NewContractKCandleHistorySyncHandler(
 	contractKCandleIngestionUseCase *ContractKCandleIngestionUseCase,
 	lookbackCeilingDays int,
-) *KCandleContractHistorySyncHandler {
-	return &KCandleContractHistorySyncHandler{
+) *ContractKCandleHistorySyncHandler {
+	return &ContractKCandleHistorySyncHandler{
 		contractKCandleIngestionUseCase: contractKCandleIngestionUseCase,
 		lookbackCeilingDays:             lookbackCeilingDays,
 	}
 }
 
 // StartSymbolHistorySync handles POST /contract-k-candles/history.
-func (kCandleContractHistorySyncHandler *KCandleContractHistorySyncHandler) StartSymbolHistorySync(
+func (contractKCandleHistorySyncHandler *ContractKCandleHistorySyncHandler) StartSymbolHistorySync(
 	ginContext *gin.Context,
 ) {
 	var historySyncRequest kcandle.KCandleHistorySyncRequest
@@ -38,11 +38,11 @@ func (kCandleContractHistorySyncHandler *KCandleContractHistorySyncHandler) Star
 		return
 	}
 
-	syncRun, syncError := kCandleContractHistorySyncHandler.contractKCandleIngestionUseCase.
+	syncRun, syncError := contractKCandleHistorySyncHandler.contractKCandleIngestionUseCase.
 		StartSymbolHistorySync(
 			ginContext.Request.Context(),
 			historySyncRequest.ToSyncDto(),
-			kCandleContractHistorySyncHandler.lookbackCeilingDays)
+			contractKCandleHistorySyncHandler.lookbackCeilingDays)
 	// Each case calls for a different caller action: shorten, register or retype, wait for the running sync, wait for a free place, or retry later.
 	switch {
 	case errors.Is(syncError, kcandle.ErrKCandleHistoryLookback),
@@ -72,7 +72,7 @@ func (kCandleContractHistorySyncHandler *KCandleContractHistorySyncHandler) Star
 }
 
 // GetSymbolHistorySync handles GET /contract-k-candles/history/:id.
-func (kCandleContractHistorySyncHandler *KCandleContractHistorySyncHandler) GetSymbolHistorySync(
+func (contractKCandleHistorySyncHandler *ContractKCandleHistorySyncHandler) GetSymbolHistorySync(
 	ginContext *gin.Context,
 ) {
 	id, idError := strconv.ParseUint(ginContext.Param("id"), 10, 64)
@@ -82,7 +82,7 @@ func (kCandleContractHistorySyncHandler *KCandleContractHistorySyncHandler) GetS
 		return
 	}
 
-	syncRun, findError := kCandleContractHistorySyncHandler.contractKCandleIngestionUseCase.
+	syncRun, findError := contractKCandleHistorySyncHandler.contractKCandleIngestionUseCase.
 		GetSymbolHistorySync(ginContext.Request.Context(), uint(id))
 	if errors.Is(findError, kcandle.ErrKCandleHistorySyncRunNotFound) {
 		ginContext.JSON(http.StatusNotFound, gin.H{"message": findError.Error()})

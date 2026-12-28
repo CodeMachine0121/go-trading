@@ -25,7 +25,7 @@ import (
 // the body is read. The controllers here have nothing behind them: a request that got any further would answer 500.
 func TestEveryAmountInARequestBodyRefusesANumberTooBigToCalculateWith(t *testing.T) {
 	kCandleHandler := kcandle.NewKCandleHandler(nil)
-	contractKCandleController := contractkcandle.NewKCandleContractHandler(nil)
+	contractKCandleController := contractkcandle.NewContractKCandleHandler(nil)
 	backtestHandler := backtest.NewBacktestHandler(nil)
 	strategyBacktestHandler := backtest.NewTradingStrategyBacktestHandler(nil)
 	strategyBotHandler := strategybot.NewStrategyBotHandler(nil, nil)
@@ -79,9 +79,9 @@ func TestEveryAmountInARequestBodyRefusesANumberTooBigToCalculateWith(t *testing
 		{http.MethodPut, "/k-candles/:symbol/:openTime", "/k-candles/BTCUSDT/2026-09-10T00:00:00Z",
 			kCandleHandler.UpdateKCandle, kCandleBodies},
 		{http.MethodPost, "/contract-k-candles", "/contract-k-candles",
-			contractKCandleController.CreateKCandleContract, contractKCandleBodies},
+			contractKCandleController.CreateContractKCandle, contractKCandleBodies},
 		{http.MethodPut, "/contract-k-candles/:symbol/:openTime", "/contract-k-candles/BTCUSDT/2026-09-10T00:00:00Z",
-			contractKCandleController.UpdateKCandleContract, contractKCandleBodies},
+			contractKCandleController.UpdateContractKCandle, contractKCandleBodies},
 		{http.MethodPost, "/backtests", "/backtests", backtestHandler.SubmitBacktest, backtestBodies},
 		{http.MethodPost, "/contract-backtests", "/contract-backtests",
 			backtestHandler.SubmitContractBacktest, backtestBodies},

@@ -9,22 +9,22 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
-// KCandleContractSeriesDomain merges contract K candles one per interval bucket; an index or premium-index line missing from any candle is absent for the whole bucket rather than silently merged over a gap.
-type KCandleContractSeriesDomain struct {
+// ContractKCandleSeriesDomain merges contract K candles one per interval bucket; an index or premium-index line missing from any candle is absent for the whole bucket rather than silently merged over a gap.
+type ContractKCandleSeriesDomain struct {
 	symbol   string
 	interval market.AggregationIntervalDomain
-	kCandles []KCandleContract
+	kCandles []ContractKCandle
 }
 
-func NewKCandleContractSeriesDomain(
-	symbol string, interval market.AggregationIntervalDomain, kCandles []KCandleContract,
-) KCandleContractSeriesDomain {
-	return KCandleContractSeriesDomain{symbol: symbol, interval: interval, kCandles: kCandles}
+func NewContractKCandleSeriesDomain(
+	symbol string, interval market.AggregationIntervalDomain, kCandles []ContractKCandle,
+) ContractKCandleSeriesDomain {
+	return ContractKCandleSeriesDomain{symbol: symbol, interval: interval, kCandles: kCandles}
 }
 
 // ToDto returns buckets earliest first; empty buckets are not filled.
-func (seriesDomain KCandleContractSeriesDomain) ToDto() KCandleContractSeriesDto {
-	kCandlesByBucketStart := make(map[time.Time][]KCandleContract)
+func (seriesDomain ContractKCandleSeriesDomain) ToDto() ContractKCandleSeriesDto {
+	kCandlesByBucketStart := make(map[time.Time][]ContractKCandle)
 	bucketStarts := make([]time.Time, 0, len(seriesDomain.kCandles))
 	for _, kCandle := range seriesDomain.kCandles {
 		bucketStart := seriesDomain.interval.BucketStart(kCandle.OpenTime)
@@ -37,38 +37,38 @@ func (seriesDomain KCandleContractSeriesDomain) ToDto() KCandleContractSeriesDto
 		return former.Compare(latter)
 	})
 
-	mergedKCandles := make([]KCandleContractDto, 0, len(bucketStarts))
+	mergedKCandles := make([]ContractKCandleDto, 0, len(bucketStarts))
 	for _, bucketStart := range bucketStarts {
 		mergedKCandles = append(mergedKCandles,
-			NewKCandleContractBucketDomain(bucketStart, kCandlesByBucketStart[bucketStart]).ToDto())
+			NewContractKCandleBucketDomain(bucketStart, kCandlesByBucketStart[bucketStart]).ToDto())
 	}
 
-	return KCandleContractSeriesDto{
+	return ContractKCandleSeriesDto{
 		Symbol:   seriesDomain.symbol,
 		Interval: string(seriesDomain.interval.Value()),
 		KCandles: mergedKCandles,
 	}
 }
 
-// KCandleContractBucketDomain merges the candles of one bucket, at least one of them, whatever order they come in.
-type KCandleContractBucketDomain struct {
+// ContractKCandleBucketDomain merges the candles of one bucket, at least one of them, whatever order they come in.
+type ContractKCandleBucketDomain struct {
 	bucketStart time.Time
-	kCandles    []KCandleContract
+	kCandles    []ContractKCandle
 }
 
-func NewKCandleContractBucketDomain(bucketStart time.Time, kCandles []KCandleContract) KCandleContractBucketDomain {
-	return KCandleContractBucketDomain{bucketStart: bucketStart, kCandles: kCandles}
+func NewContractKCandleBucketDomain(bucketStart time.Time, kCandles []ContractKCandle) ContractKCandleBucketDomain {
+	return ContractKCandleBucketDomain{bucketStart: bucketStart, kCandles: kCandles}
 }
 
 // ToDto merges the bucket into one candle stamped with the bucket's start.
-func (bucketDomain KCandleContractBucketDomain) ToDto() KCandleContractDto {
+func (bucketDomain ContractKCandleBucketDomain) ToDto() ContractKCandleDto {
 	kCandles := slices.Clone(bucketDomain.kCandles)
-	slices.SortFunc(kCandles, func(former KCandleContract, latter KCandleContract) int {
+	slices.SortFunc(kCandles, func(former ContractKCandle, latter ContractKCandle) int {
 		return former.OpenTime.Compare(latter.OpenTime)
 	})
 	earliest, latest := kCandles[0], kCandles[len(kCandles)-1]
 
-	merged := KCandleContractDto{
+	merged := ContractKCandleDto{
 		Symbol:   earliest.Symbol,
 		OpenTime: bucketDomain.bucketStart.UTC(),
 		Open:     earliest.Open, High: earliest.High, Low: earliest.Low, Close: latest.Close,

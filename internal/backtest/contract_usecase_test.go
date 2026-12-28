@@ -38,7 +38,7 @@ type contractBacktestUnderTest struct {
 	tradingStrategyBacktestUseCase *TradingStrategyBacktestUseCase
 	contractBacktestUseCase        *ContractBacktestUseCase
 	runQueue                       backtestRunQueue
-	kCandleContractRepository      *contractkcandle.MockKCandleContractRepository
+	contractKCandleRepository      *contractkcandle.MockContractKCandleRepository
 	contractTradingSymbolReader    *MockContractTradingSymbolReader
 	contractIndicatorScriptProxy   *indicator.MockContractIndicatorScriptProxy
 	tradingStrategyRepository      *tradingstrategy.MockTradingStrategyRepository
@@ -51,7 +51,7 @@ func newContractBacktestUnderTest(t *testing.T) contractBacktestUnderTest {
 
 	kCandleRepository := kcandle.NewMockKCandleRepository(t)
 	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
-	kCandleContractRepository := contractkcandle.NewMockKCandleContractRepository(t)
+	contractKCandleRepository := contractkcandle.NewMockContractKCandleRepository(t)
 	contractFundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(t)
 	contractFundingRateSettlementRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).Maybe()
@@ -90,7 +90,7 @@ func newContractBacktestUnderTest(t *testing.T) contractBacktestUnderTest {
 	strategyScriptAccessUseCase := strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository)
 	backtestUseCase := NewBacktestUseCase(kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestQueryMaxResults, 0)
 	contractBacktestUseCase := NewContractBacktestUseCase(
-		kCandleContractRepository,
+		contractKCandleRepository,
 		contractFundingRateSettlementRepository,
 		contractPositionStatisticRepository,
 		contractTradingSymbolReader,
@@ -110,7 +110,7 @@ func newContractBacktestUnderTest(t *testing.T) contractBacktestUnderTest {
 			NewBacktestSignalSourceUseCase(strategyScriptAccessUseCase), backtestUseCase, backtestRunUseCase, time.Minute),
 		contractBacktestUseCase:      contractBacktestUseCase,
 		runQueue:                     runQueue,
-		kCandleContractRepository:    kCandleContractRepository,
+		contractKCandleRepository:    contractKCandleRepository,
 		contractTradingSymbolReader:  contractTradingSymbolReader,
 		contractIndicatorScriptProxy: contractIndicatorScriptProxy,
 		tradingStrategyRepository:    tradingStrategyRepository,
@@ -136,18 +136,18 @@ func (fixture contractBacktestUnderTest) expectTheSymbolIsSpecified() {
 
 // expectHourlyContractBars stores one contract K candle per hour at these closes.
 func (fixture contractBacktestUnderTest) expectHourlyContractBars(closes ...string) {
-	kCandleContracts := make([]contractkcandle.KCandleContract, 0, len(closes))
+	contractKCandles := make([]contractkcandle.ContractKCandle, 0, len(closes))
 	for hour, closePrice := range closes {
 		price := decimal.RequireFromString(closePrice)
-		kCandleContracts = append(kCandleContracts, contractkcandle.KCandleContract{
+		contractKCandles = append(contractKCandles, contractkcandle.ContractKCandle{
 			Symbol:   "BTCUSDT",
 			OpenTime: backtestStart.Add(time.Duration(hour) * time.Hour),
 			Open:     price, High: price, Low: price, Close: price,
 			MarkOpen: price, MarkHigh: price, MarkLow: price, MarkClose: price,
 		})
 	}
-	fixture.kCandleContractRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
-		Return(kCandleContracts, nil).Once()
+	fixture.contractKCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		Return(contractKCandles, nil).Once()
 }
 
 func contractBacktestRequestDto() ContractBacktestRequestDto {
@@ -466,7 +466,7 @@ var errStorageUnavailable = errors.New("storage unavailable")
 
 // contractBacktestUseCaseMocks answer normally unless a case makes one fail.
 type contractBacktestUseCaseMocks struct {
-	kCandleContractRepository    *contractkcandle.MockKCandleContractRepository
+	contractKCandleRepository    *contractkcandle.MockContractKCandleRepository
 	settlementRepository         *contractmarketdata.MockContractFundingRateSettlementRepository
 	statisticRepository          *contractmarketdata.MockContractPositionStatisticRepository
 	tradingSymbolReader          *MockContractTradingSymbolReader
@@ -491,7 +491,7 @@ func newContractBacktestUseCaseWarmingUp(
 	t *testing.T, failure func(contractBacktestUseCaseMocks), defaultWarmupBarCount int,
 ) *ContractBacktestUseCase {
 	boundaries := contractBacktestUseCaseMocks{
-		kCandleContractRepository:    contractkcandle.NewMockKCandleContractRepository(t),
+		contractKCandleRepository:    contractkcandle.NewMockContractKCandleRepository(t),
 		settlementRepository:         contractmarketdata.NewMockContractFundingRateSettlementRepository(t),
 		statisticRepository:          contractmarketdata.NewMockContractPositionStatisticRepository(t),
 		tradingSymbolReader:          NewMockContractTradingSymbolReader(t),
@@ -513,17 +513,17 @@ func newContractBacktestUseCaseWarmingUp(
 	boundaries.tierRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
 		Return([]contractmarketdata.ContractMaintenanceMarginTier{}, nil).Maybe()
 
-	kCandleContracts := make([]contractkcandle.KCandleContract, 0, 2)
+	contractKCandles := make([]contractkcandle.ContractKCandle, 0, 2)
 	for hour := range 2 {
 		price := decimal.NewFromInt(100)
-		kCandleContracts = append(kCandleContracts, contractkcandle.KCandleContract{
+		contractKCandles = append(contractKCandles, contractkcandle.ContractKCandle{
 			Symbol: "BTCUSDT", OpenTime: contractBacktestUseCaseStart.Add(time.Duration(hour) * time.Hour),
 			Open: price, High: price, Low: price, Close: price,
 			MarkOpen: price, MarkHigh: price, MarkLow: price, MarkClose: price,
 		})
 	}
-	boundaries.kCandleContractRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
-		Return(kCandleContracts, nil).Maybe()
+	boundaries.contractKCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		Return(contractKCandles, nil).Maybe()
 	boundaries.settlementRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).Maybe()
 	boundaries.settlementRepository.EXPECT().FindLatestBefore(mock.Anything, mock.Anything, mock.Anything).
@@ -540,7 +540,7 @@ func newContractBacktestUseCaseWarmingUp(
 	now := func() time.Time { return contractBacktestUseCaseStart.Add(24 * time.Hour) }
 
 	return NewContractBacktestUseCase(
-		boundaries.kCandleContractRepository,
+		boundaries.contractKCandleRepository,
 		boundaries.settlementRepository,
 		boundaries.statisticRepository,
 		boundaries.tradingSymbolReader,
@@ -591,7 +591,7 @@ func contractBacktestUseCaseFailures() []contractBacktestUseCaseFailure {
 				Return(nil, errStorageUnavailable).Once()
 		}},
 		{name: "the contract K candles cannot be read", failWith: func(boundaries contractBacktestUseCaseMocks) {
-			boundaries.kCandleContractRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+			boundaries.contractKCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
 				Return(nil, errStorageUnavailable).Once()
 		}},
 		{name: "the settlements cannot be read", failWith: func(boundaries contractBacktestUseCaseMocks) {
@@ -661,8 +661,8 @@ func TestContractBacktestUseCaseRefusals(t *testing.T) {
 
 	t.Run("a stretch too short for two bars is refused", func(t *testing.T) {
 		contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, func(boundaries contractBacktestUseCaseMocks) {
-			boundaries.kCandleContractRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
-				Return([]contractkcandle.KCandleContract{}, nil).Once()
+			boundaries.contractKCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+				Return([]contractkcandle.ContractKCandle{}, nil).Once()
 		})
 
 		_, err := contractBacktestUseCase.RunContractBacktest(context.Background(), contractBacktestUseCaseRequest(), nil)
@@ -869,10 +869,10 @@ func TestTheUpFrontOrderFlowCheckCountsTheDefaultWarmUpTheReplayWillAdd(t *testi
 // A paces at one hour and B reads four hours merged from the same contract K candles; B's first bar
 // finishes with the fourth hour, so the replay can only go long there.
 func TestAContractTradingStrategyHearsACoarserSourceOnlyOnceItsBarHasFinished(t *testing.T) {
-	hourlyCandles := make([]contractkcandle.KCandleContract, 0, 8)
+	hourlyCandles := make([]contractkcandle.ContractKCandle, 0, 8)
 	for hour := range 8 {
 		price := decimal.NewFromInt(int64(100 + 10*hour))
-		hourlyCandles = append(hourlyCandles, contractkcandle.KCandleContract{
+		hourlyCandles = append(hourlyCandles, contractkcandle.ContractKCandle{
 			Symbol: "BTCUSDT", OpenTime: contractBacktestUseCaseStart.Add(time.Duration(hour) * time.Hour),
 			Open: price, High: price, Low: price, Close: price,
 			MarkOpen: price, MarkHigh: price, MarkLow: price, MarkClose: price,
@@ -884,7 +884,7 @@ func TestAContractTradingStrategyHearsACoarserSourceOnlyOnceItsBarHasFinished(t 
 	}
 	barCountsBySource := []int{}
 	contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, func(boundaries contractBacktestUseCaseMocks) {
-		boundaries.kCandleContractRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		boundaries.contractKCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return(hourlyCandles, nil).Once()
 		boundaries.contractIndicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
@@ -976,10 +976,10 @@ func TestAContractTradingStrategyRefusesACoarseLookbackBeyondOneReplay(t *testin
 
 // B reads four hours and declares order flow, so it is handed four-hour bars carrying that bar's whole footprint.
 func TestACoarserTradingStrategySourceReadsFootprintsOnItsOwnBars(t *testing.T) {
-	hourlyCandles := make([]contractkcandle.KCandleContract, 0, 8)
+	hourlyCandles := make([]contractkcandle.ContractKCandle, 0, 8)
 	for hour := range 8 {
 		price := decimal.NewFromInt(100)
-		hourlyCandles = append(hourlyCandles, contractkcandle.KCandleContract{
+		hourlyCandles = append(hourlyCandles, contractkcandle.ContractKCandle{
 			Symbol: "BTCUSDT", OpenTime: contractBacktestUseCaseStart.Add(time.Duration(hour) * time.Hour),
 			Open: price, High: price, Low: price, Close: price,
 			MarkOpen: price, MarkHigh: price, MarkLow: price, MarkClose: price,
@@ -987,7 +987,7 @@ func TestACoarserTradingStrategySourceReadsFootprintsOnItsOwnBars(t *testing.T) 
 	}
 	captured := [][]contractkcandle.ContractKCandleVo{}
 	contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, func(boundaries contractBacktestUseCaseMocks) {
-		boundaries.kCandleContractRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		boundaries.contractKCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return(hourlyCandles, nil).Once()
 		boundaries.tradeHistoryProxy.EXPECT().VisitDailyTrades(mock.Anything, "BTCUSDT", contractBacktestUseCaseStart, mock.Anything).
 			RunAndReturn(archivedTrade(contractBacktestUseCaseStart.Add(150*time.Minute), 104)).Once()
@@ -1031,10 +1031,10 @@ func TestACoarserTradingStrategySourceReadsFootprintsOnItsOwnBars(t *testing.T) 
 // B reads four hours and looks back two of them, so the read reaches eight hours before the start: B's
 // script sees both warm-up bars and already says buy on the very first traded hour.
 func TestACoarserSourceLooksBackInItsOwnBarsAndSpeaksFromTheFirstTradedBar(t *testing.T) {
-	hourlyCandles := make([]contractkcandle.KCandleContract, 0, 16)
+	hourlyCandles := make([]contractkcandle.ContractKCandle, 0, 16)
 	for hour := -8; hour < 8; hour++ {
 		price := decimal.NewFromInt(int64(108 + hour))
-		hourlyCandles = append(hourlyCandles, contractkcandle.KCandleContract{
+		hourlyCandles = append(hourlyCandles, contractkcandle.ContractKCandle{
 			Symbol: "BTCUSDT", OpenTime: contractBacktestUseCaseStart.Add(time.Duration(hour) * time.Hour),
 			Open: price, High: price, Low: price, Close: price,
 			MarkOpen: price, MarkHigh: price, MarkLow: price, MarkClose: price,
@@ -1043,8 +1043,8 @@ func TestACoarserSourceLooksBackInItsOwnBarsAndSpeaksFromTheFirstTradedBar(t *te
 	var readQuery kcandle.KCandleQueryDomain
 	barCountsBySource := []int{}
 	contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, func(boundaries contractBacktestUseCaseMocks) {
-		boundaries.kCandleContractRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
-			RunAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]contractkcandle.KCandleContract, error) {
+		boundaries.contractKCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+			RunAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]contractkcandle.ContractKCandle, error) {
 				readQuery = query
 
 				return hourlyCandles, nil

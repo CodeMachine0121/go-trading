@@ -38,7 +38,7 @@ type Deps struct {
 // stops both.
 type Feature struct {
 	Spot     *KCandleFollowUseCase
-	Contract *KCandleContractFollowUseCase
+	Contract *ContractKCandleFollowUseCase
 }
 
 // Register builds the feature once and registers its routes. Live follow only shortens the wait for viewers; the
@@ -50,14 +50,14 @@ func Register(router gin.IRouter, deps Deps) Feature {
 			deps.Now, deps.Markets, deps.UpdateIntervalCeiling, deps.QuietTimeout, deps.MaximumRetryDelay,
 			deps.Snapshots, deps.RelayInterval),
 		// Nothing is stored here, because a contract candle needs four readings that only the ingestion round collects.
-		Contract: NewKCandleContractFollowUseCase(deps.ContractLiveMarketData,
+		Contract: NewContractKCandleFollowUseCase(deps.ContractLiveMarketData,
 			deps.ContractTradingSymbols, deps.Now, deps.UpdateIntervalCeiling, deps.QuietTimeout, deps.MaximumRetryDelay),
 	}
 
 	kCandleFollowHandler := NewKCandleFollowHandler(feature.Spot, feature.Contract)
 	router.GET("/k-candles/live", deps.RequiresSignIn, deps.LiveStream, kCandleFollowHandler.WatchKCandles)
 	router.GET("/contract-k-candles/live", deps.RequiresSignIn, deps.LiveStream,
-		kCandleFollowHandler.WatchKCandleContracts)
+		kCandleFollowHandler.WatchContractKCandles)
 
 	return feature
 }
@@ -74,7 +74,7 @@ const defaultSseHeartbeatInterval = 25 * time.Second
 // KCandleFollowHandler streams live spot and contract K candle updates as server-sent events, only translating what the use cases hands it.
 type KCandleFollowHandler struct {
 	kCandleFollowUseCase         *KCandleFollowUseCase
-	kCandleContractFollowUseCase *KCandleContractFollowUseCase
+	contractKCandleFollowUseCase *ContractKCandleFollowUseCase
 	heartbeatInterval            time.Duration
 }
 
@@ -92,12 +92,12 @@ func WithHeartbeatInterval(heartbeatInterval time.Duration) KCandleFollowHandler
 
 func NewKCandleFollowHandler(
 	kCandleFollowUseCase *KCandleFollowUseCase,
-	kCandleContractFollowUseCase *KCandleContractFollowUseCase,
+	contractKCandleFollowUseCase *ContractKCandleFollowUseCase,
 	options ...KCandleFollowHandlerOption,
 ) *KCandleFollowHandler {
 	kCandleFollowHandler := &KCandleFollowHandler{
 		kCandleFollowUseCase:         kCandleFollowUseCase,
-		kCandleContractFollowUseCase: kCandleContractFollowUseCase,
+		contractKCandleFollowUseCase: contractKCandleFollowUseCase,
 		heartbeatInterval:            defaultSseHeartbeatInterval,
 	}
 	for _, option := range options {
@@ -122,8 +122,8 @@ func (kCandleFollowHandler *KCandleFollowHandler) WatchKCandles(ginContext *gin.
 	kCandleFollowHandler.stream(ginContext, updates, watchError)
 }
 
-// WatchKCandleContracts handles GET /contract-k-candles/live?symbol=BTCUSDT, never following the spot market of the same code.
-func (kCandleFollowHandler *KCandleFollowHandler) WatchKCandleContracts(ginContext *gin.Context) {
+// WatchContractKCandles handles GET /contract-k-candles/live?symbol=BTCUSDT, never following the spot market of the same code.
+func (kCandleFollowHandler *KCandleFollowHandler) WatchContractKCandles(ginContext *gin.Context) {
 	symbol := ginContext.Query("symbol")
 	if symbol == "" {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "請指定合約標的"})
@@ -131,8 +131,8 @@ func (kCandleFollowHandler *KCandleFollowHandler) WatchKCandleContracts(ginConte
 		return
 	}
 
-	updates, watchError := kCandleFollowHandler.kCandleContractFollowUseCase.
-		WatchKCandleContracts(ginContext.Request.Context(), symbol)
+	updates, watchError := kCandleFollowHandler.contractKCandleFollowUseCase.
+		WatchContractKCandles(ginContext.Request.Context(), symbol)
 
 	kCandleFollowHandler.stream(ginContext, updates, watchError)
 }
@@ -146,7 +146,7 @@ func (kCandleFollowHandler *KCandleFollowHandler) stream(
 		switch {
 		case errors.Is(watchError, tradingsymbol.ErrTradingSymbolNotRegistered):
 			ginContext.JSON(http.StatusNotFound, gin.H{"message": watchError.Error()})
-		case errors.Is(watchError, contractkcandle.ErrKCandleContractValidation):
+		case errors.Is(watchError, contractkcandle.ErrContractKCandleValidation):
 			ginContext.JSON(http.StatusBadRequest, gin.H{"message": watchError.Error()})
 		case errors.Is(watchError, ErrContractTradingSymbolNotWatched):
 			ginContext.JSON(http.StatusConflict, gin.H{"message": watchError.Error()})

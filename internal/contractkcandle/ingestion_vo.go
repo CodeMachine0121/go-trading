@@ -38,20 +38,20 @@ func (contractMarketKCandleVo ContractMarketKCandleVo) OpenedAt() time.Time {
 }
 
 // ToStoredCandle applies the contract K candle rules, the only place a missing mark price turns into a refusal.
-func (contractMarketKCandleVo ContractMarketKCandleVo) ToStoredCandle(currentTime time.Time) (KCandleContract, error) {
-	contractDomain, validationError := NewKCandleContractDomain(contractMarketKCandleVo.ToWriteDto(), currentTime)
+func (contractMarketKCandleVo ContractMarketKCandleVo) ToStoredCandle(currentTime time.Time) (ContractKCandle, error) {
+	contractDomain, validationError := NewContractKCandleDomain(contractMarketKCandleVo.ToWriteDto(), currentTime)
 	if validationError != nil {
-		return KCandleContract{}, validationError
+		return ContractKCandle{}, validationError
 	}
 
 	return contractDomain.ToEntity(), nil
 }
 
 // ToWriteDto converts the candle for validation and storage; all rules are applied downstream.
-func (contractMarketKCandleVo ContractMarketKCandleVo) ToWriteDto() KCandleContractWriteDto {
+func (contractMarketKCandleVo ContractMarketKCandleVo) ToWriteDto() ContractKCandleWriteDto {
 	tradeCount := contractMarketKCandleVo.TradeCount
 
-	return KCandleContractWriteDto{
+	return ContractKCandleWriteDto{
 		Symbol:              contractMarketKCandleVo.Symbol,
 		OpenTime:            contractMarketKCandleVo.OpenTime.UTC(),
 		Open:                contractMarketKCandleVo.Open,

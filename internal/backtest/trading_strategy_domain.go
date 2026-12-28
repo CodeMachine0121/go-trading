@@ -177,7 +177,7 @@ func (strategyBacktestDomain ContractTradingStrategyBacktestDomain) SourceBars(
 	}
 
 	sourceAlignment, hasFinishedBar := strategyBacktestDomain.contractBacktest.FinishedAlignmentAt(
-		strategyBacktestDomain.sources.SourceInterval(index), bars.KCandleContracts)
+		strategyBacktestDomain.sources.SourceInterval(index), bars.ContractKCandles)
 	bars.Alignment = sourceAlignment
 	if hasFinishedBar {
 		bars.ScriptBars = sourceAlignment.Aligning(bars.Settlements, bars.Statistics)

@@ -29,8 +29,8 @@ func stretchOf(startTime time.Time, endTime time.Time) any {
 	})
 }
 
-func contractMinuteAt(openTime time.Time, closePrice string, volume string) contractkcandle.KCandleContract {
-	return contractkcandle.KCandleContract{
+func contractMinuteAt(openTime time.Time, closePrice string, volume string) contractkcandle.ContractKCandle {
+	return contractkcandle.ContractKCandle{
 		Symbol: "BTCUSDT", OpenTime: openTime,
 		Open: decimal.RequireFromString(closePrice), High: decimal.RequireFromString(closePrice),
 		Low: decimal.RequireFromString(closePrice), Close: decimal.RequireFromString(closePrice),

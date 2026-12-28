@@ -166,10 +166,10 @@ func TestContractBacktestUseCaseReplaysMarketDataPreparedByTheCaller(t *testing.
 		MaintenanceMarginRate: decimal.RequireFromString("0.005"), LiquidationFeeRate: decimal.RequireFromString("0.005"),
 		FundingIntervalHours: &fundingIntervalHours,
 	}
-	candles := make([]contractkcandle.KCandleContract, 0, 6)
+	candles := make([]contractkcandle.ContractKCandle, 0, 6)
 	for hour := range 6 {
 		price := decimal.NewFromInt(int64(100 + 10*hour))
-		candles = append(candles, contractkcandle.KCandleContract{
+		candles = append(candles, contractkcandle.ContractKCandle{
 			Symbol: "BTCUSDT", OpenTime: start.Add(time.Duration(hour-2) * time.Hour),
 			Open: price, High: price, Low: price, Close: price, MarkOpen: price, MarkHigh: price, MarkLow: price, MarkClose: price,
 		})

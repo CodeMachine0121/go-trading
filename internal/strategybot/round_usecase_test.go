@@ -102,8 +102,8 @@ type strategyBotRunUnderTest struct {
 	kCandleSummaryDayRepository             *kcandle.MockKCandleSummaryDayRepository
 	indicatorScriptProxy                    *indicator.MockIndicatorScriptProxy
 	strategyScriptRepository                *strategyscript.MockStrategyScriptRepository
-	kCandleContractRepository               *contractkcandle.MockKCandleContractRepository
-	kCandleContractSummaryDayRepository     *contractkcandle.MockKCandleContractSummaryDayRepository
+	contractKCandleRepository               *contractkcandle.MockContractKCandleRepository
+	contractKCandleSummaryDayRepository     *contractkcandle.MockContractKCandleSummaryDayRepository
 	contractIndicatorScriptProxy            *indicator.MockContractIndicatorScriptProxy
 	contractTradingSymbolRepository         *tradingsymbol.MockContractTradingSymbolRepository
 	contractMaintenanceMarginTierRepository *contractmarketdata.MockContractMaintenanceMarginTierRepository
@@ -240,8 +240,8 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 		}).Maybe()
 
 	// 只有合約機器人會讀到；資金費率與持倉統計與這些測試無關。
-	kCandleContractRepository := contractkcandle.NewMockKCandleContractRepository(t)
-	kCandleContractSummaryDayRepository := contractkcandle.NewMockKCandleContractSummaryDayRepository(t)
+	contractKCandleRepository := contractkcandle.NewMockContractKCandleRepository(t)
+	contractKCandleSummaryDayRepository := contractkcandle.NewMockContractKCandleSummaryDayRepository(t)
 	contractFundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(t)
 	contractFundingRateSettlementRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return(nil, nil).Maybe()
@@ -284,15 +284,15 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 				kCandleRepository, kCandleSummaryDayRepository, tradingSymbolRepository, indicatorScriptProxy, now,
 				marketCatalog, queryMaxResults, nil),
 			indicator.NewContractIndicatorCalculationUseCase(
-				kCandleContractRepository, kCandleContractSummaryDayRepository, contractFundingRateSettlementRepository,
+				contractKCandleRepository, contractKCandleSummaryDayRepository, contractFundingRateSettlementRepository,
 				contractPositionStatisticRepository, contractIndicatorScriptProxy,
 				contractorderflow.NewContractOrderFlowUseCase(tradeHistoryProxy, now, contractorderflow.NewContractOrderFlowMemory(1<<20)),
 				now,
 				marketCatalog, queryMaxResults, nil),
 			kcandle.NewKCandleUseCase(
 				kCandleRepository, kCandleSummaryDayRepository, tradingSymbolRepository, tradingSymbolRepository, now, marketCatalog, queryMaxResults, nil),
-			contractkcandle.NewKCandleContractUseCase(
-				kCandleContractRepository, kCandleContractSummaryDayRepository, contractTradingSymbolRepository, now, marketCatalog, queryMaxResults, nil),
+			contractkcandle.NewContractKCandleUseCase(
+				contractKCandleRepository, contractKCandleSummaryDayRepository, contractTradingSymbolRepository, now, marketCatalog, queryMaxResults, nil),
 			contractTradingSymbolRepository,
 			contractMaintenanceMarginTierRepository,
 			contractFundingRateSettlementRepository,
@@ -312,8 +312,8 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 		bookedOnACancelledContext:           &bookedOnACancelledContext,
 		enqueueFailure:                      &enqueueFailure,
 		strategyScriptRepository:            strategyScriptRepository,
-		kCandleContractRepository:           kCandleContractRepository,
-		kCandleContractSummaryDayRepository: kCandleContractSummaryDayRepository,
+		contractKCandleRepository:           contractKCandleRepository,
+		contractKCandleSummaryDayRepository: contractKCandleSummaryDayRepository,
 		contractIndicatorScriptProxy:        contractIndicatorScriptProxy,
 
 		contractTradingSymbolRepository:         contractTradingSymbolRepository,
@@ -1600,7 +1600,7 @@ func (underTest strategyBotRunUnderTest) expectContractSourcesOn(
 			bars[index].Symbol = symbol
 			bars[index].Close = decimal.RequireFromString(closePrice)
 		}
-		contractkcandletest.HoldingCandles(underTest.kCandleContractRepository, underTest.kCandleContractSummaryDayRepository, symbol, bars)
+		contractkcandletest.HoldingCandles(underTest.contractKCandleRepository, underTest.contractKCandleSummaryDayRepository, symbol, bars)
 
 		latestOpenTime := at(9, 14)
 		for _, staleSymbol := range staleSymbols {
@@ -1611,8 +1611,8 @@ func (underTest strategyBotRunUnderTest) expectContractSourcesOn(
 		latestCandle := contractkcandletest.StoredAt(latestOpenTime)[0]
 		latestCandle.Symbol = symbol
 		latestCandle.Close = decimal.RequireFromString(closePrice)
-		underTest.kCandleContractRepository.EXPECT().FindLatest(mock.Anything, symbol, 1).
-			Return([]contractkcandle.KCandleContract{latestCandle}, nil).Maybe()
+		underTest.contractKCandleRepository.EXPECT().FindLatest(mock.Anything, symbol, 1).
+			Return([]contractkcandle.ContractKCandle{latestCandle}, nil).Maybe()
 	}
 
 	underTest.contractIndicatorScriptProxy.EXPECT().

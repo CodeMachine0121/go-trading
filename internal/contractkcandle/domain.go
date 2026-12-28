@@ -10,10 +10,10 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
-// ErrKCandleContractValidation marks any failed contract K candle rule; the wrapped message names the rule.
-var ErrKCandleContractValidation = errors.New("contract k candle validation failed")
+// ErrContractKCandleValidation marks any failed contract K candle rule; the wrapped message names the rule.
+var ErrContractKCandleValidation = errors.New("contract k candle validation failed")
 
-var ErrKCandleContractNotFound = errors.New("contract k candle not found")
+var ErrContractKCandleNotFound = errors.New("contract k candle not found")
 
 // contractPriceLineDomain is one venue-computed OHLC line on a contract K candle, checked for completeness and high >= low; sign rules stay with the candle.
 type contractPriceLineDomain struct {
@@ -29,13 +29,13 @@ func newContractPriceLineDomain(
 	for _, figure := range []decimal.NullDecimal{open, high, low, close} {
 		if !figure.Valid {
 			return contractPriceLineDomain{}, fmt.Errorf(
-				"%w: %s必填", ErrKCandleContractValidation, lineName)
+				"%w: %s必填", ErrContractKCandleValidation, lineName)
 		}
 	}
 
 	if high.Decimal.LessThan(low.Decimal) {
 		return contractPriceLineDomain{}, fmt.Errorf(
-			"%w: %s最高不得低於最低", ErrKCandleContractValidation, lineName)
+			"%w: %s最高不得低於最低", ErrContractKCandleValidation, lineName)
 	}
 
 	return contractPriceLineDomain{
@@ -57,8 +57,8 @@ func (contractPriceLineDomain contractPriceLineDomain) hasNegativeFigure() bool 
 	return false
 }
 
-// KCandleContractDomain only exists when every rule passed, so no contract candle lacks the mark price that distinguishes it from a spot one.
-type KCandleContractDomain struct {
+// ContractKCandleDomain only exists when every rule passed, so no contract candle lacks the mark price that distinguishes it from a spot one.
+type ContractKCandleDomain struct {
 	kCandle    kcandle.KCandleDomain
 	tradeCount int64
 	markOpen   decimal.Decimal
@@ -70,10 +70,10 @@ type KCandleContractDomain struct {
 	premiumIndexLine contractPriceLineDomain
 }
 
-// NewKCandleContractDomain applies the shared spot rules by building a spot K candle first, then the contract-only rules.
-func NewKCandleContractDomain(
-	writeDto KCandleContractWriteDto, currentTime time.Time,
-) (KCandleContractDomain, error) {
+// NewContractKCandleDomain applies the shared spot rules by building a spot K candle first, then the contract-only rules.
+func NewContractKCandleDomain(
+	writeDto ContractKCandleWriteDto, currentTime time.Time,
+) (ContractKCandleDomain, error) {
 	kCandle, kCandleError := kcandle.NewKCandleDomain(kcandle.KCandleWriteDto{
 		Symbol:              writeDto.Symbol,
 		OpenTime:            writeDto.OpenTime,
@@ -87,7 +87,7 @@ func NewKCandleContractDomain(
 		TakerBuyQuoteVolume: writeDto.TakerBuyQuoteVolume,
 	}, currentTime)
 	if kCandleError != nil {
-		return KCandleContractDomain{}, fmt.Errorf("%w: %w", ErrKCandleContractValidation, kCandleError)
+		return ContractKCandleDomain{}, fmt.Errorf("%w: %w", ErrContractKCandleValidation, kCandleError)
 	}
 
 	// Unlike spot, the single contract source reports every figure, so a missing one means an incomplete candle; listed so the same omission is always named first.
@@ -101,19 +101,19 @@ func NewKCandleContractDomain(
 	}
 	for _, required := range requiredFigures {
 		if !required.figure.Valid {
-			return KCandleContractDomain{}, fmt.Errorf(
-				"%w: %s不得留白", ErrKCandleContractValidation, required.name)
+			return ContractKCandleDomain{}, fmt.Errorf(
+				"%w: %s不得留白", ErrContractKCandleValidation, required.name)
 		}
 	}
 
 	if writeDto.TradeCount == nil {
 		// Zero is a lawful trade count, so blank cannot be read as zero.
-		return KCandleContractDomain{}, fmt.Errorf(
-			"%w: 成交筆數不得留白", ErrKCandleContractValidation)
+		return ContractKCandleDomain{}, fmt.Errorf(
+			"%w: 成交筆數不得留白", ErrContractKCandleValidation)
 	}
 	if *writeDto.TradeCount < 0 {
-		return KCandleContractDomain{}, fmt.Errorf(
-			"%w: 成交筆數不得為負數", ErrKCandleContractValidation)
+		return ContractKCandleDomain{}, fmt.Errorf(
+			"%w: 成交筆數不得為負數", ErrContractKCandleValidation)
 	}
 
 	markFigures := []decimal.NullDecimal{
@@ -121,30 +121,30 @@ func NewKCandleContractDomain(
 	}
 	for _, markFigure := range markFigures {
 		if !markFigure.Valid {
-			return KCandleContractDomain{}, fmt.Errorf(
-				"%w: 標記價格不得留白", ErrKCandleContractValidation)
+			return ContractKCandleDomain{}, fmt.Errorf(
+				"%w: 標記價格不得留白", ErrContractKCandleValidation)
 		}
 		if markFigure.Decimal.IsNegative() {
-			return KCandleContractDomain{}, fmt.Errorf(
-				"%w: 標記價格不得為負數", ErrKCandleContractValidation)
+			return ContractKCandleDomain{}, fmt.Errorf(
+				"%w: 標記價格不得為負數", ErrContractKCandleValidation)
 		}
 	}
 
 	// Mark prices only need high >= low; their distance from traded prices is the market's business.
 	if writeDto.MarkHigh.Decimal.LessThan(writeDto.MarkLow.Decimal) {
-		return KCandleContractDomain{}, fmt.Errorf(
-			"%w: 標記的最高價不得低於最低價", ErrKCandleContractValidation)
+		return ContractKCandleDomain{}, fmt.Errorf(
+			"%w: 標記的最高價不得低於最低價", ErrContractKCandleValidation)
 	}
 
 	indexLine, indexError := newContractPriceLineDomain(
 		"指數價格", writeDto.IndexOpen, writeDto.IndexHigh, writeDto.IndexLow, writeDto.IndexClose)
 	if indexError != nil {
-		return KCandleContractDomain{}, indexError
+		return ContractKCandleDomain{}, indexError
 	}
 	// An index averages spot prices, none of which is negative.
 	if indexLine.hasNegativeFigure() {
-		return KCandleContractDomain{}, fmt.Errorf(
-			"%w: 指數價格不得為負", ErrKCandleContractValidation)
+		return ContractKCandleDomain{}, fmt.Errorf(
+			"%w: 指數價格不得為負", ErrContractKCandleValidation)
 	}
 
 	// The premium index is a proportion that is negative whenever the contract trades below its index, so only high >= low applies.
@@ -152,10 +152,10 @@ func NewKCandleContractDomain(
 		"溢價指數", writeDto.PremiumIndexOpen, writeDto.PremiumIndexHigh,
 		writeDto.PremiumIndexLow, writeDto.PremiumIndexClose)
 	if premiumIndexError != nil {
-		return KCandleContractDomain{}, premiumIndexError
+		return ContractKCandleDomain{}, premiumIndexError
 	}
 
-	return KCandleContractDomain{
+	return ContractKCandleDomain{
 		kCandle:          kCandle,
 		tradeCount:       *writeDto.TradeCount,
 		markOpen:         writeDto.MarkOpen.Decimal,
@@ -167,10 +167,10 @@ func NewKCandleContractDomain(
 	}, nil
 }
 
-func (kCandleContractDomain KCandleContractDomain) ToEntity() KCandleContract {
-	kCandle := kCandleContractDomain.kCandle.ToEntity()
+func (contractKCandleDomain ContractKCandleDomain) ToEntity() ContractKCandle {
+	kCandle := contractKCandleDomain.kCandle.ToEntity()
 
-	return KCandleContract{
+	return ContractKCandle{
 		Symbol:              kCandle.Symbol,
 		OpenTime:            kCandle.OpenTime,
 		Open:                kCandle.Open,
@@ -181,18 +181,18 @@ func (kCandleContractDomain KCandleContractDomain) ToEntity() KCandleContract {
 		QuoteVolume:         kCandle.QuoteVolume.Decimal,
 		TakerBuyBaseVolume:  kCandle.TakerBuyBaseVolume.Decimal,
 		TakerBuyQuoteVolume: kCandle.TakerBuyQuoteVolume.Decimal,
-		TradeCount:          kCandleContractDomain.tradeCount,
-		MarkOpen:            kCandleContractDomain.markOpen,
-		MarkHigh:            kCandleContractDomain.markHigh,
-		MarkLow:             kCandleContractDomain.markLow,
-		MarkClose:           kCandleContractDomain.markClose,
-		IndexOpen:           decimal.NewNullDecimal(kCandleContractDomain.indexLine.open),
-		IndexHigh:           decimal.NewNullDecimal(kCandleContractDomain.indexLine.high),
-		IndexLow:            decimal.NewNullDecimal(kCandleContractDomain.indexLine.low),
-		IndexClose:          decimal.NewNullDecimal(kCandleContractDomain.indexLine.close),
-		PremiumIndexOpen:    decimal.NewNullDecimal(kCandleContractDomain.premiumIndexLine.open),
-		PremiumIndexHigh:    decimal.NewNullDecimal(kCandleContractDomain.premiumIndexLine.high),
-		PremiumIndexLow:     decimal.NewNullDecimal(kCandleContractDomain.premiumIndexLine.low),
-		PremiumIndexClose:   decimal.NewNullDecimal(kCandleContractDomain.premiumIndexLine.close),
+		TradeCount:          contractKCandleDomain.tradeCount,
+		MarkOpen:            contractKCandleDomain.markOpen,
+		MarkHigh:            contractKCandleDomain.markHigh,
+		MarkLow:             contractKCandleDomain.markLow,
+		MarkClose:           contractKCandleDomain.markClose,
+		IndexOpen:           decimal.NewNullDecimal(contractKCandleDomain.indexLine.open),
+		IndexHigh:           decimal.NewNullDecimal(contractKCandleDomain.indexLine.high),
+		IndexLow:            decimal.NewNullDecimal(contractKCandleDomain.indexLine.low),
+		IndexClose:          decimal.NewNullDecimal(contractKCandleDomain.indexLine.close),
+		PremiumIndexOpen:    decimal.NewNullDecimal(contractKCandleDomain.premiumIndexLine.open),
+		PremiumIndexHigh:    decimal.NewNullDecimal(contractKCandleDomain.premiumIndexLine.high),
+		PremiumIndexLow:     decimal.NewNullDecimal(contractKCandleDomain.premiumIndexLine.low),
+		PremiumIndexClose:   decimal.NewNullDecimal(contractKCandleDomain.premiumIndexLine.close),
 	}
 }

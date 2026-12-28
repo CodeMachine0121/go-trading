@@ -14,26 +14,26 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
-type KCandleContractSummaryDayRepository struct {
+type ContractKCandleSummaryDayRepository struct {
 	database *gorm.DB
 }
 
-func NewKCandleContractSummaryDayRepository(database *gorm.DB) *KCandleContractSummaryDayRepository {
-	return &KCandleContractSummaryDayRepository{database: database}
+func NewContractKCandleSummaryDayRepository(database *gorm.DB) *ContractKCandleSummaryDayRepository {
+	return &ContractKCandleSummaryDayRepository{database: database}
 }
 
-func (kCandleContractSummaryDayRepository *KCandleContractSummaryDayRepository) FindDaysInRange(
+func (contractKCandleSummaryDayRepository *ContractKCandleSummaryDayRepository) FindDaysInRange(
 	executionContext context.Context,
 	symbol string,
 	interval market.AggregationIntervalVo,
 	startTime time.Time,
 	endTime time.Time,
-) ([]contractkcandle.KCandleContractSummaryDay, error) {
-	summaryDays := make([]contractkcandle.KCandleContractSummaryDay, 0)
-	summaries := make([]contractkcandle.KCandleContractSummary, 0)
+) ([]contractkcandle.ContractKCandleSummaryDay, error) {
+	summaryDays := make([]contractkcandle.ContractKCandleSummaryDay, 0)
+	summaries := make([]contractkcandle.ContractKCandleSummary, 0)
 
 	// One snapshot for both reads, or an invalidation landing between them would show a summarized day with its summaries already gone.
-	transactionError := kCandleContractSummaryDayRepository.database.WithContext(executionContext).Transaction(
+	transactionError := contractKCandleSummaryDayRepository.database.WithContext(executionContext).Transaction(
 		func(transaction *gorm.DB) error {
 			dayResult := transaction.
 				Where(clause.Eq{Column: "symbol", Value: symbol}).
@@ -62,7 +62,7 @@ func (kCandleContractSummaryDayRepository *KCandleContractSummaryDayRepository) 
 		return nil, transactionError
 	}
 
-	summariesByDay := make(map[time.Time][]contractkcandle.KCandleContractSummary, len(summaryDays))
+	summariesByDay := make(map[time.Time][]contractkcandle.ContractKCandleSummary, len(summaryDays))
 	for _, summary := range summaries {
 		day := summary.OpenTime.UTC().Truncate(kcandle.KCandleSummaryDayLength)
 		summariesByDay[day] = append(summariesByDay[day], summary)
@@ -77,12 +77,12 @@ func (kCandleContractSummaryDayRepository *KCandleContractSummaryDayRepository) 
 	return summaryDays, nil
 }
 
-func (kCandleContractSummaryDayRepository *KCandleContractSummaryDayRepository) SaveSummarized(
-	executionContext context.Context, summaryDay contractkcandle.KCandleContractSummaryDay,
+func (contractKCandleSummaryDayRepository *ContractKCandleSummaryDayRepository) SaveSummarized(
+	executionContext context.Context, summaryDay contractkcandle.ContractKCandleSummaryDay,
 ) (bool, error) {
 	isStored := false
 
-	transactionError := kCandleContractSummaryDayRepository.database.WithContext(executionContext).Transaction(
+	transactionError := contractKCandleSummaryDayRepository.database.WithContext(executionContext).Transaction(
 		func(transaction *gorm.DB) error {
 			// One statement claims the day both when it has no state row yet and when its row is still at the revision the merge read.
 			stateResult := transaction.
@@ -91,12 +91,12 @@ func (kCandleContractSummaryDayRepository *KCandleContractSummaryDayRepository) 
 					DoUpdates: clause.Assignments(map[string]any{"summarized": true}),
 					Where: clause.Where{Exprs: []clause.Expression{
 						clause.Eq{Column: clause.Column{
-							Table: contractkcandle.KCandleContractSummaryDay{}.TableName(), Name: "revision"}, Value: summaryDay.Revision},
+							Table: contractkcandle.ContractKCandleSummaryDay{}.TableName(), Name: "revision"}, Value: summaryDay.Revision},
 						clause.Eq{Column: clause.Column{
-							Table: contractkcandle.KCandleContractSummaryDay{}.TableName(), Name: "summarized"}, Value: false},
+							Table: contractkcandle.ContractKCandleSummaryDay{}.TableName(), Name: "summarized"}, Value: false},
 					}},
 				}).
-				Create(&contractkcandle.KCandleContractSummaryDay{
+				Create(&contractkcandle.ContractKCandleSummaryDay{
 					Symbol:     summaryDay.Symbol,
 					Day:        summaryDay.Day.UTC(),
 					Revision:   summaryDay.Revision,

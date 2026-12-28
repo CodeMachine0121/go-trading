@@ -16,7 +16,7 @@ type ContractReplayInputDomain struct {
 	symbol        string
 	specification tradingsymbol.ContractTradingSpecificationVo
 	marginTiers   []contractmarketdata.ContractMaintenanceMarginTierVo
-	kCandles      []contractkcandle.KCandleContract
+	kCandles      []contractkcandle.ContractKCandle
 	settlements   []contractmarketdata.ContractFundingRateSettlement
 	confirmedAt   time.Time
 }
@@ -25,7 +25,7 @@ func NewContractReplayInputDomain(
 	symbol string,
 	specification tradingsymbol.ContractTradingSpecificationVo,
 	marginTiers []contractmarketdata.ContractMaintenanceMarginTierVo,
-	kCandles []contractkcandle.KCandleContract,
+	kCandles []contractkcandle.ContractKCandle,
 	settlements []contractmarketdata.ContractFundingRateSettlement,
 	confirmedAt time.Time,
 ) ContractReplayInputDomain {
@@ -72,8 +72,8 @@ func (replayInputDomain ContractReplayInputDomain) TradingRules() (position.Cont
 	return NewReplayContractTradingRulesDomain(contractTradingSymbol, true, storedTiers)
 }
 
-func (replayInputDomain ContractReplayInputDomain) CandlesIn(query kcandle.KCandleQueryDomain) []contractkcandle.KCandleContract {
-	inside := make([]contractkcandle.KCandleContract, 0, len(replayInputDomain.kCandles))
+func (replayInputDomain ContractReplayInputDomain) CandlesIn(query kcandle.KCandleQueryDomain) []contractkcandle.ContractKCandle {
+	inside := make([]contractkcandle.ContractKCandle, 0, len(replayInputDomain.kCandles))
 	for _, kCandle := range replayInputDomain.kCandles {
 		if !kCandle.OpenTime.Before(query.StartTime()) && !kCandle.OpenTime.After(query.EndTime()) {
 			inside = append(inside, kCandle)

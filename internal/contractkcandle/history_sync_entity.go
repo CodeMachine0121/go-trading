@@ -7,8 +7,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
-// KCandleContractHistorySyncRun has its own table, so its IDs are unrelated to spot run IDs.
-type KCandleContractHistorySyncRun struct {
+// ContractKCandleHistorySyncRun has its own table, so its IDs are unrelated to spot run IDs.
+type ContractKCandleHistorySyncRun struct {
 	ID           uint   `gorm:"column:id;primaryKey"`
 	Symbol       string `gorm:"column:symbol;type:text;not null;index:idx_k_candle_contract_history_sync_runs_symbol"`
 	LookbackDays int    `gorm:"column:lookback_days;not null"`
@@ -37,30 +37,30 @@ type KCandleContractHistorySyncRun struct {
 	PositionStatisticFetchFailureReason string `gorm:"column:position_statistic_fetch_failure_reason;type:text;not null;default:''"`
 }
 
-func (kCandleContractHistorySyncRun KCandleContractHistorySyncRun) TableName() string {
+func (contractKCandleHistorySyncRun ContractKCandleHistorySyncRun) TableName() string {
 	return "KCandleContractHistorySyncRuns"
 }
 
 // ToDto reuses the spot run's progress shape and adds position statistic progress beside it.
-func (kCandleContractHistorySyncRun KCandleContractHistorySyncRun) ToDto() KCandleContractHistorySyncRunDto {
-	return KCandleContractHistorySyncRunDto{KCandleHistorySyncRunDto: kcandle.KCandleHistorySyncRunDto{
-		ID:                 kCandleContractHistorySyncRun.ID,
-		Symbol:             kCandleContractHistorySyncRun.Symbol,
-		LookbackDays:       kCandleContractHistorySyncRun.LookbackDays,
-		Status:             string(kcandle.NewKCandleHistorySyncRunStatusVo(kCandleContractHistorySyncRun.Status)),
-		TotalChunks:        kCandleContractHistorySyncRun.TotalChunks,
-		CompletedChunks:    kCandleContractHistorySyncRun.CompletedChunks,
-		StoredCount:        kCandleContractHistorySyncRun.StoredCount,
-		SkippedCount:       kCandleContractHistorySyncRun.SkippedCount,
-		FetchFailureReason: kCandleContractHistorySyncRun.FetchFailureReason,
-		FailureReason:      kCandleContractHistorySyncRun.FailureReason,
-		StartedAt:          kCandleContractHistorySyncRun.StartedAt.UTC(),
-		FinishedAt:         kCandleContractHistorySyncRun.FinishedAt,
+func (contractKCandleHistorySyncRun ContractKCandleHistorySyncRun) ToDto() ContractKCandleHistorySyncRunDto {
+	return ContractKCandleHistorySyncRunDto{KCandleHistorySyncRunDto: kcandle.KCandleHistorySyncRunDto{
+		ID:                 contractKCandleHistorySyncRun.ID,
+		Symbol:             contractKCandleHistorySyncRun.Symbol,
+		LookbackDays:       contractKCandleHistorySyncRun.LookbackDays,
+		Status:             string(kcandle.NewKCandleHistorySyncRunStatusVo(contractKCandleHistorySyncRun.Status)),
+		TotalChunks:        contractKCandleHistorySyncRun.TotalChunks,
+		CompletedChunks:    contractKCandleHistorySyncRun.CompletedChunks,
+		StoredCount:        contractKCandleHistorySyncRun.StoredCount,
+		SkippedCount:       contractKCandleHistorySyncRun.SkippedCount,
+		FetchFailureReason: contractKCandleHistorySyncRun.FetchFailureReason,
+		FailureReason:      contractKCandleHistorySyncRun.FailureReason,
+		StartedAt:          contractKCandleHistorySyncRun.StartedAt.UTC(),
+		FinishedAt:         contractKCandleHistorySyncRun.FinishedAt,
 	}, PositionStatistic: contractmarketdata.ContractPositionStatisticSyncProgressDto{
-		TotalDays:          kCandleContractHistorySyncRun.PositionStatisticTotalDays,
-		CompletedDays:      kCandleContractHistorySyncRun.PositionStatisticCompletedDays,
-		StoredCount:        kCandleContractHistorySyncRun.PositionStatisticStoredCount,
-		SkippedCount:       kCandleContractHistorySyncRun.PositionStatisticSkippedCount,
-		FetchFailureReason: kCandleContractHistorySyncRun.PositionStatisticFetchFailureReason,
+		TotalDays:          contractKCandleHistorySyncRun.PositionStatisticTotalDays,
+		CompletedDays:      contractKCandleHistorySyncRun.PositionStatisticCompletedDays,
+		StoredCount:        contractKCandleHistorySyncRun.PositionStatisticStoredCount,
+		SkippedCount:       contractKCandleHistorySyncRun.PositionStatisticSkippedCount,
+		FetchFailureReason: contractKCandleHistorySyncRun.PositionStatisticFetchFailureReason,
 	}}
 }
