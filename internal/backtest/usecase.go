@@ -30,49 +30,49 @@ func NewBacktestSubmissionUseCase(
 
 // Submit queues a spot replay of the named strategy script or the caller's own algorithm; the value kind is ignored because a replay always reads signals.
 func (u *BacktestSubmissionUseCase) Submit(
-	executionContext context.Context, viewerID uint, submissionDto BacktestSubmissionDto,
+	ctx context.Context, viewerID uint, submissionDto BacktestSubmissionDto,
 ) (BacktestRunDto, error) {
 	runSubjectDomain, subjectError := submissionDto.RunSubject.ToDomain()
 	if subjectError != nil {
 		return BacktestRunDto{}, subjectError
 	}
 	runnableStrategyScriptDto, resolveError := u.resolveReplayable(
-		executionContext, viewerID, runSubjectDomain, market.MarketDataKindKCandle)
+		ctx, viewerID, runSubjectDomain, market.MarketDataKindKCandle)
 	if resolveError != nil {
 		return BacktestRunDto{}, resolveError
 	}
 
-	return u.submit(executionContext, viewerID, runSubjectDomain,
+	return u.submit(ctx, viewerID, runSubjectDomain,
 		BacktestRunSpotScript, submissionDto.ToRunRequestDto(runnableStrategyScriptDto))
 }
 
 func (u *BacktestSubmissionUseCase) SubmitContract(
-	executionContext context.Context, viewerID uint, submissionDto ContractBacktestSubmissionDto,
+	ctx context.Context, viewerID uint, submissionDto ContractBacktestSubmissionDto,
 ) (BacktestRunDto, error) {
 	runSubjectDomain, subjectError := submissionDto.RunSubject.ToDomain()
 	if subjectError != nil {
 		return BacktestRunDto{}, subjectError
 	}
 	runnableStrategyScriptDto, resolveError := u.resolveReplayable(
-		executionContext, viewerID, runSubjectDomain, market.MarketDataKindContractKCandle)
+		ctx, viewerID, runSubjectDomain, market.MarketDataKindContractKCandle)
 	if resolveError != nil {
 		return BacktestRunDto{}, resolveError
 	}
 
-	return u.submit(executionContext, viewerID, runSubjectDomain,
+	return u.submit(ctx, viewerID, runSubjectDomain,
 		BacktestRunContractScript, submissionDto.ToRunRequestDto(runnableStrategyScriptDto))
 }
 
 // submit names the run after the script it replays only once the request is accepted; an unsaved algorithm or a script the viewer cannot read by name has no name to give.
 func (u *BacktestSubmissionUseCase) submit(
-	executionContext context.Context,
+	ctx context.Context,
 	viewerID uint,
 	runSubjectDomain strategyscript.RunSubjectDomain,
 	kind BacktestRunKindVo,
 	runRequest BacktestRunRequestDto,
 ) (BacktestRunDto, error) {
 	if validationError := u.backtestRunUseCase.ValidateRequest(
-		executionContext, kind, runRequest); validationError != nil {
+		ctx, kind, runRequest); validationError != nil {
 		return BacktestRunDto{}, validationError
 	}
 
@@ -80,17 +80,17 @@ func (u *BacktestSubmissionUseCase) submit(
 	if strategyScriptID, namesAStrategyScript := runSubjectDomain.NamedStrategyScriptID(); namesAStrategyScript {
 		submission.StrategyScriptID = &strategyScriptID
 		if strategyScriptDto, readError := u.strategyScriptAccessUseCase.Get(
-			executionContext, viewerID, strategyScriptID); readError == nil {
+			ctx, viewerID, strategyScriptID); readError == nil {
 			submission.SubjectName = strategyScriptDto.Name
 		}
 	}
 
-	return u.backtestRunUseCase.Submit(executionContext, viewerID, submission)
+	return u.backtestRunUseCase.Submit(ctx, viewerID, submission)
 }
 
 // resolveReplayable returns the written script or the visible named one, refusing a named script built for the other market kind rather than reporting it as malformed.
 func (u *BacktestSubmissionUseCase) resolveReplayable(
-	executionContext context.Context,
+	ctx context.Context,
 	viewerID uint,
 	runSubjectDomain strategyscript.RunSubjectDomain,
 	replayedMarketDataKind market.MarketDataKindVo,
@@ -101,7 +101,7 @@ func (u *BacktestSubmissionUseCase) resolveReplayable(
 	}
 
 	resolved, resolveError := u.strategyScriptAccessUseCase.ResolveRunnable(
-		executionContext, viewerID, strategyScriptID)
+		ctx, viewerID, strategyScriptID)
 	if resolveError != nil {
 		return strategyscript.RunnableStrategyScriptDto{}, resolveError
 	}
@@ -180,11 +180,11 @@ func (u *BacktestUseCase) ValidateTradingStrategy(
 
 // Run replays the script over every finished candle, oldest first, each run seeing the candles up to its own within the declared look-back; progress, when a sink is given, is reported per candle.
 func (u *BacktestUseCase) Run(
-	executionContext context.Context,
+	ctx context.Context,
 	requestDto BacktestRequestDto,
 	progress indicator.IReplayProgressSink,
 ) (BacktestResultDto, error) {
-	replay, replayError := u.replayScript(executionContext, requestDto, progress)
+	replay, replayError := u.replayScript(ctx, requestDto, progress)
 	if replayError != nil {
 		return BacktestResultDto{}, replayError
 	}
@@ -203,24 +203,24 @@ func (u *BacktestUseCase) ValidateSleeve(sleeveRequest BacktestRunRequestDto) er
 
 // RunSleeve replays one symbol of a portfolio, keeping what the portfolio's own figures need.
 func (u *BacktestUseCase) RunSleeve(
-	executionContext context.Context,
+	ctx context.Context,
 	sleeveRequest BacktestRunRequestDto,
 	progress indicator.IReplayProgressSink,
 ) (BacktestSleeveDomain, error) {
 	if sleeveRequest.SpotScript != nil {
-		return sleeveOf(u.replayScript(executionContext, *sleeveRequest.SpotScript, progress))
+		return sleeveOf(u.replayScript(ctx, *sleeveRequest.SpotScript, progress))
 	}
 
-	return sleeveOf(u.replayTradingStrategy(executionContext, *sleeveRequest.SpotTradingStrategy, progress))
+	return sleeveOf(u.replayTradingStrategy(ctx, *sleeveRequest.SpotTradingStrategy, progress))
 }
 
 // RunTradingStrategy replays a whole trading strategy; candles are read once so every source sees the identical stretch, and progress counts every source's bars.
 func (u *BacktestUseCase) RunTradingStrategy(
-	executionContext context.Context,
+	ctx context.Context,
 	requestDto TradingStrategyBacktestRequestDto,
 	progress indicator.IReplayProgressSink,
 ) (BacktestResultDto, error) {
-	replay, replayError := u.replayTradingStrategy(executionContext, requestDto, progress)
+	replay, replayError := u.replayTradingStrategy(ctx, requestDto, progress)
 	if replayError != nil {
 		return BacktestResultDto{}, replayError
 	}
@@ -229,12 +229,12 @@ func (u *BacktestUseCase) RunTradingStrategy(
 }
 
 func (u *BacktestUseCase) replayScript(
-	executionContext context.Context,
+	ctx context.Context,
 	requestDto BacktestRequestDto,
 	progress indicator.IReplayProgressSink,
 ) (BacktestReplayDomain, error) {
 	allowance := NewReplayAllowanceDomain(requestDto.TimeAllowance)
-	replayContext, stopReplaying := allowance.Bound(executionContext)
+	replayContext, stopReplaying := allowance.Bound(ctx)
 	defer stopReplaying()
 
 	requestDto.DefaultWarmupBarCount = cmp.Or(requestDto.DefaultWarmupBarCount, u.defaultWarmupBarCount)
@@ -261,12 +261,12 @@ func (u *BacktestUseCase) replayScript(
 }
 
 func (u *BacktestUseCase) replayTradingStrategy(
-	executionContext context.Context,
+	ctx context.Context,
 	requestDto TradingStrategyBacktestRequestDto,
 	progress indicator.IReplayProgressSink,
 ) (BacktestReplayDomain, error) {
 	allowance := NewReplayAllowanceDomain(requestDto.TimeAllowance)
-	replayContext, stopReplaying := allowance.Bound(executionContext)
+	replayContext, stopReplaying := allowance.Bound(ctx)
 	defer stopReplaying()
 
 	requestDto.DefaultWarmupBarCount = cmp.Or(requestDto.DefaultWarmupBarCount, u.defaultWarmupBarCount)
@@ -308,17 +308,17 @@ func (u *BacktestUseCase) replayTradingStrategy(
 
 // readReplayCandles reads an unregistered symbol as the round-the-clock fallback market, as every other spot path does.
 func (u *BacktestUseCase) readReplayCandles(
-	replayContext context.Context, backtestDomain BacktestDomain,
+	ctx context.Context, backtestDomain BacktestDomain,
 ) (SpotReplayCandlesVo, error) {
 	registeredSymbol, _, findSymbolError := u.tradingSymbolReader.
-		FindBySymbol(replayContext, backtestDomain.Symbol())
+		FindBySymbol(ctx, backtestDomain.Symbol())
 	if findSymbolError != nil {
 		return SpotReplayCandlesVo{}, findSymbolError
 	}
 	market := u.marketCatalogDomain.MarketOf(registeredSymbol.Market)
 
 	kCandles, findError := u.kCandleRepository.ListInRange(
-		replayContext, backtestDomain.KCandleQuery(), backtestDomain.SourceCandleLimit())
+		ctx, backtestDomain.KCandleQuery(), backtestDomain.SourceCandleLimit())
 	if findError != nil {
 		return SpotReplayCandlesVo{}, findError
 	}
@@ -336,14 +336,14 @@ func (u *BacktestUseCase) readReplayCandles(
 
 // signalsOver runs one script over the candles it reads, once per candle.
 func (u *BacktestUseCase) signalsOver(
-	replayContext context.Context,
+	ctx context.Context,
 	backtestDomain BacktestDomain,
 	signalScript SignalScriptVo,
 	kCandles []kcandle.KCandleVo,
 	progress indicator.IReplayProgressSink,
 ) ([]position.SignalDomain, error) {
 	perCandleIndicatorValues, executionError := u.indicatorScriptProxy.ExecuteForEachCandle(
-		replayContext, signalScript.Script, backtestDomain.ResultType(), kCandles, signalScript.Parameters, progress)
+		ctx, signalScript.Script, backtestDomain.ResultType(), kCandles, signalScript.Parameters, progress)
 	if executionError != nil {
 		return nil, executionError
 	}

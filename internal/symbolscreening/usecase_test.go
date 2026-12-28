@@ -67,8 +67,8 @@ func newSymbolScreeningUnderTest(t *testing.T, timeAllowance time.Duration) symb
 	sleep := func(time.Duration) {}
 	transactionRepository := NewMockTransactionRepository(t)
 	transactionRepository.EXPECT().Atomically(mock.Anything, mock.Anything).
-		RunAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
-			return work(executionContext)
+		RunAndReturn(func(ctx context.Context, work func(context.Context) error) error {
+			return work(ctx)
 		}).Maybe()
 
 	underTest := symbolScreeningUnderTest{
@@ -795,10 +795,10 @@ func TestSymbolScreeningRunEndsWellEvenWhenThingsGoWrong(t *testing.T) {
 			underTest.isTrading("LINKUSDT", 0.01)
 			underTest.contractScriptProxy.EXPECT().
 				ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
-				RunAndReturn(func(executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, _ []contractkcandle.ContractKCandleVo,
+				RunAndReturn(func(ctx context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, _ []contractkcandle.ContractKCandleVo,
 					_ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink) ([]map[string]indicator.IndicatorValueVo, error) {
-					<-executionContext.Done()
-					return nil, executionContext.Err()
+					<-ctx.Done()
+					return nil, ctx.Err()
 				}).Maybe()
 
 			underTest.startsScreening(t)
@@ -818,9 +818,9 @@ func TestSymbolScreeningRunEndsWellEvenWhenThingsGoWrong(t *testing.T) {
 			underTest.isTrading("LINKUSDT", 0.01)
 			underTest.scriptTradesEveryTenBars()
 			underTest.symbolLookupProxy.EXPECT().LookUpSymbol(mock.Anything, "BTCUSDT").
-				RunAndReturn(func(executionContext context.Context, _ string) (tradingsymbol.ContractSymbolListingVo, error) {
-					<-executionContext.Done()
-					return tradingsymbol.ContractSymbolListingVo{}, executionContext.Err()
+				RunAndReturn(func(ctx context.Context, _ string) (tradingsymbol.ContractSymbolListingVo, error) {
+					<-ctx.Done()
+					return tradingsymbol.ContractSymbolListingVo{}, ctx.Err()
 				}).Once()
 
 			underTest.startsScreening(t)

@@ -29,13 +29,13 @@ type backtestRunner struct {
 }
 
 func newBacktestRunner(backtestRunUseCase *BacktestRunUseCase, run BacktestRunDomain) *backtestRunner {
-	replayContext, stopReplaying := context.WithCancel(context.Background())
+	ctx, stopReplaying := context.WithCancel(context.Background())
 
 	return &backtestRunner{
 		backtestRunUseCase: backtestRunUseCase,
 		backtestRunID:      run.ToEntity().ID,
 		claimedRun:         run,
-		replayContext:      replayContext,
+		replayContext:      ctx,
 		stopReplaying:      stopReplaying,
 		backtestRun:        run,
 	}
@@ -75,10 +75,10 @@ func (b *backtestRunner) ReplayAdvanced(completedBarCount int, totalBarCount int
 	}
 	b.writtenBarCount = completedBarCount
 
-	writeContext, endWrite := context.WithTimeout(context.Background(), backtestRunWriteTimeout)
+	ctx, endWrite := context.WithTimeout(context.Background(), backtestRunWriteTimeout)
 	defer endWrite()
 	stillRunning, writeError := b.backtestRunUseCase.backtestRunRepository.UpdateIfRunning(
-		writeContext, b.backtestRun.ToEntity())
+		ctx, b.backtestRun.ToEntity())
 	if writeError != nil {
 		log.Printf("backtest run %d progress could not be written: %v", b.backtestRunID, writeError)
 
@@ -130,9 +130,9 @@ func (b *backtestRunner) end(replayError error, resultDto BacktestRunResultDto) 
 	}
 	ending := b.backtestRun.ToEntity()
 
-	writeContext, endWrite := context.WithTimeout(context.Background(), backtestRunWriteTimeout)
+	ctx, endWrite := context.WithTimeout(context.Background(), backtestRunWriteTimeout)
 	defer endWrite()
-	writeError := service.transactionRepository.Atomically(writeContext,
+	writeError := service.transactionRepository.Atomically(ctx,
 		func(transactionContext context.Context) error {
 			stillRunning, updateError := service.backtestRunRepository.UpdateIfRunning(transactionContext, ending)
 			if updateError != nil || !stillRunning || replayError != nil {

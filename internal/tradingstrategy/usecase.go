@@ -28,14 +28,14 @@ func NewTradingStrategyUseCase(
 
 // Create saves a new trading strategy, refusing one that breaks a rule before anything is written.
 func (u *TradingStrategyUseCase) Create(
-	executionContext context.Context, viewerID uint, writeDto TradingStrategyWriteDto,
+	ctx context.Context, viewerID uint, writeDto TradingStrategyWriteDto,
 ) (TradingStrategyDto, error) {
 	writeDto.OwnerID = viewerID
 	// Clearing the ID stops a create from overwriting an existing (possibly foreign) strategy.
 	writeDto.ID = 0
 
 	resolvedWriteDto, resolveError := u.withResolvedStrategyScripts(
-		executionContext, viewerID, writeDto)
+		ctx, viewerID, writeDto)
 	if resolveError != nil {
 		return TradingStrategyDto{}, resolveError
 	}
@@ -46,7 +46,7 @@ func (u *TradingStrategyUseCase) Create(
 	}
 
 	savedTradingStrategy, saveError := u.tradingStrategyRepository.Save(
-		executionContext, tradingStrategyDomain.ToEntity())
+		ctx, tradingStrategyDomain.ToEntity())
 	if saveError != nil {
 		return TradingStrategyDto{}, saveError
 	}
@@ -56,10 +56,10 @@ func (u *TradingStrategyUseCase) Create(
 
 // List returns the owner's trading strategies by name; having none is an empty list.
 func (u *TradingStrategyUseCase) List(
-	executionContext context.Context, ownerID uint,
+	ctx context.Context, ownerID uint,
 ) ([]TradingStrategyDto, error) {
 	tradingStrategies, findError := u.tradingStrategyRepository.ListByOwner(
-		executionContext, ownerID)
+		ctx, ownerID)
 	if findError != nil {
 		return nil, findError
 	}
@@ -74,10 +74,10 @@ func (u *TradingStrategyUseCase) List(
 
 // Get returns the viewer's own trading strategy; bot rounds read it as the bot's owner, so a round runs exactly what the owner sees.
 func (u *TradingStrategyUseCase) Get(
-	executionContext context.Context, viewerID uint, id uint,
+	ctx context.Context, viewerID uint, id uint,
 ) (TradingStrategyDto, error) {
 	tradingStrategy, findError := u.findOwnedTradingStrategy(
-		executionContext, viewerID, id)
+		ctx, viewerID, id)
 	if findError != nil {
 		return TradingStrategyDto{}, findError
 	}
@@ -89,17 +89,17 @@ func (u *TradingStrategyUseCase) Get(
 // since a round must not straddle two versions of the rules; stopped bots simply pick up the new
 // rules on next start.
 func (u *TradingStrategyUseCase) Update(
-	executionContext context.Context, viewerID uint, writeDto TradingStrategyWriteDto,
+	ctx context.Context, viewerID uint, writeDto TradingStrategyWriteDto,
 ) (TradingStrategyDto, error) {
 	// Checked first so a running bot is reported before validation errors, and so a stranger's
 	// strategy is refused with the usual not-found sentence.
 	if _, findError := u.findOwnedTradingStrategy(
-		executionContext, viewerID, writeDto.ID); findError != nil {
+		ctx, viewerID, writeDto.ID); findError != nil {
 		return TradingStrategyDto{}, findError
 	}
 
 	references, referencesError := u.strategyBotReferenceReader.GetReferencesTo(
-		executionContext, writeDto.ID)
+		ctx, writeDto.ID)
 	if referencesError != nil {
 		return TradingStrategyDto{}, referencesError
 	}
@@ -109,19 +109,19 @@ func (u *TradingStrategyUseCase) Update(
 	}
 
 	resolvedWriteDto, resolveError := u.withResolvedStrategyScripts(
-		executionContext, viewerID, writeDto)
+		ctx, viewerID, writeDto)
 	if resolveError != nil {
 		return TradingStrategyDto{}, resolveError
 	}
 
 	_, tradingStrategyDomain, rewriteError := u.preparedRewrite(
-		executionContext, viewerID, resolvedWriteDto)
+		ctx, viewerID, resolvedWriteDto)
 	if rewriteError != nil {
 		return TradingStrategyDto{}, rewriteError
 	}
 
 	savedTradingStrategy, saveError := u.tradingStrategyRepository.Save(
-		executionContext, tradingStrategyDomain.ToEntity())
+		ctx, tradingStrategyDomain.ToEntity())
 	if saveError != nil {
 		return TradingStrategyDto{}, saveError
 	}
@@ -132,28 +132,28 @@ func (u *TradingStrategyUseCase) Update(
 // InspectRewrite applies the rewrite's rules without writing and says how many bots follow the
 // strategy; running bots are not refused here, since the owner can stop them before the rewrite is carried out.
 func (u *TradingStrategyUseCase) InspectRewrite(
-	executionContext context.Context, viewerID uint, writeDto TradingStrategyWriteDto,
+	ctx context.Context, viewerID uint, writeDto TradingStrategyWriteDto,
 ) (strategyscript.RewriteTargetDto, error) {
 	// Checked first so a stranger's strategy is refused with the usual not-found sentence.
 	if _, findError := u.findOwnedTradingStrategy(
-		executionContext, viewerID, writeDto.ID); findError != nil {
+		ctx, viewerID, writeDto.ID); findError != nil {
 		return strategyscript.RewriteTargetDto{}, findError
 	}
 
 	resolvedWriteDto, resolveError := u.withResolvedStrategyScripts(
-		executionContext, viewerID, writeDto)
+		ctx, viewerID, writeDto)
 	if resolveError != nil {
 		return strategyscript.RewriteTargetDto{}, resolveError
 	}
 
 	storedTradingStrategy, _, rewriteError := u.preparedRewrite(
-		executionContext, viewerID, resolvedWriteDto)
+		ctx, viewerID, resolvedWriteDto)
 	if rewriteError != nil {
 		return strategyscript.RewriteTargetDto{}, rewriteError
 	}
 
 	references, referencesError := u.strategyBotReferenceReader.GetReferencesTo(
-		executionContext, writeDto.ID)
+		ctx, writeDto.ID)
 	if referencesError != nil {
 		return strategyscript.RewriteTargetDto{}, referencesError
 	}
@@ -168,10 +168,10 @@ func (u *TradingStrategyUseCase) InspectRewrite(
 
 // preparedRewrite checks ownership before content, so a stranger's strategy reads as missing.
 func (u *TradingStrategyUseCase) preparedRewrite(
-	executionContext context.Context, viewerID uint, writeDto TradingStrategyWriteDto,
+	ctx context.Context, viewerID uint, writeDto TradingStrategyWriteDto,
 ) (TradingStrategy, TradingStrategyDomain, error) {
 	storedTradingStrategy, findError := u.findOwnedTradingStrategy(
-		executionContext, viewerID, writeDto.ID)
+		ctx, viewerID, writeDto.ID)
 	if findError != nil {
 		return TradingStrategy{}, TradingStrategyDomain{}, findError
 	}
@@ -204,15 +204,15 @@ func (u *TradingStrategyUseCase) preparedRewrite(
 // Delete refuses while any bot, running or not, still follows the strategy, since it
 // would be left pointing at nothing.
 func (u *TradingStrategyUseCase) Delete(
-	executionContext context.Context, viewerID uint, id uint,
+	ctx context.Context, viewerID uint, id uint,
 ) error {
 	if _, findError := u.findOwnedTradingStrategy(
-		executionContext, viewerID, id); findError != nil {
+		ctx, viewerID, id); findError != nil {
 		return findError
 	}
 
 	references, referencesError := u.strategyBotReferenceReader.GetReferencesTo(
-		executionContext, id)
+		ctx, id)
 	if referencesError != nil {
 		return referencesError
 	}
@@ -223,25 +223,25 @@ func (u *TradingStrategyUseCase) Delete(
 
 	// Read again after asking the bots: a strategy deleted meanwhile is refused as missing.
 	if _, findError := u.findOwnedTradingStrategy(
-		executionContext, viewerID, id); findError != nil {
+		ctx, viewerID, id); findError != nil {
 		return findError
 	}
 
-	return u.tradingStrategyRepository.Delete(executionContext, id)
+	return u.tradingStrategyRepository.Delete(ctx, id)
 }
 
 // withResolvedStrategyScripts copies each script's declared knobs into its source and doubles as
 // the access gate: an unreadable script fails like a missing one, so sources cannot probe for
 // scripts.
 func (u *TradingStrategyUseCase) withResolvedStrategyScripts(
-	executionContext context.Context, viewerID uint, writeDto TradingStrategyWriteDto,
+	ctx context.Context, viewerID uint, writeDto TradingStrategyWriteDto,
 ) (TradingStrategyWriteDto, error) {
 	resolvedSources := make(
 		[]TradingStrategySignalSourceWriteDto, 0, len(writeDto.SignalSources))
 
 	for _, signalSource := range writeDto.SignalSources {
 		runnableStrategyScript, resolveError := u.strategyScriptAccessUseCase.
-			ResolveOwned(executionContext, viewerID, signalSource.StrategyScriptID)
+			ResolveOwned(ctx, viewerID, signalSource.StrategyScriptID)
 		if resolveError != nil {
 			return TradingStrategyWriteDto{}, resolveError
 		}
@@ -262,10 +262,10 @@ func (u *TradingStrategyUseCase) withResolvedStrategyScripts(
 
 // findOwnedTradingStrategy answers a stranger exactly as for a missing strategy, so identifiers cannot be probed for existence.
 func (u *TradingStrategyUseCase) findOwnedTradingStrategy(
-	executionContext context.Context, viewerID uint, id uint,
+	ctx context.Context, viewerID uint, id uint,
 ) (TradingStrategy, error) {
 	tradingStrategy, findError := u.tradingStrategyRepository.FindByID(
-		executionContext, id)
+		ctx, id)
 	if findError != nil {
 		return TradingStrategy{}, findError
 	}
@@ -279,7 +279,7 @@ func (u *TradingStrategyUseCase) findOwnedTradingStrategy(
 
 // ListNamesUsingStrategyScript names the trading strategies with a signal source naming the script.
 func (u *TradingStrategyUseCase) ListNamesUsingStrategyScript(
-	executionContext context.Context, strategyScriptID uint,
+	ctx context.Context, strategyScriptID uint,
 ) ([]string, error) {
-	return u.tradingStrategyRepository.ListNamesByStrategyScript(executionContext, strategyScriptID)
+	return u.tradingStrategyRepository.ListNamesByStrategyScript(ctx, strategyScriptID)
 }

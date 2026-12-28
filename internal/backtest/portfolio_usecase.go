@@ -29,7 +29,7 @@ func NewBacktestPortfolioUseCase(
 
 // Validate judges every symbol's share exactly as a replay would before reading any candle, so nothing invalid is ever queued.
 func (u *BacktestPortfolioUseCase) Validate(
-	executionContext context.Context, request BacktestRunRequestDto,
+	ctx context.Context, request BacktestRunRequestDto,
 ) error {
 	portfolio, portfolioError := NewBacktestPortfolioDomain(request)
 	if portfolioError != nil {
@@ -44,7 +44,7 @@ func (u *BacktestPortfolioUseCase) Validate(
 		}
 
 		registeredSymbol, _, findSymbolError := u.tradingSymbolReader.FindBySymbol(
-			executionContext, symbol)
+			ctx, symbol)
 		if findSymbolError != nil {
 			return findSymbolError
 		}
@@ -56,12 +56,12 @@ func (u *BacktestPortfolioUseCase) Validate(
 
 // Run gives up on the first symbol that cannot be replayed, naming it, since a portfolio missing one is a different portfolio.
 func (u *BacktestPortfolioUseCase) Run(
-	executionContext context.Context,
+	ctx context.Context,
 	requestDto BacktestPortfolioRequestDto,
 	progress indicator.IReplayProgressSink,
 ) (BacktestResultDto, error) {
 	allowance := NewReplayAllowanceDomain(requestDto.TimeAllowance)
-	portfolioContext, stopReplaying := allowance.Bound(executionContext)
+	portfolioContext, stopReplaying := allowance.Bound(ctx)
 	defer stopReplaying()
 
 	portfolio, portfolioError := NewBacktestPortfolioDomain(requestDto.Request)

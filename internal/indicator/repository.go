@@ -12,7 +12,7 @@ import (
 // IContractIndicatorScriptProxy runs an indicator script over contract bars; it is separate from IIndicatorScriptProxy because contract scripts have a different entry point.
 type IContractIndicatorScriptProxy interface {
 	Execute(
-		executionContext context.Context,
+		ctx context.Context,
 		script string,
 		resultType strategyscript.IndicatorResultTypeDomain,
 		contractKCandles []contractkcandle.ContractKCandleVo,
@@ -20,7 +20,7 @@ type IContractIndicatorScriptProxy interface {
 	) (map[string]IndicatorValueVo, error)
 	// ExecuteForEachCandle runs the script once per bar over the bars up to it, no more than the declared look-back as a live round reads, in order; the first failure aborts with no partial result.
 	ExecuteForEachCandle(
-		executionContext context.Context,
+		ctx context.Context,
 		script string,
 		resultType strategyscript.IndicatorResultTypeDomain,
 		contractKCandles []contractkcandle.ContractKCandleVo,
@@ -32,7 +32,7 @@ type IContractIndicatorScriptProxy interface {
 // IIndicatorScriptProxy runs an indicator script over K candles and returns one value per indicator name in the declared kind.
 type IIndicatorScriptProxy interface {
 	Execute(
-		executionContext context.Context,
+		ctx context.Context,
 		script string,
 		resultType strategyscript.IndicatorResultTypeDomain,
 		kCandles []kcandle.KCandleVo,
@@ -40,7 +40,7 @@ type IIndicatorScriptProxy interface {
 	) (map[string]IndicatorValueVo, error)
 	// ExecuteForEachCandle runs the script once per candle over the candles up to it, no more than the declared look-back as a live round reads, compiling once so replays stay affordable; the first failure aborts with no partial result.
 	ExecuteForEachCandle(
-		executionContext context.Context,
+		ctx context.Context,
 		script string,
 		resultType strategyscript.IndicatorResultTypeDomain,
 		kCandles []kcandle.KCandleVo,
@@ -57,5 +57,5 @@ type IReplayProgressSink interface {
 // ITradingSymbolReader tells the indicator calculation which market a spot symbol trades on.
 type ITradingSymbolReader interface {
 	// FindBySymbol returns false when nobody registered the symbol.
-	FindBySymbol(executionContext context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error)
+	FindBySymbol(ctx context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error)
 }

@@ -510,8 +510,8 @@ func newRouterBacktestRuns(
 	resultRepository := NewMockBacktestRunResultRepository(t)
 	transactionRepository := NewMockTransactionRepository(t)
 	transactionRepository.EXPECT().Atomically(mock.Anything, mock.Anything).
-		RunAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
-			return work(executionContext)
+		RunAndReturn(func(ctx context.Context, work func(context.Context) error) error {
+			return work(ctx)
 		}).Maybe()
 	parameterSweepUseCase := NewBacktestParameterSweepUseCase(backtestUseCase, contractBacktestUseCase, 100)
 

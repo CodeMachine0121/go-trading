@@ -312,7 +312,7 @@ type walkForwardReplay struct {
 
 // walkForwardScript decides a replay's per-bar values from the cell's threshold and the bars it reads.
 type walkForwardScript func(
-	executionContext context.Context, threshold float64, kCandles []kcandle.KCandleVo,
+	ctx context.Context, threshold float64, kCandles []kcandle.KCandleVo,
 ) ([]map[string]indicator.IndicatorValueVo, error)
 
 type walkForwardUseCaseUnderTest struct {
@@ -342,7 +342,7 @@ func newWalkForwardServiceUnderTest(t *testing.T, script walkForwardScript) *wal
 	indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(
-			executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
+			ctx context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
 			kCandles []kcandle.KCandleVo, parameters strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
 		) ([]map[string]indicator.IndicatorValueVo, error) {
 			threshold, _ := parameters.NumberOf("門檻")
@@ -356,7 +356,7 @@ func newWalkForwardServiceUnderTest(t *testing.T, script walkForwardScript) *wal
 				firstTradedTime: tradedBarTimes[0], tradedBarTimes: tradedBarTimes,
 			})
 			fixture.replaysMutex.Unlock()
-			return script(executionContext, threshold, kCandles)
+			return script(ctx, threshold, kCandles)
 		}).Maybe()
 
 	backtestUseCase := NewBacktestUseCase(kCandleRepository, indicatorScriptProxy, now,
@@ -566,12 +566,12 @@ func TestWalkForwardValidationSkipsTheValidationOfAWindowWithNothingToChoose(t *
 func TestWalkForwardValidationRecordsAFailedValidationOnItsWindowOnly(t *testing.T) {
 	secondValidationStart := walkForwardFirstDay.AddDate(0, 0, 3)
 	fixture := newWalkForwardServiceUnderTest(t, func(
-		executionContext context.Context, threshold float64, kCandles []kcandle.KCandleVo,
+		ctx context.Context, threshold float64, kCandles []kcandle.KCandleVo,
 	) ([]map[string]indicator.IndicatorValueVo, error) {
 		if time.Unix(kCandles[walkForwardWarmupBarCount].OpenTimeUnixSeconds, 0).UTC().Equal(secondValidationStart) {
 			return nil, errors.New("腳本在第 7 根 K 線出錯")
 		}
-		return holdingForThreshold(executionContext, threshold, kCandles)
+		return holdingForThreshold(ctx, threshold, kCandles)
 	})
 
 	resultDto, err := fixture.walkForwardUseCase.Run(
@@ -590,9 +590,9 @@ func TestWalkForwardValidationRecordsAFailedValidationOnItsWindowOnly(t *testing
 
 func TestWalkForwardValidationEndsWithNoResultWhenStopped(t *testing.T) {
 	// waitingOutTheReplay holds every replay until its context ends.
-	waitingOutTheReplay := func(executionContext context.Context, _ float64, _ []kcandle.KCandleVo) ([]map[string]indicator.IndicatorValueVo, error) {
-		<-executionContext.Done()
-		return nil, executionContext.Err()
+	waitingOutTheReplay := func(ctx context.Context, _ float64, _ []kcandle.KCandleVo) ([]map[string]indicator.IndicatorValueVo, error) {
+		<-ctx.Done()
+		return nil, ctx.Err()
 	}
 	t.Run("a cancel", func(t *testing.T) {
 		fixture := newWalkForwardServiceUnderTest(t, waitingOutTheReplay)
@@ -619,12 +619,12 @@ func TestWalkForwardValidationEndsWithNoResultWhenStopped(t *testing.T) {
 	t.Run("the allowance running out on a validation stretch", func(t *testing.T) {
 		started := time.Now()
 		fixture := newWalkForwardServiceUnderTest(t, func(
-			executionContext context.Context, threshold float64, kCandles []kcandle.KCandleVo,
+			ctx context.Context, threshold float64, kCandles []kcandle.KCandleVo,
 		) ([]map[string]indicator.IndicatorValueVo, error) {
 			if time.Unix(kCandles[walkForwardWarmupBarCount].OpenTimeUnixSeconds, 0).UTC().Equal(walkForwardFirstDay.AddDate(0, 0, 2)) {
-				return waitingOutTheReplay(executionContext, threshold, kCandles)
+				return waitingOutTheReplay(ctx, threshold, kCandles)
 			}
-			return holdingForThreshold(executionContext, threshold, kCandles)
+			return holdingForThreshold(ctx, threshold, kCandles)
 		})
 		requestDto := walkForwardRequest(walkForwardSpotScript(10, 20))
 		requestDto.TimeAllowance = 200 * time.Millisecond
@@ -798,12 +798,12 @@ func TestBacktestRunnerWritesProgressByFinishedWindows(t *testing.T) {
 	replayed := atomic.Int32{}
 	// Each window replays its tuning day then its validation day; the seventh replay is the fourth window's tuning day.
 	fixture := newBacktestRunUseCaseReading(t, time.Minute, time.Minute, time.Minute, 100, func(
-		executionContext context.Context, kCandles []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
+		ctx context.Context, kCandles []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
 	) ([]map[string]indicator.IndicatorValueVo, error) {
 		if replayed.Add(1) == 7 {
 			<-released
 		}
-		return buyingThenSelling(executionContext, kCandles, progress)
+		return buyingThenSelling(ctx, kCandles, progress)
 	}, everyHourOfTheRead)
 	fixture.queueHolds(BacktestRunSpotScript, walkForwardRun(7))
 	fixture.resultRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(nil).Once()
@@ -821,11 +821,11 @@ func TestBacktestRunnerWritesProgressByFinishedWindows(t *testing.T) {
 
 // waitingOutTheWindow holds a replay until its context ends; a walk-forward validation's replays report no bars.
 func waitingOutTheWindow(
-	executionContext context.Context, _ []kcandle.KCandleVo, _ indicator.IReplayProgressSink,
+	ctx context.Context, _ []kcandle.KCandleVo, _ indicator.IReplayProgressSink,
 ) ([]map[string]indicator.IndicatorValueVo, error) {
-	<-executionContext.Done()
+	<-ctx.Done()
 
-	return nil, executionContext.Err()
+	return nil, ctx.Err()
 }
 
 func TestBacktestRunnerFailsAWalkForwardValidationPastTheSweepAllowance(t *testing.T) {

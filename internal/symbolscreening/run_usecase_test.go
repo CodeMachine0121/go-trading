@@ -160,10 +160,10 @@ func TestSymbolScreeningRunComparesWithTheBaseline(t *testing.T) {
 func (s symbolScreeningUnderTest) blocksUntilStopped(symbol string) chan struct{} {
 	waiting := make(chan struct{})
 	s.symbolLookupProxy.EXPECT().LookUpSymbol(mock.Anything, symbol).
-		RunAndReturn(func(executionContext context.Context, _ string) (tradingsymbol.ContractSymbolListingVo, error) {
+		RunAndReturn(func(ctx context.Context, _ string) (tradingsymbol.ContractSymbolListingVo, error) {
 			close(waiting)
-			<-executionContext.Done()
-			return tradingsymbol.ContractSymbolListingVo{}, executionContext.Err()
+			<-ctx.Done()
+			return tradingsymbol.ContractSymbolListingVo{}, ctx.Err()
 		}).Once()
 
 	return waiting

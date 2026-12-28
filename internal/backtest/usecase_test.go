@@ -547,10 +547,10 @@ const replayTimeAllowanceUnderTest = 20 * time.Millisecond
 
 // aScriptOutlastingItsAllowance blocks until the caller stops waiting, like a script over a very long stretch.
 func aScriptOutlastingItsAllowance[Input any](
-	executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
+	ctx context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
 	_ []Input, _ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
 ) ([]map[string]indicator.IndicatorValueVo, error) {
-	<-executionContext.Done()
+	<-ctx.Done()
 
 	return nil, errors.New("stopped because the request ended")
 }
@@ -609,10 +609,10 @@ func TestSpotReplayStopsWhenItsTimeAllowanceRunsOut(t *testing.T) {
 	})
 
 	t.Run("whoever asked giving up is not the allowance running out", func(t *testing.T) {
-		askerContext, giveUp := context.WithCancel(context.Background())
+		ctx, giveUp := context.WithCancel(context.Background())
 		giveUp()
 
-		_, err := backtestUseCase.Run(askerContext, BacktestRequestDto{
+		_, err := backtestUseCase.Run(ctx, BacktestRequestDto{
 			Symbol: "BTCUSDT", AggregationInterval: "1h",
 			StartTime: contractBacktestUseCaseStart, EndTime: contractBacktestUseCaseStart.Add(4 * time.Hour),
 			Script: "the script", InitialCapital: decimal.NewFromInt(10000),
@@ -661,12 +661,12 @@ func TestContractReplayAllowanceCoversEverySourceTogether(t *testing.T) {
 			boundaries.contractIndicatorScriptProxy.EXPECT().
 				ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 				RunAndReturn(func(
-					executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
+					ctx context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
 					contractKCandles []contractkcandle.ContractKCandleVo, _ strategyscript.StrategyScriptParametersDomain,
 					_ indicator.IReplayProgressSink,
 				) ([]map[string]indicator.IndicatorValueVo, error) {
 					select {
-					case <-executionContext.Done():
+					case <-ctx.Done():
 						return nil, errors.New("stopped because the request ended")
 					case <-time.After(15 * time.Millisecond):
 					}
@@ -716,10 +716,10 @@ func TestContractSplitReplayRunsTheScriptOnceOverTheWholeHistory(t *testing.T) {
 func TestSpotReplayAllowanceCoversReadingTheMarket(t *testing.T) {
 	kCandleRepository := kcandle.NewMockKCandleRepository(t)
 	kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
-		RunAndReturn(func(executionContext context.Context, _ kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
-			<-executionContext.Done()
+		RunAndReturn(func(ctx context.Context, _ kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
+			<-ctx.Done()
 
-			return nil, executionContext.Err()
+			return nil, ctx.Err()
 		}).Once()
 	now := func() time.Time { return contractBacktestUseCaseStart.Add(24 * time.Hour) }
 	backtestUseCase := NewBacktestUseCase(
@@ -738,10 +738,10 @@ func TestSpotReplayAllowanceCoversReadingTheMarket(t *testing.T) {
 func TestContractReplayAllowanceCoversReadingTheMarket(t *testing.T) {
 	readsSlowly := func(boundaries contractBacktestUseCaseMocks) {
 		boundaries.contractKCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
-			RunAndReturn(func(executionContext context.Context, _ kcandle.KCandleQueryDomain, _ int) ([]contractkcandle.ContractKCandle, error) {
-				<-executionContext.Done()
+			RunAndReturn(func(ctx context.Context, _ kcandle.KCandleQueryDomain, _ int) ([]contractkcandle.ContractKCandle, error) {
+				<-ctx.Done()
 
-				return nil, executionContext.Err()
+				return nil, ctx.Err()
 			}).Once()
 	}
 
@@ -755,16 +755,16 @@ func TestContractReplayAllowanceCoversReadingTheMarket(t *testing.T) {
 
 // neverGivenACompartment waits out the allowance for a compartment slot, as the script proxy does when every slot stays taken.
 func neverGivenACompartment[Input any](
-	executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
+	ctx context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
 	_ []Input, _ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
 ) ([]map[string]indicator.IndicatorValueVo, error) {
-	<-executionContext.Done()
+	<-ctx.Done()
 
 	return nil, fmt.Errorf("%w: every slot stayed taken", indicator.ErrIndicatorScriptCompartmentsBusy)
 }
 
 func TestReplayWaitingForACompartmentIsBlamedOnWhoeverStoppedTheWait(t *testing.T) {
-	spotReplay := func(t *testing.T, executionContext context.Context) error {
+	spotReplay := func(t *testing.T, ctx context.Context) error {
 		kCandleRepository := kcandle.NewMockKCandleRepository(t)
 		kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return(spotStoredCandles(), nil).Once()
@@ -776,7 +776,7 @@ func TestReplayWaitingForACompartmentIsBlamedOnWhoeverStoppedTheWait(t *testing.
 
 		_, err := NewBacktestUseCase(
 			kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0,
-		).Run(executionContext, BacktestRequestDto{
+		).Run(ctx, BacktestRequestDto{
 			Symbol: "BTCUSDT", AggregationInterval: "1h",
 			StartTime: contractBacktestUseCaseStart, EndTime: contractBacktestUseCaseStart.Add(4 * time.Hour),
 			Script: "the script", InitialCapital: decimal.NewFromInt(10000),
@@ -784,7 +784,7 @@ func TestReplayWaitingForACompartmentIsBlamedOnWhoeverStoppedTheWait(t *testing.
 		}, nil)
 		return err
 	}
-	contractReplay := func(t *testing.T, executionContext context.Context) error {
+	contractReplay := func(t *testing.T, ctx context.Context) error {
 		contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t,
 			func(boundaries contractBacktestUseCaseMocks) {
 				boundaries.contractIndicatorScriptProxy.EXPECT().
@@ -794,19 +794,19 @@ func TestReplayWaitingForACompartmentIsBlamedOnWhoeverStoppedTheWait(t *testing.
 		requestDto := contractBacktestUseCaseRequest()
 		requestDto.TimeAllowance = replayTimeAllowanceUnderTest
 
-		_, err := contractBacktestUseCase.Run(executionContext, requestDto, nil)
+		_, err := contractBacktestUseCase.Run(ctx, requestDto, nil)
 		return err
 	}
 	callerGivingUpFirst := func(t *testing.T) context.Context {
-		callerContext, giveUp := context.WithTimeout(context.Background(), replayTimeAllowanceUnderTest/4)
+		ctx, giveUp := context.WithTimeout(context.Background(), replayTimeAllowanceUnderTest/4)
 		t.Cleanup(giveUp)
-		return callerContext
+		return ctx
 	}
 	callerWaiting := func(*testing.T) context.Context { return context.Background() }
 
 	testCases := []struct {
 		name          string
-		replay        func(t *testing.T, executionContext context.Context) error
+		replay        func(t *testing.T, ctx context.Context) error
 		caller        func(t *testing.T) context.Context
 		expectedError error
 		unexpected    error
@@ -852,7 +852,7 @@ func splitBacktestUseCase(t *testing.T, registeredMarket market.MarketVo, seenCl
 	indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(
-			executionContext context.Context, script string, resultType strategyscript.IndicatorResultTypeDomain,
+			ctx context.Context, script string, resultType strategyscript.IndicatorResultTypeDomain,
 			replayedKCandles []kcandle.KCandleVo, parameters strategyscript.StrategyScriptParametersDomain,
 			progress indicator.IReplayProgressSink,
 		) ([]map[string]indicator.IndicatorValueVo, error) {
@@ -860,7 +860,7 @@ func splitBacktestUseCase(t *testing.T, registeredMarket market.MarketVo, seenCl
 				*seenCloses = append(*seenCloses, kCandle.Close)
 			}
 
-			return buyingFirstThenHolding(executionContext, script, resultType, replayedKCandles, parameters, progress)
+			return buyingFirstThenHolding(ctx, script, resultType, replayedKCandles, parameters, progress)
 		}).Maybe()
 	now := func() time.Time { return splitStart.AddDate(0, 1, 0) }
 	tradingSymbolReader := NewMockTradingSymbolReader(t)
@@ -931,7 +931,7 @@ func TestASplitOnTheCandleTheStretchStopsBeforeChangesNothing(t *testing.T) {
 			indicatorScriptProxy.EXPECT().
 				ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 				RunAndReturn(func(
-					executionContext context.Context, script string, resultType strategyscript.IndicatorResultTypeDomain,
+					ctx context.Context, script string, resultType strategyscript.IndicatorResultTypeDomain,
 					replayedKCandles []kcandle.KCandleVo, parameters strategyscript.StrategyScriptParametersDomain,
 					progress indicator.IReplayProgressSink,
 				) ([]map[string]indicator.IndicatorValueVo, error) {
@@ -939,7 +939,7 @@ func TestASplitOnTheCandleTheStretchStopsBeforeChangesNothing(t *testing.T) {
 						seenCloses = append(seenCloses, kCandle.Close)
 					}
 
-					return buyingFirstThenHolding(executionContext, script, resultType, replayedKCandles, parameters, progress)
+					return buyingFirstThenHolding(ctx, script, resultType, replayedKCandles, parameters, progress)
 				}).Maybe()
 			now := func() time.Time { return splitTime.AddDate(0, 1, 0) }
 			tradingSymbolReader := portfolioSymbolReader(t, portfolioMarkets{"0050": market.MarketTaiwanStock}, nil)

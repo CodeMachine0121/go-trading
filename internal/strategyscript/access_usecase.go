@@ -24,9 +24,9 @@ func NewStrategyScriptAccessUseCase(
 
 // Get returns the viewer's own script with its source; others' published scripts are read from the marketplace, which returns a shape without the source.
 func (u *StrategyScriptAccessUseCase) Get(
-	executionContext context.Context, viewerID uint, id uint,
+	ctx context.Context, viewerID uint, id uint,
 ) (StrategyScriptDto, error) {
-	strategyScript, findError := u.strategyScriptRepository.FindByID(executionContext, id)
+	strategyScript, findError := u.strategyScriptRepository.FindByID(ctx, id)
 	if findError != nil {
 		return StrategyScriptDto{}, findError
 	}
@@ -36,9 +36,9 @@ func (u *StrategyScriptAccessUseCase) Get(
 
 // ResolveRunnable lets a one-off run use the viewer's own script or someone else's published one, so a marketplace script can be tried before it is adopted.
 func (u *StrategyScriptAccessUseCase) ResolveRunnable(
-	executionContext context.Context, viewerID uint, id uint,
+	ctx context.Context, viewerID uint, id uint,
 ) (RunnableStrategyScriptDto, error) {
-	strategyScript, findError := u.strategyScriptRepository.FindByID(executionContext, id)
+	strategyScript, findError := u.strategyScriptRepository.FindByID(ctx, id)
 	if findError != nil {
 		return RunnableStrategyScriptDto{}, findError
 	}
@@ -49,7 +49,7 @@ func (u *StrategyScriptAccessUseCase) ResolveRunnable(
 		return access.ToRunnableDto()
 	}
 
-	_, publicationError := u.publishedStrategyScriptRepository.FindByStrategyScript(executionContext, id)
+	_, publicationError := u.publishedStrategyScriptRepository.FindByStrategyScript(ctx, id)
 	isUnpublished := errors.Is(publicationError, ErrStrategyScriptNotPublished)
 	if publicationError != nil && !isUnpublished {
 		return RunnableStrategyScriptDto{}, publicationError
@@ -61,9 +61,9 @@ func (u *StrategyScriptAccessUseCase) ResolveRunnable(
 // ResolveOwned is the gate for anything a bot can depend on: only the viewer's own scripts, copies
 // included, so no author can change another person's rules.
 func (u *StrategyScriptAccessUseCase) ResolveOwned(
-	executionContext context.Context, viewerID uint, id uint,
+	ctx context.Context, viewerID uint, id uint,
 ) (RunnableStrategyScriptDto, error) {
-	strategyScript, findError := u.strategyScriptRepository.FindByID(executionContext, id)
+	strategyScript, findError := u.strategyScriptRepository.FindByID(ctx, id)
 	if findError != nil {
 		return RunnableStrategyScriptDto{}, findError
 	}
@@ -74,9 +74,9 @@ func (u *StrategyScriptAccessUseCase) ResolveOwned(
 
 // ResolveOwnedCalculationScript is ResolveOwned for a signal source: every path reading a trading strategy's rules goes through it, so a script switched to the chart after the strategy was saved is refused there too.
 func (u *StrategyScriptAccessUseCase) ResolveOwnedCalculationScript(
-	executionContext context.Context, viewerID uint, id uint,
+	ctx context.Context, viewerID uint, id uint,
 ) (RunnableStrategyScriptDto, error) {
-	runnableStrategyScript, resolveError := u.ResolveOwned(executionContext, viewerID, id)
+	runnableStrategyScript, resolveError := u.ResolveOwned(ctx, viewerID, id)
 	if resolveError != nil {
 		return RunnableStrategyScriptDto{}, resolveError
 	}

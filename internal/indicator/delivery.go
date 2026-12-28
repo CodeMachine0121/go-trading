@@ -143,7 +143,7 @@ func (h *IndicatorCalculationHandler) CalculateContract(
 func (h *IndicatorCalculationHandler) calculate(
 	ginContext *gin.Context,
 	runCalculation func(
-		executionContext context.Context,
+		ctx context.Context,
 		viewerID uint,
 		runSubjectDto strategyscript.RunSubjectDto,
 		requestDto IndicatorCalculationRequestDto,

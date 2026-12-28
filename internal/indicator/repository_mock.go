@@ -51,8 +51,8 @@ func (_m *MockContractIndicatorScriptProxy) EXPECT() *MockContractIndicatorScrip
 }
 
 // Execute provides a mock function for the type MockContractIndicatorScriptProxy
-func (_mock *MockContractIndicatorScriptProxy) Execute(executionContext context.Context, script string, resultType strategyscript.IndicatorResultTypeDomain, contractKCandles []contractkcandle.ContractKCandleVo, parameters strategyscript.StrategyScriptParametersDomain) (map[string]IndicatorValueVo, error) {
-	ret := _mock.Called(executionContext, script, resultType, contractKCandles, parameters)
+func (_mock *MockContractIndicatorScriptProxy) Execute(ctx context.Context, script string, resultType strategyscript.IndicatorResultTypeDomain, contractKCandles []contractkcandle.ContractKCandleVo, parameters strategyscript.StrategyScriptParametersDomain) (map[string]IndicatorValueVo, error) {
+	ret := _mock.Called(ctx, script, resultType, contractKCandles, parameters)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Execute")
@@ -61,17 +61,17 @@ func (_mock *MockContractIndicatorScriptProxy) Execute(executionContext context.
 	var r0 map[string]IndicatorValueVo
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, strategyscript.IndicatorResultTypeDomain, []contractkcandle.ContractKCandleVo, strategyscript.StrategyScriptParametersDomain) (map[string]IndicatorValueVo, error)); ok {
-		return returnFunc(executionContext, script, resultType, contractKCandles, parameters)
+		return returnFunc(ctx, script, resultType, contractKCandles, parameters)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, strategyscript.IndicatorResultTypeDomain, []contractkcandle.ContractKCandleVo, strategyscript.StrategyScriptParametersDomain) map[string]IndicatorValueVo); ok {
-		r0 = returnFunc(executionContext, script, resultType, contractKCandles, parameters)
+		r0 = returnFunc(ctx, script, resultType, contractKCandles, parameters)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(map[string]IndicatorValueVo)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, strategyscript.IndicatorResultTypeDomain, []contractkcandle.ContractKCandleVo, strategyscript.StrategyScriptParametersDomain) error); ok {
-		r1 = returnFunc(executionContext, script, resultType, contractKCandles, parameters)
+		r1 = returnFunc(ctx, script, resultType, contractKCandles, parameters)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -84,16 +84,16 @@ type MockContractIndicatorScriptProxy_Execute_Call struct {
 }
 
 // Execute is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - script string
 //   - resultType strategyscript.IndicatorResultTypeDomain
 //   - contractKCandles []contractkcandle.ContractKCandleVo
 //   - parameters strategyscript.StrategyScriptParametersDomain
-func (_e *MockContractIndicatorScriptProxy_Expecter) Execute(executionContext any, script any, resultType any, contractKCandles any, parameters any) *MockContractIndicatorScriptProxy_Execute_Call {
-	return &MockContractIndicatorScriptProxy_Execute_Call{Call: _e.mock.On("Execute", executionContext, script, resultType, contractKCandles, parameters)}
+func (_e *MockContractIndicatorScriptProxy_Expecter) Execute(ctx any, script any, resultType any, contractKCandles any, parameters any) *MockContractIndicatorScriptProxy_Execute_Call {
+	return &MockContractIndicatorScriptProxy_Execute_Call{Call: _e.mock.On("Execute", ctx, script, resultType, contractKCandles, parameters)}
 }
 
-func (_c *MockContractIndicatorScriptProxy_Execute_Call) Run(run func(executionContext context.Context, script string, resultType strategyscript.IndicatorResultTypeDomain, contractKCandles []contractkcandle.ContractKCandleVo, parameters strategyscript.StrategyScriptParametersDomain)) *MockContractIndicatorScriptProxy_Execute_Call {
+func (_c *MockContractIndicatorScriptProxy_Execute_Call) Run(run func(ctx context.Context, script string, resultType strategyscript.IndicatorResultTypeDomain, contractKCandles []contractkcandle.ContractKCandleVo, parameters strategyscript.StrategyScriptParametersDomain)) *MockContractIndicatorScriptProxy_Execute_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -131,14 +131,14 @@ func (_c *MockContractIndicatorScriptProxy_Execute_Call) Return(stringToIndicato
 	return _c
 }
 
-func (_c *MockContractIndicatorScriptProxy_Execute_Call) RunAndReturn(run func(executionContext context.Context, script string, resultType strategyscript.IndicatorResultTypeDomain, contractKCandles []contractkcandle.ContractKCandleVo, parameters strategyscript.StrategyScriptParametersDomain) (map[string]IndicatorValueVo, error)) *MockContractIndicatorScriptProxy_Execute_Call {
+func (_c *MockContractIndicatorScriptProxy_Execute_Call) RunAndReturn(run func(ctx context.Context, script string, resultType strategyscript.IndicatorResultTypeDomain, contractKCandles []contractkcandle.ContractKCandleVo, parameters strategyscript.StrategyScriptParametersDomain) (map[string]IndicatorValueVo, error)) *MockContractIndicatorScriptProxy_Execute_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ExecuteForEachCandle provides a mock function for the type MockContractIndicatorScriptProxy
-func (_mock *MockContractIndicatorScriptProxy) ExecuteForEachCandle(executionContext context.Context, script string, resultType strategyscript.IndicatorResultTypeDomain, contractKCandles []contractkcandle.ContractKCandleVo, parameters strategyscript.StrategyScriptParametersDomain, progress IReplayProgressSink) ([]map[string]IndicatorValueVo, error) {
-	ret := _mock.Called(executionContext, script, resultType, contractKCandles, parameters, progress)
+func (_mock *MockContractIndicatorScriptProxy) ExecuteForEachCandle(ctx context.Context, script string, resultType strategyscript.IndicatorResultTypeDomain, contractKCandles []contractkcandle.ContractKCandleVo, parameters strategyscript.StrategyScriptParametersDomain, progress IReplayProgressSink) ([]map[string]IndicatorValueVo, error) {
+	ret := _mock.Called(ctx, script, resultType, contractKCandles, parameters, progress)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ExecuteForEachCandle")
@@ -147,17 +147,17 @@ func (_mock *MockContractIndicatorScriptProxy) ExecuteForEachCandle(executionCon
 	var r0 []map[string]IndicatorValueVo
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, strategyscript.IndicatorResultTypeDomain, []contractkcandle.ContractKCandleVo, strategyscript.StrategyScriptParametersDomain, IReplayProgressSink) ([]map[string]IndicatorValueVo, error)); ok {
-		return returnFunc(executionContext, script, resultType, contractKCandles, parameters, progress)
+		return returnFunc(ctx, script, resultType, contractKCandles, parameters, progress)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, strategyscript.IndicatorResultTypeDomain, []contractkcandle.ContractKCandleVo, strategyscript.StrategyScriptParametersDomain, IReplayProgressSink) []map[string]IndicatorValueVo); ok {
-		r0 = returnFunc(executionContext, script, resultType, contractKCandles, parameters, progress)
+		r0 = returnFunc(ctx, script, resultType, contractKCandles, parameters, progress)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]map[string]IndicatorValueVo)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, strategyscript.IndicatorResultTypeDomain, []contractkcandle.ContractKCandleVo, strategyscript.StrategyScriptParametersDomain, IReplayProgressSink) error); ok {
-		r1 = returnFunc(executionContext, script, resultType, contractKCandles, parameters, progress)
+		r1 = returnFunc(ctx, script, resultType, contractKCandles, parameters, progress)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -170,17 +170,17 @@ type MockContractIndicatorScriptProxy_ExecuteForEachCandle_Call struct {
 }
 
 // ExecuteForEachCandle is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - script string
 //   - resultType strategyscript.IndicatorResultTypeDomain
 //   - contractKCandles []contractkcandle.ContractKCandleVo
 //   - parameters strategyscript.StrategyScriptParametersDomain
 //   - progress IReplayProgressSink
-func (_e *MockContractIndicatorScriptProxy_Expecter) ExecuteForEachCandle(executionContext any, script any, resultType any, contractKCandles any, parameters any, progress any) *MockContractIndicatorScriptProxy_ExecuteForEachCandle_Call {
-	return &MockContractIndicatorScriptProxy_ExecuteForEachCandle_Call{Call: _e.mock.On("ExecuteForEachCandle", executionContext, script, resultType, contractKCandles, parameters, progress)}
+func (_e *MockContractIndicatorScriptProxy_Expecter) ExecuteForEachCandle(ctx any, script any, resultType any, contractKCandles any, parameters any, progress any) *MockContractIndicatorScriptProxy_ExecuteForEachCandle_Call {
+	return &MockContractIndicatorScriptProxy_ExecuteForEachCandle_Call{Call: _e.mock.On("ExecuteForEachCandle", ctx, script, resultType, contractKCandles, parameters, progress)}
 }
 
-func (_c *MockContractIndicatorScriptProxy_ExecuteForEachCandle_Call) Run(run func(executionContext context.Context, script string, resultType strategyscript.IndicatorResultTypeDomain, contractKCandles []contractkcandle.ContractKCandleVo, parameters strategyscript.StrategyScriptParametersDomain, progress IReplayProgressSink)) *MockContractIndicatorScriptProxy_ExecuteForEachCandle_Call {
+func (_c *MockContractIndicatorScriptProxy_ExecuteForEachCandle_Call) Run(run func(ctx context.Context, script string, resultType strategyscript.IndicatorResultTypeDomain, contractKCandles []contractkcandle.ContractKCandleVo, parameters strategyscript.StrategyScriptParametersDomain, progress IReplayProgressSink)) *MockContractIndicatorScriptProxy_ExecuteForEachCandle_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -223,7 +223,7 @@ func (_c *MockContractIndicatorScriptProxy_ExecuteForEachCandle_Call) Return(str
 	return _c
 }
 
-func (_c *MockContractIndicatorScriptProxy_ExecuteForEachCandle_Call) RunAndReturn(run func(executionContext context.Context, script string, resultType strategyscript.IndicatorResultTypeDomain, contractKCandles []contractkcandle.ContractKCandleVo, parameters strategyscript.StrategyScriptParametersDomain, progress IReplayProgressSink) ([]map[string]IndicatorValueVo, error)) *MockContractIndicatorScriptProxy_ExecuteForEachCandle_Call {
+func (_c *MockContractIndicatorScriptProxy_ExecuteForEachCandle_Call) RunAndReturn(run func(ctx context.Context, script string, resultType strategyscript.IndicatorResultTypeDomain, contractKCandles []contractkcandle.ContractKCandleVo, parameters strategyscript.StrategyScriptParametersDomain, progress IReplayProgressSink) ([]map[string]IndicatorValueVo, error)) *MockContractIndicatorScriptProxy_ExecuteForEachCandle_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -265,8 +265,8 @@ func (_m *MockIndicatorScriptProxy) EXPECT() *MockIndicatorScriptProxy_Expecter 
 }
 
 // Execute provides a mock function for the type MockIndicatorScriptProxy
-func (_mock *MockIndicatorScriptProxy) Execute(executionContext context.Context, script string, resultType strategyscript.IndicatorResultTypeDomain, kCandles []kcandle.KCandleVo, parameters strategyscript.StrategyScriptParametersDomain) (map[string]IndicatorValueVo, error) {
-	ret := _mock.Called(executionContext, script, resultType, kCandles, parameters)
+func (_mock *MockIndicatorScriptProxy) Execute(ctx context.Context, script string, resultType strategyscript.IndicatorResultTypeDomain, kCandles []kcandle.KCandleVo, parameters strategyscript.StrategyScriptParametersDomain) (map[string]IndicatorValueVo, error) {
+	ret := _mock.Called(ctx, script, resultType, kCandles, parameters)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Execute")
@@ -275,17 +275,17 @@ func (_mock *MockIndicatorScriptProxy) Execute(executionContext context.Context,
 	var r0 map[string]IndicatorValueVo
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, strategyscript.IndicatorResultTypeDomain, []kcandle.KCandleVo, strategyscript.StrategyScriptParametersDomain) (map[string]IndicatorValueVo, error)); ok {
-		return returnFunc(executionContext, script, resultType, kCandles, parameters)
+		return returnFunc(ctx, script, resultType, kCandles, parameters)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, strategyscript.IndicatorResultTypeDomain, []kcandle.KCandleVo, strategyscript.StrategyScriptParametersDomain) map[string]IndicatorValueVo); ok {
-		r0 = returnFunc(executionContext, script, resultType, kCandles, parameters)
+		r0 = returnFunc(ctx, script, resultType, kCandles, parameters)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(map[string]IndicatorValueVo)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, strategyscript.IndicatorResultTypeDomain, []kcandle.KCandleVo, strategyscript.StrategyScriptParametersDomain) error); ok {
-		r1 = returnFunc(executionContext, script, resultType, kCandles, parameters)
+		r1 = returnFunc(ctx, script, resultType, kCandles, parameters)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -298,16 +298,16 @@ type MockIndicatorScriptProxy_Execute_Call struct {
 }
 
 // Execute is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - script string
 //   - resultType strategyscript.IndicatorResultTypeDomain
 //   - kCandles []kcandle.KCandleVo
 //   - parameters strategyscript.StrategyScriptParametersDomain
-func (_e *MockIndicatorScriptProxy_Expecter) Execute(executionContext any, script any, resultType any, kCandles any, parameters any) *MockIndicatorScriptProxy_Execute_Call {
-	return &MockIndicatorScriptProxy_Execute_Call{Call: _e.mock.On("Execute", executionContext, script, resultType, kCandles, parameters)}
+func (_e *MockIndicatorScriptProxy_Expecter) Execute(ctx any, script any, resultType any, kCandles any, parameters any) *MockIndicatorScriptProxy_Execute_Call {
+	return &MockIndicatorScriptProxy_Execute_Call{Call: _e.mock.On("Execute", ctx, script, resultType, kCandles, parameters)}
 }
 
-func (_c *MockIndicatorScriptProxy_Execute_Call) Run(run func(executionContext context.Context, script string, resultType strategyscript.IndicatorResultTypeDomain, kCandles []kcandle.KCandleVo, parameters strategyscript.StrategyScriptParametersDomain)) *MockIndicatorScriptProxy_Execute_Call {
+func (_c *MockIndicatorScriptProxy_Execute_Call) Run(run func(ctx context.Context, script string, resultType strategyscript.IndicatorResultTypeDomain, kCandles []kcandle.KCandleVo, parameters strategyscript.StrategyScriptParametersDomain)) *MockIndicatorScriptProxy_Execute_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -345,14 +345,14 @@ func (_c *MockIndicatorScriptProxy_Execute_Call) Return(stringToIndicatorValueVo
 	return _c
 }
 
-func (_c *MockIndicatorScriptProxy_Execute_Call) RunAndReturn(run func(executionContext context.Context, script string, resultType strategyscript.IndicatorResultTypeDomain, kCandles []kcandle.KCandleVo, parameters strategyscript.StrategyScriptParametersDomain) (map[string]IndicatorValueVo, error)) *MockIndicatorScriptProxy_Execute_Call {
+func (_c *MockIndicatorScriptProxy_Execute_Call) RunAndReturn(run func(ctx context.Context, script string, resultType strategyscript.IndicatorResultTypeDomain, kCandles []kcandle.KCandleVo, parameters strategyscript.StrategyScriptParametersDomain) (map[string]IndicatorValueVo, error)) *MockIndicatorScriptProxy_Execute_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ExecuteForEachCandle provides a mock function for the type MockIndicatorScriptProxy
-func (_mock *MockIndicatorScriptProxy) ExecuteForEachCandle(executionContext context.Context, script string, resultType strategyscript.IndicatorResultTypeDomain, kCandles []kcandle.KCandleVo, parameters strategyscript.StrategyScriptParametersDomain, progress IReplayProgressSink) ([]map[string]IndicatorValueVo, error) {
-	ret := _mock.Called(executionContext, script, resultType, kCandles, parameters, progress)
+func (_mock *MockIndicatorScriptProxy) ExecuteForEachCandle(ctx context.Context, script string, resultType strategyscript.IndicatorResultTypeDomain, kCandles []kcandle.KCandleVo, parameters strategyscript.StrategyScriptParametersDomain, progress IReplayProgressSink) ([]map[string]IndicatorValueVo, error) {
+	ret := _mock.Called(ctx, script, resultType, kCandles, parameters, progress)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ExecuteForEachCandle")
@@ -361,17 +361,17 @@ func (_mock *MockIndicatorScriptProxy) ExecuteForEachCandle(executionContext con
 	var r0 []map[string]IndicatorValueVo
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, strategyscript.IndicatorResultTypeDomain, []kcandle.KCandleVo, strategyscript.StrategyScriptParametersDomain, IReplayProgressSink) ([]map[string]IndicatorValueVo, error)); ok {
-		return returnFunc(executionContext, script, resultType, kCandles, parameters, progress)
+		return returnFunc(ctx, script, resultType, kCandles, parameters, progress)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, strategyscript.IndicatorResultTypeDomain, []kcandle.KCandleVo, strategyscript.StrategyScriptParametersDomain, IReplayProgressSink) []map[string]IndicatorValueVo); ok {
-		r0 = returnFunc(executionContext, script, resultType, kCandles, parameters, progress)
+		r0 = returnFunc(ctx, script, resultType, kCandles, parameters, progress)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]map[string]IndicatorValueVo)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, strategyscript.IndicatorResultTypeDomain, []kcandle.KCandleVo, strategyscript.StrategyScriptParametersDomain, IReplayProgressSink) error); ok {
-		r1 = returnFunc(executionContext, script, resultType, kCandles, parameters, progress)
+		r1 = returnFunc(ctx, script, resultType, kCandles, parameters, progress)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -384,17 +384,17 @@ type MockIndicatorScriptProxy_ExecuteForEachCandle_Call struct {
 }
 
 // ExecuteForEachCandle is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - script string
 //   - resultType strategyscript.IndicatorResultTypeDomain
 //   - kCandles []kcandle.KCandleVo
 //   - parameters strategyscript.StrategyScriptParametersDomain
 //   - progress IReplayProgressSink
-func (_e *MockIndicatorScriptProxy_Expecter) ExecuteForEachCandle(executionContext any, script any, resultType any, kCandles any, parameters any, progress any) *MockIndicatorScriptProxy_ExecuteForEachCandle_Call {
-	return &MockIndicatorScriptProxy_ExecuteForEachCandle_Call{Call: _e.mock.On("ExecuteForEachCandle", executionContext, script, resultType, kCandles, parameters, progress)}
+func (_e *MockIndicatorScriptProxy_Expecter) ExecuteForEachCandle(ctx any, script any, resultType any, kCandles any, parameters any, progress any) *MockIndicatorScriptProxy_ExecuteForEachCandle_Call {
+	return &MockIndicatorScriptProxy_ExecuteForEachCandle_Call{Call: _e.mock.On("ExecuteForEachCandle", ctx, script, resultType, kCandles, parameters, progress)}
 }
 
-func (_c *MockIndicatorScriptProxy_ExecuteForEachCandle_Call) Run(run func(executionContext context.Context, script string, resultType strategyscript.IndicatorResultTypeDomain, kCandles []kcandle.KCandleVo, parameters strategyscript.StrategyScriptParametersDomain, progress IReplayProgressSink)) *MockIndicatorScriptProxy_ExecuteForEachCandle_Call {
+func (_c *MockIndicatorScriptProxy_ExecuteForEachCandle_Call) Run(run func(ctx context.Context, script string, resultType strategyscript.IndicatorResultTypeDomain, kCandles []kcandle.KCandleVo, parameters strategyscript.StrategyScriptParametersDomain, progress IReplayProgressSink)) *MockIndicatorScriptProxy_ExecuteForEachCandle_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -437,7 +437,7 @@ func (_c *MockIndicatorScriptProxy_ExecuteForEachCandle_Call) Return(stringToInd
 	return _c
 }
 
-func (_c *MockIndicatorScriptProxy_ExecuteForEachCandle_Call) RunAndReturn(run func(executionContext context.Context, script string, resultType strategyscript.IndicatorResultTypeDomain, kCandles []kcandle.KCandleVo, parameters strategyscript.StrategyScriptParametersDomain, progress IReplayProgressSink) ([]map[string]IndicatorValueVo, error)) *MockIndicatorScriptProxy_ExecuteForEachCandle_Call {
+func (_c *MockIndicatorScriptProxy_ExecuteForEachCandle_Call) RunAndReturn(run func(ctx context.Context, script string, resultType strategyscript.IndicatorResultTypeDomain, kCandles []kcandle.KCandleVo, parameters strategyscript.StrategyScriptParametersDomain, progress IReplayProgressSink) ([]map[string]IndicatorValueVo, error)) *MockIndicatorScriptProxy_ExecuteForEachCandle_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -561,8 +561,8 @@ func (_m *MockTradingSymbolReader) EXPECT() *MockTradingSymbolReader_Expecter {
 }
 
 // FindBySymbol provides a mock function for the type MockTradingSymbolReader
-func (_mock *MockTradingSymbolReader) FindBySymbol(executionContext context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error) {
-	ret := _mock.Called(executionContext, symbol)
+func (_mock *MockTradingSymbolReader) FindBySymbol(ctx context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error) {
+	ret := _mock.Called(ctx, symbol)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindBySymbol")
@@ -572,20 +572,20 @@ func (_mock *MockTradingSymbolReader) FindBySymbol(executionContext context.Cont
 	var r1 bool
 	var r2 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (tradingsymbol.TradingSymbol, bool, error)); ok {
-		return returnFunc(executionContext, symbol)
+		return returnFunc(ctx, symbol)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string) tradingsymbol.TradingSymbol); ok {
-		r0 = returnFunc(executionContext, symbol)
+		r0 = returnFunc(ctx, symbol)
 	} else {
 		r0 = ret.Get(0).(tradingsymbol.TradingSymbol)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string) bool); ok {
-		r1 = returnFunc(executionContext, symbol)
+		r1 = returnFunc(ctx, symbol)
 	} else {
 		r1 = ret.Get(1).(bool)
 	}
 	if returnFunc, ok := ret.Get(2).(func(context.Context, string) error); ok {
-		r2 = returnFunc(executionContext, symbol)
+		r2 = returnFunc(ctx, symbol)
 	} else {
 		r2 = ret.Error(2)
 	}
@@ -598,13 +598,13 @@ type MockTradingSymbolReader_FindBySymbol_Call struct {
 }
 
 // FindBySymbol is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - symbol string
-func (_e *MockTradingSymbolReader_Expecter) FindBySymbol(executionContext any, symbol any) *MockTradingSymbolReader_FindBySymbol_Call {
-	return &MockTradingSymbolReader_FindBySymbol_Call{Call: _e.mock.On("FindBySymbol", executionContext, symbol)}
+func (_e *MockTradingSymbolReader_Expecter) FindBySymbol(ctx any, symbol any) *MockTradingSymbolReader_FindBySymbol_Call {
+	return &MockTradingSymbolReader_FindBySymbol_Call{Call: _e.mock.On("FindBySymbol", ctx, symbol)}
 }
 
-func (_c *MockTradingSymbolReader_FindBySymbol_Call) Run(run func(executionContext context.Context, symbol string)) *MockTradingSymbolReader_FindBySymbol_Call {
+func (_c *MockTradingSymbolReader_FindBySymbol_Call) Run(run func(ctx context.Context, symbol string)) *MockTradingSymbolReader_FindBySymbol_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -627,7 +627,7 @@ func (_c *MockTradingSymbolReader_FindBySymbol_Call) Return(tradingSymbol tradin
 	return _c
 }
 
-func (_c *MockTradingSymbolReader_FindBySymbol_Call) RunAndReturn(run func(executionContext context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error)) *MockTradingSymbolReader_FindBySymbol_Call {
+func (_c *MockTradingSymbolReader_FindBySymbol_Call) RunAndReturn(run func(ctx context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error)) *MockTradingSymbolReader_FindBySymbol_Call {
 	_c.Call.Return(run)
 	return _c
 }

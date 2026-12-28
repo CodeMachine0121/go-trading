@@ -56,7 +56,7 @@ func NewContractBacktestUseCase(
 
 // Validate judges one or more requests for the same symbol exactly as a replay would, venue rules included, before reading any bar; it answers the index of the first request refused, or -1 when none was or the venue rules cannot be read.
 func (u *ContractBacktestUseCase) Validate(
-	executionContext context.Context, requestDtos []ContractBacktestRequestDto,
+	ctx context.Context, requestDtos []ContractBacktestRequestDto,
 ) (int, error) {
 	// Refused before the venue rules are read, since a portfolio may name no symbol to read them for.
 	for requestIndex, requestDto := range requestDtos {
@@ -66,7 +66,7 @@ func (u *ContractBacktestUseCase) Validate(
 		}
 	}
 
-	tradingRules, rulesError := u.readTradingRules(executionContext, requestDtos[0].Symbol)
+	tradingRules, rulesError := u.readTradingRules(ctx, requestDtos[0].Symbol)
 	if rulesError != nil {
 		return -1, rulesError
 	}
@@ -84,7 +84,7 @@ func (u *ContractBacktestUseCase) Validate(
 
 // ValidateTradingStrategies is Validate for trading strategies.
 func (u *ContractBacktestUseCase) ValidateTradingStrategies(
-	executionContext context.Context, requestDtos []ContractTradingStrategyBacktestRequestDto,
+	ctx context.Context, requestDtos []ContractTradingStrategyBacktestRequestDto,
 ) (int, error) {
 	// Refused before the venue rules are read, since a portfolio may name no symbol to read them for.
 	for requestIndex, requestDto := range requestDtos {
@@ -94,7 +94,7 @@ func (u *ContractBacktestUseCase) ValidateTradingStrategies(
 		}
 	}
 
-	tradingRules, rulesError := u.readTradingRules(executionContext, requestDtos[0].Symbol)
+	tradingRules, rulesError := u.readTradingRules(ctx, requestDtos[0].Symbol)
 	if rulesError != nil {
 		return -1, rulesError
 	}
@@ -112,12 +112,12 @@ func (u *ContractBacktestUseCase) ValidateTradingStrategies(
 
 // Run replays one contract script once per finished bar, each run seeing the bars up to its own within the declared look-back; nothing is stored.
 func (u *ContractBacktestUseCase) Run(
-	executionContext context.Context,
+	ctx context.Context,
 	requestDto ContractBacktestRequestDto,
 	progress indicator.IReplayProgressSink,
 ) (ContractBacktestResultDto, error) {
 	allowance := NewReplayAllowanceDomain(requestDto.TimeAllowance)
-	replayContext, stopReplaying := allowance.Bound(executionContext)
+	replayContext, stopReplaying := allowance.Bound(ctx)
 	defer stopReplaying()
 
 	tradingRules, rulesError := u.readTradingRules(replayContext, requestDto.Symbol)
@@ -148,13 +148,13 @@ func (u *ContractBacktestUseCase) Run(
 
 // RunOn replays one contract script on market data prepared by the caller instead of the stored minute candles; position statistics read as absent.
 func (u *ContractBacktestUseCase) RunOn(
-	executionContext context.Context,
+	ctx context.Context,
 	requestDto ContractBacktestRequestDto,
 	replayInput ContractReplayInputDomain,
 	progress indicator.IReplayProgressSink,
 ) (ContractBacktestResultDto, error) {
 	allowance := NewReplayAllowanceDomain(requestDto.TimeAllowance)
-	replayContext, stopReplaying := allowance.Bound(executionContext)
+	replayContext, stopReplaying := allowance.Bound(ctx)
 	defer stopReplaying()
 
 	tradingRules, rulesError := replayInput.TradingRules()
@@ -195,12 +195,12 @@ func (u *ContractBacktestUseCase) RunOn(
 
 // RunTradingStrategy replays a contract trading strategy by its trading mode; bars are read once so every source sees the identical stretch.
 func (u *ContractBacktestUseCase) RunTradingStrategy(
-	executionContext context.Context,
+	ctx context.Context,
 	requestDto ContractTradingStrategyBacktestRequestDto,
 	progress indicator.IReplayProgressSink,
 ) (ContractBacktestResultDto, error) {
 	allowance := NewReplayAllowanceDomain(requestDto.TimeAllowance)
-	replayContext, stopReplaying := allowance.Bound(executionContext)
+	replayContext, stopReplaying := allowance.Bound(ctx)
 	defer stopReplaying()
 
 	tradingRules, rulesError := u.readTradingRules(replayContext, requestDto.Symbol)
@@ -248,7 +248,7 @@ func (u *ContractBacktestUseCase) RunTradingStrategy(
 
 // signalsOver runs one script over the bars it reads, once per bar, with the footprints it declared attached.
 func (u *ContractBacktestUseCase) signalsOver(
-	replayContext context.Context,
+	ctx context.Context,
 	contractBacktestDomain ContractBacktestDomain,
 	signalScript SignalScriptVo,
 	bars ContractReplayBarsVo,
@@ -260,13 +260,13 @@ func (u *ContractBacktestUseCase) signalsOver(
 	}
 
 	contractKCandles, attachError := u.contractOrderFlowUseCase.AttachFootprints(
-		replayContext, orderFlowReach, bars.ScriptBars, 0)
+		ctx, orderFlowReach, bars.ScriptBars, 0)
 	if attachError != nil {
 		return nil, attachError
 	}
 
 	perBarIndicatorValues, executionError := u.contractIndicatorScriptProxy.ExecuteForEachCandle(
-		replayContext, signalScript.Script, contractBacktestDomain.ResultType(), contractKCandles,
+		ctx, signalScript.Script, contractBacktestDomain.ResultType(), contractKCandles,
 		signalScript.Parameters, progress)
 	if executionError != nil {
 		return nil, executionError
@@ -277,7 +277,7 @@ func (u *ContractBacktestUseCase) signalsOver(
 
 // readTradingRules reads the symbol's specification and margin ladder first, since the allowed leverage depends on them.
 func (u *ContractBacktestUseCase) readTradingRules(
-	executionContext context.Context, declaredSymbol string,
+	ctx context.Context, declaredSymbol string,
 ) (position.ContractTradingRulesDomain, error) {
 	contractSymbol, symbolError := market.NewTradingSymbolDomain(declaredSymbol)
 	if symbolError != nil {
@@ -286,13 +286,13 @@ func (u *ContractBacktestUseCase) readTradingRules(
 	}
 
 	contractTradingSymbol, isRegistered, findSymbolError := u.
-		contractTradingSymbolReader.FindBySymbol(executionContext, contractSymbol.Value())
+		contractTradingSymbolReader.FindBySymbol(ctx, contractSymbol.Value())
 	if findSymbolError != nil {
 		return position.ContractTradingRulesDomain{}, findSymbolError
 	}
 
 	maintenanceMarginTiers, findTiersError := u.
-		contractMaintenanceMarginTierRepository.ListBySymbol(executionContext, contractSymbol.Value())
+		contractMaintenanceMarginTierRepository.ListBySymbol(ctx, contractSymbol.Value())
 	if findTiersError != nil {
 		return position.ContractTradingRulesDomain{}, findTiersError
 	}
@@ -302,10 +302,10 @@ func (u *ContractBacktestUseCase) readTradingRules(
 
 // readReplayBars merges stored contract K candles into bars with funding and positioning aligned, exactly as indicator calculation does.
 func (u *ContractBacktestUseCase) readReplayBars(
-	executionContext context.Context, contractBacktestDomain ContractBacktestDomain,
+	ctx context.Context, contractBacktestDomain ContractBacktestDomain,
 ) (ContractReplayBarsVo, error) {
 	contractKCandles, findCandlesError := u.contractKCandleRepository.ListInRange(
-		executionContext, contractBacktestDomain.KCandleQuery(), contractBacktestDomain.SourceCandleLimit())
+		ctx, contractBacktestDomain.KCandleQuery(), contractBacktestDomain.SourceCandleLimit())
 	if findCandlesError != nil {
 		return ContractReplayBarsVo{}, findCandlesError
 	}
@@ -316,14 +316,14 @@ func (u *ContractBacktestUseCase) readReplayBars(
 	}
 
 	settlements, findSettlementsError := u.contractFundingRateSettlementRepository.
-		ListInRange(executionContext, alignment.SettlementQuery(), alignment.SettlementReadLimit())
+		ListInRange(ctx, alignment.SettlementQuery(), alignment.SettlementReadLimit())
 	if findSettlementsError != nil {
 		return ContractReplayBarsVo{}, findSettlementsError
 	}
 
 	leadInSettlement, hasLeadIn, findLeadInError := u.
 		contractFundingRateSettlementRepository.
-		FindLatestBefore(executionContext, contractBacktestDomain.Symbol(), alignment.SettlementLeadInCutoff())
+		FindLatestBefore(ctx, contractBacktestDomain.Symbol(), alignment.SettlementLeadInCutoff())
 	if findLeadInError != nil {
 		return ContractReplayBarsVo{}, findLeadInError
 	}
@@ -332,7 +332,7 @@ func (u *ContractBacktestUseCase) readReplayBars(
 	}
 
 	statistics, findStatisticsError := u.contractPositionStatisticRepository.
-		ListInRange(executionContext, alignment.StatisticQuery(), alignment.StatisticReadLimit())
+		ListInRange(ctx, alignment.StatisticQuery(), alignment.StatisticReadLimit())
 	if findStatisticsError != nil {
 		return ContractReplayBarsVo{}, findStatisticsError
 	}

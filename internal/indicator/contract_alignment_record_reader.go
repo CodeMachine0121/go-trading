@@ -27,7 +27,7 @@ func newContractAlignmentRecordReader(
 // read hands back the settlements the bars span, followed by the one in force at their start when there is one, and only the
 // statistics a bar takes its figures from. The first read that fails stops the others.
 func (c contractAlignmentRecordReader) read(
-	executionContext context.Context, alignmentDomain ContractKCandleAlignmentDomain,
+	ctx context.Context, alignmentDomain ContractKCandleAlignmentDomain,
 ) ([]contractmarketdata.ContractFundingRateSettlement, []contractmarketdata.ContractPositionStatistic, error) {
 	settlements := make([]contractmarketdata.ContractFundingRateSettlement, 0)
 	leadInSettlement := contractmarketdata.ContractFundingRateSettlement{}
@@ -35,7 +35,7 @@ func (c contractAlignmentRecordReader) read(
 	statistics := make([]contractmarketdata.ContractPositionStatistic, 0)
 	symbol := alignmentDomain.StatisticQuery().Symbol()
 
-	reading, readingContext := errgroup.WithContext(executionContext)
+	reading, readingContext := errgroup.WithContext(ctx)
 	reading.Go(func() error {
 		foundSettlements, findSettlementsError := c.contractFundingRateSettlementRepository.
 			ListInRange(readingContext, alignmentDomain.SettlementQuery(), alignmentDomain.SettlementReadLimit())

@@ -29,18 +29,18 @@ func NewReplayAllowanceDomain(duration time.Duration) ReplayAllowanceDomain {
 }
 
 func (r ReplayAllowanceDomain) Bound(
-	executionContext context.Context,
+	ctx context.Context,
 ) (context.Context, context.CancelFunc) {
 	if r.duration == 0 {
-		return context.WithCancel(executionContext)
+		return context.WithCancel(ctx)
 	}
 
-	return context.WithTimeoutCause(executionContext, r.duration, errReplayTimeAllowanceSpent)
+	return context.WithTimeoutCause(ctx, r.duration, errReplayTimeAllowanceSpent)
 }
 
 // RefusalFor names the allowance first, even when it ran out while the replay waited for a compartment.
-func (r ReplayAllowanceDomain) RefusalFor(replayContext context.Context, executionError error) error {
-	if errors.Is(context.Cause(replayContext), errReplayTimeAllowanceSpent) {
+func (r ReplayAllowanceDomain) RefusalFor(ctx context.Context, executionError error) error {
+	if errors.Is(context.Cause(ctx), errReplayTimeAllowanceSpent) {
 		return BacktestTimeAllowanceSpent(r.duration)
 	}
 

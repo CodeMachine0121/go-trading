@@ -27,23 +27,23 @@ func newCancellationWatch(
 }
 
 // Follow returns once the replay is over or the run is no longer this replica's to finish.
-func (c cancellationWatch) Follow(replayContext context.Context) {
+func (c cancellationWatch) Follow(ctx context.Context) {
 	statusCheck := time.NewTicker(c.checkInterval)
 	defer statusCheck.Stop()
 
 	for {
 		select {
-		case <-replayContext.Done():
+		case <-ctx.Done():
 			return
 		case <-statusCheck.C:
 		}
 
-		readContext, endRead := context.WithTimeout(replayContext, backtestRunWriteTimeout)
+		readContext, endRead := context.WithTimeout(ctx, backtestRunWriteTimeout)
 		stored, found, readError := c.backtestRunRepository.FindByOwnerAndID(
 			readContext, c.claimed.OwnerID, c.claimed.ID)
 		endRead()
 		if readError != nil {
-			if replayContext.Err() == nil {
+			if ctx.Err() == nil {
 				log.Printf("backtest run %d could not be checked for a cancel: %v", c.claimed.ID, readError)
 			}
 			continue

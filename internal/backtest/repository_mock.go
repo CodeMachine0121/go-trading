@@ -49,8 +49,8 @@ func (_m *MockBacktestRunRepository) EXPECT() *MockBacktestRunRepository_Expecte
 }
 
 // CancelIfActive provides a mock function for the type MockBacktestRunRepository
-func (_mock *MockBacktestRunRepository) CancelIfActive(executionContext context.Context, backtestRun BacktestRun) (bool, error) {
-	ret := _mock.Called(executionContext, backtestRun)
+func (_mock *MockBacktestRunRepository) CancelIfActive(ctx context.Context, backtestRun BacktestRun) (bool, error) {
+	ret := _mock.Called(ctx, backtestRun)
 
 	if len(ret) == 0 {
 		panic("no return value specified for CancelIfActive")
@@ -59,15 +59,15 @@ func (_mock *MockBacktestRunRepository) CancelIfActive(executionContext context.
 	var r0 bool
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, BacktestRun) (bool, error)); ok {
-		return returnFunc(executionContext, backtestRun)
+		return returnFunc(ctx, backtestRun)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, BacktestRun) bool); ok {
-		r0 = returnFunc(executionContext, backtestRun)
+		r0 = returnFunc(ctx, backtestRun)
 	} else {
 		r0 = ret.Get(0).(bool)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, BacktestRun) error); ok {
-		r1 = returnFunc(executionContext, backtestRun)
+		r1 = returnFunc(ctx, backtestRun)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -80,13 +80,13 @@ type MockBacktestRunRepository_CancelIfActive_Call struct {
 }
 
 // CancelIfActive is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - backtestRun BacktestRun
-func (_e *MockBacktestRunRepository_Expecter) CancelIfActive(executionContext any, backtestRun any) *MockBacktestRunRepository_CancelIfActive_Call {
-	return &MockBacktestRunRepository_CancelIfActive_Call{Call: _e.mock.On("CancelIfActive", executionContext, backtestRun)}
+func (_e *MockBacktestRunRepository_Expecter) CancelIfActive(ctx any, backtestRun any) *MockBacktestRunRepository_CancelIfActive_Call {
+	return &MockBacktestRunRepository_CancelIfActive_Call{Call: _e.mock.On("CancelIfActive", ctx, backtestRun)}
 }
 
-func (_c *MockBacktestRunRepository_CancelIfActive_Call) Run(run func(executionContext context.Context, backtestRun BacktestRun)) *MockBacktestRunRepository_CancelIfActive_Call {
+func (_c *MockBacktestRunRepository_CancelIfActive_Call) Run(run func(ctx context.Context, backtestRun BacktestRun)) *MockBacktestRunRepository_CancelIfActive_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -109,14 +109,14 @@ func (_c *MockBacktestRunRepository_CancelIfActive_Call) Return(b bool, err erro
 	return _c
 }
 
-func (_c *MockBacktestRunRepository_CancelIfActive_Call) RunAndReturn(run func(executionContext context.Context, backtestRun BacktestRun) (bool, error)) *MockBacktestRunRepository_CancelIfActive_Call {
+func (_c *MockBacktestRunRepository_CancelIfActive_Call) RunAndReturn(run func(ctx context.Context, backtestRun BacktestRun) (bool, error)) *MockBacktestRunRepository_CancelIfActive_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // CountActiveByOwner provides a mock function for the type MockBacktestRunRepository
-func (_mock *MockBacktestRunRepository) CountActiveByOwner(executionContext context.Context, ownerID uint) (int, error) {
-	ret := _mock.Called(executionContext, ownerID)
+func (_mock *MockBacktestRunRepository) CountActiveByOwner(ctx context.Context, ownerID uint) (int, error) {
+	ret := _mock.Called(ctx, ownerID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for CountActiveByOwner")
@@ -125,15 +125,15 @@ func (_mock *MockBacktestRunRepository) CountActiveByOwner(executionContext cont
 	var r0 int
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) (int, error)); ok {
-		return returnFunc(executionContext, ownerID)
+		return returnFunc(ctx, ownerID)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) int); ok {
-		r0 = returnFunc(executionContext, ownerID)
+		r0 = returnFunc(ctx, ownerID)
 	} else {
 		r0 = ret.Get(0).(int)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
-		r1 = returnFunc(executionContext, ownerID)
+		r1 = returnFunc(ctx, ownerID)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -146,13 +146,13 @@ type MockBacktestRunRepository_CountActiveByOwner_Call struct {
 }
 
 // CountActiveByOwner is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - ownerID uint
-func (_e *MockBacktestRunRepository_Expecter) CountActiveByOwner(executionContext any, ownerID any) *MockBacktestRunRepository_CountActiveByOwner_Call {
-	return &MockBacktestRunRepository_CountActiveByOwner_Call{Call: _e.mock.On("CountActiveByOwner", executionContext, ownerID)}
+func (_e *MockBacktestRunRepository_Expecter) CountActiveByOwner(ctx any, ownerID any) *MockBacktestRunRepository_CountActiveByOwner_Call {
+	return &MockBacktestRunRepository_CountActiveByOwner_Call{Call: _e.mock.On("CountActiveByOwner", ctx, ownerID)}
 }
 
-func (_c *MockBacktestRunRepository_CountActiveByOwner_Call) Run(run func(executionContext context.Context, ownerID uint)) *MockBacktestRunRepository_CountActiveByOwner_Call {
+func (_c *MockBacktestRunRepository_CountActiveByOwner_Call) Run(run func(ctx context.Context, ownerID uint)) *MockBacktestRunRepository_CountActiveByOwner_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -175,14 +175,14 @@ func (_c *MockBacktestRunRepository_CountActiveByOwner_Call) Return(n int, err e
 	return _c
 }
 
-func (_c *MockBacktestRunRepository_CountActiveByOwner_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint) (int, error)) *MockBacktestRunRepository_CountActiveByOwner_Call {
+func (_c *MockBacktestRunRepository_CountActiveByOwner_Call) RunAndReturn(run func(ctx context.Context, ownerID uint) (int, error)) *MockBacktestRunRepository_CountActiveByOwner_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // DeleteFinishedBefore provides a mock function for the type MockBacktestRunRepository
-func (_mock *MockBacktestRunRepository) DeleteFinishedBefore(executionContext context.Context, cutoff time.Time) (int, error) {
-	ret := _mock.Called(executionContext, cutoff)
+func (_mock *MockBacktestRunRepository) DeleteFinishedBefore(ctx context.Context, cutoff time.Time) (int, error) {
+	ret := _mock.Called(ctx, cutoff)
 
 	if len(ret) == 0 {
 		panic("no return value specified for DeleteFinishedBefore")
@@ -191,15 +191,15 @@ func (_mock *MockBacktestRunRepository) DeleteFinishedBefore(executionContext co
 	var r0 int
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, time.Time) (int, error)); ok {
-		return returnFunc(executionContext, cutoff)
+		return returnFunc(ctx, cutoff)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, time.Time) int); ok {
-		r0 = returnFunc(executionContext, cutoff)
+		r0 = returnFunc(ctx, cutoff)
 	} else {
 		r0 = ret.Get(0).(int)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, time.Time) error); ok {
-		r1 = returnFunc(executionContext, cutoff)
+		r1 = returnFunc(ctx, cutoff)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -212,13 +212,13 @@ type MockBacktestRunRepository_DeleteFinishedBefore_Call struct {
 }
 
 // DeleteFinishedBefore is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - cutoff time.Time
-func (_e *MockBacktestRunRepository_Expecter) DeleteFinishedBefore(executionContext any, cutoff any) *MockBacktestRunRepository_DeleteFinishedBefore_Call {
-	return &MockBacktestRunRepository_DeleteFinishedBefore_Call{Call: _e.mock.On("DeleteFinishedBefore", executionContext, cutoff)}
+func (_e *MockBacktestRunRepository_Expecter) DeleteFinishedBefore(ctx any, cutoff any) *MockBacktestRunRepository_DeleteFinishedBefore_Call {
+	return &MockBacktestRunRepository_DeleteFinishedBefore_Call{Call: _e.mock.On("DeleteFinishedBefore", ctx, cutoff)}
 }
 
-func (_c *MockBacktestRunRepository_DeleteFinishedBefore_Call) Run(run func(executionContext context.Context, cutoff time.Time)) *MockBacktestRunRepository_DeleteFinishedBefore_Call {
+func (_c *MockBacktestRunRepository_DeleteFinishedBefore_Call) Run(run func(ctx context.Context, cutoff time.Time)) *MockBacktestRunRepository_DeleteFinishedBefore_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -241,14 +241,14 @@ func (_c *MockBacktestRunRepository_DeleteFinishedBefore_Call) Return(n int, err
 	return _c
 }
 
-func (_c *MockBacktestRunRepository_DeleteFinishedBefore_Call) RunAndReturn(run func(executionContext context.Context, cutoff time.Time) (int, error)) *MockBacktestRunRepository_DeleteFinishedBefore_Call {
+func (_c *MockBacktestRunRepository_DeleteFinishedBefore_Call) RunAndReturn(run func(ctx context.Context, cutoff time.Time) (int, error)) *MockBacktestRunRepository_DeleteFinishedBefore_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // FailRunningOutside provides a mock function for the type MockBacktestRunRepository
-func (_mock *MockBacktestRunRepository) FailRunningOutside(executionContext context.Context, liveReplicaNames []string, reason string, finishedAt time.Time) (int, error) {
-	ret := _mock.Called(executionContext, liveReplicaNames, reason, finishedAt)
+func (_mock *MockBacktestRunRepository) FailRunningOutside(ctx context.Context, liveReplicaNames []string, reason string, finishedAt time.Time) (int, error) {
+	ret := _mock.Called(ctx, liveReplicaNames, reason, finishedAt)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FailRunningOutside")
@@ -257,15 +257,15 @@ func (_mock *MockBacktestRunRepository) FailRunningOutside(executionContext cont
 	var r0 int
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, []string, string, time.Time) (int, error)); ok {
-		return returnFunc(executionContext, liveReplicaNames, reason, finishedAt)
+		return returnFunc(ctx, liveReplicaNames, reason, finishedAt)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, []string, string, time.Time) int); ok {
-		r0 = returnFunc(executionContext, liveReplicaNames, reason, finishedAt)
+		r0 = returnFunc(ctx, liveReplicaNames, reason, finishedAt)
 	} else {
 		r0 = ret.Get(0).(int)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, []string, string, time.Time) error); ok {
-		r1 = returnFunc(executionContext, liveReplicaNames, reason, finishedAt)
+		r1 = returnFunc(ctx, liveReplicaNames, reason, finishedAt)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -278,15 +278,15 @@ type MockBacktestRunRepository_FailRunningOutside_Call struct {
 }
 
 // FailRunningOutside is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - liveReplicaNames []string
 //   - reason string
 //   - finishedAt time.Time
-func (_e *MockBacktestRunRepository_Expecter) FailRunningOutside(executionContext any, liveReplicaNames any, reason any, finishedAt any) *MockBacktestRunRepository_FailRunningOutside_Call {
-	return &MockBacktestRunRepository_FailRunningOutside_Call{Call: _e.mock.On("FailRunningOutside", executionContext, liveReplicaNames, reason, finishedAt)}
+func (_e *MockBacktestRunRepository_Expecter) FailRunningOutside(ctx any, liveReplicaNames any, reason any, finishedAt any) *MockBacktestRunRepository_FailRunningOutside_Call {
+	return &MockBacktestRunRepository_FailRunningOutside_Call{Call: _e.mock.On("FailRunningOutside", ctx, liveReplicaNames, reason, finishedAt)}
 }
 
-func (_c *MockBacktestRunRepository_FailRunningOutside_Call) Run(run func(executionContext context.Context, liveReplicaNames []string, reason string, finishedAt time.Time)) *MockBacktestRunRepository_FailRunningOutside_Call {
+func (_c *MockBacktestRunRepository_FailRunningOutside_Call) Run(run func(ctx context.Context, liveReplicaNames []string, reason string, finishedAt time.Time)) *MockBacktestRunRepository_FailRunningOutside_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -319,14 +319,14 @@ func (_c *MockBacktestRunRepository_FailRunningOutside_Call) Return(n int, err e
 	return _c
 }
 
-func (_c *MockBacktestRunRepository_FailRunningOutside_Call) RunAndReturn(run func(executionContext context.Context, liveReplicaNames []string, reason string, finishedAt time.Time) (int, error)) *MockBacktestRunRepository_FailRunningOutside_Call {
+func (_c *MockBacktestRunRepository_FailRunningOutside_Call) RunAndReturn(run func(ctx context.Context, liveReplicaNames []string, reason string, finishedAt time.Time) (int, error)) *MockBacktestRunRepository_FailRunningOutside_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // FindByOwnerAndID provides a mock function for the type MockBacktestRunRepository
-func (_mock *MockBacktestRunRepository) FindByOwnerAndID(executionContext context.Context, ownerID uint, id uint) (BacktestRun, bool, error) {
-	ret := _mock.Called(executionContext, ownerID, id)
+func (_mock *MockBacktestRunRepository) FindByOwnerAndID(ctx context.Context, ownerID uint, id uint) (BacktestRun, bool, error) {
+	ret := _mock.Called(ctx, ownerID, id)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindByOwnerAndID")
@@ -336,20 +336,20 @@ func (_mock *MockBacktestRunRepository) FindByOwnerAndID(executionContext contex
 	var r1 bool
 	var r2 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, uint) (BacktestRun, bool, error)); ok {
-		return returnFunc(executionContext, ownerID, id)
+		return returnFunc(ctx, ownerID, id)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, uint) BacktestRun); ok {
-		r0 = returnFunc(executionContext, ownerID, id)
+		r0 = returnFunc(ctx, ownerID, id)
 	} else {
 		r0 = ret.Get(0).(BacktestRun)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint, uint) bool); ok {
-		r1 = returnFunc(executionContext, ownerID, id)
+		r1 = returnFunc(ctx, ownerID, id)
 	} else {
 		r1 = ret.Get(1).(bool)
 	}
 	if returnFunc, ok := ret.Get(2).(func(context.Context, uint, uint) error); ok {
-		r2 = returnFunc(executionContext, ownerID, id)
+		r2 = returnFunc(ctx, ownerID, id)
 	} else {
 		r2 = ret.Error(2)
 	}
@@ -362,14 +362,14 @@ type MockBacktestRunRepository_FindByOwnerAndID_Call struct {
 }
 
 // FindByOwnerAndID is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - ownerID uint
 //   - id uint
-func (_e *MockBacktestRunRepository_Expecter) FindByOwnerAndID(executionContext any, ownerID any, id any) *MockBacktestRunRepository_FindByOwnerAndID_Call {
-	return &MockBacktestRunRepository_FindByOwnerAndID_Call{Call: _e.mock.On("FindByOwnerAndID", executionContext, ownerID, id)}
+func (_e *MockBacktestRunRepository_Expecter) FindByOwnerAndID(ctx any, ownerID any, id any) *MockBacktestRunRepository_FindByOwnerAndID_Call {
+	return &MockBacktestRunRepository_FindByOwnerAndID_Call{Call: _e.mock.On("FindByOwnerAndID", ctx, ownerID, id)}
 }
 
-func (_c *MockBacktestRunRepository_FindByOwnerAndID_Call) Run(run func(executionContext context.Context, ownerID uint, id uint)) *MockBacktestRunRepository_FindByOwnerAndID_Call {
+func (_c *MockBacktestRunRepository_FindByOwnerAndID_Call) Run(run func(ctx context.Context, ownerID uint, id uint)) *MockBacktestRunRepository_FindByOwnerAndID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -397,14 +397,14 @@ func (_c *MockBacktestRunRepository_FindByOwnerAndID_Call) Return(backtestRun Ba
 	return _c
 }
 
-func (_c *MockBacktestRunRepository_FindByOwnerAndID_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint, id uint) (BacktestRun, bool, error)) *MockBacktestRunRepository_FindByOwnerAndID_Call {
+func (_c *MockBacktestRunRepository_FindByOwnerAndID_Call) RunAndReturn(run func(ctx context.Context, ownerID uint, id uint) (BacktestRun, bool, error)) *MockBacktestRunRepository_FindByOwnerAndID_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListPageByOwner provides a mock function for the type MockBacktestRunRepository
-func (_mock *MockBacktestRunRepository) ListPageByOwner(executionContext context.Context, ownerID uint, query BacktestRunListQueryDto) ([]BacktestRun, int64, error) {
-	ret := _mock.Called(executionContext, ownerID, query)
+func (_mock *MockBacktestRunRepository) ListPageByOwner(ctx context.Context, ownerID uint, query BacktestRunListQueryDto) ([]BacktestRun, int64, error) {
+	ret := _mock.Called(ctx, ownerID, query)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListPageByOwner")
@@ -414,22 +414,22 @@ func (_mock *MockBacktestRunRepository) ListPageByOwner(executionContext context
 	var r1 int64
 	var r2 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, BacktestRunListQueryDto) ([]BacktestRun, int64, error)); ok {
-		return returnFunc(executionContext, ownerID, query)
+		return returnFunc(ctx, ownerID, query)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, BacktestRunListQueryDto) []BacktestRun); ok {
-		r0 = returnFunc(executionContext, ownerID, query)
+		r0 = returnFunc(ctx, ownerID, query)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]BacktestRun)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint, BacktestRunListQueryDto) int64); ok {
-		r1 = returnFunc(executionContext, ownerID, query)
+		r1 = returnFunc(ctx, ownerID, query)
 	} else {
 		r1 = ret.Get(1).(int64)
 	}
 	if returnFunc, ok := ret.Get(2).(func(context.Context, uint, BacktestRunListQueryDto) error); ok {
-		r2 = returnFunc(executionContext, ownerID, query)
+		r2 = returnFunc(ctx, ownerID, query)
 	} else {
 		r2 = ret.Error(2)
 	}
@@ -442,14 +442,14 @@ type MockBacktestRunRepository_ListPageByOwner_Call struct {
 }
 
 // ListPageByOwner is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - ownerID uint
 //   - query BacktestRunListQueryDto
-func (_e *MockBacktestRunRepository_Expecter) ListPageByOwner(executionContext any, ownerID any, query any) *MockBacktestRunRepository_ListPageByOwner_Call {
-	return &MockBacktestRunRepository_ListPageByOwner_Call{Call: _e.mock.On("ListPageByOwner", executionContext, ownerID, query)}
+func (_e *MockBacktestRunRepository_Expecter) ListPageByOwner(ctx any, ownerID any, query any) *MockBacktestRunRepository_ListPageByOwner_Call {
+	return &MockBacktestRunRepository_ListPageByOwner_Call{Call: _e.mock.On("ListPageByOwner", ctx, ownerID, query)}
 }
 
-func (_c *MockBacktestRunRepository_ListPageByOwner_Call) Run(run func(executionContext context.Context, ownerID uint, query BacktestRunListQueryDto)) *MockBacktestRunRepository_ListPageByOwner_Call {
+func (_c *MockBacktestRunRepository_ListPageByOwner_Call) Run(run func(ctx context.Context, ownerID uint, query BacktestRunListQueryDto)) *MockBacktestRunRepository_ListPageByOwner_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -477,14 +477,14 @@ func (_c *MockBacktestRunRepository_ListPageByOwner_Call) Return(backtestRuns []
 	return _c
 }
 
-func (_c *MockBacktestRunRepository_ListPageByOwner_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint, query BacktestRunListQueryDto) ([]BacktestRun, int64, error)) *MockBacktestRunRepository_ListPageByOwner_Call {
+func (_c *MockBacktestRunRepository_ListPageByOwner_Call) RunAndReturn(run func(ctx context.Context, ownerID uint, query BacktestRunListQueryDto) ([]BacktestRun, int64, error)) *MockBacktestRunRepository_ListPageByOwner_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // LockOldestQueued provides a mock function for the type MockBacktestRunRepository
-func (_mock *MockBacktestRunRepository) LockOldestQueued(executionContext context.Context) (BacktestRun, bool, error) {
-	ret := _mock.Called(executionContext)
+func (_mock *MockBacktestRunRepository) LockOldestQueued(ctx context.Context) (BacktestRun, bool, error) {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for LockOldestQueued")
@@ -494,20 +494,20 @@ func (_mock *MockBacktestRunRepository) LockOldestQueued(executionContext contex
 	var r1 bool
 	var r2 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context) (BacktestRun, bool, error)); ok {
-		return returnFunc(executionContext)
+		return returnFunc(ctx)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context) BacktestRun); ok {
-		r0 = returnFunc(executionContext)
+		r0 = returnFunc(ctx)
 	} else {
 		r0 = ret.Get(0).(BacktestRun)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) bool); ok {
-		r1 = returnFunc(executionContext)
+		r1 = returnFunc(ctx)
 	} else {
 		r1 = ret.Get(1).(bool)
 	}
 	if returnFunc, ok := ret.Get(2).(func(context.Context) error); ok {
-		r2 = returnFunc(executionContext)
+		r2 = returnFunc(ctx)
 	} else {
 		r2 = ret.Error(2)
 	}
@@ -520,12 +520,12 @@ type MockBacktestRunRepository_LockOldestQueued_Call struct {
 }
 
 // LockOldestQueued is a helper method to define mock.On call
-//   - executionContext context.Context
-func (_e *MockBacktestRunRepository_Expecter) LockOldestQueued(executionContext any) *MockBacktestRunRepository_LockOldestQueued_Call {
-	return &MockBacktestRunRepository_LockOldestQueued_Call{Call: _e.mock.On("LockOldestQueued", executionContext)}
+//   - ctx context.Context
+func (_e *MockBacktestRunRepository_Expecter) LockOldestQueued(ctx any) *MockBacktestRunRepository_LockOldestQueued_Call {
+	return &MockBacktestRunRepository_LockOldestQueued_Call{Call: _e.mock.On("LockOldestQueued", ctx)}
 }
 
-func (_c *MockBacktestRunRepository_LockOldestQueued_Call) Run(run func(executionContext context.Context)) *MockBacktestRunRepository_LockOldestQueued_Call {
+func (_c *MockBacktestRunRepository_LockOldestQueued_Call) Run(run func(ctx context.Context)) *MockBacktestRunRepository_LockOldestQueued_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -543,14 +543,14 @@ func (_c *MockBacktestRunRepository_LockOldestQueued_Call) Return(backtestRun Ba
 	return _c
 }
 
-func (_c *MockBacktestRunRepository_LockOldestQueued_Call) RunAndReturn(run func(executionContext context.Context) (BacktestRun, bool, error)) *MockBacktestRunRepository_LockOldestQueued_Call {
+func (_c *MockBacktestRunRepository_LockOldestQueued_Call) RunAndReturn(run func(ctx context.Context) (BacktestRun, bool, error)) *MockBacktestRunRepository_LockOldestQueued_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Save provides a mock function for the type MockBacktestRunRepository
-func (_mock *MockBacktestRunRepository) Save(executionContext context.Context, backtestRun BacktestRun) (BacktestRun, error) {
-	ret := _mock.Called(executionContext, backtestRun)
+func (_mock *MockBacktestRunRepository) Save(ctx context.Context, backtestRun BacktestRun) (BacktestRun, error) {
+	ret := _mock.Called(ctx, backtestRun)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Save")
@@ -559,15 +559,15 @@ func (_mock *MockBacktestRunRepository) Save(executionContext context.Context, b
 	var r0 BacktestRun
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, BacktestRun) (BacktestRun, error)); ok {
-		return returnFunc(executionContext, backtestRun)
+		return returnFunc(ctx, backtestRun)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, BacktestRun) BacktestRun); ok {
-		r0 = returnFunc(executionContext, backtestRun)
+		r0 = returnFunc(ctx, backtestRun)
 	} else {
 		r0 = ret.Get(0).(BacktestRun)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, BacktestRun) error); ok {
-		r1 = returnFunc(executionContext, backtestRun)
+		r1 = returnFunc(ctx, backtestRun)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -580,13 +580,13 @@ type MockBacktestRunRepository_Save_Call struct {
 }
 
 // Save is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - backtestRun BacktestRun
-func (_e *MockBacktestRunRepository_Expecter) Save(executionContext any, backtestRun any) *MockBacktestRunRepository_Save_Call {
-	return &MockBacktestRunRepository_Save_Call{Call: _e.mock.On("Save", executionContext, backtestRun)}
+func (_e *MockBacktestRunRepository_Expecter) Save(ctx any, backtestRun any) *MockBacktestRunRepository_Save_Call {
+	return &MockBacktestRunRepository_Save_Call{Call: _e.mock.On("Save", ctx, backtestRun)}
 }
 
-func (_c *MockBacktestRunRepository_Save_Call) Run(run func(executionContext context.Context, backtestRun BacktestRun)) *MockBacktestRunRepository_Save_Call {
+func (_c *MockBacktestRunRepository_Save_Call) Run(run func(ctx context.Context, backtestRun BacktestRun)) *MockBacktestRunRepository_Save_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -609,14 +609,14 @@ func (_c *MockBacktestRunRepository_Save_Call) Return(backtestRun1 BacktestRun, 
 	return _c
 }
 
-func (_c *MockBacktestRunRepository_Save_Call) RunAndReturn(run func(executionContext context.Context, backtestRun BacktestRun) (BacktestRun, error)) *MockBacktestRunRepository_Save_Call {
+func (_c *MockBacktestRunRepository_Save_Call) RunAndReturn(run func(ctx context.Context, backtestRun BacktestRun) (BacktestRun, error)) *MockBacktestRunRepository_Save_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SaveClaim provides a mock function for the type MockBacktestRunRepository
-func (_mock *MockBacktestRunRepository) SaveClaim(executionContext context.Context, backtestRun BacktestRun) error {
-	ret := _mock.Called(executionContext, backtestRun)
+func (_mock *MockBacktestRunRepository) SaveClaim(ctx context.Context, backtestRun BacktestRun) error {
+	ret := _mock.Called(ctx, backtestRun)
 
 	if len(ret) == 0 {
 		panic("no return value specified for SaveClaim")
@@ -624,7 +624,7 @@ func (_mock *MockBacktestRunRepository) SaveClaim(executionContext context.Conte
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, BacktestRun) error); ok {
-		r0 = returnFunc(executionContext, backtestRun)
+		r0 = returnFunc(ctx, backtestRun)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -637,13 +637,13 @@ type MockBacktestRunRepository_SaveClaim_Call struct {
 }
 
 // SaveClaim is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - backtestRun BacktestRun
-func (_e *MockBacktestRunRepository_Expecter) SaveClaim(executionContext any, backtestRun any) *MockBacktestRunRepository_SaveClaim_Call {
-	return &MockBacktestRunRepository_SaveClaim_Call{Call: _e.mock.On("SaveClaim", executionContext, backtestRun)}
+func (_e *MockBacktestRunRepository_Expecter) SaveClaim(ctx any, backtestRun any) *MockBacktestRunRepository_SaveClaim_Call {
+	return &MockBacktestRunRepository_SaveClaim_Call{Call: _e.mock.On("SaveClaim", ctx, backtestRun)}
 }
 
-func (_c *MockBacktestRunRepository_SaveClaim_Call) Run(run func(executionContext context.Context, backtestRun BacktestRun)) *MockBacktestRunRepository_SaveClaim_Call {
+func (_c *MockBacktestRunRepository_SaveClaim_Call) Run(run func(ctx context.Context, backtestRun BacktestRun)) *MockBacktestRunRepository_SaveClaim_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -666,14 +666,14 @@ func (_c *MockBacktestRunRepository_SaveClaim_Call) Return(err error) *MockBackt
 	return _c
 }
 
-func (_c *MockBacktestRunRepository_SaveClaim_Call) RunAndReturn(run func(executionContext context.Context, backtestRun BacktestRun) error) *MockBacktestRunRepository_SaveClaim_Call {
+func (_c *MockBacktestRunRepository_SaveClaim_Call) RunAndReturn(run func(ctx context.Context, backtestRun BacktestRun) error) *MockBacktestRunRepository_SaveClaim_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // UpdateIfRunning provides a mock function for the type MockBacktestRunRepository
-func (_mock *MockBacktestRunRepository) UpdateIfRunning(executionContext context.Context, backtestRun BacktestRun) (bool, error) {
-	ret := _mock.Called(executionContext, backtestRun)
+func (_mock *MockBacktestRunRepository) UpdateIfRunning(ctx context.Context, backtestRun BacktestRun) (bool, error) {
+	ret := _mock.Called(ctx, backtestRun)
 
 	if len(ret) == 0 {
 		panic("no return value specified for UpdateIfRunning")
@@ -682,15 +682,15 @@ func (_mock *MockBacktestRunRepository) UpdateIfRunning(executionContext context
 	var r0 bool
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, BacktestRun) (bool, error)); ok {
-		return returnFunc(executionContext, backtestRun)
+		return returnFunc(ctx, backtestRun)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, BacktestRun) bool); ok {
-		r0 = returnFunc(executionContext, backtestRun)
+		r0 = returnFunc(ctx, backtestRun)
 	} else {
 		r0 = ret.Get(0).(bool)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, BacktestRun) error); ok {
-		r1 = returnFunc(executionContext, backtestRun)
+		r1 = returnFunc(ctx, backtestRun)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -703,13 +703,13 @@ type MockBacktestRunRepository_UpdateIfRunning_Call struct {
 }
 
 // UpdateIfRunning is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - backtestRun BacktestRun
-func (_e *MockBacktestRunRepository_Expecter) UpdateIfRunning(executionContext any, backtestRun any) *MockBacktestRunRepository_UpdateIfRunning_Call {
-	return &MockBacktestRunRepository_UpdateIfRunning_Call{Call: _e.mock.On("UpdateIfRunning", executionContext, backtestRun)}
+func (_e *MockBacktestRunRepository_Expecter) UpdateIfRunning(ctx any, backtestRun any) *MockBacktestRunRepository_UpdateIfRunning_Call {
+	return &MockBacktestRunRepository_UpdateIfRunning_Call{Call: _e.mock.On("UpdateIfRunning", ctx, backtestRun)}
 }
 
-func (_c *MockBacktestRunRepository_UpdateIfRunning_Call) Run(run func(executionContext context.Context, backtestRun BacktestRun)) *MockBacktestRunRepository_UpdateIfRunning_Call {
+func (_c *MockBacktestRunRepository_UpdateIfRunning_Call) Run(run func(ctx context.Context, backtestRun BacktestRun)) *MockBacktestRunRepository_UpdateIfRunning_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -732,7 +732,7 @@ func (_c *MockBacktestRunRepository_UpdateIfRunning_Call) Return(b bool, err err
 	return _c
 }
 
-func (_c *MockBacktestRunRepository_UpdateIfRunning_Call) RunAndReturn(run func(executionContext context.Context, backtestRun BacktestRun) (bool, error)) *MockBacktestRunRepository_UpdateIfRunning_Call {
+func (_c *MockBacktestRunRepository_UpdateIfRunning_Call) RunAndReturn(run func(ctx context.Context, backtestRun BacktestRun) (bool, error)) *MockBacktestRunRepository_UpdateIfRunning_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -774,8 +774,8 @@ func (_m *MockBacktestRunResultRepository) EXPECT() *MockBacktestRunResultReposi
 }
 
 // FindByRun provides a mock function for the type MockBacktestRunResultRepository
-func (_mock *MockBacktestRunResultRepository) FindByRun(executionContext context.Context, backtestRunID uint) (BacktestRunResult, bool, error) {
-	ret := _mock.Called(executionContext, backtestRunID)
+func (_mock *MockBacktestRunResultRepository) FindByRun(ctx context.Context, backtestRunID uint) (BacktestRunResult, bool, error) {
+	ret := _mock.Called(ctx, backtestRunID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindByRun")
@@ -785,20 +785,20 @@ func (_mock *MockBacktestRunResultRepository) FindByRun(executionContext context
 	var r1 bool
 	var r2 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) (BacktestRunResult, bool, error)); ok {
-		return returnFunc(executionContext, backtestRunID)
+		return returnFunc(ctx, backtestRunID)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) BacktestRunResult); ok {
-		r0 = returnFunc(executionContext, backtestRunID)
+		r0 = returnFunc(ctx, backtestRunID)
 	} else {
 		r0 = ret.Get(0).(BacktestRunResult)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) bool); ok {
-		r1 = returnFunc(executionContext, backtestRunID)
+		r1 = returnFunc(ctx, backtestRunID)
 	} else {
 		r1 = ret.Get(1).(bool)
 	}
 	if returnFunc, ok := ret.Get(2).(func(context.Context, uint) error); ok {
-		r2 = returnFunc(executionContext, backtestRunID)
+		r2 = returnFunc(ctx, backtestRunID)
 	} else {
 		r2 = ret.Error(2)
 	}
@@ -811,13 +811,13 @@ type MockBacktestRunResultRepository_FindByRun_Call struct {
 }
 
 // FindByRun is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - backtestRunID uint
-func (_e *MockBacktestRunResultRepository_Expecter) FindByRun(executionContext any, backtestRunID any) *MockBacktestRunResultRepository_FindByRun_Call {
-	return &MockBacktestRunResultRepository_FindByRun_Call{Call: _e.mock.On("FindByRun", executionContext, backtestRunID)}
+func (_e *MockBacktestRunResultRepository_Expecter) FindByRun(ctx any, backtestRunID any) *MockBacktestRunResultRepository_FindByRun_Call {
+	return &MockBacktestRunResultRepository_FindByRun_Call{Call: _e.mock.On("FindByRun", ctx, backtestRunID)}
 }
 
-func (_c *MockBacktestRunResultRepository_FindByRun_Call) Run(run func(executionContext context.Context, backtestRunID uint)) *MockBacktestRunResultRepository_FindByRun_Call {
+func (_c *MockBacktestRunResultRepository_FindByRun_Call) Run(run func(ctx context.Context, backtestRunID uint)) *MockBacktestRunResultRepository_FindByRun_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -840,14 +840,14 @@ func (_c *MockBacktestRunResultRepository_FindByRun_Call) Return(backtestRunResu
 	return _c
 }
 
-func (_c *MockBacktestRunResultRepository_FindByRun_Call) RunAndReturn(run func(executionContext context.Context, backtestRunID uint) (BacktestRunResult, bool, error)) *MockBacktestRunResultRepository_FindByRun_Call {
+func (_c *MockBacktestRunResultRepository_FindByRun_Call) RunAndReturn(run func(ctx context.Context, backtestRunID uint) (BacktestRunResult, bool, error)) *MockBacktestRunResultRepository_FindByRun_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Save provides a mock function for the type MockBacktestRunResultRepository
-func (_mock *MockBacktestRunResultRepository) Save(executionContext context.Context, result BacktestRunResult) error {
-	ret := _mock.Called(executionContext, result)
+func (_mock *MockBacktestRunResultRepository) Save(ctx context.Context, result BacktestRunResult) error {
+	ret := _mock.Called(ctx, result)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Save")
@@ -855,7 +855,7 @@ func (_mock *MockBacktestRunResultRepository) Save(executionContext context.Cont
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, BacktestRunResult) error); ok {
-		r0 = returnFunc(executionContext, result)
+		r0 = returnFunc(ctx, result)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -868,13 +868,13 @@ type MockBacktestRunResultRepository_Save_Call struct {
 }
 
 // Save is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - result BacktestRunResult
-func (_e *MockBacktestRunResultRepository_Expecter) Save(executionContext any, result any) *MockBacktestRunResultRepository_Save_Call {
-	return &MockBacktestRunResultRepository_Save_Call{Call: _e.mock.On("Save", executionContext, result)}
+func (_e *MockBacktestRunResultRepository_Expecter) Save(ctx any, result any) *MockBacktestRunResultRepository_Save_Call {
+	return &MockBacktestRunResultRepository_Save_Call{Call: _e.mock.On("Save", ctx, result)}
 }
 
-func (_c *MockBacktestRunResultRepository_Save_Call) Run(run func(executionContext context.Context, result BacktestRunResult)) *MockBacktestRunResultRepository_Save_Call {
+func (_c *MockBacktestRunResultRepository_Save_Call) Run(run func(ctx context.Context, result BacktestRunResult)) *MockBacktestRunResultRepository_Save_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -897,7 +897,7 @@ func (_c *MockBacktestRunResultRepository_Save_Call) Return(err error) *MockBack
 	return _c
 }
 
-func (_c *MockBacktestRunResultRepository_Save_Call) RunAndReturn(run func(executionContext context.Context, result BacktestRunResult) error) *MockBacktestRunResultRepository_Save_Call {
+func (_c *MockBacktestRunResultRepository_Save_Call) RunAndReturn(run func(ctx context.Context, result BacktestRunResult) error) *MockBacktestRunResultRepository_Save_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -939,8 +939,8 @@ func (_m *MockTradingSymbolReader) EXPECT() *MockTradingSymbolReader_Expecter {
 }
 
 // FindBySymbol provides a mock function for the type MockTradingSymbolReader
-func (_mock *MockTradingSymbolReader) FindBySymbol(executionContext context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error) {
-	ret := _mock.Called(executionContext, symbol)
+func (_mock *MockTradingSymbolReader) FindBySymbol(ctx context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error) {
+	ret := _mock.Called(ctx, symbol)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindBySymbol")
@@ -950,20 +950,20 @@ func (_mock *MockTradingSymbolReader) FindBySymbol(executionContext context.Cont
 	var r1 bool
 	var r2 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (tradingsymbol.TradingSymbol, bool, error)); ok {
-		return returnFunc(executionContext, symbol)
+		return returnFunc(ctx, symbol)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string) tradingsymbol.TradingSymbol); ok {
-		r0 = returnFunc(executionContext, symbol)
+		r0 = returnFunc(ctx, symbol)
 	} else {
 		r0 = ret.Get(0).(tradingsymbol.TradingSymbol)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string) bool); ok {
-		r1 = returnFunc(executionContext, symbol)
+		r1 = returnFunc(ctx, symbol)
 	} else {
 		r1 = ret.Get(1).(bool)
 	}
 	if returnFunc, ok := ret.Get(2).(func(context.Context, string) error); ok {
-		r2 = returnFunc(executionContext, symbol)
+		r2 = returnFunc(ctx, symbol)
 	} else {
 		r2 = ret.Error(2)
 	}
@@ -976,13 +976,13 @@ type MockTradingSymbolReader_FindBySymbol_Call struct {
 }
 
 // FindBySymbol is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - symbol string
-func (_e *MockTradingSymbolReader_Expecter) FindBySymbol(executionContext any, symbol any) *MockTradingSymbolReader_FindBySymbol_Call {
-	return &MockTradingSymbolReader_FindBySymbol_Call{Call: _e.mock.On("FindBySymbol", executionContext, symbol)}
+func (_e *MockTradingSymbolReader_Expecter) FindBySymbol(ctx any, symbol any) *MockTradingSymbolReader_FindBySymbol_Call {
+	return &MockTradingSymbolReader_FindBySymbol_Call{Call: _e.mock.On("FindBySymbol", ctx, symbol)}
 }
 
-func (_c *MockTradingSymbolReader_FindBySymbol_Call) Run(run func(executionContext context.Context, symbol string)) *MockTradingSymbolReader_FindBySymbol_Call {
+func (_c *MockTradingSymbolReader_FindBySymbol_Call) Run(run func(ctx context.Context, symbol string)) *MockTradingSymbolReader_FindBySymbol_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1005,7 +1005,7 @@ func (_c *MockTradingSymbolReader_FindBySymbol_Call) Return(tradingSymbol tradin
 	return _c
 }
 
-func (_c *MockTradingSymbolReader_FindBySymbol_Call) RunAndReturn(run func(executionContext context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error)) *MockTradingSymbolReader_FindBySymbol_Call {
+func (_c *MockTradingSymbolReader_FindBySymbol_Call) RunAndReturn(run func(ctx context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error)) *MockTradingSymbolReader_FindBySymbol_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1047,8 +1047,8 @@ func (_m *MockContractTradingSymbolReader) EXPECT() *MockContractTradingSymbolRe
 }
 
 // FindBySymbol provides a mock function for the type MockContractTradingSymbolReader
-func (_mock *MockContractTradingSymbolReader) FindBySymbol(executionContext context.Context, symbol string) (tradingsymbol.ContractTradingSymbol, bool, error) {
-	ret := _mock.Called(executionContext, symbol)
+func (_mock *MockContractTradingSymbolReader) FindBySymbol(ctx context.Context, symbol string) (tradingsymbol.ContractTradingSymbol, bool, error) {
+	ret := _mock.Called(ctx, symbol)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindBySymbol")
@@ -1058,20 +1058,20 @@ func (_mock *MockContractTradingSymbolReader) FindBySymbol(executionContext cont
 	var r1 bool
 	var r2 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (tradingsymbol.ContractTradingSymbol, bool, error)); ok {
-		return returnFunc(executionContext, symbol)
+		return returnFunc(ctx, symbol)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string) tradingsymbol.ContractTradingSymbol); ok {
-		r0 = returnFunc(executionContext, symbol)
+		r0 = returnFunc(ctx, symbol)
 	} else {
 		r0 = ret.Get(0).(tradingsymbol.ContractTradingSymbol)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string) bool); ok {
-		r1 = returnFunc(executionContext, symbol)
+		r1 = returnFunc(ctx, symbol)
 	} else {
 		r1 = ret.Get(1).(bool)
 	}
 	if returnFunc, ok := ret.Get(2).(func(context.Context, string) error); ok {
-		r2 = returnFunc(executionContext, symbol)
+		r2 = returnFunc(ctx, symbol)
 	} else {
 		r2 = ret.Error(2)
 	}
@@ -1084,13 +1084,13 @@ type MockContractTradingSymbolReader_FindBySymbol_Call struct {
 }
 
 // FindBySymbol is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - symbol string
-func (_e *MockContractTradingSymbolReader_Expecter) FindBySymbol(executionContext any, symbol any) *MockContractTradingSymbolReader_FindBySymbol_Call {
-	return &MockContractTradingSymbolReader_FindBySymbol_Call{Call: _e.mock.On("FindBySymbol", executionContext, symbol)}
+func (_e *MockContractTradingSymbolReader_Expecter) FindBySymbol(ctx any, symbol any) *MockContractTradingSymbolReader_FindBySymbol_Call {
+	return &MockContractTradingSymbolReader_FindBySymbol_Call{Call: _e.mock.On("FindBySymbol", ctx, symbol)}
 }
 
-func (_c *MockContractTradingSymbolReader_FindBySymbol_Call) Run(run func(executionContext context.Context, symbol string)) *MockContractTradingSymbolReader_FindBySymbol_Call {
+func (_c *MockContractTradingSymbolReader_FindBySymbol_Call) Run(run func(ctx context.Context, symbol string)) *MockContractTradingSymbolReader_FindBySymbol_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1113,7 +1113,7 @@ func (_c *MockContractTradingSymbolReader_FindBySymbol_Call) Return(contractTrad
 	return _c
 }
 
-func (_c *MockContractTradingSymbolReader_FindBySymbol_Call) RunAndReturn(run func(executionContext context.Context, symbol string) (tradingsymbol.ContractTradingSymbol, bool, error)) *MockContractTradingSymbolReader_FindBySymbol_Call {
+func (_c *MockContractTradingSymbolReader_FindBySymbol_Call) RunAndReturn(run func(ctx context.Context, symbol string) (tradingsymbol.ContractTradingSymbol, bool, error)) *MockContractTradingSymbolReader_FindBySymbol_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1155,7 +1155,7 @@ func (_m *MockTransactionRepository) EXPECT() *MockTransactionRepository_Expecte
 }
 
 // Atomically provides a mock function for the type MockTransactionRepository
-func (_mock *MockTransactionRepository) Atomically(executionContext context.Context, work func(transactionContext context.Context) error) error {
+func (_mock *MockTransactionRepository) Atomically(executionContext context.Context, work func(ctx context.Context) error) error {
 	ret := _mock.Called(executionContext, work)
 
 	if len(ret) == 0 {
@@ -1163,7 +1163,7 @@ func (_mock *MockTransactionRepository) Atomically(executionContext context.Cont
 	}
 
 	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, func(transactionContext context.Context) error) error); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, func(ctx context.Context) error) error); ok {
 		r0 = returnFunc(executionContext, work)
 	} else {
 		r0 = ret.Error(0)
@@ -1178,20 +1178,20 @@ type MockTransactionRepository_Atomically_Call struct {
 
 // Atomically is a helper method to define mock.On call
 //   - executionContext context.Context
-//   - work func(transactionContext context.Context) error
+//   - work func(ctx context.Context) error
 func (_e *MockTransactionRepository_Expecter) Atomically(executionContext any, work any) *MockTransactionRepository_Atomically_Call {
 	return &MockTransactionRepository_Atomically_Call{Call: _e.mock.On("Atomically", executionContext, work)}
 }
 
-func (_c *MockTransactionRepository_Atomically_Call) Run(run func(executionContext context.Context, work func(transactionContext context.Context) error)) *MockTransactionRepository_Atomically_Call {
+func (_c *MockTransactionRepository_Atomically_Call) Run(run func(executionContext context.Context, work func(ctx context.Context) error)) *MockTransactionRepository_Atomically_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 func(transactionContext context.Context) error
+		var arg1 func(ctx context.Context) error
 		if args[1] != nil {
-			arg1 = args[1].(func(transactionContext context.Context) error)
+			arg1 = args[1].(func(ctx context.Context) error)
 		}
 		run(
 			arg0,
@@ -1206,7 +1206,7 @@ func (_c *MockTransactionRepository_Atomically_Call) Return(err error) *MockTran
 	return _c
 }
 
-func (_c *MockTransactionRepository_Atomically_Call) RunAndReturn(run func(executionContext context.Context, work func(transactionContext context.Context) error) error) *MockTransactionRepository_Atomically_Call {
+func (_c *MockTransactionRepository_Atomically_Call) RunAndReturn(run func(executionContext context.Context, work func(ctx context.Context) error) error) *MockTransactionRepository_Atomically_Call {
 	_c.Call.Return(run)
 	return _c
 }

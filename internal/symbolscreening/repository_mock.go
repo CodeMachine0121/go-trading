@@ -48,8 +48,8 @@ func (_m *MockSymbolScreeningCandidateRepository) EXPECT() *MockSymbolScreeningC
 }
 
 // CancelUnfinished provides a mock function for the type MockSymbolScreeningCandidateRepository
-func (_mock *MockSymbolScreeningCandidateRepository) CancelUnfinished(executionContext context.Context, runID uint) error {
-	ret := _mock.Called(executionContext, runID)
+func (_mock *MockSymbolScreeningCandidateRepository) CancelUnfinished(ctx context.Context, runID uint) error {
+	ret := _mock.Called(ctx, runID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for CancelUnfinished")
@@ -57,7 +57,7 @@ func (_mock *MockSymbolScreeningCandidateRepository) CancelUnfinished(executionC
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) error); ok {
-		r0 = returnFunc(executionContext, runID)
+		r0 = returnFunc(ctx, runID)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -70,13 +70,13 @@ type MockSymbolScreeningCandidateRepository_CancelUnfinished_Call struct {
 }
 
 // CancelUnfinished is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - runID uint
-func (_e *MockSymbolScreeningCandidateRepository_Expecter) CancelUnfinished(executionContext any, runID any) *MockSymbolScreeningCandidateRepository_CancelUnfinished_Call {
-	return &MockSymbolScreeningCandidateRepository_CancelUnfinished_Call{Call: _e.mock.On("CancelUnfinished", executionContext, runID)}
+func (_e *MockSymbolScreeningCandidateRepository_Expecter) CancelUnfinished(ctx any, runID any) *MockSymbolScreeningCandidateRepository_CancelUnfinished_Call {
+	return &MockSymbolScreeningCandidateRepository_CancelUnfinished_Call{Call: _e.mock.On("CancelUnfinished", ctx, runID)}
 }
 
-func (_c *MockSymbolScreeningCandidateRepository_CancelUnfinished_Call) Run(run func(executionContext context.Context, runID uint)) *MockSymbolScreeningCandidateRepository_CancelUnfinished_Call {
+func (_c *MockSymbolScreeningCandidateRepository_CancelUnfinished_Call) Run(run func(ctx context.Context, runID uint)) *MockSymbolScreeningCandidateRepository_CancelUnfinished_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -99,14 +99,14 @@ func (_c *MockSymbolScreeningCandidateRepository_CancelUnfinished_Call) Return(e
 	return _c
 }
 
-func (_c *MockSymbolScreeningCandidateRepository_CancelUnfinished_Call) RunAndReturn(run func(executionContext context.Context, runID uint) error) *MockSymbolScreeningCandidateRepository_CancelUnfinished_Call {
+func (_c *MockSymbolScreeningCandidateRepository_CancelUnfinished_Call) RunAndReturn(run func(ctx context.Context, runID uint) error) *MockSymbolScreeningCandidateRepository_CancelUnfinished_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // CancelUnfinishedOfRuns provides a mock function for the type MockSymbolScreeningCandidateRepository
-func (_mock *MockSymbolScreeningCandidateRepository) CancelUnfinishedOfRuns(executionContext context.Context, runIDs []uint) error {
-	ret := _mock.Called(executionContext, runIDs)
+func (_mock *MockSymbolScreeningCandidateRepository) CancelUnfinishedOfRuns(ctx context.Context, runIDs []uint) error {
+	ret := _mock.Called(ctx, runIDs)
 
 	if len(ret) == 0 {
 		panic("no return value specified for CancelUnfinishedOfRuns")
@@ -114,7 +114,7 @@ func (_mock *MockSymbolScreeningCandidateRepository) CancelUnfinishedOfRuns(exec
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, []uint) error); ok {
-		r0 = returnFunc(executionContext, runIDs)
+		r0 = returnFunc(ctx, runIDs)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -127,13 +127,13 @@ type MockSymbolScreeningCandidateRepository_CancelUnfinishedOfRuns_Call struct {
 }
 
 // CancelUnfinishedOfRuns is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - runIDs []uint
-func (_e *MockSymbolScreeningCandidateRepository_Expecter) CancelUnfinishedOfRuns(executionContext any, runIDs any) *MockSymbolScreeningCandidateRepository_CancelUnfinishedOfRuns_Call {
-	return &MockSymbolScreeningCandidateRepository_CancelUnfinishedOfRuns_Call{Call: _e.mock.On("CancelUnfinishedOfRuns", executionContext, runIDs)}
+func (_e *MockSymbolScreeningCandidateRepository_Expecter) CancelUnfinishedOfRuns(ctx any, runIDs any) *MockSymbolScreeningCandidateRepository_CancelUnfinishedOfRuns_Call {
+	return &MockSymbolScreeningCandidateRepository_CancelUnfinishedOfRuns_Call{Call: _e.mock.On("CancelUnfinishedOfRuns", ctx, runIDs)}
 }
 
-func (_c *MockSymbolScreeningCandidateRepository_CancelUnfinishedOfRuns_Call) Run(run func(executionContext context.Context, runIDs []uint)) *MockSymbolScreeningCandidateRepository_CancelUnfinishedOfRuns_Call {
+func (_c *MockSymbolScreeningCandidateRepository_CancelUnfinishedOfRuns_Call) Run(run func(ctx context.Context, runIDs []uint)) *MockSymbolScreeningCandidateRepository_CancelUnfinishedOfRuns_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -156,14 +156,14 @@ func (_c *MockSymbolScreeningCandidateRepository_CancelUnfinishedOfRuns_Call) Re
 	return _c
 }
 
-func (_c *MockSymbolScreeningCandidateRepository_CancelUnfinishedOfRuns_Call) RunAndReturn(run func(executionContext context.Context, runIDs []uint) error) *MockSymbolScreeningCandidateRepository_CancelUnfinishedOfRuns_Call {
+func (_c *MockSymbolScreeningCandidateRepository_CancelUnfinishedOfRuns_Call) RunAndReturn(run func(ctx context.Context, runIDs []uint) error) *MockSymbolScreeningCandidateRepository_CancelUnfinishedOfRuns_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListByRun provides a mock function for the type MockSymbolScreeningCandidateRepository
-func (_mock *MockSymbolScreeningCandidateRepository) ListByRun(executionContext context.Context, runID uint) ([]SymbolScreeningCandidate, error) {
-	ret := _mock.Called(executionContext, runID)
+func (_mock *MockSymbolScreeningCandidateRepository) ListByRun(ctx context.Context, runID uint) ([]SymbolScreeningCandidate, error) {
+	ret := _mock.Called(ctx, runID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListByRun")
@@ -172,17 +172,17 @@ func (_mock *MockSymbolScreeningCandidateRepository) ListByRun(executionContext 
 	var r0 []SymbolScreeningCandidate
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) ([]SymbolScreeningCandidate, error)); ok {
-		return returnFunc(executionContext, runID)
+		return returnFunc(ctx, runID)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) []SymbolScreeningCandidate); ok {
-		r0 = returnFunc(executionContext, runID)
+		r0 = returnFunc(ctx, runID)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]SymbolScreeningCandidate)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
-		r1 = returnFunc(executionContext, runID)
+		r1 = returnFunc(ctx, runID)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -195,13 +195,13 @@ type MockSymbolScreeningCandidateRepository_ListByRun_Call struct {
 }
 
 // ListByRun is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - runID uint
-func (_e *MockSymbolScreeningCandidateRepository_Expecter) ListByRun(executionContext any, runID any) *MockSymbolScreeningCandidateRepository_ListByRun_Call {
-	return &MockSymbolScreeningCandidateRepository_ListByRun_Call{Call: _e.mock.On("ListByRun", executionContext, runID)}
+func (_e *MockSymbolScreeningCandidateRepository_Expecter) ListByRun(ctx any, runID any) *MockSymbolScreeningCandidateRepository_ListByRun_Call {
+	return &MockSymbolScreeningCandidateRepository_ListByRun_Call{Call: _e.mock.On("ListByRun", ctx, runID)}
 }
 
-func (_c *MockSymbolScreeningCandidateRepository_ListByRun_Call) Run(run func(executionContext context.Context, runID uint)) *MockSymbolScreeningCandidateRepository_ListByRun_Call {
+func (_c *MockSymbolScreeningCandidateRepository_ListByRun_Call) Run(run func(ctx context.Context, runID uint)) *MockSymbolScreeningCandidateRepository_ListByRun_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -224,14 +224,14 @@ func (_c *MockSymbolScreeningCandidateRepository_ListByRun_Call) Return(symbolSc
 	return _c
 }
 
-func (_c *MockSymbolScreeningCandidateRepository_ListByRun_Call) RunAndReturn(run func(executionContext context.Context, runID uint) ([]SymbolScreeningCandidate, error)) *MockSymbolScreeningCandidateRepository_ListByRun_Call {
+func (_c *MockSymbolScreeningCandidateRepository_ListByRun_Call) RunAndReturn(run func(ctx context.Context, runID uint) ([]SymbolScreeningCandidate, error)) *MockSymbolScreeningCandidateRepository_ListByRun_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Save provides a mock function for the type MockSymbolScreeningCandidateRepository
-func (_mock *MockSymbolScreeningCandidateRepository) Save(executionContext context.Context, candidate SymbolScreeningCandidate) error {
-	ret := _mock.Called(executionContext, candidate)
+func (_mock *MockSymbolScreeningCandidateRepository) Save(ctx context.Context, candidate SymbolScreeningCandidate) error {
+	ret := _mock.Called(ctx, candidate)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Save")
@@ -239,7 +239,7 @@ func (_mock *MockSymbolScreeningCandidateRepository) Save(executionContext conte
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, SymbolScreeningCandidate) error); ok {
-		r0 = returnFunc(executionContext, candidate)
+		r0 = returnFunc(ctx, candidate)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -252,13 +252,13 @@ type MockSymbolScreeningCandidateRepository_Save_Call struct {
 }
 
 // Save is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - candidate SymbolScreeningCandidate
-func (_e *MockSymbolScreeningCandidateRepository_Expecter) Save(executionContext any, candidate any) *MockSymbolScreeningCandidateRepository_Save_Call {
-	return &MockSymbolScreeningCandidateRepository_Save_Call{Call: _e.mock.On("Save", executionContext, candidate)}
+func (_e *MockSymbolScreeningCandidateRepository_Expecter) Save(ctx any, candidate any) *MockSymbolScreeningCandidateRepository_Save_Call {
+	return &MockSymbolScreeningCandidateRepository_Save_Call{Call: _e.mock.On("Save", ctx, candidate)}
 }
 
-func (_c *MockSymbolScreeningCandidateRepository_Save_Call) Run(run func(executionContext context.Context, candidate SymbolScreeningCandidate)) *MockSymbolScreeningCandidateRepository_Save_Call {
+func (_c *MockSymbolScreeningCandidateRepository_Save_Call) Run(run func(ctx context.Context, candidate SymbolScreeningCandidate)) *MockSymbolScreeningCandidateRepository_Save_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -281,7 +281,7 @@ func (_c *MockSymbolScreeningCandidateRepository_Save_Call) Return(err error) *M
 	return _c
 }
 
-func (_c *MockSymbolScreeningCandidateRepository_Save_Call) RunAndReturn(run func(executionContext context.Context, candidate SymbolScreeningCandidate) error) *MockSymbolScreeningCandidateRepository_Save_Call {
+func (_c *MockSymbolScreeningCandidateRepository_Save_Call) RunAndReturn(run func(ctx context.Context, candidate SymbolScreeningCandidate) error) *MockSymbolScreeningCandidateRepository_Save_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -323,8 +323,8 @@ func (_m *MockSymbolScreeningFundingRateSettlementRepository) EXPECT() *MockSymb
 }
 
 // DeleteFetchedBefore provides a mock function for the type MockSymbolScreeningFundingRateSettlementRepository
-func (_mock *MockSymbolScreeningFundingRateSettlementRepository) DeleteFetchedBefore(executionContext context.Context, cutoff time.Time) (int, error) {
-	ret := _mock.Called(executionContext, cutoff)
+func (_mock *MockSymbolScreeningFundingRateSettlementRepository) DeleteFetchedBefore(ctx context.Context, cutoff time.Time) (int, error) {
+	ret := _mock.Called(ctx, cutoff)
 
 	if len(ret) == 0 {
 		panic("no return value specified for DeleteFetchedBefore")
@@ -333,15 +333,15 @@ func (_mock *MockSymbolScreeningFundingRateSettlementRepository) DeleteFetchedBe
 	var r0 int
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, time.Time) (int, error)); ok {
-		return returnFunc(executionContext, cutoff)
+		return returnFunc(ctx, cutoff)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, time.Time) int); ok {
-		r0 = returnFunc(executionContext, cutoff)
+		r0 = returnFunc(ctx, cutoff)
 	} else {
 		r0 = ret.Get(0).(int)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, time.Time) error); ok {
-		r1 = returnFunc(executionContext, cutoff)
+		r1 = returnFunc(ctx, cutoff)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -354,13 +354,13 @@ type MockSymbolScreeningFundingRateSettlementRepository_DeleteFetchedBefore_Call
 }
 
 // DeleteFetchedBefore is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - cutoff time.Time
-func (_e *MockSymbolScreeningFundingRateSettlementRepository_Expecter) DeleteFetchedBefore(executionContext any, cutoff any) *MockSymbolScreeningFundingRateSettlementRepository_DeleteFetchedBefore_Call {
-	return &MockSymbolScreeningFundingRateSettlementRepository_DeleteFetchedBefore_Call{Call: _e.mock.On("DeleteFetchedBefore", executionContext, cutoff)}
+func (_e *MockSymbolScreeningFundingRateSettlementRepository_Expecter) DeleteFetchedBefore(ctx any, cutoff any) *MockSymbolScreeningFundingRateSettlementRepository_DeleteFetchedBefore_Call {
+	return &MockSymbolScreeningFundingRateSettlementRepository_DeleteFetchedBefore_Call{Call: _e.mock.On("DeleteFetchedBefore", ctx, cutoff)}
 }
 
-func (_c *MockSymbolScreeningFundingRateSettlementRepository_DeleteFetchedBefore_Call) Run(run func(executionContext context.Context, cutoff time.Time)) *MockSymbolScreeningFundingRateSettlementRepository_DeleteFetchedBefore_Call {
+func (_c *MockSymbolScreeningFundingRateSettlementRepository_DeleteFetchedBefore_Call) Run(run func(ctx context.Context, cutoff time.Time)) *MockSymbolScreeningFundingRateSettlementRepository_DeleteFetchedBefore_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -383,14 +383,14 @@ func (_c *MockSymbolScreeningFundingRateSettlementRepository_DeleteFetchedBefore
 	return _c
 }
 
-func (_c *MockSymbolScreeningFundingRateSettlementRepository_DeleteFetchedBefore_Call) RunAndReturn(run func(executionContext context.Context, cutoff time.Time) (int, error)) *MockSymbolScreeningFundingRateSettlementRepository_DeleteFetchedBefore_Call {
+func (_c *MockSymbolScreeningFundingRateSettlementRepository_DeleteFetchedBefore_Call) RunAndReturn(run func(ctx context.Context, cutoff time.Time) (int, error)) *MockSymbolScreeningFundingRateSettlementRepository_DeleteFetchedBefore_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListInRange provides a mock function for the type MockSymbolScreeningFundingRateSettlementRepository
-func (_mock *MockSymbolScreeningFundingRateSettlementRepository) ListInRange(executionContext context.Context, symbol string, startTime time.Time, endTime time.Time) ([]SymbolScreeningFundingRateSettlement, error) {
-	ret := _mock.Called(executionContext, symbol, startTime, endTime)
+func (_mock *MockSymbolScreeningFundingRateSettlementRepository) ListInRange(ctx context.Context, symbol string, startTime time.Time, endTime time.Time) ([]SymbolScreeningFundingRateSettlement, error) {
+	ret := _mock.Called(ctx, symbol, startTime, endTime)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListInRange")
@@ -399,17 +399,17 @@ func (_mock *MockSymbolScreeningFundingRateSettlementRepository) ListInRange(exe
 	var r0 []SymbolScreeningFundingRateSettlement
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Time, time.Time) ([]SymbolScreeningFundingRateSettlement, error)); ok {
-		return returnFunc(executionContext, symbol, startTime, endTime)
+		return returnFunc(ctx, symbol, startTime, endTime)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Time, time.Time) []SymbolScreeningFundingRateSettlement); ok {
-		r0 = returnFunc(executionContext, symbol, startTime, endTime)
+		r0 = returnFunc(ctx, symbol, startTime, endTime)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]SymbolScreeningFundingRateSettlement)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, time.Time, time.Time) error); ok {
-		r1 = returnFunc(executionContext, symbol, startTime, endTime)
+		r1 = returnFunc(ctx, symbol, startTime, endTime)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -422,15 +422,15 @@ type MockSymbolScreeningFundingRateSettlementRepository_ListInRange_Call struct 
 }
 
 // ListInRange is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - symbol string
 //   - startTime time.Time
 //   - endTime time.Time
-func (_e *MockSymbolScreeningFundingRateSettlementRepository_Expecter) ListInRange(executionContext any, symbol any, startTime any, endTime any) *MockSymbolScreeningFundingRateSettlementRepository_ListInRange_Call {
-	return &MockSymbolScreeningFundingRateSettlementRepository_ListInRange_Call{Call: _e.mock.On("ListInRange", executionContext, symbol, startTime, endTime)}
+func (_e *MockSymbolScreeningFundingRateSettlementRepository_Expecter) ListInRange(ctx any, symbol any, startTime any, endTime any) *MockSymbolScreeningFundingRateSettlementRepository_ListInRange_Call {
+	return &MockSymbolScreeningFundingRateSettlementRepository_ListInRange_Call{Call: _e.mock.On("ListInRange", ctx, symbol, startTime, endTime)}
 }
 
-func (_c *MockSymbolScreeningFundingRateSettlementRepository_ListInRange_Call) Run(run func(executionContext context.Context, symbol string, startTime time.Time, endTime time.Time)) *MockSymbolScreeningFundingRateSettlementRepository_ListInRange_Call {
+func (_c *MockSymbolScreeningFundingRateSettlementRepository_ListInRange_Call) Run(run func(ctx context.Context, symbol string, startTime time.Time, endTime time.Time)) *MockSymbolScreeningFundingRateSettlementRepository_ListInRange_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -463,14 +463,14 @@ func (_c *MockSymbolScreeningFundingRateSettlementRepository_ListInRange_Call) R
 	return _c
 }
 
-func (_c *MockSymbolScreeningFundingRateSettlementRepository_ListInRange_Call) RunAndReturn(run func(executionContext context.Context, symbol string, startTime time.Time, endTime time.Time) ([]SymbolScreeningFundingRateSettlement, error)) *MockSymbolScreeningFundingRateSettlementRepository_ListInRange_Call {
+func (_c *MockSymbolScreeningFundingRateSettlementRepository_ListInRange_Call) RunAndReturn(run func(ctx context.Context, symbol string, startTime time.Time, endTime time.Time) ([]SymbolScreeningFundingRateSettlement, error)) *MockSymbolScreeningFundingRateSettlementRepository_ListInRange_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SaveAll provides a mock function for the type MockSymbolScreeningFundingRateSettlementRepository
-func (_mock *MockSymbolScreeningFundingRateSettlementRepository) SaveAll(executionContext context.Context, settlements []SymbolScreeningFundingRateSettlement) error {
-	ret := _mock.Called(executionContext, settlements)
+func (_mock *MockSymbolScreeningFundingRateSettlementRepository) SaveAll(ctx context.Context, settlements []SymbolScreeningFundingRateSettlement) error {
+	ret := _mock.Called(ctx, settlements)
 
 	if len(ret) == 0 {
 		panic("no return value specified for SaveAll")
@@ -478,7 +478,7 @@ func (_mock *MockSymbolScreeningFundingRateSettlementRepository) SaveAll(executi
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, []SymbolScreeningFundingRateSettlement) error); ok {
-		r0 = returnFunc(executionContext, settlements)
+		r0 = returnFunc(ctx, settlements)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -491,13 +491,13 @@ type MockSymbolScreeningFundingRateSettlementRepository_SaveAll_Call struct {
 }
 
 // SaveAll is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - settlements []SymbolScreeningFundingRateSettlement
-func (_e *MockSymbolScreeningFundingRateSettlementRepository_Expecter) SaveAll(executionContext any, settlements any) *MockSymbolScreeningFundingRateSettlementRepository_SaveAll_Call {
-	return &MockSymbolScreeningFundingRateSettlementRepository_SaveAll_Call{Call: _e.mock.On("SaveAll", executionContext, settlements)}
+func (_e *MockSymbolScreeningFundingRateSettlementRepository_Expecter) SaveAll(ctx any, settlements any) *MockSymbolScreeningFundingRateSettlementRepository_SaveAll_Call {
+	return &MockSymbolScreeningFundingRateSettlementRepository_SaveAll_Call{Call: _e.mock.On("SaveAll", ctx, settlements)}
 }
 
-func (_c *MockSymbolScreeningFundingRateSettlementRepository_SaveAll_Call) Run(run func(executionContext context.Context, settlements []SymbolScreeningFundingRateSettlement)) *MockSymbolScreeningFundingRateSettlementRepository_SaveAll_Call {
+func (_c *MockSymbolScreeningFundingRateSettlementRepository_SaveAll_Call) Run(run func(ctx context.Context, settlements []SymbolScreeningFundingRateSettlement)) *MockSymbolScreeningFundingRateSettlementRepository_SaveAll_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -520,7 +520,7 @@ func (_c *MockSymbolScreeningFundingRateSettlementRepository_SaveAll_Call) Retur
 	return _c
 }
 
-func (_c *MockSymbolScreeningFundingRateSettlementRepository_SaveAll_Call) RunAndReturn(run func(executionContext context.Context, settlements []SymbolScreeningFundingRateSettlement) error) *MockSymbolScreeningFundingRateSettlementRepository_SaveAll_Call {
+func (_c *MockSymbolScreeningFundingRateSettlementRepository_SaveAll_Call) RunAndReturn(run func(ctx context.Context, settlements []SymbolScreeningFundingRateSettlement) error) *MockSymbolScreeningFundingRateSettlementRepository_SaveAll_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -562,8 +562,8 @@ func (_m *MockSymbolScreeningKCandleRepository) EXPECT() *MockSymbolScreeningKCa
 }
 
 // DeleteFetchedBefore provides a mock function for the type MockSymbolScreeningKCandleRepository
-func (_mock *MockSymbolScreeningKCandleRepository) DeleteFetchedBefore(executionContext context.Context, cutoff time.Time) (int, error) {
-	ret := _mock.Called(executionContext, cutoff)
+func (_mock *MockSymbolScreeningKCandleRepository) DeleteFetchedBefore(ctx context.Context, cutoff time.Time) (int, error) {
+	ret := _mock.Called(ctx, cutoff)
 
 	if len(ret) == 0 {
 		panic("no return value specified for DeleteFetchedBefore")
@@ -572,15 +572,15 @@ func (_mock *MockSymbolScreeningKCandleRepository) DeleteFetchedBefore(execution
 	var r0 int
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, time.Time) (int, error)); ok {
-		return returnFunc(executionContext, cutoff)
+		return returnFunc(ctx, cutoff)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, time.Time) int); ok {
-		r0 = returnFunc(executionContext, cutoff)
+		r0 = returnFunc(ctx, cutoff)
 	} else {
 		r0 = ret.Get(0).(int)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, time.Time) error); ok {
-		r1 = returnFunc(executionContext, cutoff)
+		r1 = returnFunc(ctx, cutoff)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -593,13 +593,13 @@ type MockSymbolScreeningKCandleRepository_DeleteFetchedBefore_Call struct {
 }
 
 // DeleteFetchedBefore is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - cutoff time.Time
-func (_e *MockSymbolScreeningKCandleRepository_Expecter) DeleteFetchedBefore(executionContext any, cutoff any) *MockSymbolScreeningKCandleRepository_DeleteFetchedBefore_Call {
-	return &MockSymbolScreeningKCandleRepository_DeleteFetchedBefore_Call{Call: _e.mock.On("DeleteFetchedBefore", executionContext, cutoff)}
+func (_e *MockSymbolScreeningKCandleRepository_Expecter) DeleteFetchedBefore(ctx any, cutoff any) *MockSymbolScreeningKCandleRepository_DeleteFetchedBefore_Call {
+	return &MockSymbolScreeningKCandleRepository_DeleteFetchedBefore_Call{Call: _e.mock.On("DeleteFetchedBefore", ctx, cutoff)}
 }
 
-func (_c *MockSymbolScreeningKCandleRepository_DeleteFetchedBefore_Call) Run(run func(executionContext context.Context, cutoff time.Time)) *MockSymbolScreeningKCandleRepository_DeleteFetchedBefore_Call {
+func (_c *MockSymbolScreeningKCandleRepository_DeleteFetchedBefore_Call) Run(run func(ctx context.Context, cutoff time.Time)) *MockSymbolScreeningKCandleRepository_DeleteFetchedBefore_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -622,14 +622,14 @@ func (_c *MockSymbolScreeningKCandleRepository_DeleteFetchedBefore_Call) Return(
 	return _c
 }
 
-func (_c *MockSymbolScreeningKCandleRepository_DeleteFetchedBefore_Call) RunAndReturn(run func(executionContext context.Context, cutoff time.Time) (int, error)) *MockSymbolScreeningKCandleRepository_DeleteFetchedBefore_Call {
+func (_c *MockSymbolScreeningKCandleRepository_DeleteFetchedBefore_Call) RunAndReturn(run func(ctx context.Context, cutoff time.Time) (int, error)) *MockSymbolScreeningKCandleRepository_DeleteFetchedBefore_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListInRange provides a mock function for the type MockSymbolScreeningKCandleRepository
-func (_mock *MockSymbolScreeningKCandleRepository) ListInRange(executionContext context.Context, symbol string, interval string, startTime time.Time, endTime time.Time) ([]SymbolScreeningKCandle, error) {
-	ret := _mock.Called(executionContext, symbol, interval, startTime, endTime)
+func (_mock *MockSymbolScreeningKCandleRepository) ListInRange(ctx context.Context, symbol string, interval string, startTime time.Time, endTime time.Time) ([]SymbolScreeningKCandle, error) {
+	ret := _mock.Called(ctx, symbol, interval, startTime, endTime)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListInRange")
@@ -638,17 +638,17 @@ func (_mock *MockSymbolScreeningKCandleRepository) ListInRange(executionContext 
 	var r0 []SymbolScreeningKCandle
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, time.Time, time.Time) ([]SymbolScreeningKCandle, error)); ok {
-		return returnFunc(executionContext, symbol, interval, startTime, endTime)
+		return returnFunc(ctx, symbol, interval, startTime, endTime)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, time.Time, time.Time) []SymbolScreeningKCandle); ok {
-		r0 = returnFunc(executionContext, symbol, interval, startTime, endTime)
+		r0 = returnFunc(ctx, symbol, interval, startTime, endTime)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]SymbolScreeningKCandle)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string, time.Time, time.Time) error); ok {
-		r1 = returnFunc(executionContext, symbol, interval, startTime, endTime)
+		r1 = returnFunc(ctx, symbol, interval, startTime, endTime)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -661,16 +661,16 @@ type MockSymbolScreeningKCandleRepository_ListInRange_Call struct {
 }
 
 // ListInRange is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - symbol string
 //   - interval string
 //   - startTime time.Time
 //   - endTime time.Time
-func (_e *MockSymbolScreeningKCandleRepository_Expecter) ListInRange(executionContext any, symbol any, interval any, startTime any, endTime any) *MockSymbolScreeningKCandleRepository_ListInRange_Call {
-	return &MockSymbolScreeningKCandleRepository_ListInRange_Call{Call: _e.mock.On("ListInRange", executionContext, symbol, interval, startTime, endTime)}
+func (_e *MockSymbolScreeningKCandleRepository_Expecter) ListInRange(ctx any, symbol any, interval any, startTime any, endTime any) *MockSymbolScreeningKCandleRepository_ListInRange_Call {
+	return &MockSymbolScreeningKCandleRepository_ListInRange_Call{Call: _e.mock.On("ListInRange", ctx, symbol, interval, startTime, endTime)}
 }
 
-func (_c *MockSymbolScreeningKCandleRepository_ListInRange_Call) Run(run func(executionContext context.Context, symbol string, interval string, startTime time.Time, endTime time.Time)) *MockSymbolScreeningKCandleRepository_ListInRange_Call {
+func (_c *MockSymbolScreeningKCandleRepository_ListInRange_Call) Run(run func(ctx context.Context, symbol string, interval string, startTime time.Time, endTime time.Time)) *MockSymbolScreeningKCandleRepository_ListInRange_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -708,14 +708,14 @@ func (_c *MockSymbolScreeningKCandleRepository_ListInRange_Call) Return(symbolSc
 	return _c
 }
 
-func (_c *MockSymbolScreeningKCandleRepository_ListInRange_Call) RunAndReturn(run func(executionContext context.Context, symbol string, interval string, startTime time.Time, endTime time.Time) ([]SymbolScreeningKCandle, error)) *MockSymbolScreeningKCandleRepository_ListInRange_Call {
+func (_c *MockSymbolScreeningKCandleRepository_ListInRange_Call) RunAndReturn(run func(ctx context.Context, symbol string, interval string, startTime time.Time, endTime time.Time) ([]SymbolScreeningKCandle, error)) *MockSymbolScreeningKCandleRepository_ListInRange_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SaveAll provides a mock function for the type MockSymbolScreeningKCandleRepository
-func (_mock *MockSymbolScreeningKCandleRepository) SaveAll(executionContext context.Context, kCandles []SymbolScreeningKCandle) error {
-	ret := _mock.Called(executionContext, kCandles)
+func (_mock *MockSymbolScreeningKCandleRepository) SaveAll(ctx context.Context, kCandles []SymbolScreeningKCandle) error {
+	ret := _mock.Called(ctx, kCandles)
 
 	if len(ret) == 0 {
 		panic("no return value specified for SaveAll")
@@ -723,7 +723,7 @@ func (_mock *MockSymbolScreeningKCandleRepository) SaveAll(executionContext cont
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, []SymbolScreeningKCandle) error); ok {
-		r0 = returnFunc(executionContext, kCandles)
+		r0 = returnFunc(ctx, kCandles)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -736,13 +736,13 @@ type MockSymbolScreeningKCandleRepository_SaveAll_Call struct {
 }
 
 // SaveAll is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - kCandles []SymbolScreeningKCandle
-func (_e *MockSymbolScreeningKCandleRepository_Expecter) SaveAll(executionContext any, kCandles any) *MockSymbolScreeningKCandleRepository_SaveAll_Call {
-	return &MockSymbolScreeningKCandleRepository_SaveAll_Call{Call: _e.mock.On("SaveAll", executionContext, kCandles)}
+func (_e *MockSymbolScreeningKCandleRepository_Expecter) SaveAll(ctx any, kCandles any) *MockSymbolScreeningKCandleRepository_SaveAll_Call {
+	return &MockSymbolScreeningKCandleRepository_SaveAll_Call{Call: _e.mock.On("SaveAll", ctx, kCandles)}
 }
 
-func (_c *MockSymbolScreeningKCandleRepository_SaveAll_Call) Run(run func(executionContext context.Context, kCandles []SymbolScreeningKCandle)) *MockSymbolScreeningKCandleRepository_SaveAll_Call {
+func (_c *MockSymbolScreeningKCandleRepository_SaveAll_Call) Run(run func(ctx context.Context, kCandles []SymbolScreeningKCandle)) *MockSymbolScreeningKCandleRepository_SaveAll_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -765,7 +765,7 @@ func (_c *MockSymbolScreeningKCandleRepository_SaveAll_Call) Return(err error) *
 	return _c
 }
 
-func (_c *MockSymbolScreeningKCandleRepository_SaveAll_Call) RunAndReturn(run func(executionContext context.Context, kCandles []SymbolScreeningKCandle) error) *MockSymbolScreeningKCandleRepository_SaveAll_Call {
+func (_c *MockSymbolScreeningKCandleRepository_SaveAll_Call) RunAndReturn(run func(ctx context.Context, kCandles []SymbolScreeningKCandle) error) *MockSymbolScreeningKCandleRepository_SaveAll_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -807,8 +807,8 @@ func (_m *MockSymbolScreeningProfileRepository) EXPECT() *MockSymbolScreeningPro
 }
 
 // DeleteOwned provides a mock function for the type MockSymbolScreeningProfileRepository
-func (_mock *MockSymbolScreeningProfileRepository) DeleteOwned(executionContext context.Context, ownerID uint, id uint) error {
-	ret := _mock.Called(executionContext, ownerID, id)
+func (_mock *MockSymbolScreeningProfileRepository) DeleteOwned(ctx context.Context, ownerID uint, id uint) error {
+	ret := _mock.Called(ctx, ownerID, id)
 
 	if len(ret) == 0 {
 		panic("no return value specified for DeleteOwned")
@@ -816,7 +816,7 @@ func (_mock *MockSymbolScreeningProfileRepository) DeleteOwned(executionContext 
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, uint) error); ok {
-		r0 = returnFunc(executionContext, ownerID, id)
+		r0 = returnFunc(ctx, ownerID, id)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -829,14 +829,14 @@ type MockSymbolScreeningProfileRepository_DeleteOwned_Call struct {
 }
 
 // DeleteOwned is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - ownerID uint
 //   - id uint
-func (_e *MockSymbolScreeningProfileRepository_Expecter) DeleteOwned(executionContext any, ownerID any, id any) *MockSymbolScreeningProfileRepository_DeleteOwned_Call {
-	return &MockSymbolScreeningProfileRepository_DeleteOwned_Call{Call: _e.mock.On("DeleteOwned", executionContext, ownerID, id)}
+func (_e *MockSymbolScreeningProfileRepository_Expecter) DeleteOwned(ctx any, ownerID any, id any) *MockSymbolScreeningProfileRepository_DeleteOwned_Call {
+	return &MockSymbolScreeningProfileRepository_DeleteOwned_Call{Call: _e.mock.On("DeleteOwned", ctx, ownerID, id)}
 }
 
-func (_c *MockSymbolScreeningProfileRepository_DeleteOwned_Call) Run(run func(executionContext context.Context, ownerID uint, id uint)) *MockSymbolScreeningProfileRepository_DeleteOwned_Call {
+func (_c *MockSymbolScreeningProfileRepository_DeleteOwned_Call) Run(run func(ctx context.Context, ownerID uint, id uint)) *MockSymbolScreeningProfileRepository_DeleteOwned_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -864,14 +864,14 @@ func (_c *MockSymbolScreeningProfileRepository_DeleteOwned_Call) Return(err erro
 	return _c
 }
 
-func (_c *MockSymbolScreeningProfileRepository_DeleteOwned_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint, id uint) error) *MockSymbolScreeningProfileRepository_DeleteOwned_Call {
+func (_c *MockSymbolScreeningProfileRepository_DeleteOwned_Call) RunAndReturn(run func(ctx context.Context, ownerID uint, id uint) error) *MockSymbolScreeningProfileRepository_DeleteOwned_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ExistsName provides a mock function for the type MockSymbolScreeningProfileRepository
-func (_mock *MockSymbolScreeningProfileRepository) ExistsName(executionContext context.Context, ownerID uint, name string, exceptID uint) (bool, error) {
-	ret := _mock.Called(executionContext, ownerID, name, exceptID)
+func (_mock *MockSymbolScreeningProfileRepository) ExistsName(ctx context.Context, ownerID uint, name string, exceptID uint) (bool, error) {
+	ret := _mock.Called(ctx, ownerID, name, exceptID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ExistsName")
@@ -880,15 +880,15 @@ func (_mock *MockSymbolScreeningProfileRepository) ExistsName(executionContext c
 	var r0 bool
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string, uint) (bool, error)); ok {
-		return returnFunc(executionContext, ownerID, name, exceptID)
+		return returnFunc(ctx, ownerID, name, exceptID)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string, uint) bool); ok {
-		r0 = returnFunc(executionContext, ownerID, name, exceptID)
+		r0 = returnFunc(ctx, ownerID, name, exceptID)
 	} else {
 		r0 = ret.Get(0).(bool)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint, string, uint) error); ok {
-		r1 = returnFunc(executionContext, ownerID, name, exceptID)
+		r1 = returnFunc(ctx, ownerID, name, exceptID)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -901,15 +901,15 @@ type MockSymbolScreeningProfileRepository_ExistsName_Call struct {
 }
 
 // ExistsName is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - ownerID uint
 //   - name string
 //   - exceptID uint
-func (_e *MockSymbolScreeningProfileRepository_Expecter) ExistsName(executionContext any, ownerID any, name any, exceptID any) *MockSymbolScreeningProfileRepository_ExistsName_Call {
-	return &MockSymbolScreeningProfileRepository_ExistsName_Call{Call: _e.mock.On("ExistsName", executionContext, ownerID, name, exceptID)}
+func (_e *MockSymbolScreeningProfileRepository_Expecter) ExistsName(ctx any, ownerID any, name any, exceptID any) *MockSymbolScreeningProfileRepository_ExistsName_Call {
+	return &MockSymbolScreeningProfileRepository_ExistsName_Call{Call: _e.mock.On("ExistsName", ctx, ownerID, name, exceptID)}
 }
 
-func (_c *MockSymbolScreeningProfileRepository_ExistsName_Call) Run(run func(executionContext context.Context, ownerID uint, name string, exceptID uint)) *MockSymbolScreeningProfileRepository_ExistsName_Call {
+func (_c *MockSymbolScreeningProfileRepository_ExistsName_Call) Run(run func(ctx context.Context, ownerID uint, name string, exceptID uint)) *MockSymbolScreeningProfileRepository_ExistsName_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -942,14 +942,14 @@ func (_c *MockSymbolScreeningProfileRepository_ExistsName_Call) Return(b bool, e
 	return _c
 }
 
-func (_c *MockSymbolScreeningProfileRepository_ExistsName_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint, name string, exceptID uint) (bool, error)) *MockSymbolScreeningProfileRepository_ExistsName_Call {
+func (_c *MockSymbolScreeningProfileRepository_ExistsName_Call) RunAndReturn(run func(ctx context.Context, ownerID uint, name string, exceptID uint) (bool, error)) *MockSymbolScreeningProfileRepository_ExistsName_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // FindByOwnerAndID provides a mock function for the type MockSymbolScreeningProfileRepository
-func (_mock *MockSymbolScreeningProfileRepository) FindByOwnerAndID(executionContext context.Context, ownerID uint, id uint) (SymbolScreeningProfile, bool, error) {
-	ret := _mock.Called(executionContext, ownerID, id)
+func (_mock *MockSymbolScreeningProfileRepository) FindByOwnerAndID(ctx context.Context, ownerID uint, id uint) (SymbolScreeningProfile, bool, error) {
+	ret := _mock.Called(ctx, ownerID, id)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindByOwnerAndID")
@@ -959,20 +959,20 @@ func (_mock *MockSymbolScreeningProfileRepository) FindByOwnerAndID(executionCon
 	var r1 bool
 	var r2 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, uint) (SymbolScreeningProfile, bool, error)); ok {
-		return returnFunc(executionContext, ownerID, id)
+		return returnFunc(ctx, ownerID, id)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, uint) SymbolScreeningProfile); ok {
-		r0 = returnFunc(executionContext, ownerID, id)
+		r0 = returnFunc(ctx, ownerID, id)
 	} else {
 		r0 = ret.Get(0).(SymbolScreeningProfile)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint, uint) bool); ok {
-		r1 = returnFunc(executionContext, ownerID, id)
+		r1 = returnFunc(ctx, ownerID, id)
 	} else {
 		r1 = ret.Get(1).(bool)
 	}
 	if returnFunc, ok := ret.Get(2).(func(context.Context, uint, uint) error); ok {
-		r2 = returnFunc(executionContext, ownerID, id)
+		r2 = returnFunc(ctx, ownerID, id)
 	} else {
 		r2 = ret.Error(2)
 	}
@@ -985,14 +985,14 @@ type MockSymbolScreeningProfileRepository_FindByOwnerAndID_Call struct {
 }
 
 // FindByOwnerAndID is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - ownerID uint
 //   - id uint
-func (_e *MockSymbolScreeningProfileRepository_Expecter) FindByOwnerAndID(executionContext any, ownerID any, id any) *MockSymbolScreeningProfileRepository_FindByOwnerAndID_Call {
-	return &MockSymbolScreeningProfileRepository_FindByOwnerAndID_Call{Call: _e.mock.On("FindByOwnerAndID", executionContext, ownerID, id)}
+func (_e *MockSymbolScreeningProfileRepository_Expecter) FindByOwnerAndID(ctx any, ownerID any, id any) *MockSymbolScreeningProfileRepository_FindByOwnerAndID_Call {
+	return &MockSymbolScreeningProfileRepository_FindByOwnerAndID_Call{Call: _e.mock.On("FindByOwnerAndID", ctx, ownerID, id)}
 }
 
-func (_c *MockSymbolScreeningProfileRepository_FindByOwnerAndID_Call) Run(run func(executionContext context.Context, ownerID uint, id uint)) *MockSymbolScreeningProfileRepository_FindByOwnerAndID_Call {
+func (_c *MockSymbolScreeningProfileRepository_FindByOwnerAndID_Call) Run(run func(ctx context.Context, ownerID uint, id uint)) *MockSymbolScreeningProfileRepository_FindByOwnerAndID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1020,14 +1020,14 @@ func (_c *MockSymbolScreeningProfileRepository_FindByOwnerAndID_Call) Return(sym
 	return _c
 }
 
-func (_c *MockSymbolScreeningProfileRepository_FindByOwnerAndID_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint, id uint) (SymbolScreeningProfile, bool, error)) *MockSymbolScreeningProfileRepository_FindByOwnerAndID_Call {
+func (_c *MockSymbolScreeningProfileRepository_FindByOwnerAndID_Call) RunAndReturn(run func(ctx context.Context, ownerID uint, id uint) (SymbolScreeningProfile, bool, error)) *MockSymbolScreeningProfileRepository_FindByOwnerAndID_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListByOwner provides a mock function for the type MockSymbolScreeningProfileRepository
-func (_mock *MockSymbolScreeningProfileRepository) ListByOwner(executionContext context.Context, ownerID uint) ([]SymbolScreeningProfile, error) {
-	ret := _mock.Called(executionContext, ownerID)
+func (_mock *MockSymbolScreeningProfileRepository) ListByOwner(ctx context.Context, ownerID uint) ([]SymbolScreeningProfile, error) {
+	ret := _mock.Called(ctx, ownerID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListByOwner")
@@ -1036,17 +1036,17 @@ func (_mock *MockSymbolScreeningProfileRepository) ListByOwner(executionContext 
 	var r0 []SymbolScreeningProfile
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) ([]SymbolScreeningProfile, error)); ok {
-		return returnFunc(executionContext, ownerID)
+		return returnFunc(ctx, ownerID)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) []SymbolScreeningProfile); ok {
-		r0 = returnFunc(executionContext, ownerID)
+		r0 = returnFunc(ctx, ownerID)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]SymbolScreeningProfile)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
-		r1 = returnFunc(executionContext, ownerID)
+		r1 = returnFunc(ctx, ownerID)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1059,13 +1059,13 @@ type MockSymbolScreeningProfileRepository_ListByOwner_Call struct {
 }
 
 // ListByOwner is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - ownerID uint
-func (_e *MockSymbolScreeningProfileRepository_Expecter) ListByOwner(executionContext any, ownerID any) *MockSymbolScreeningProfileRepository_ListByOwner_Call {
-	return &MockSymbolScreeningProfileRepository_ListByOwner_Call{Call: _e.mock.On("ListByOwner", executionContext, ownerID)}
+func (_e *MockSymbolScreeningProfileRepository_Expecter) ListByOwner(ctx any, ownerID any) *MockSymbolScreeningProfileRepository_ListByOwner_Call {
+	return &MockSymbolScreeningProfileRepository_ListByOwner_Call{Call: _e.mock.On("ListByOwner", ctx, ownerID)}
 }
 
-func (_c *MockSymbolScreeningProfileRepository_ListByOwner_Call) Run(run func(executionContext context.Context, ownerID uint)) *MockSymbolScreeningProfileRepository_ListByOwner_Call {
+func (_c *MockSymbolScreeningProfileRepository_ListByOwner_Call) Run(run func(ctx context.Context, ownerID uint)) *MockSymbolScreeningProfileRepository_ListByOwner_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1088,14 +1088,14 @@ func (_c *MockSymbolScreeningProfileRepository_ListByOwner_Call) Return(symbolSc
 	return _c
 }
 
-func (_c *MockSymbolScreeningProfileRepository_ListByOwner_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint) ([]SymbolScreeningProfile, error)) *MockSymbolScreeningProfileRepository_ListByOwner_Call {
+func (_c *MockSymbolScreeningProfileRepository_ListByOwner_Call) RunAndReturn(run func(ctx context.Context, ownerID uint) ([]SymbolScreeningProfile, error)) *MockSymbolScreeningProfileRepository_ListByOwner_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListNamesByStrategyScript provides a mock function for the type MockSymbolScreeningProfileRepository
-func (_mock *MockSymbolScreeningProfileRepository) ListNamesByStrategyScript(executionContext context.Context, strategyScriptID uint) ([]string, error) {
-	ret := _mock.Called(executionContext, strategyScriptID)
+func (_mock *MockSymbolScreeningProfileRepository) ListNamesByStrategyScript(ctx context.Context, strategyScriptID uint) ([]string, error) {
+	ret := _mock.Called(ctx, strategyScriptID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListNamesByStrategyScript")
@@ -1104,17 +1104,17 @@ func (_mock *MockSymbolScreeningProfileRepository) ListNamesByStrategyScript(exe
 	var r0 []string
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) ([]string, error)); ok {
-		return returnFunc(executionContext, strategyScriptID)
+		return returnFunc(ctx, strategyScriptID)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) []string); ok {
-		r0 = returnFunc(executionContext, strategyScriptID)
+		r0 = returnFunc(ctx, strategyScriptID)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]string)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
-		r1 = returnFunc(executionContext, strategyScriptID)
+		r1 = returnFunc(ctx, strategyScriptID)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1127,13 +1127,13 @@ type MockSymbolScreeningProfileRepository_ListNamesByStrategyScript_Call struct 
 }
 
 // ListNamesByStrategyScript is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - strategyScriptID uint
-func (_e *MockSymbolScreeningProfileRepository_Expecter) ListNamesByStrategyScript(executionContext any, strategyScriptID any) *MockSymbolScreeningProfileRepository_ListNamesByStrategyScript_Call {
-	return &MockSymbolScreeningProfileRepository_ListNamesByStrategyScript_Call{Call: _e.mock.On("ListNamesByStrategyScript", executionContext, strategyScriptID)}
+func (_e *MockSymbolScreeningProfileRepository_Expecter) ListNamesByStrategyScript(ctx any, strategyScriptID any) *MockSymbolScreeningProfileRepository_ListNamesByStrategyScript_Call {
+	return &MockSymbolScreeningProfileRepository_ListNamesByStrategyScript_Call{Call: _e.mock.On("ListNamesByStrategyScript", ctx, strategyScriptID)}
 }
 
-func (_c *MockSymbolScreeningProfileRepository_ListNamesByStrategyScript_Call) Run(run func(executionContext context.Context, strategyScriptID uint)) *MockSymbolScreeningProfileRepository_ListNamesByStrategyScript_Call {
+func (_c *MockSymbolScreeningProfileRepository_ListNamesByStrategyScript_Call) Run(run func(ctx context.Context, strategyScriptID uint)) *MockSymbolScreeningProfileRepository_ListNamesByStrategyScript_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1156,14 +1156,14 @@ func (_c *MockSymbolScreeningProfileRepository_ListNamesByStrategyScript_Call) R
 	return _c
 }
 
-func (_c *MockSymbolScreeningProfileRepository_ListNamesByStrategyScript_Call) RunAndReturn(run func(executionContext context.Context, strategyScriptID uint) ([]string, error)) *MockSymbolScreeningProfileRepository_ListNamesByStrategyScript_Call {
+func (_c *MockSymbolScreeningProfileRepository_ListNamesByStrategyScript_Call) RunAndReturn(run func(ctx context.Context, strategyScriptID uint) ([]string, error)) *MockSymbolScreeningProfileRepository_ListNamesByStrategyScript_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Save provides a mock function for the type MockSymbolScreeningProfileRepository
-func (_mock *MockSymbolScreeningProfileRepository) Save(executionContext context.Context, profile SymbolScreeningProfile) (SymbolScreeningProfile, error) {
-	ret := _mock.Called(executionContext, profile)
+func (_mock *MockSymbolScreeningProfileRepository) Save(ctx context.Context, profile SymbolScreeningProfile) (SymbolScreeningProfile, error) {
+	ret := _mock.Called(ctx, profile)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Save")
@@ -1172,15 +1172,15 @@ func (_mock *MockSymbolScreeningProfileRepository) Save(executionContext context
 	var r0 SymbolScreeningProfile
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, SymbolScreeningProfile) (SymbolScreeningProfile, error)); ok {
-		return returnFunc(executionContext, profile)
+		return returnFunc(ctx, profile)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, SymbolScreeningProfile) SymbolScreeningProfile); ok {
-		r0 = returnFunc(executionContext, profile)
+		r0 = returnFunc(ctx, profile)
 	} else {
 		r0 = ret.Get(0).(SymbolScreeningProfile)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, SymbolScreeningProfile) error); ok {
-		r1 = returnFunc(executionContext, profile)
+		r1 = returnFunc(ctx, profile)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1193,13 +1193,13 @@ type MockSymbolScreeningProfileRepository_Save_Call struct {
 }
 
 // Save is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - profile SymbolScreeningProfile
-func (_e *MockSymbolScreeningProfileRepository_Expecter) Save(executionContext any, profile any) *MockSymbolScreeningProfileRepository_Save_Call {
-	return &MockSymbolScreeningProfileRepository_Save_Call{Call: _e.mock.On("Save", executionContext, profile)}
+func (_e *MockSymbolScreeningProfileRepository_Expecter) Save(ctx any, profile any) *MockSymbolScreeningProfileRepository_Save_Call {
+	return &MockSymbolScreeningProfileRepository_Save_Call{Call: _e.mock.On("Save", ctx, profile)}
 }
 
-func (_c *MockSymbolScreeningProfileRepository_Save_Call) Run(run func(executionContext context.Context, profile SymbolScreeningProfile)) *MockSymbolScreeningProfileRepository_Save_Call {
+func (_c *MockSymbolScreeningProfileRepository_Save_Call) Run(run func(ctx context.Context, profile SymbolScreeningProfile)) *MockSymbolScreeningProfileRepository_Save_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1222,7 +1222,7 @@ func (_c *MockSymbolScreeningProfileRepository_Save_Call) Return(symbolScreening
 	return _c
 }
 
-func (_c *MockSymbolScreeningProfileRepository_Save_Call) RunAndReturn(run func(executionContext context.Context, profile SymbolScreeningProfile) (SymbolScreeningProfile, error)) *MockSymbolScreeningProfileRepository_Save_Call {
+func (_c *MockSymbolScreeningProfileRepository_Save_Call) RunAndReturn(run func(ctx context.Context, profile SymbolScreeningProfile) (SymbolScreeningProfile, error)) *MockSymbolScreeningProfileRepository_Save_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1264,8 +1264,8 @@ func (_m *MockSymbolScreeningRunRepository) EXPECT() *MockSymbolScreeningRunRepo
 }
 
 // CancelIfActive provides a mock function for the type MockSymbolScreeningRunRepository
-func (_mock *MockSymbolScreeningRunRepository) CancelIfActive(executionContext context.Context, run SymbolScreeningRun) (bool, error) {
-	ret := _mock.Called(executionContext, run)
+func (_mock *MockSymbolScreeningRunRepository) CancelIfActive(ctx context.Context, run SymbolScreeningRun) (bool, error) {
+	ret := _mock.Called(ctx, run)
 
 	if len(ret) == 0 {
 		panic("no return value specified for CancelIfActive")
@@ -1274,15 +1274,15 @@ func (_mock *MockSymbolScreeningRunRepository) CancelIfActive(executionContext c
 	var r0 bool
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, SymbolScreeningRun) (bool, error)); ok {
-		return returnFunc(executionContext, run)
+		return returnFunc(ctx, run)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, SymbolScreeningRun) bool); ok {
-		r0 = returnFunc(executionContext, run)
+		r0 = returnFunc(ctx, run)
 	} else {
 		r0 = ret.Get(0).(bool)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, SymbolScreeningRun) error); ok {
-		r1 = returnFunc(executionContext, run)
+		r1 = returnFunc(ctx, run)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1295,13 +1295,13 @@ type MockSymbolScreeningRunRepository_CancelIfActive_Call struct {
 }
 
 // CancelIfActive is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - run SymbolScreeningRun
-func (_e *MockSymbolScreeningRunRepository_Expecter) CancelIfActive(executionContext any, run any) *MockSymbolScreeningRunRepository_CancelIfActive_Call {
-	return &MockSymbolScreeningRunRepository_CancelIfActive_Call{Call: _e.mock.On("CancelIfActive", executionContext, run)}
+func (_e *MockSymbolScreeningRunRepository_Expecter) CancelIfActive(ctx any, run any) *MockSymbolScreeningRunRepository_CancelIfActive_Call {
+	return &MockSymbolScreeningRunRepository_CancelIfActive_Call{Call: _e.mock.On("CancelIfActive", ctx, run)}
 }
 
-func (_c *MockSymbolScreeningRunRepository_CancelIfActive_Call) Run(run func(executionContext context.Context, run SymbolScreeningRun)) *MockSymbolScreeningRunRepository_CancelIfActive_Call {
+func (_c *MockSymbolScreeningRunRepository_CancelIfActive_Call) Run(run func(ctx context.Context, run SymbolScreeningRun)) *MockSymbolScreeningRunRepository_CancelIfActive_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1324,14 +1324,14 @@ func (_c *MockSymbolScreeningRunRepository_CancelIfActive_Call) Return(b bool, e
 	return _c
 }
 
-func (_c *MockSymbolScreeningRunRepository_CancelIfActive_Call) RunAndReturn(run func(executionContext context.Context, run SymbolScreeningRun) (bool, error)) *MockSymbolScreeningRunRepository_CancelIfActive_Call {
+func (_c *MockSymbolScreeningRunRepository_CancelIfActive_Call) RunAndReturn(run func(ctx context.Context, run SymbolScreeningRun) (bool, error)) *MockSymbolScreeningRunRepository_CancelIfActive_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // CountActiveByOwner provides a mock function for the type MockSymbolScreeningRunRepository
-func (_mock *MockSymbolScreeningRunRepository) CountActiveByOwner(executionContext context.Context, ownerID uint) (int, error) {
-	ret := _mock.Called(executionContext, ownerID)
+func (_mock *MockSymbolScreeningRunRepository) CountActiveByOwner(ctx context.Context, ownerID uint) (int, error) {
+	ret := _mock.Called(ctx, ownerID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for CountActiveByOwner")
@@ -1340,15 +1340,15 @@ func (_mock *MockSymbolScreeningRunRepository) CountActiveByOwner(executionConte
 	var r0 int
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) (int, error)); ok {
-		return returnFunc(executionContext, ownerID)
+		return returnFunc(ctx, ownerID)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) int); ok {
-		r0 = returnFunc(executionContext, ownerID)
+		r0 = returnFunc(ctx, ownerID)
 	} else {
 		r0 = ret.Get(0).(int)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
-		r1 = returnFunc(executionContext, ownerID)
+		r1 = returnFunc(ctx, ownerID)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1361,13 +1361,13 @@ type MockSymbolScreeningRunRepository_CountActiveByOwner_Call struct {
 }
 
 // CountActiveByOwner is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - ownerID uint
-func (_e *MockSymbolScreeningRunRepository_Expecter) CountActiveByOwner(executionContext any, ownerID any) *MockSymbolScreeningRunRepository_CountActiveByOwner_Call {
-	return &MockSymbolScreeningRunRepository_CountActiveByOwner_Call{Call: _e.mock.On("CountActiveByOwner", executionContext, ownerID)}
+func (_e *MockSymbolScreeningRunRepository_Expecter) CountActiveByOwner(ctx any, ownerID any) *MockSymbolScreeningRunRepository_CountActiveByOwner_Call {
+	return &MockSymbolScreeningRunRepository_CountActiveByOwner_Call{Call: _e.mock.On("CountActiveByOwner", ctx, ownerID)}
 }
 
-func (_c *MockSymbolScreeningRunRepository_CountActiveByOwner_Call) Run(run func(executionContext context.Context, ownerID uint)) *MockSymbolScreeningRunRepository_CountActiveByOwner_Call {
+func (_c *MockSymbolScreeningRunRepository_CountActiveByOwner_Call) Run(run func(ctx context.Context, ownerID uint)) *MockSymbolScreeningRunRepository_CountActiveByOwner_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1390,14 +1390,14 @@ func (_c *MockSymbolScreeningRunRepository_CountActiveByOwner_Call) Return(n int
 	return _c
 }
 
-func (_c *MockSymbolScreeningRunRepository_CountActiveByOwner_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint) (int, error)) *MockSymbolScreeningRunRepository_CountActiveByOwner_Call {
+func (_c *MockSymbolScreeningRunRepository_CountActiveByOwner_Call) RunAndReturn(run func(ctx context.Context, ownerID uint) (int, error)) *MockSymbolScreeningRunRepository_CountActiveByOwner_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // CountActiveByProfile provides a mock function for the type MockSymbolScreeningRunRepository
-func (_mock *MockSymbolScreeningRunRepository) CountActiveByProfile(executionContext context.Context, profileID uint) (int, error) {
-	ret := _mock.Called(executionContext, profileID)
+func (_mock *MockSymbolScreeningRunRepository) CountActiveByProfile(ctx context.Context, profileID uint) (int, error) {
+	ret := _mock.Called(ctx, profileID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for CountActiveByProfile")
@@ -1406,15 +1406,15 @@ func (_mock *MockSymbolScreeningRunRepository) CountActiveByProfile(executionCon
 	var r0 int
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) (int, error)); ok {
-		return returnFunc(executionContext, profileID)
+		return returnFunc(ctx, profileID)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) int); ok {
-		r0 = returnFunc(executionContext, profileID)
+		r0 = returnFunc(ctx, profileID)
 	} else {
 		r0 = ret.Get(0).(int)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
-		r1 = returnFunc(executionContext, profileID)
+		r1 = returnFunc(ctx, profileID)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1427,13 +1427,13 @@ type MockSymbolScreeningRunRepository_CountActiveByProfile_Call struct {
 }
 
 // CountActiveByProfile is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - profileID uint
-func (_e *MockSymbolScreeningRunRepository_Expecter) CountActiveByProfile(executionContext any, profileID any) *MockSymbolScreeningRunRepository_CountActiveByProfile_Call {
-	return &MockSymbolScreeningRunRepository_CountActiveByProfile_Call{Call: _e.mock.On("CountActiveByProfile", executionContext, profileID)}
+func (_e *MockSymbolScreeningRunRepository_Expecter) CountActiveByProfile(ctx any, profileID any) *MockSymbolScreeningRunRepository_CountActiveByProfile_Call {
+	return &MockSymbolScreeningRunRepository_CountActiveByProfile_Call{Call: _e.mock.On("CountActiveByProfile", ctx, profileID)}
 }
 
-func (_c *MockSymbolScreeningRunRepository_CountActiveByProfile_Call) Run(run func(executionContext context.Context, profileID uint)) *MockSymbolScreeningRunRepository_CountActiveByProfile_Call {
+func (_c *MockSymbolScreeningRunRepository_CountActiveByProfile_Call) Run(run func(ctx context.Context, profileID uint)) *MockSymbolScreeningRunRepository_CountActiveByProfile_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1456,14 +1456,14 @@ func (_c *MockSymbolScreeningRunRepository_CountActiveByProfile_Call) Return(n i
 	return _c
 }
 
-func (_c *MockSymbolScreeningRunRepository_CountActiveByProfile_Call) RunAndReturn(run func(executionContext context.Context, profileID uint) (int, error)) *MockSymbolScreeningRunRepository_CountActiveByProfile_Call {
+func (_c *MockSymbolScreeningRunRepository_CountActiveByProfile_Call) RunAndReturn(run func(ctx context.Context, profileID uint) (int, error)) *MockSymbolScreeningRunRepository_CountActiveByProfile_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // DeleteFinishedBefore provides a mock function for the type MockSymbolScreeningRunRepository
-func (_mock *MockSymbolScreeningRunRepository) DeleteFinishedBefore(executionContext context.Context, cutoff time.Time) (int, error) {
-	ret := _mock.Called(executionContext, cutoff)
+func (_mock *MockSymbolScreeningRunRepository) DeleteFinishedBefore(ctx context.Context, cutoff time.Time) (int, error) {
+	ret := _mock.Called(ctx, cutoff)
 
 	if len(ret) == 0 {
 		panic("no return value specified for DeleteFinishedBefore")
@@ -1472,15 +1472,15 @@ func (_mock *MockSymbolScreeningRunRepository) DeleteFinishedBefore(executionCon
 	var r0 int
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, time.Time) (int, error)); ok {
-		return returnFunc(executionContext, cutoff)
+		return returnFunc(ctx, cutoff)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, time.Time) int); ok {
-		r0 = returnFunc(executionContext, cutoff)
+		r0 = returnFunc(ctx, cutoff)
 	} else {
 		r0 = ret.Get(0).(int)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, time.Time) error); ok {
-		r1 = returnFunc(executionContext, cutoff)
+		r1 = returnFunc(ctx, cutoff)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1493,13 +1493,13 @@ type MockSymbolScreeningRunRepository_DeleteFinishedBefore_Call struct {
 }
 
 // DeleteFinishedBefore is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - cutoff time.Time
-func (_e *MockSymbolScreeningRunRepository_Expecter) DeleteFinishedBefore(executionContext any, cutoff any) *MockSymbolScreeningRunRepository_DeleteFinishedBefore_Call {
-	return &MockSymbolScreeningRunRepository_DeleteFinishedBefore_Call{Call: _e.mock.On("DeleteFinishedBefore", executionContext, cutoff)}
+func (_e *MockSymbolScreeningRunRepository_Expecter) DeleteFinishedBefore(ctx any, cutoff any) *MockSymbolScreeningRunRepository_DeleteFinishedBefore_Call {
+	return &MockSymbolScreeningRunRepository_DeleteFinishedBefore_Call{Call: _e.mock.On("DeleteFinishedBefore", ctx, cutoff)}
 }
 
-func (_c *MockSymbolScreeningRunRepository_DeleteFinishedBefore_Call) Run(run func(executionContext context.Context, cutoff time.Time)) *MockSymbolScreeningRunRepository_DeleteFinishedBefore_Call {
+func (_c *MockSymbolScreeningRunRepository_DeleteFinishedBefore_Call) Run(run func(ctx context.Context, cutoff time.Time)) *MockSymbolScreeningRunRepository_DeleteFinishedBefore_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1522,14 +1522,14 @@ func (_c *MockSymbolScreeningRunRepository_DeleteFinishedBefore_Call) Return(n i
 	return _c
 }
 
-func (_c *MockSymbolScreeningRunRepository_DeleteFinishedBefore_Call) RunAndReturn(run func(executionContext context.Context, cutoff time.Time) (int, error)) *MockSymbolScreeningRunRepository_DeleteFinishedBefore_Call {
+func (_c *MockSymbolScreeningRunRepository_DeleteFinishedBefore_Call) RunAndReturn(run func(ctx context.Context, cutoff time.Time) (int, error)) *MockSymbolScreeningRunRepository_DeleteFinishedBefore_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // FailRunningOutside provides a mock function for the type MockSymbolScreeningRunRepository
-func (_mock *MockSymbolScreeningRunRepository) FailRunningOutside(executionContext context.Context, liveReplicaNames []string, reason string, finishedAt time.Time) ([]uint, error) {
-	ret := _mock.Called(executionContext, liveReplicaNames, reason, finishedAt)
+func (_mock *MockSymbolScreeningRunRepository) FailRunningOutside(ctx context.Context, liveReplicaNames []string, reason string, finishedAt time.Time) ([]uint, error) {
+	ret := _mock.Called(ctx, liveReplicaNames, reason, finishedAt)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FailRunningOutside")
@@ -1538,17 +1538,17 @@ func (_mock *MockSymbolScreeningRunRepository) FailRunningOutside(executionConte
 	var r0 []uint
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, []string, string, time.Time) ([]uint, error)); ok {
-		return returnFunc(executionContext, liveReplicaNames, reason, finishedAt)
+		return returnFunc(ctx, liveReplicaNames, reason, finishedAt)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, []string, string, time.Time) []uint); ok {
-		r0 = returnFunc(executionContext, liveReplicaNames, reason, finishedAt)
+		r0 = returnFunc(ctx, liveReplicaNames, reason, finishedAt)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]uint)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, []string, string, time.Time) error); ok {
-		r1 = returnFunc(executionContext, liveReplicaNames, reason, finishedAt)
+		r1 = returnFunc(ctx, liveReplicaNames, reason, finishedAt)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1561,15 +1561,15 @@ type MockSymbolScreeningRunRepository_FailRunningOutside_Call struct {
 }
 
 // FailRunningOutside is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - liveReplicaNames []string
 //   - reason string
 //   - finishedAt time.Time
-func (_e *MockSymbolScreeningRunRepository_Expecter) FailRunningOutside(executionContext any, liveReplicaNames any, reason any, finishedAt any) *MockSymbolScreeningRunRepository_FailRunningOutside_Call {
-	return &MockSymbolScreeningRunRepository_FailRunningOutside_Call{Call: _e.mock.On("FailRunningOutside", executionContext, liveReplicaNames, reason, finishedAt)}
+func (_e *MockSymbolScreeningRunRepository_Expecter) FailRunningOutside(ctx any, liveReplicaNames any, reason any, finishedAt any) *MockSymbolScreeningRunRepository_FailRunningOutside_Call {
+	return &MockSymbolScreeningRunRepository_FailRunningOutside_Call{Call: _e.mock.On("FailRunningOutside", ctx, liveReplicaNames, reason, finishedAt)}
 }
 
-func (_c *MockSymbolScreeningRunRepository_FailRunningOutside_Call) Run(run func(executionContext context.Context, liveReplicaNames []string, reason string, finishedAt time.Time)) *MockSymbolScreeningRunRepository_FailRunningOutside_Call {
+func (_c *MockSymbolScreeningRunRepository_FailRunningOutside_Call) Run(run func(ctx context.Context, liveReplicaNames []string, reason string, finishedAt time.Time)) *MockSymbolScreeningRunRepository_FailRunningOutside_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1602,14 +1602,14 @@ func (_c *MockSymbolScreeningRunRepository_FailRunningOutside_Call) Return(uints
 	return _c
 }
 
-func (_c *MockSymbolScreeningRunRepository_FailRunningOutside_Call) RunAndReturn(run func(executionContext context.Context, liveReplicaNames []string, reason string, finishedAt time.Time) ([]uint, error)) *MockSymbolScreeningRunRepository_FailRunningOutside_Call {
+func (_c *MockSymbolScreeningRunRepository_FailRunningOutside_Call) RunAndReturn(run func(ctx context.Context, liveReplicaNames []string, reason string, finishedAt time.Time) ([]uint, error)) *MockSymbolScreeningRunRepository_FailRunningOutside_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // FindByOwnerAndID provides a mock function for the type MockSymbolScreeningRunRepository
-func (_mock *MockSymbolScreeningRunRepository) FindByOwnerAndID(executionContext context.Context, ownerID uint, id uint) (SymbolScreeningRun, bool, error) {
-	ret := _mock.Called(executionContext, ownerID, id)
+func (_mock *MockSymbolScreeningRunRepository) FindByOwnerAndID(ctx context.Context, ownerID uint, id uint) (SymbolScreeningRun, bool, error) {
+	ret := _mock.Called(ctx, ownerID, id)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindByOwnerAndID")
@@ -1619,20 +1619,20 @@ func (_mock *MockSymbolScreeningRunRepository) FindByOwnerAndID(executionContext
 	var r1 bool
 	var r2 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, uint) (SymbolScreeningRun, bool, error)); ok {
-		return returnFunc(executionContext, ownerID, id)
+		return returnFunc(ctx, ownerID, id)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, uint) SymbolScreeningRun); ok {
-		r0 = returnFunc(executionContext, ownerID, id)
+		r0 = returnFunc(ctx, ownerID, id)
 	} else {
 		r0 = ret.Get(0).(SymbolScreeningRun)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint, uint) bool); ok {
-		r1 = returnFunc(executionContext, ownerID, id)
+		r1 = returnFunc(ctx, ownerID, id)
 	} else {
 		r1 = ret.Get(1).(bool)
 	}
 	if returnFunc, ok := ret.Get(2).(func(context.Context, uint, uint) error); ok {
-		r2 = returnFunc(executionContext, ownerID, id)
+		r2 = returnFunc(ctx, ownerID, id)
 	} else {
 		r2 = ret.Error(2)
 	}
@@ -1645,14 +1645,14 @@ type MockSymbolScreeningRunRepository_FindByOwnerAndID_Call struct {
 }
 
 // FindByOwnerAndID is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - ownerID uint
 //   - id uint
-func (_e *MockSymbolScreeningRunRepository_Expecter) FindByOwnerAndID(executionContext any, ownerID any, id any) *MockSymbolScreeningRunRepository_FindByOwnerAndID_Call {
-	return &MockSymbolScreeningRunRepository_FindByOwnerAndID_Call{Call: _e.mock.On("FindByOwnerAndID", executionContext, ownerID, id)}
+func (_e *MockSymbolScreeningRunRepository_Expecter) FindByOwnerAndID(ctx any, ownerID any, id any) *MockSymbolScreeningRunRepository_FindByOwnerAndID_Call {
+	return &MockSymbolScreeningRunRepository_FindByOwnerAndID_Call{Call: _e.mock.On("FindByOwnerAndID", ctx, ownerID, id)}
 }
 
-func (_c *MockSymbolScreeningRunRepository_FindByOwnerAndID_Call) Run(run func(executionContext context.Context, ownerID uint, id uint)) *MockSymbolScreeningRunRepository_FindByOwnerAndID_Call {
+func (_c *MockSymbolScreeningRunRepository_FindByOwnerAndID_Call) Run(run func(ctx context.Context, ownerID uint, id uint)) *MockSymbolScreeningRunRepository_FindByOwnerAndID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1680,14 +1680,14 @@ func (_c *MockSymbolScreeningRunRepository_FindByOwnerAndID_Call) Return(symbolS
 	return _c
 }
 
-func (_c *MockSymbolScreeningRunRepository_FindByOwnerAndID_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint, id uint) (SymbolScreeningRun, bool, error)) *MockSymbolScreeningRunRepository_FindByOwnerAndID_Call {
+func (_c *MockSymbolScreeningRunRepository_FindByOwnerAndID_Call) RunAndReturn(run func(ctx context.Context, ownerID uint, id uint) (SymbolScreeningRun, bool, error)) *MockSymbolScreeningRunRepository_FindByOwnerAndID_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListPageByOwner provides a mock function for the type MockSymbolScreeningRunRepository
-func (_mock *MockSymbolScreeningRunRepository) ListPageByOwner(executionContext context.Context, ownerID uint, query SymbolScreeningRunListQueryDto) ([]SymbolScreeningRun, int64, error) {
-	ret := _mock.Called(executionContext, ownerID, query)
+func (_mock *MockSymbolScreeningRunRepository) ListPageByOwner(ctx context.Context, ownerID uint, query SymbolScreeningRunListQueryDto) ([]SymbolScreeningRun, int64, error) {
+	ret := _mock.Called(ctx, ownerID, query)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListPageByOwner")
@@ -1697,22 +1697,22 @@ func (_mock *MockSymbolScreeningRunRepository) ListPageByOwner(executionContext 
 	var r1 int64
 	var r2 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, SymbolScreeningRunListQueryDto) ([]SymbolScreeningRun, int64, error)); ok {
-		return returnFunc(executionContext, ownerID, query)
+		return returnFunc(ctx, ownerID, query)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, SymbolScreeningRunListQueryDto) []SymbolScreeningRun); ok {
-		r0 = returnFunc(executionContext, ownerID, query)
+		r0 = returnFunc(ctx, ownerID, query)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]SymbolScreeningRun)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint, SymbolScreeningRunListQueryDto) int64); ok {
-		r1 = returnFunc(executionContext, ownerID, query)
+		r1 = returnFunc(ctx, ownerID, query)
 	} else {
 		r1 = ret.Get(1).(int64)
 	}
 	if returnFunc, ok := ret.Get(2).(func(context.Context, uint, SymbolScreeningRunListQueryDto) error); ok {
-		r2 = returnFunc(executionContext, ownerID, query)
+		r2 = returnFunc(ctx, ownerID, query)
 	} else {
 		r2 = ret.Error(2)
 	}
@@ -1725,14 +1725,14 @@ type MockSymbolScreeningRunRepository_ListPageByOwner_Call struct {
 }
 
 // ListPageByOwner is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - ownerID uint
 //   - query SymbolScreeningRunListQueryDto
-func (_e *MockSymbolScreeningRunRepository_Expecter) ListPageByOwner(executionContext any, ownerID any, query any) *MockSymbolScreeningRunRepository_ListPageByOwner_Call {
-	return &MockSymbolScreeningRunRepository_ListPageByOwner_Call{Call: _e.mock.On("ListPageByOwner", executionContext, ownerID, query)}
+func (_e *MockSymbolScreeningRunRepository_Expecter) ListPageByOwner(ctx any, ownerID any, query any) *MockSymbolScreeningRunRepository_ListPageByOwner_Call {
+	return &MockSymbolScreeningRunRepository_ListPageByOwner_Call{Call: _e.mock.On("ListPageByOwner", ctx, ownerID, query)}
 }
 
-func (_c *MockSymbolScreeningRunRepository_ListPageByOwner_Call) Run(run func(executionContext context.Context, ownerID uint, query SymbolScreeningRunListQueryDto)) *MockSymbolScreeningRunRepository_ListPageByOwner_Call {
+func (_c *MockSymbolScreeningRunRepository_ListPageByOwner_Call) Run(run func(ctx context.Context, ownerID uint, query SymbolScreeningRunListQueryDto)) *MockSymbolScreeningRunRepository_ListPageByOwner_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1760,14 +1760,14 @@ func (_c *MockSymbolScreeningRunRepository_ListPageByOwner_Call) Return(symbolSc
 	return _c
 }
 
-func (_c *MockSymbolScreeningRunRepository_ListPageByOwner_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint, query SymbolScreeningRunListQueryDto) ([]SymbolScreeningRun, int64, error)) *MockSymbolScreeningRunRepository_ListPageByOwner_Call {
+func (_c *MockSymbolScreeningRunRepository_ListPageByOwner_Call) RunAndReturn(run func(ctx context.Context, ownerID uint, query SymbolScreeningRunListQueryDto) ([]SymbolScreeningRun, int64, error)) *MockSymbolScreeningRunRepository_ListPageByOwner_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // LockOldestQueued provides a mock function for the type MockSymbolScreeningRunRepository
-func (_mock *MockSymbolScreeningRunRepository) LockOldestQueued(executionContext context.Context) (SymbolScreeningRun, bool, error) {
-	ret := _mock.Called(executionContext)
+func (_mock *MockSymbolScreeningRunRepository) LockOldestQueued(ctx context.Context) (SymbolScreeningRun, bool, error) {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for LockOldestQueued")
@@ -1777,20 +1777,20 @@ func (_mock *MockSymbolScreeningRunRepository) LockOldestQueued(executionContext
 	var r1 bool
 	var r2 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context) (SymbolScreeningRun, bool, error)); ok {
-		return returnFunc(executionContext)
+		return returnFunc(ctx)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context) SymbolScreeningRun); ok {
-		r0 = returnFunc(executionContext)
+		r0 = returnFunc(ctx)
 	} else {
 		r0 = ret.Get(0).(SymbolScreeningRun)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) bool); ok {
-		r1 = returnFunc(executionContext)
+		r1 = returnFunc(ctx)
 	} else {
 		r1 = ret.Get(1).(bool)
 	}
 	if returnFunc, ok := ret.Get(2).(func(context.Context) error); ok {
-		r2 = returnFunc(executionContext)
+		r2 = returnFunc(ctx)
 	} else {
 		r2 = ret.Error(2)
 	}
@@ -1803,12 +1803,12 @@ type MockSymbolScreeningRunRepository_LockOldestQueued_Call struct {
 }
 
 // LockOldestQueued is a helper method to define mock.On call
-//   - executionContext context.Context
-func (_e *MockSymbolScreeningRunRepository_Expecter) LockOldestQueued(executionContext any) *MockSymbolScreeningRunRepository_LockOldestQueued_Call {
-	return &MockSymbolScreeningRunRepository_LockOldestQueued_Call{Call: _e.mock.On("LockOldestQueued", executionContext)}
+//   - ctx context.Context
+func (_e *MockSymbolScreeningRunRepository_Expecter) LockOldestQueued(ctx any) *MockSymbolScreeningRunRepository_LockOldestQueued_Call {
+	return &MockSymbolScreeningRunRepository_LockOldestQueued_Call{Call: _e.mock.On("LockOldestQueued", ctx)}
 }
 
-func (_c *MockSymbolScreeningRunRepository_LockOldestQueued_Call) Run(run func(executionContext context.Context)) *MockSymbolScreeningRunRepository_LockOldestQueued_Call {
+func (_c *MockSymbolScreeningRunRepository_LockOldestQueued_Call) Run(run func(ctx context.Context)) *MockSymbolScreeningRunRepository_LockOldestQueued_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1826,14 +1826,14 @@ func (_c *MockSymbolScreeningRunRepository_LockOldestQueued_Call) Return(symbolS
 	return _c
 }
 
-func (_c *MockSymbolScreeningRunRepository_LockOldestQueued_Call) RunAndReturn(run func(executionContext context.Context) (SymbolScreeningRun, bool, error)) *MockSymbolScreeningRunRepository_LockOldestQueued_Call {
+func (_c *MockSymbolScreeningRunRepository_LockOldestQueued_Call) RunAndReturn(run func(ctx context.Context) (SymbolScreeningRun, bool, error)) *MockSymbolScreeningRunRepository_LockOldestQueued_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Save provides a mock function for the type MockSymbolScreeningRunRepository
-func (_mock *MockSymbolScreeningRunRepository) Save(executionContext context.Context, run SymbolScreeningRun) (SymbolScreeningRun, error) {
-	ret := _mock.Called(executionContext, run)
+func (_mock *MockSymbolScreeningRunRepository) Save(ctx context.Context, run SymbolScreeningRun) (SymbolScreeningRun, error) {
+	ret := _mock.Called(ctx, run)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Save")
@@ -1842,15 +1842,15 @@ func (_mock *MockSymbolScreeningRunRepository) Save(executionContext context.Con
 	var r0 SymbolScreeningRun
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, SymbolScreeningRun) (SymbolScreeningRun, error)); ok {
-		return returnFunc(executionContext, run)
+		return returnFunc(ctx, run)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, SymbolScreeningRun) SymbolScreeningRun); ok {
-		r0 = returnFunc(executionContext, run)
+		r0 = returnFunc(ctx, run)
 	} else {
 		r0 = ret.Get(0).(SymbolScreeningRun)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, SymbolScreeningRun) error); ok {
-		r1 = returnFunc(executionContext, run)
+		r1 = returnFunc(ctx, run)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1863,13 +1863,13 @@ type MockSymbolScreeningRunRepository_Save_Call struct {
 }
 
 // Save is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - run SymbolScreeningRun
-func (_e *MockSymbolScreeningRunRepository_Expecter) Save(executionContext any, run any) *MockSymbolScreeningRunRepository_Save_Call {
-	return &MockSymbolScreeningRunRepository_Save_Call{Call: _e.mock.On("Save", executionContext, run)}
+func (_e *MockSymbolScreeningRunRepository_Expecter) Save(ctx any, run any) *MockSymbolScreeningRunRepository_Save_Call {
+	return &MockSymbolScreeningRunRepository_Save_Call{Call: _e.mock.On("Save", ctx, run)}
 }
 
-func (_c *MockSymbolScreeningRunRepository_Save_Call) Run(run func(executionContext context.Context, run SymbolScreeningRun)) *MockSymbolScreeningRunRepository_Save_Call {
+func (_c *MockSymbolScreeningRunRepository_Save_Call) Run(run func(ctx context.Context, run SymbolScreeningRun)) *MockSymbolScreeningRunRepository_Save_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1892,14 +1892,14 @@ func (_c *MockSymbolScreeningRunRepository_Save_Call) Return(symbolScreeningRun 
 	return _c
 }
 
-func (_c *MockSymbolScreeningRunRepository_Save_Call) RunAndReturn(run func(executionContext context.Context, run SymbolScreeningRun) (SymbolScreeningRun, error)) *MockSymbolScreeningRunRepository_Save_Call {
+func (_c *MockSymbolScreeningRunRepository_Save_Call) RunAndReturn(run func(ctx context.Context, run SymbolScreeningRun) (SymbolScreeningRun, error)) *MockSymbolScreeningRunRepository_Save_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SaveClaim provides a mock function for the type MockSymbolScreeningRunRepository
-func (_mock *MockSymbolScreeningRunRepository) SaveClaim(executionContext context.Context, run SymbolScreeningRun) error {
-	ret := _mock.Called(executionContext, run)
+func (_mock *MockSymbolScreeningRunRepository) SaveClaim(ctx context.Context, run SymbolScreeningRun) error {
+	ret := _mock.Called(ctx, run)
 
 	if len(ret) == 0 {
 		panic("no return value specified for SaveClaim")
@@ -1907,7 +1907,7 @@ func (_mock *MockSymbolScreeningRunRepository) SaveClaim(executionContext contex
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, SymbolScreeningRun) error); ok {
-		r0 = returnFunc(executionContext, run)
+		r0 = returnFunc(ctx, run)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -1920,13 +1920,13 @@ type MockSymbolScreeningRunRepository_SaveClaim_Call struct {
 }
 
 // SaveClaim is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - run SymbolScreeningRun
-func (_e *MockSymbolScreeningRunRepository_Expecter) SaveClaim(executionContext any, run any) *MockSymbolScreeningRunRepository_SaveClaim_Call {
-	return &MockSymbolScreeningRunRepository_SaveClaim_Call{Call: _e.mock.On("SaveClaim", executionContext, run)}
+func (_e *MockSymbolScreeningRunRepository_Expecter) SaveClaim(ctx any, run any) *MockSymbolScreeningRunRepository_SaveClaim_Call {
+	return &MockSymbolScreeningRunRepository_SaveClaim_Call{Call: _e.mock.On("SaveClaim", ctx, run)}
 }
 
-func (_c *MockSymbolScreeningRunRepository_SaveClaim_Call) Run(run func(executionContext context.Context, run SymbolScreeningRun)) *MockSymbolScreeningRunRepository_SaveClaim_Call {
+func (_c *MockSymbolScreeningRunRepository_SaveClaim_Call) Run(run func(ctx context.Context, run SymbolScreeningRun)) *MockSymbolScreeningRunRepository_SaveClaim_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1949,14 +1949,14 @@ func (_c *MockSymbolScreeningRunRepository_SaveClaim_Call) Return(err error) *Mo
 	return _c
 }
 
-func (_c *MockSymbolScreeningRunRepository_SaveClaim_Call) RunAndReturn(run func(executionContext context.Context, run SymbolScreeningRun) error) *MockSymbolScreeningRunRepository_SaveClaim_Call {
+func (_c *MockSymbolScreeningRunRepository_SaveClaim_Call) RunAndReturn(run func(ctx context.Context, run SymbolScreeningRun) error) *MockSymbolScreeningRunRepository_SaveClaim_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // UpdateIfRunning provides a mock function for the type MockSymbolScreeningRunRepository
-func (_mock *MockSymbolScreeningRunRepository) UpdateIfRunning(executionContext context.Context, run SymbolScreeningRun) (bool, error) {
-	ret := _mock.Called(executionContext, run)
+func (_mock *MockSymbolScreeningRunRepository) UpdateIfRunning(ctx context.Context, run SymbolScreeningRun) (bool, error) {
+	ret := _mock.Called(ctx, run)
 
 	if len(ret) == 0 {
 		panic("no return value specified for UpdateIfRunning")
@@ -1965,15 +1965,15 @@ func (_mock *MockSymbolScreeningRunRepository) UpdateIfRunning(executionContext 
 	var r0 bool
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, SymbolScreeningRun) (bool, error)); ok {
-		return returnFunc(executionContext, run)
+		return returnFunc(ctx, run)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, SymbolScreeningRun) bool); ok {
-		r0 = returnFunc(executionContext, run)
+		r0 = returnFunc(ctx, run)
 	} else {
 		r0 = ret.Get(0).(bool)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, SymbolScreeningRun) error); ok {
-		r1 = returnFunc(executionContext, run)
+		r1 = returnFunc(ctx, run)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1986,13 +1986,13 @@ type MockSymbolScreeningRunRepository_UpdateIfRunning_Call struct {
 }
 
 // UpdateIfRunning is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - run SymbolScreeningRun
-func (_e *MockSymbolScreeningRunRepository_Expecter) UpdateIfRunning(executionContext any, run any) *MockSymbolScreeningRunRepository_UpdateIfRunning_Call {
-	return &MockSymbolScreeningRunRepository_UpdateIfRunning_Call{Call: _e.mock.On("UpdateIfRunning", executionContext, run)}
+func (_e *MockSymbolScreeningRunRepository_Expecter) UpdateIfRunning(ctx any, run any) *MockSymbolScreeningRunRepository_UpdateIfRunning_Call {
+	return &MockSymbolScreeningRunRepository_UpdateIfRunning_Call{Call: _e.mock.On("UpdateIfRunning", ctx, run)}
 }
 
-func (_c *MockSymbolScreeningRunRepository_UpdateIfRunning_Call) Run(run func(executionContext context.Context, run SymbolScreeningRun)) *MockSymbolScreeningRunRepository_UpdateIfRunning_Call {
+func (_c *MockSymbolScreeningRunRepository_UpdateIfRunning_Call) Run(run func(ctx context.Context, run SymbolScreeningRun)) *MockSymbolScreeningRunRepository_UpdateIfRunning_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -2015,7 +2015,7 @@ func (_c *MockSymbolScreeningRunRepository_UpdateIfRunning_Call) Return(b bool, 
 	return _c
 }
 
-func (_c *MockSymbolScreeningRunRepository_UpdateIfRunning_Call) RunAndReturn(run func(executionContext context.Context, run SymbolScreeningRun) (bool, error)) *MockSymbolScreeningRunRepository_UpdateIfRunning_Call {
+func (_c *MockSymbolScreeningRunRepository_UpdateIfRunning_Call) RunAndReturn(run func(ctx context.Context, run SymbolScreeningRun) (bool, error)) *MockSymbolScreeningRunRepository_UpdateIfRunning_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -2057,7 +2057,7 @@ func (_m *MockTransactionRepository) EXPECT() *MockTransactionRepository_Expecte
 }
 
 // Atomically provides a mock function for the type MockTransactionRepository
-func (_mock *MockTransactionRepository) Atomically(executionContext context.Context, work func(transactionContext context.Context) error) error {
+func (_mock *MockTransactionRepository) Atomically(executionContext context.Context, work func(ctx context.Context) error) error {
 	ret := _mock.Called(executionContext, work)
 
 	if len(ret) == 0 {
@@ -2065,7 +2065,7 @@ func (_mock *MockTransactionRepository) Atomically(executionContext context.Cont
 	}
 
 	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, func(transactionContext context.Context) error) error); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, func(ctx context.Context) error) error); ok {
 		r0 = returnFunc(executionContext, work)
 	} else {
 		r0 = ret.Error(0)
@@ -2080,20 +2080,20 @@ type MockTransactionRepository_Atomically_Call struct {
 
 // Atomically is a helper method to define mock.On call
 //   - executionContext context.Context
-//   - work func(transactionContext context.Context) error
+//   - work func(ctx context.Context) error
 func (_e *MockTransactionRepository_Expecter) Atomically(executionContext any, work any) *MockTransactionRepository_Atomically_Call {
 	return &MockTransactionRepository_Atomically_Call{Call: _e.mock.On("Atomically", executionContext, work)}
 }
 
-func (_c *MockTransactionRepository_Atomically_Call) Run(run func(executionContext context.Context, work func(transactionContext context.Context) error)) *MockTransactionRepository_Atomically_Call {
+func (_c *MockTransactionRepository_Atomically_Call) Run(run func(executionContext context.Context, work func(ctx context.Context) error)) *MockTransactionRepository_Atomically_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 func(transactionContext context.Context) error
+		var arg1 func(ctx context.Context) error
 		if args[1] != nil {
-			arg1 = args[1].(func(transactionContext context.Context) error)
+			arg1 = args[1].(func(ctx context.Context) error)
 		}
 		run(
 			arg0,
@@ -2108,7 +2108,7 @@ func (_c *MockTransactionRepository_Atomically_Call) Return(err error) *MockTran
 	return _c
 }
 
-func (_c *MockTransactionRepository_Atomically_Call) RunAndReturn(run func(executionContext context.Context, work func(transactionContext context.Context) error) error) *MockTransactionRepository_Atomically_Call {
+func (_c *MockTransactionRepository_Atomically_Call) RunAndReturn(run func(executionContext context.Context, work func(ctx context.Context) error) error) *MockTransactionRepository_Atomically_Call {
 	_c.Call.Return(run)
 	return _c
 }

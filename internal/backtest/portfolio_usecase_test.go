@@ -67,10 +67,10 @@ func newPortfolioUseCase(
 	indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(
-			executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
+			ctx context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
 			kCandles []kcandle.KCandleVo, _ strategyscript.StrategyScriptParametersDomain, progress indicator.IReplayProgressSink,
 		) ([]map[string]indicator.IndicatorValueVo, error) {
-			return replay(executionContext, kCandles, progress)
+			return replay(ctx, kCandles, progress)
 		}).Maybe()
 	backtestUseCase := NewBacktestUseCase(
 		kCandleRepository, indicatorScriptProxy, now, symbolRepository, portfolioMarketCatalog(), 1000, 0)
@@ -80,14 +80,14 @@ func newPortfolioUseCase(
 
 // buyingAndHolding reports every bar to the sink, so progress can be followed.
 func buyingAndHolding(
-	executionContext context.Context, kCandles []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
+	ctx context.Context, kCandles []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
 ) ([]map[string]indicator.IndicatorValueVo, error) {
 	if progress != nil {
 		progress.ReplayAdvanced(len(kCandles), len(kCandles))
 	}
 
 	return buyingFirstThenHolding(
-		executionContext, "", strategyscript.IndicatorResultTypeDomain{}, kCandles, strategyscript.StrategyScriptParametersDomain{}, nil)
+		ctx, "", strategyscript.IndicatorResultTypeDomain{}, kCandles, strategyscript.StrategyScriptParametersDomain{}, nil)
 }
 
 func portfolioOver(symbols ...string) *BacktestPortfolioDto {
@@ -203,13 +203,13 @@ func TestPortfolioGivesUpWhenOneSymbolCannotBeReplayed(t *testing.T) {
 func TestOneAllowanceBoundsTheWholePortfolio(t *testing.T) {
 	replayedSymbols := make([]string, 0)
 	portfolioUseCase := newPortfolioUseCase(t, portfolioCloses, portfolioSymbolReader(t, nil, nil),
-		func(executionContext context.Context, kCandles []kcandle.KCandleVo, _ indicator.IReplayProgressSink) ([]map[string]indicator.IndicatorValueVo, error) {
+		func(ctx context.Context, kCandles []kcandle.KCandleVo, _ indicator.IReplayProgressSink) ([]map[string]indicator.IndicatorValueVo, error) {
 			replayedSymbols = append(replayedSymbols, kCandles[0].Symbol)
 			if kCandles[0].Symbol == "2330" {
-				<-executionContext.Done()
+				<-ctx.Done()
 				return nil, errors.New("stopped")
 			}
-			return buyingAndHolding(executionContext, kCandles, nil)
+			return buyingAndHolding(ctx, kCandles, nil)
 		})
 
 	_, portfolioError := portfolioUseCase.Run(t.Context(), BacktestPortfolioRequestDto{
@@ -276,8 +276,8 @@ func portfolioRunWrites(
 	now := func() time.Time { return backtestRunUseCaseNow }
 	transactionRepository := NewMockTransactionRepository(t)
 	transactionRepository.EXPECT().Atomically(mock.Anything, mock.Anything).
-		RunAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
-			return work(executionContext)
+		RunAndReturn(func(ctx context.Context, work func(context.Context) error) error {
+			return work(ctx)
 		}).Maybe()
 	queued := claimedBacktestRun(BacktestRunSpotScript, request, BacktestRunQueued)
 	runRepository := NewMockBacktestRunRepository(t)
@@ -335,14 +335,14 @@ func TestAPortfolioIsOneRun(t *testing.T) {
 func TestAShorterSymbolStillWritesItsProgress(t *testing.T) {
 	barCounts := map[float64]int{100: 1000, 200: 400}
 	reportingEveryBar := func(
-		executionContext context.Context, kCandles []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
+		ctx context.Context, kCandles []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
 	) ([]map[string]indicator.IndicatorValueVo, error) {
 		barCount := barCounts[kCandles[0].Close]
 		for completed := 1; completed <= barCount; completed++ {
 			progress.ReplayAdvanced(completed, barCount)
 		}
 
-		return buyingAndHolding(executionContext, kCandles, nil)
+		return buyingAndHolding(ctx, kCandles, nil)
 	}
 
 	writes, _ := portfolioRunWrites(t, scriptPortfolioRun("0050", "2330"),
@@ -368,8 +368,8 @@ func TestAPortfolioThatCannotFinishLeavesItsReasonAndNoReport(t *testing.T) {
 	}{
 		{"one symbol has no candles", map[string][]int64{"0050": {100, 100}, "2330": {100, 100}}, time.Minute, buyingAndHolding, "2454"},
 		{"running past the time allowance", portfolioCloses, 20 * time.Millisecond,
-			func(executionContext context.Context, _ []kcandle.KCandleVo, _ indicator.IReplayProgressSink) ([]map[string]indicator.IndicatorValueVo, error) {
-				<-executionContext.Done()
+			func(ctx context.Context, _ []kcandle.KCandleVo, _ indicator.IReplayProgressSink) ([]map[string]indicator.IndicatorValueVo, error) {
+				<-ctx.Done()
 				return nil, errors.New("stopped")
 			}, "超過時間上限"},
 	}

@@ -28,7 +28,7 @@ var backtestRunUseCaseNow = contractBacktestUseCaseStart.Add(24 * time.Hour)
 
 // scriptReplay stands in for the script proxy: given the replay's context and progress sink, it answers per-bar values.
 type scriptReplay func(
-	executionContext context.Context, kCandles []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
+	ctx context.Context, kCandles []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
 ) ([]map[string]indicator.IndicatorValueVo, error)
 
 // String names the runner by its run. A mock prints every argument it is called with; without this it would read the
@@ -103,15 +103,15 @@ func newBacktestRunUseCaseReading(
 	indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(
-			executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
+			ctx context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
 			kCandles []kcandle.KCandleVo, _ strategyscript.StrategyScriptParametersDomain, progress indicator.IReplayProgressSink,
 		) ([]map[string]indicator.IndicatorValueVo, error) {
-			return replay(executionContext, kCandles, progress)
+			return replay(ctx, kCandles, progress)
 		}).Maybe()
 	transactionRepository := NewMockTransactionRepository(t)
 	transactionRepository.EXPECT().Atomically(mock.Anything, mock.Anything).
-		RunAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
-			return work(executionContext)
+		RunAndReturn(func(ctx context.Context, work func(context.Context) error) error {
+			return work(ctx)
 		}).Maybe()
 
 	fixture := &backtestRunUseCaseUnderTest{
@@ -231,11 +231,11 @@ func buyingThenSelling(
 
 // waitingForTheEnd blocks like a long replay until its context ends, saying it has started first.
 func waitingForTheEnd(started chan<- struct{}) scriptReplay {
-	return func(executionContext context.Context, _ []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
+	return func(ctx context.Context, _ []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
 	) ([]map[string]indicator.IndicatorValueVo, error) {
 		progress.ReplayAdvanced(1, 3)
 		close(started)
-		<-executionContext.Done()
+		<-ctx.Done()
 
 		return nil, errors.New("算式已中止，因為發動它的請求已經結束")
 	}
@@ -327,8 +327,8 @@ func TestBacktestRunnerEndsAFailureWithItsReason(t *testing.T) {
 		},
 		{
 			name: "running past the time allowance", timeAllowance: 20 * time.Millisecond, kind: BacktestRunSpotScript,
-			replay: func(executionContext context.Context, _ []kcandle.KCandleVo, _ indicator.IReplayProgressSink) ([]map[string]indicator.IndicatorValueVo, error) {
-				<-executionContext.Done()
+			replay: func(ctx context.Context, _ []kcandle.KCandleVo, _ indicator.IReplayProgressSink) ([]map[string]indicator.IndicatorValueVo, error) {
+				<-ctx.Done()
 				return nil, errors.New("stopped")
 			},
 			expectedReason: "超過時間上限",
@@ -336,8 +336,8 @@ func TestBacktestRunnerEndsAFailureWithItsReason(t *testing.T) {
 		{
 			name: "waiting the whole allowance for a compartment", timeAllowance: 20 * time.Millisecond,
 			kind: BacktestRunSpotScript,
-			replay: func(executionContext context.Context, _ []kcandle.KCandleVo, _ indicator.IReplayProgressSink) ([]map[string]indicator.IndicatorValueVo, error) {
-				<-executionContext.Done()
+			replay: func(ctx context.Context, _ []kcandle.KCandleVo, _ indicator.IReplayProgressSink) ([]map[string]indicator.IndicatorValueVo, error) {
+				<-ctx.Done()
 				return nil, fmt.Errorf("%w: 算式隔間目前全數忙碌中，請稍後再試", indicator.ErrIndicatorScriptCompartmentsBusy)
 			},
 			expectedReason: "超過時間上限",
@@ -509,7 +509,7 @@ func TestBacktestRunnerFailsAStretchWithNoCandlesInTheRefusalsOwnWords(t *testin
 
 // progressStillArriving returns once its context ends while a second goroutine, like the proxy's reader, keeps reporting bars.
 func progressStillArriving(t *testing.T) scriptReplay {
-	return func(executionContext context.Context, _ []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
+	return func(ctx context.Context, _ []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
 	) ([]map[string]indicator.IndicatorValueVo, error) {
 		stopReporting := make(chan struct{})
 		reportingStopped := make(chan struct{})
@@ -528,7 +528,7 @@ func progressStillArriving(t *testing.T) scriptReplay {
 			close(stopReporting)
 			<-reportingStopped
 		})
-		<-executionContext.Done()
+		<-ctx.Done()
 
 		return nil, errors.New("算式已中止，因為發動它的請求已經結束")
 	}
@@ -593,9 +593,9 @@ func TestBacktestRunnerEndsConsistentlyWhileProgressIsStillArriving(t *testing.T
 }
 
 // blockedBeforeAnyProgress waits like a replay stuck for a compartment or on the candle read, reporting nothing.
-func blockedBeforeAnyProgress(executionContext context.Context, _ []kcandle.KCandleVo, _ indicator.IReplayProgressSink,
+func blockedBeforeAnyProgress(ctx context.Context, _ []kcandle.KCandleVo, _ indicator.IReplayProgressSink,
 ) ([]map[string]indicator.IndicatorValueVo, error) {
-	<-executionContext.Done()
+	<-ctx.Done()
 
 	return nil, errors.New("算式已中止，因為發動它的請求已經結束")
 }
@@ -643,10 +643,10 @@ func TestBacktestRunnerStopsPromptlyOnceItsRunIsCancelled(t *testing.T) {
 
 func TestBacktestRunnerKeepsReplayingWhileItsRunIsStillRunningHere(t *testing.T) {
 	fixture := newBacktestRunUseCaseCheckingStatusEvery(t, 5*time.Millisecond, time.Minute, 100,
-		func(executionContext context.Context, kCandles []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
+		func(ctx context.Context, kCandles []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
 		) ([]map[string]indicator.IndicatorValueVo, error) {
 			time.Sleep(50 * time.Millisecond)
-			return buyingThenSelling(executionContext, kCandles, progress)
+			return buyingThenSelling(ctx, kCandles, progress)
 		})
 	fixture.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, uint(1), claimedBacktestRunID).
 		Return(claimedBacktestRun(BacktestRunSpotScript, spotScriptRun(), BacktestRunRunning), true, nil).Maybe()
@@ -697,22 +697,22 @@ func newBacktestRunWorkersUnderTest(t *testing.T, workerCount int) backtestRunWo
 	indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(
-			executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
+			ctx context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
 			_ []kcandle.KCandleVo, _ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
 		) ([]map[string]indicator.IndicatorValueVo, error) {
 			select {
 			case <-finishOne:
 				return nil, errors.New("算式執行失敗")
-			case <-executionContext.Done():
-				return nil, executionContext.Err()
+			case <-ctx.Done():
+				return nil, ctx.Err()
 			}
 		}).Maybe()
 	runRepository := NewMockBacktestRunRepository(t)
 	runRepository.EXPECT().UpdateIfRunning(mock.Anything, mock.Anything).Return(true, nil).Maybe()
 	transactionRepository := NewMockTransactionRepository(t)
 	transactionRepository.EXPECT().Atomically(mock.Anything, mock.Anything).
-		RunAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
-			return work(executionContext)
+		RunAndReturn(func(ctx context.Context, work func(context.Context) error) error {
+			return work(ctx)
 		}).Maybe()
 	backtestUseCase := NewBacktestUseCase(kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestQueryMaxResults, 0)
 
@@ -832,8 +832,8 @@ func newQueueingBacktestRunUseCase(
 	t.Helper()
 	transactionRepository := NewMockTransactionRepository(t)
 	transactionRepository.EXPECT().Atomically(mock.Anything, mock.Anything).
-		RunAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
-			return work(executionContext)
+		RunAndReturn(func(ctx context.Context, work func(context.Context) error) error {
+			return work(ctx)
 		}).Maybe()
 	now := func() time.Time { return backtestNow }
 	parameterSweepUseCase := NewBacktestParameterSweepUseCase(

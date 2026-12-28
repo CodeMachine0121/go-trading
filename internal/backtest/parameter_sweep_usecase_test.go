@@ -377,7 +377,7 @@ func TestSubmitTradingStrategyBacktestWithAParameterSweep(t *testing.T) {
 
 // sweptScriptReplay stands in for the script proxy, seeing the threshold the cell sets.
 type sweptScriptReplay func(
-	executionContext context.Context, threshold float64, kCandles []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
+	ctx context.Context, threshold float64, kCandles []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
 ) ([]map[string]indicator.IndicatorValueVo, error)
 
 type parameterSweepUseCaseUnderTest struct {
@@ -407,11 +407,11 @@ func newParameterSweepUseCaseUnderTest(
 	indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(
-			executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
+			ctx context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
 			kCandles []kcandle.KCandleVo, parameters strategyscript.StrategyScriptParametersDomain, progress indicator.IReplayProgressSink,
 		) ([]map[string]indicator.IndicatorValueVo, error) {
 			threshold, _ := parameters.NumberOf("門檻")
-			return replay(executionContext, threshold, kCandles, progress)
+			return replay(ctx, threshold, kCandles, progress)
 		}).Maybe()
 
 	backtestUseCase := NewBacktestUseCase(kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0)
@@ -634,7 +634,7 @@ func TestParameterSweepUseCaseRefusesASweepItCannotRead(t *testing.T) {
 func TestParameterSweepUseCaseReplaysOneCellAtATime(t *testing.T) {
 	replaying, mostAtOnce := atomic.Int32{}, atomic.Int32{}
 	fixture := newParameterSweepUseCaseUnderTest(t, func(
-		executionContext context.Context, threshold float64, kCandles []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
+		ctx context.Context, threshold float64, kCandles []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
 	) ([]map[string]indicator.IndicatorValueVo, error) {
 		now := replaying.Add(1)
 		defer replaying.Add(-1)
@@ -642,7 +642,7 @@ func TestParameterSweepUseCaseReplaysOneCellAtATime(t *testing.T) {
 			mostAtOnce.Store(now)
 		}
 		time.Sleep(5 * time.Millisecond)
-		return sellingAfterThreshold(executionContext, threshold, kCandles, progress)
+		return sellingAfterThreshold(ctx, threshold, kCandles, progress)
 	}, func(contractBacktestUseCaseMocks) {})
 	requestDto := sweptSpotScript()
 
@@ -686,9 +686,9 @@ func TestParameterSweepUseCaseReportsProgressAsAShareOfEveryCell(t *testing.T) {
 
 func TestParameterSweepUseCaseEndsWithNoMatrixWhenStopped(t *testing.T) {
 	blockedUntilTheEnd := func(
-		executionContext context.Context, _ float64, _ []kcandle.KCandleVo, _ indicator.IReplayProgressSink,
+		ctx context.Context, _ float64, _ []kcandle.KCandleVo, _ indicator.IReplayProgressSink,
 	) ([]map[string]indicator.IndicatorValueVo, error) {
-		<-executionContext.Done()
+		<-ctx.Done()
 		return nil, errors.New("算式已中止")
 	}
 
@@ -709,10 +709,10 @@ func TestParameterSweepUseCaseEndsWithNoMatrixWhenStopped(t *testing.T) {
 	t.Run("a cancel", func(t *testing.T) {
 		fixture := newParameterSweepUseCaseUnderTest(t, blockedUntilTheEnd, func(contractBacktestUseCaseMocks) {})
 		requestDto := sweptSpotScript()
-		executionContext, cancel := context.WithCancel(t.Context())
+		ctx, cancel := context.WithCancel(t.Context())
 		time.AfterFunc(20*time.Millisecond, cancel)
 
-		resultDto, err := fixture.sweepUseCase.Run(executionContext, ParameterSweepRequestDto{
+		resultDto, err := fixture.sweepUseCase.Run(ctx, ParameterSweepRequestDto{
 			Kind: "spotScript", Request: BacktestRunRequestDto{SpotScript: &requestDto},
 			Sweep:         ParameterSweepDto{Axes: []ParameterSweepAxisDto{sweepAxisListing("stopLossPercentage", "", 1, 2)}},
 			TimeAllowance: time.Minute,
@@ -914,10 +914,10 @@ func TestBacktestRunnerStoresNoMatrixForACancelledSweep(t *testing.T) {
 
 func TestBacktestRunnerGivesASweepItsOwnAllowanceRatherThanASingleRuns(t *testing.T) {
 	fixture := newBacktestRunUseCaseAllowing(t, time.Minute, 30*time.Millisecond, time.Minute, 1,
-		func(executionContext context.Context, kCandles []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
+		func(ctx context.Context, kCandles []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
 		) ([]map[string]indicator.IndicatorValueVo, error) {
 			time.Sleep(40 * time.Millisecond)
-			return buyingThenSelling(executionContext, kCandles, progress)
+			return buyingThenSelling(ctx, kCandles, progress)
 		})
 	fixture.queueHolds(BacktestRunSpotScript, sweptSpotScriptRun(50, 60))
 	fixture.resultRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(nil).Once()
@@ -940,13 +940,13 @@ func TestBacktestRunnerCompletesASweepWhoseCellsFail(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			replayed := atomic.Int32{}
 			fixture := newBacktestRunUseCaseUnderTest(t, time.Minute, 1, func(
-				executionContext context.Context, kCandles []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
+				ctx context.Context, kCandles []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
 			) ([]map[string]indicator.IndicatorValueVo, error) {
 				stopLoss := []string{"50", "60"}[replayed.Add(1)-1]
 				if testCase.failingStopLoss[stopLoss] {
 					return nil, errors.New("腳本在第 2 根 K 線出錯")
 				}
-				return buyingThenSelling(executionContext, kCandles, progress)
+				return buyingThenSelling(ctx, kCandles, progress)
 			})
 			fixture.queueHolds(BacktestRunSpotScript, sweptSpotScriptRun(50, 60))
 			stored := BacktestRunResult{}

@@ -384,10 +384,10 @@ func TestTradingStrategyBacktestForTheAssistantRunsUnderTheOnDemandAllowance(t *
 	fixture.indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, nil).
 		RunAndReturn(func(
-			executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
+			ctx context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
 			_ []kcandle.KCandleVo, _ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
 		) ([]map[string]indicator.IndicatorValueVo, error) {
-			deadline, hasDeadline := executionContext.Deadline()
+			deadline, hasDeadline := ctx.Deadline()
 			assert.True(t, hasDeadline)
 			assert.WithinDuration(t, calledAt.Add(time.Minute), deadline, 5*time.Second)
 			return indicatortest.SignalsSaying(position.SignalHold, position.SignalHold), nil
@@ -538,8 +538,8 @@ func TestTradingStrategyBacktestUseCaseRefusesToReplaySomeoneElsesScript(t *test
 		strategyscripttest.OwnedByViewerExceptSomeoneElses(t, backtestViewerID)
 	withPublication := strategyscript.NewMockStrategyScriptRepository(t)
 	withPublication.EXPECT().FindByID(mock.Anything, mock.Anything).
-		RunAndReturn(func(executionContext context.Context, id uint) (strategyscript.StrategyScript, error) {
-			found, findError := strategyScriptRepository.FindByID(executionContext, id)
+		RunAndReturn(func(ctx context.Context, id uint) (strategyscript.StrategyScript, error) {
+			found, findError := strategyScriptRepository.FindByID(ctx, id)
 			if id == strategyscripttest.SomeoneElsesID {
 				found.Publication = &strategyscript.PublishedStrategyScript{StrategyScriptID: id}
 			}

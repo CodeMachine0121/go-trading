@@ -35,8 +35,8 @@ func newScreeningRouterUnderTest(t *testing.T) screeningRouterUnderTest {
 	now := func() time.Time { return time.Date(2026, 10, 19, 10, 0, 0, 0, time.UTC) }
 	transactionRepository := NewMockTransactionRepository(t)
 	transactionRepository.EXPECT().Atomically(mock.Anything, mock.Anything).
-		RunAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
-			return work(executionContext)
+		RunAndReturn(func(ctx context.Context, work func(context.Context) error) error {
+			return work(ctx)
 		}).Maybe()
 	underTest := screeningRouterUnderTest{
 		profileRepository:  NewMockSymbolScreeningProfileRepository(t),

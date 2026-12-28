@@ -49,7 +49,7 @@ func NewContractIndicatorCalculationUseCase(
 
 // Calculate runs the script over the requested number of finished contract bars, reading stored summaries where they exist and the funding and positioning it needs at once; nothing is fetched to fill gaps, except order flow, which is never stored.
 func (u *ContractIndicatorCalculationUseCase) Calculate(
-	executionContext context.Context, requestDto IndicatorCalculationRequestDto,
+	ctx context.Context, requestDto IndicatorCalculationRequestDto,
 ) (IndicatorCalculationResultDto, error) {
 	now := u.now()
 	calculationDomain, validationError := NewIndicatorCalculationDomain(
@@ -63,7 +63,7 @@ func (u *ContractIndicatorCalculationUseCase) Calculate(
 	}
 
 	sourceContractKCandles, findCandlesError := u.summarizedSeriesReader.
-		ReadLatestBuckets(executionContext, calculationDomain.SourceReach(), now)
+		ReadLatestBuckets(ctx, calculationDomain.SourceReach(), now)
 	if findCandlesError != nil {
 		return IndicatorCalculationResultDto{}, findCandlesError
 	}
@@ -74,7 +74,7 @@ func (u *ContractIndicatorCalculationUseCase) Calculate(
 	}
 
 	settlements, statistics, readingError := u.alignmentRecordReader.read(
-		executionContext, alignmentDomain)
+		ctx, alignmentDomain)
 	if readingError != nil {
 		return IndicatorCalculationResultDto{}, readingError
 	}
@@ -85,14 +85,14 @@ func (u *ContractIndicatorCalculationUseCase) Calculate(
 	}
 
 	contractKCandleVos, attachError := u.contractOrderFlowUseCase.AttachFootprints(
-		executionContext, orderFlowReach, alignmentDomain.Aligning(settlements, statistics),
+		ctx, orderFlowReach, alignmentDomain.Aligning(settlements, statistics),
 		requestDto.OrderFlowPreparationAllowance)
 	if attachError != nil {
 		return IndicatorCalculationResultDto{}, attachError
 	}
 
 	indicatorValues, executionError := u.contractIndicatorScriptProxy.Execute(
-		executionContext, requestDto.Script, calculationDomain.ResultType(), contractKCandleVos,
+		ctx, requestDto.Script, calculationDomain.ResultType(), contractKCandleVos,
 		calculationDomain.Parameters())
 	if executionError != nil {
 		return IndicatorCalculationResultDto{}, executionError

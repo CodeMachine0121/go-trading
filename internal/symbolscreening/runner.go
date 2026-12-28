@@ -32,11 +32,11 @@ type symbolScreeningRunner struct {
 func newSymbolScreeningRunner(
 	runUseCase *SymbolScreeningRunUseCase, run SymbolScreeningRunDomain,
 ) *symbolScreeningRunner {
-	baseContext, cancelBase := context.WithCancel(context.Background())
-	screeningContext, cancelTimed := baseContext, context.CancelFunc(func() {})
+	ctx, cancelBase := context.WithCancel(context.Background())
+	screeningContext, cancelTimed := ctx, context.CancelFunc(func() {})
 	if runUseCase.settings.TimeAllowance > 0 {
 		screeningContext, cancelTimed = context.WithTimeoutCause(
-			baseContext, runUseCase.settings.TimeAllowance, backtest.ErrBacktestTimeAllowanceSpent)
+			ctx, runUseCase.settings.TimeAllowance, backtest.ErrBacktestTimeAllowanceSpent)
 	}
 
 	return &symbolScreeningRunner{
@@ -185,10 +185,10 @@ func (s *symbolScreeningRunner) writeWhileRunning(
 	run SymbolScreeningRunDomain, candidates []SymbolScreeningCandidate,
 ) error {
 	useCase := s.runUseCase
-	writeContext, endWrite := context.WithTimeout(context.Background(), symbolScreeningWriteTimeout)
+	ctx, endWrite := context.WithTimeout(context.Background(), symbolScreeningWriteTimeout)
 	defer endWrite()
 
-	return useCase.transactionRepository.Atomically(writeContext, func(transactionContext context.Context) error {
+	return useCase.transactionRepository.Atomically(ctx, func(transactionContext context.Context) error {
 		for _, candidate := range candidates {
 			if saveError := useCase.candidateRepository.Save(transactionContext, candidate); saveError != nil {
 				return saveError

@@ -48,12 +48,12 @@ func (u *BacktestWalkForwardValidationUseCase) Validate(
 
 // Run runs the windows one after another and reports one step of progress per finished window. A window whose tuning stretch has nothing to choose skips its validation stretch; a failing validation replay is recorded on its window. A cancel or the allowance running out ends it with no result.
 func (u *BacktestWalkForwardValidationUseCase) Run(
-	executionContext context.Context,
+	ctx context.Context,
 	requestDto WalkForwardValidationRequestDto,
 	progress indicator.IReplayProgressSink,
 ) (WalkForwardValidationResultDto, error) {
 	allowance := NewReplayAllowanceDomain(requestDto.TimeAllowance)
-	walkForwardContext, stopValidating := allowance.Bound(executionContext)
+	walkForwardContext, stopValidating := allowance.Bound(ctx)
 	defer stopValidating()
 
 	runKind := NewBacktestRunKindVo(requestDto.Kind)

@@ -18,11 +18,11 @@ type symbolScreeningKCandleStore struct {
 
 // covering answers the symbol's candles from the period's warm-up to its end, stamping what it had to fetch with now.
 func (s symbolScreeningKCandleStore) covering(
-	executionContext context.Context, symbol string, period SymbolScreeningPeriodDomain, now time.Time,
+	ctx context.Context, symbol string, period SymbolScreeningPeriodDomain, now time.Time,
 ) ([]contractkcandle.ContractKCandle, error) {
 	window := period.FetchWindow(symbol)
 	stored, findError := s.kCandleRepository.ListInRange(
-		executionContext, symbol, window.Interval, window.StartTime, period.EndTime())
+		ctx, symbol, window.Interval, window.StartTime, period.EndTime())
 	if findError != nil {
 		return nil, findError
 	}
@@ -33,12 +33,12 @@ func (s symbolScreeningKCandleStore) covering(
 		return kept.CompletedWith(nil), nil
 	}
 
-	venueKCandles, fetchError := s.contractMarketDataProxy.FetchAggregatedKCandles(executionContext, missingWindow)
+	venueKCandles, fetchError := s.contractMarketDataProxy.FetchAggregatedKCandles(ctx, missingWindow)
 	if fetchError != nil {
 		return nil, fmt.Errorf("行情取不到：%w", fetchError)
 	}
 	fetched := kept.Fetched(venueKCandles, now)
-	if saveError := s.kCandleRepository.SaveAll(executionContext, fetched); saveError != nil {
+	if saveError := s.kCandleRepository.SaveAll(ctx, fetched); saveError != nil {
 		return nil, saveError
 	}
 
@@ -53,10 +53,10 @@ type symbolScreeningSettlementStore struct {
 
 // covering answers the symbol's settlements from the period's lead-in to its end, stamping what it had to fetch with now.
 func (s symbolScreeningSettlementStore) covering(
-	executionContext context.Context, symbol string, period SymbolScreeningPeriodDomain, now time.Time,
+	ctx context.Context, symbol string, period SymbolScreeningPeriodDomain, now time.Time,
 ) ([]contractmarketdata.ContractFundingRateSettlement, error) {
 	stored, findError := s.settlementRepository.ListInRange(
-		executionContext, symbol, period.SettlementStartTime(), period.EndTime())
+		ctx, symbol, period.SettlementStartTime(), period.EndTime())
 	if findError != nil {
 		return nil, findError
 	}
@@ -68,12 +68,12 @@ func (s symbolScreeningSettlementStore) covering(
 	}
 
 	venueSettlements, fetchError := s.contractFundingRateProxy.FetchFundingRateSettlements(
-		executionContext, symbol, missingAfter)
+		ctx, symbol, missingAfter)
 	if fetchError != nil {
 		return nil, fmt.Errorf("資金費率取不到：%w", fetchError)
 	}
 	fetched := kept.Fetched(symbol, venueSettlements, now)
-	if saveError := s.settlementRepository.SaveAll(executionContext, fetched); saveError != nil {
+	if saveError := s.settlementRepository.SaveAll(ctx, fetched); saveError != nil {
 		return nil, saveError
 	}
 

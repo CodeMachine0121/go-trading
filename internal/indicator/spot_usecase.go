@@ -43,11 +43,11 @@ func NewSpotIndicatorCalculationUseCase(
 //
 // Results are repeatable only for settled stretches: at the live edge a bucket may count as finished before its last candle is ingested, so callers needing a stable answer should pass a past end time.
 func (u *SpotIndicatorCalculationUseCase) Calculate(
-	executionContext context.Context, requestDto IndicatorCalculationRequestDto,
+	ctx context.Context, requestDto IndicatorCalculationRequestDto,
 ) (IndicatorCalculationResultDto, error) {
 	// An unregistered symbol reads as the round-the-clock market, matching its behaviour before markets existed.
 	registeredSymbol, _, findSymbolError := u.tradingSymbolReader.
-		FindBySymbol(executionContext, requestDto.Symbol)
+		FindBySymbol(ctx, requestDto.Symbol)
 	if findSymbolError != nil {
 		return IndicatorCalculationResultDto{}, findSymbolError
 	}
@@ -69,7 +69,7 @@ func (u *SpotIndicatorCalculationUseCase) Calculate(
 	}
 
 	sourceKCandles, findError := u.summarizedSeriesReader.ReadLatestBuckets(
-		executionContext, calculationDomain.SourceReach(), now)
+		ctx, calculationDomain.SourceReach(), now)
 	if findError != nil {
 		return IndicatorCalculationResultDto{}, findError
 	}
@@ -80,7 +80,7 @@ func (u *SpotIndicatorCalculationUseCase) Calculate(
 	}
 
 	indicatorValues, executionError := u.indicatorScriptProxy.Execute(
-		executionContext, requestDto.Script, calculationDomain.ResultType(), inputKCandleVos,
+		ctx, requestDto.Script, calculationDomain.ResultType(), inputKCandleVos,
 		calculationDomain.Parameters())
 	if executionError != nil {
 		return IndicatorCalculationResultDto{}, executionError

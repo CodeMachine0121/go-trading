@@ -461,10 +461,10 @@ func (w *wholeFeatureUnderTest) resultRepository(t *testing.T) *MockBacktestRunR
 func (w *wholeFeatureUnderTest) transactionRepository(t *testing.T) *MockTransactionRepository {
 	transactionRepository := NewMockTransactionRepository(t)
 	transactionRepository.EXPECT().Atomically(mock.Anything, mock.Anything).RunAndReturn(
-		func(executionContext context.Context, work func(context.Context) error) error {
+		func(ctx context.Context, work func(context.Context) error) error {
 			heardBefore := w.heardSoFar()
 			wasClaimed := strings.Contains(strings.Join(heardBefore, "\n"), "claim run")
-			workError := work(executionContext)
+			workError := work(ctx)
 			if wasClaimed && len(w.heardSoFar()) > len(heardBefore) {
 				close(w.ended)
 			}

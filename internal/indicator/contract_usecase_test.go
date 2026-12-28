@@ -1417,12 +1417,12 @@ func TestOrderFlowNotGatheredInTimeIsNotReadyAndKeepsItsWholeMinutes(t *testing.
 	mock.InOrder(
 		fixture.tradeHistoryProxy.EXPECT().
 			VisitTradesBetween(mock.Anything, "BTCUSDT", orderFlowDay(10, 14), at14(9, 15), mock.Anything).
-			RunAndReturn(func(executionContext context.Context, _ string, _ time.Time, _ time.Time, visit tradeVisit) error {
+			RunAndReturn(func(ctx context.Context, _ string, _ time.Time, _ time.Time, visit tradeVisit) error {
 				visit(buyerTrade(at14(0, 0).Add(30*time.Second), 100))
 				visit(buyerTrade(at14(0, 5).Add(10*time.Second), 100))
-				<-executionContext.Done()
+				<-ctx.Done()
 
-				return executionContext.Err()
+				return ctx.Err()
 			}).Once(),
 		// 00:05 had only begun when time ran out, so it is asked for again.
 		fixture.tradeHistoryProxy.EXPECT().
@@ -1445,7 +1445,7 @@ func TestOrderFlowNotGatheredInTimeIsNotReadyAndKeepsItsWholeMinutes(t *testing.
 func TestACallerThatStopsWaitingIsToldSoNotThatOrderFlowIsLate(t *testing.T) {
 	fixture := newOrderFlowUnderTest(t, 1<<20)
 	fixture.storesContractCandles(at14(9, 14))
-	callerContext, stopCalling := context.WithCancel(t.Context())
+	ctx, stopCalling := context.WithCancel(t.Context())
 	fixture.tradeHistoryProxy.EXPECT().VisitTradesBetween(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(executionContext context.Context, _ string, _ time.Time, _ time.Time, _ tradeVisit) error {
 			stopCalling()
@@ -1457,7 +1457,7 @@ func TestACallerThatStopsWaitingIsToldSoNotThatOrderFlowIsLate(t *testing.T) {
 	requestDto.OrderFlowPreparationAllowance = time.Minute
 
 	_, err := fixture.indicatorCalculationUseCase.CalculateContract(
-		callerContext, indicatorViewerID, carryingOrderFlow(10), requestDto)
+		ctx, indicatorViewerID, carryingOrderFlow(10), requestDto)
 
 	require.ErrorIs(t, err, context.Canceled)
 	assert.NotErrorIs(t, err, contractorderflow.ErrContractOrderFlowNotReady)

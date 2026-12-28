@@ -48,8 +48,8 @@ func (_m *MockPublishedStrategyScriptRepository) EXPECT() *MockPublishedStrategy
 }
 
 // FindByStrategyScript provides a mock function for the type MockPublishedStrategyScriptRepository
-func (_mock *MockPublishedStrategyScriptRepository) FindByStrategyScript(executionContext context.Context, strategyScriptID uint) (PublishedStrategyScript, error) {
-	ret := _mock.Called(executionContext, strategyScriptID)
+func (_mock *MockPublishedStrategyScriptRepository) FindByStrategyScript(ctx context.Context, strategyScriptID uint) (PublishedStrategyScript, error) {
+	ret := _mock.Called(ctx, strategyScriptID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindByStrategyScript")
@@ -58,15 +58,15 @@ func (_mock *MockPublishedStrategyScriptRepository) FindByStrategyScript(executi
 	var r0 PublishedStrategyScript
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) (PublishedStrategyScript, error)); ok {
-		return returnFunc(executionContext, strategyScriptID)
+		return returnFunc(ctx, strategyScriptID)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) PublishedStrategyScript); ok {
-		r0 = returnFunc(executionContext, strategyScriptID)
+		r0 = returnFunc(ctx, strategyScriptID)
 	} else {
 		r0 = ret.Get(0).(PublishedStrategyScript)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
-		r1 = returnFunc(executionContext, strategyScriptID)
+		r1 = returnFunc(ctx, strategyScriptID)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -79,13 +79,13 @@ type MockPublishedStrategyScriptRepository_FindByStrategyScript_Call struct {
 }
 
 // FindByStrategyScript is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - strategyScriptID uint
-func (_e *MockPublishedStrategyScriptRepository_Expecter) FindByStrategyScript(executionContext any, strategyScriptID any) *MockPublishedStrategyScriptRepository_FindByStrategyScript_Call {
-	return &MockPublishedStrategyScriptRepository_FindByStrategyScript_Call{Call: _e.mock.On("FindByStrategyScript", executionContext, strategyScriptID)}
+func (_e *MockPublishedStrategyScriptRepository_Expecter) FindByStrategyScript(ctx any, strategyScriptID any) *MockPublishedStrategyScriptRepository_FindByStrategyScript_Call {
+	return &MockPublishedStrategyScriptRepository_FindByStrategyScript_Call{Call: _e.mock.On("FindByStrategyScript", ctx, strategyScriptID)}
 }
 
-func (_c *MockPublishedStrategyScriptRepository_FindByStrategyScript_Call) Run(run func(executionContext context.Context, strategyScriptID uint)) *MockPublishedStrategyScriptRepository_FindByStrategyScript_Call {
+func (_c *MockPublishedStrategyScriptRepository_FindByStrategyScript_Call) Run(run func(ctx context.Context, strategyScriptID uint)) *MockPublishedStrategyScriptRepository_FindByStrategyScript_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -108,14 +108,14 @@ func (_c *MockPublishedStrategyScriptRepository_FindByStrategyScript_Call) Retur
 	return _c
 }
 
-func (_c *MockPublishedStrategyScriptRepository_FindByStrategyScript_Call) RunAndReturn(run func(executionContext context.Context, strategyScriptID uint) (PublishedStrategyScript, error)) *MockPublishedStrategyScriptRepository_FindByStrategyScript_Call {
+func (_c *MockPublishedStrategyScriptRepository_FindByStrategyScript_Call) RunAndReturn(run func(ctx context.Context, strategyScriptID uint) (PublishedStrategyScript, error)) *MockPublishedStrategyScriptRepository_FindByStrategyScript_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Publish provides a mock function for the type MockPublishedStrategyScriptRepository
-func (_mock *MockPublishedStrategyScriptRepository) Publish(executionContext context.Context, strategyScriptID uint, publishedAt time.Time) error {
-	ret := _mock.Called(executionContext, strategyScriptID, publishedAt)
+func (_mock *MockPublishedStrategyScriptRepository) Publish(ctx context.Context, strategyScriptID uint, publishedAt time.Time) error {
+	ret := _mock.Called(ctx, strategyScriptID, publishedAt)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Publish")
@@ -123,7 +123,7 @@ func (_mock *MockPublishedStrategyScriptRepository) Publish(executionContext con
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, time.Time) error); ok {
-		r0 = returnFunc(executionContext, strategyScriptID, publishedAt)
+		r0 = returnFunc(ctx, strategyScriptID, publishedAt)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -136,14 +136,14 @@ type MockPublishedStrategyScriptRepository_Publish_Call struct {
 }
 
 // Publish is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - strategyScriptID uint
 //   - publishedAt time.Time
-func (_e *MockPublishedStrategyScriptRepository_Expecter) Publish(executionContext any, strategyScriptID any, publishedAt any) *MockPublishedStrategyScriptRepository_Publish_Call {
-	return &MockPublishedStrategyScriptRepository_Publish_Call{Call: _e.mock.On("Publish", executionContext, strategyScriptID, publishedAt)}
+func (_e *MockPublishedStrategyScriptRepository_Expecter) Publish(ctx any, strategyScriptID any, publishedAt any) *MockPublishedStrategyScriptRepository_Publish_Call {
+	return &MockPublishedStrategyScriptRepository_Publish_Call{Call: _e.mock.On("Publish", ctx, strategyScriptID, publishedAt)}
 }
 
-func (_c *MockPublishedStrategyScriptRepository_Publish_Call) Run(run func(executionContext context.Context, strategyScriptID uint, publishedAt time.Time)) *MockPublishedStrategyScriptRepository_Publish_Call {
+func (_c *MockPublishedStrategyScriptRepository_Publish_Call) Run(run func(ctx context.Context, strategyScriptID uint, publishedAt time.Time)) *MockPublishedStrategyScriptRepository_Publish_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -171,14 +171,14 @@ func (_c *MockPublishedStrategyScriptRepository_Publish_Call) Return(err error) 
 	return _c
 }
 
-func (_c *MockPublishedStrategyScriptRepository_Publish_Call) RunAndReturn(run func(executionContext context.Context, strategyScriptID uint, publishedAt time.Time) error) *MockPublishedStrategyScriptRepository_Publish_Call {
+func (_c *MockPublishedStrategyScriptRepository_Publish_Call) RunAndReturn(run func(ctx context.Context, strategyScriptID uint, publishedAt time.Time) error) *MockPublishedStrategyScriptRepository_Publish_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Withdraw provides a mock function for the type MockPublishedStrategyScriptRepository
-func (_mock *MockPublishedStrategyScriptRepository) Withdraw(executionContext context.Context, strategyScriptID uint) error {
-	ret := _mock.Called(executionContext, strategyScriptID)
+func (_mock *MockPublishedStrategyScriptRepository) Withdraw(ctx context.Context, strategyScriptID uint) error {
+	ret := _mock.Called(ctx, strategyScriptID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Withdraw")
@@ -186,7 +186,7 @@ func (_mock *MockPublishedStrategyScriptRepository) Withdraw(executionContext co
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) error); ok {
-		r0 = returnFunc(executionContext, strategyScriptID)
+		r0 = returnFunc(ctx, strategyScriptID)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -199,13 +199,13 @@ type MockPublishedStrategyScriptRepository_Withdraw_Call struct {
 }
 
 // Withdraw is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - strategyScriptID uint
-func (_e *MockPublishedStrategyScriptRepository_Expecter) Withdraw(executionContext any, strategyScriptID any) *MockPublishedStrategyScriptRepository_Withdraw_Call {
-	return &MockPublishedStrategyScriptRepository_Withdraw_Call{Call: _e.mock.On("Withdraw", executionContext, strategyScriptID)}
+func (_e *MockPublishedStrategyScriptRepository_Expecter) Withdraw(ctx any, strategyScriptID any) *MockPublishedStrategyScriptRepository_Withdraw_Call {
+	return &MockPublishedStrategyScriptRepository_Withdraw_Call{Call: _e.mock.On("Withdraw", ctx, strategyScriptID)}
 }
 
-func (_c *MockPublishedStrategyScriptRepository_Withdraw_Call) Run(run func(executionContext context.Context, strategyScriptID uint)) *MockPublishedStrategyScriptRepository_Withdraw_Call {
+func (_c *MockPublishedStrategyScriptRepository_Withdraw_Call) Run(run func(ctx context.Context, strategyScriptID uint)) *MockPublishedStrategyScriptRepository_Withdraw_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -228,7 +228,7 @@ func (_c *MockPublishedStrategyScriptRepository_Withdraw_Call) Return(err error)
 	return _c
 }
 
-func (_c *MockPublishedStrategyScriptRepository_Withdraw_Call) RunAndReturn(run func(executionContext context.Context, strategyScriptID uint) error) *MockPublishedStrategyScriptRepository_Withdraw_Call {
+func (_c *MockPublishedStrategyScriptRepository_Withdraw_Call) RunAndReturn(run func(ctx context.Context, strategyScriptID uint) error) *MockPublishedStrategyScriptRepository_Withdraw_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -270,8 +270,8 @@ func (_m *MockStrategyScriptRepository) EXPECT() *MockStrategyScriptRepository_E
 }
 
 // Delete provides a mock function for the type MockStrategyScriptRepository
-func (_mock *MockStrategyScriptRepository) Delete(executionContext context.Context, id uint) error {
-	ret := _mock.Called(executionContext, id)
+func (_mock *MockStrategyScriptRepository) Delete(ctx context.Context, id uint) error {
+	ret := _mock.Called(ctx, id)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Delete")
@@ -279,7 +279,7 @@ func (_mock *MockStrategyScriptRepository) Delete(executionContext context.Conte
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) error); ok {
-		r0 = returnFunc(executionContext, id)
+		r0 = returnFunc(ctx, id)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -292,13 +292,13 @@ type MockStrategyScriptRepository_Delete_Call struct {
 }
 
 // Delete is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - id uint
-func (_e *MockStrategyScriptRepository_Expecter) Delete(executionContext any, id any) *MockStrategyScriptRepository_Delete_Call {
-	return &MockStrategyScriptRepository_Delete_Call{Call: _e.mock.On("Delete", executionContext, id)}
+func (_e *MockStrategyScriptRepository_Expecter) Delete(ctx any, id any) *MockStrategyScriptRepository_Delete_Call {
+	return &MockStrategyScriptRepository_Delete_Call{Call: _e.mock.On("Delete", ctx, id)}
 }
 
-func (_c *MockStrategyScriptRepository_Delete_Call) Run(run func(executionContext context.Context, id uint)) *MockStrategyScriptRepository_Delete_Call {
+func (_c *MockStrategyScriptRepository_Delete_Call) Run(run func(ctx context.Context, id uint)) *MockStrategyScriptRepository_Delete_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -321,14 +321,14 @@ func (_c *MockStrategyScriptRepository_Delete_Call) Return(err error) *MockStrat
 	return _c
 }
 
-func (_c *MockStrategyScriptRepository_Delete_Call) RunAndReturn(run func(executionContext context.Context, id uint) error) *MockStrategyScriptRepository_Delete_Call {
+func (_c *MockStrategyScriptRepository_Delete_Call) RunAndReturn(run func(ctx context.Context, id uint) error) *MockStrategyScriptRepository_Delete_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // FindByID provides a mock function for the type MockStrategyScriptRepository
-func (_mock *MockStrategyScriptRepository) FindByID(executionContext context.Context, id uint) (StrategyScript, error) {
-	ret := _mock.Called(executionContext, id)
+func (_mock *MockStrategyScriptRepository) FindByID(ctx context.Context, id uint) (StrategyScript, error) {
+	ret := _mock.Called(ctx, id)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindByID")
@@ -337,15 +337,15 @@ func (_mock *MockStrategyScriptRepository) FindByID(executionContext context.Con
 	var r0 StrategyScript
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) (StrategyScript, error)); ok {
-		return returnFunc(executionContext, id)
+		return returnFunc(ctx, id)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) StrategyScript); ok {
-		r0 = returnFunc(executionContext, id)
+		r0 = returnFunc(ctx, id)
 	} else {
 		r0 = ret.Get(0).(StrategyScript)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
-		r1 = returnFunc(executionContext, id)
+		r1 = returnFunc(ctx, id)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -358,13 +358,13 @@ type MockStrategyScriptRepository_FindByID_Call struct {
 }
 
 // FindByID is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - id uint
-func (_e *MockStrategyScriptRepository_Expecter) FindByID(executionContext any, id any) *MockStrategyScriptRepository_FindByID_Call {
-	return &MockStrategyScriptRepository_FindByID_Call{Call: _e.mock.On("FindByID", executionContext, id)}
+func (_e *MockStrategyScriptRepository_Expecter) FindByID(ctx any, id any) *MockStrategyScriptRepository_FindByID_Call {
+	return &MockStrategyScriptRepository_FindByID_Call{Call: _e.mock.On("FindByID", ctx, id)}
 }
 
-func (_c *MockStrategyScriptRepository_FindByID_Call) Run(run func(executionContext context.Context, id uint)) *MockStrategyScriptRepository_FindByID_Call {
+func (_c *MockStrategyScriptRepository_FindByID_Call) Run(run func(ctx context.Context, id uint)) *MockStrategyScriptRepository_FindByID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -387,14 +387,14 @@ func (_c *MockStrategyScriptRepository_FindByID_Call) Return(strategyScript Stra
 	return _c
 }
 
-func (_c *MockStrategyScriptRepository_FindByID_Call) RunAndReturn(run func(executionContext context.Context, id uint) (StrategyScript, error)) *MockStrategyScriptRepository_FindByID_Call {
+func (_c *MockStrategyScriptRepository_FindByID_Call) RunAndReturn(run func(ctx context.Context, id uint) (StrategyScript, error)) *MockStrategyScriptRepository_FindByID_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListByOwner provides a mock function for the type MockStrategyScriptRepository
-func (_mock *MockStrategyScriptRepository) ListByOwner(executionContext context.Context, ownerID uint) ([]StrategyScript, error) {
-	ret := _mock.Called(executionContext, ownerID)
+func (_mock *MockStrategyScriptRepository) ListByOwner(ctx context.Context, ownerID uint) ([]StrategyScript, error) {
+	ret := _mock.Called(ctx, ownerID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListByOwner")
@@ -403,17 +403,17 @@ func (_mock *MockStrategyScriptRepository) ListByOwner(executionContext context.
 	var r0 []StrategyScript
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) ([]StrategyScript, error)); ok {
-		return returnFunc(executionContext, ownerID)
+		return returnFunc(ctx, ownerID)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) []StrategyScript); ok {
-		r0 = returnFunc(executionContext, ownerID)
+		r0 = returnFunc(ctx, ownerID)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]StrategyScript)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
-		r1 = returnFunc(executionContext, ownerID)
+		r1 = returnFunc(ctx, ownerID)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -426,13 +426,13 @@ type MockStrategyScriptRepository_ListByOwner_Call struct {
 }
 
 // ListByOwner is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - ownerID uint
-func (_e *MockStrategyScriptRepository_Expecter) ListByOwner(executionContext any, ownerID any) *MockStrategyScriptRepository_ListByOwner_Call {
-	return &MockStrategyScriptRepository_ListByOwner_Call{Call: _e.mock.On("ListByOwner", executionContext, ownerID)}
+func (_e *MockStrategyScriptRepository_Expecter) ListByOwner(ctx any, ownerID any) *MockStrategyScriptRepository_ListByOwner_Call {
+	return &MockStrategyScriptRepository_ListByOwner_Call{Call: _e.mock.On("ListByOwner", ctx, ownerID)}
 }
 
-func (_c *MockStrategyScriptRepository_ListByOwner_Call) Run(run func(executionContext context.Context, ownerID uint)) *MockStrategyScriptRepository_ListByOwner_Call {
+func (_c *MockStrategyScriptRepository_ListByOwner_Call) Run(run func(ctx context.Context, ownerID uint)) *MockStrategyScriptRepository_ListByOwner_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -455,14 +455,14 @@ func (_c *MockStrategyScriptRepository_ListByOwner_Call) Return(strategyScripts 
 	return _c
 }
 
-func (_c *MockStrategyScriptRepository_ListByOwner_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint) ([]StrategyScript, error)) *MockStrategyScriptRepository_ListByOwner_Call {
+func (_c *MockStrategyScriptRepository_ListByOwner_Call) RunAndReturn(run func(ctx context.Context, ownerID uint) ([]StrategyScript, error)) *MockStrategyScriptRepository_ListByOwner_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListPublished provides a mock function for the type MockStrategyScriptRepository
-func (_mock *MockStrategyScriptRepository) ListPublished(executionContext context.Context) ([]PublishedStrategyScript, error) {
-	ret := _mock.Called(executionContext)
+func (_mock *MockStrategyScriptRepository) ListPublished(ctx context.Context) ([]PublishedStrategyScript, error) {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListPublished")
@@ -471,17 +471,17 @@ func (_mock *MockStrategyScriptRepository) ListPublished(executionContext contex
 	var r0 []PublishedStrategyScript
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]PublishedStrategyScript, error)); ok {
-		return returnFunc(executionContext)
+		return returnFunc(ctx)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context) []PublishedStrategyScript); ok {
-		r0 = returnFunc(executionContext)
+		r0 = returnFunc(ctx)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]PublishedStrategyScript)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
-		r1 = returnFunc(executionContext)
+		r1 = returnFunc(ctx)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -494,12 +494,12 @@ type MockStrategyScriptRepository_ListPublished_Call struct {
 }
 
 // ListPublished is a helper method to define mock.On call
-//   - executionContext context.Context
-func (_e *MockStrategyScriptRepository_Expecter) ListPublished(executionContext any) *MockStrategyScriptRepository_ListPublished_Call {
-	return &MockStrategyScriptRepository_ListPublished_Call{Call: _e.mock.On("ListPublished", executionContext)}
+//   - ctx context.Context
+func (_e *MockStrategyScriptRepository_Expecter) ListPublished(ctx any) *MockStrategyScriptRepository_ListPublished_Call {
+	return &MockStrategyScriptRepository_ListPublished_Call{Call: _e.mock.On("ListPublished", ctx)}
 }
 
-func (_c *MockStrategyScriptRepository_ListPublished_Call) Run(run func(executionContext context.Context)) *MockStrategyScriptRepository_ListPublished_Call {
+func (_c *MockStrategyScriptRepository_ListPublished_Call) Run(run func(ctx context.Context)) *MockStrategyScriptRepository_ListPublished_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -517,14 +517,14 @@ func (_c *MockStrategyScriptRepository_ListPublished_Call) Return(publishedStrat
 	return _c
 }
 
-func (_c *MockStrategyScriptRepository_ListPublished_Call) RunAndReturn(run func(executionContext context.Context) ([]PublishedStrategyScript, error)) *MockStrategyScriptRepository_ListPublished_Call {
+func (_c *MockStrategyScriptRepository_ListPublished_Call) RunAndReturn(run func(ctx context.Context) ([]PublishedStrategyScript, error)) *MockStrategyScriptRepository_ListPublished_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Save provides a mock function for the type MockStrategyScriptRepository
-func (_mock *MockStrategyScriptRepository) Save(executionContext context.Context, strategyScript StrategyScript) (StrategyScript, error) {
-	ret := _mock.Called(executionContext, strategyScript)
+func (_mock *MockStrategyScriptRepository) Save(ctx context.Context, strategyScript StrategyScript) (StrategyScript, error) {
+	ret := _mock.Called(ctx, strategyScript)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Save")
@@ -533,15 +533,15 @@ func (_mock *MockStrategyScriptRepository) Save(executionContext context.Context
 	var r0 StrategyScript
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, StrategyScript) (StrategyScript, error)); ok {
-		return returnFunc(executionContext, strategyScript)
+		return returnFunc(ctx, strategyScript)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, StrategyScript) StrategyScript); ok {
-		r0 = returnFunc(executionContext, strategyScript)
+		r0 = returnFunc(ctx, strategyScript)
 	} else {
 		r0 = ret.Get(0).(StrategyScript)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, StrategyScript) error); ok {
-		r1 = returnFunc(executionContext, strategyScript)
+		r1 = returnFunc(ctx, strategyScript)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -554,13 +554,13 @@ type MockStrategyScriptRepository_Save_Call struct {
 }
 
 // Save is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - strategyScript StrategyScript
-func (_e *MockStrategyScriptRepository_Expecter) Save(executionContext any, strategyScript any) *MockStrategyScriptRepository_Save_Call {
-	return &MockStrategyScriptRepository_Save_Call{Call: _e.mock.On("Save", executionContext, strategyScript)}
+func (_e *MockStrategyScriptRepository_Expecter) Save(ctx any, strategyScript any) *MockStrategyScriptRepository_Save_Call {
+	return &MockStrategyScriptRepository_Save_Call{Call: _e.mock.On("Save", ctx, strategyScript)}
 }
 
-func (_c *MockStrategyScriptRepository_Save_Call) Run(run func(executionContext context.Context, strategyScript StrategyScript)) *MockStrategyScriptRepository_Save_Call {
+func (_c *MockStrategyScriptRepository_Save_Call) Run(run func(ctx context.Context, strategyScript StrategyScript)) *MockStrategyScriptRepository_Save_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -583,14 +583,14 @@ func (_c *MockStrategyScriptRepository_Save_Call) Return(strategyScript1 Strateg
 	return _c
 }
 
-func (_c *MockStrategyScriptRepository_Save_Call) RunAndReturn(run func(executionContext context.Context, strategyScript StrategyScript) (StrategyScript, error)) *MockStrategyScriptRepository_Save_Call {
+func (_c *MockStrategyScriptRepository_Save_Call) RunAndReturn(run func(ctx context.Context, strategyScript StrategyScript) (StrategyScript, error)) *MockStrategyScriptRepository_Save_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Update provides a mock function for the type MockStrategyScriptRepository
-func (_mock *MockStrategyScriptRepository) Update(executionContext context.Context, strategyScript StrategyScript) (StrategyScript, error) {
-	ret := _mock.Called(executionContext, strategyScript)
+func (_mock *MockStrategyScriptRepository) Update(ctx context.Context, strategyScript StrategyScript) (StrategyScript, error) {
+	ret := _mock.Called(ctx, strategyScript)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Update")
@@ -599,15 +599,15 @@ func (_mock *MockStrategyScriptRepository) Update(executionContext context.Conte
 	var r0 StrategyScript
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, StrategyScript) (StrategyScript, error)); ok {
-		return returnFunc(executionContext, strategyScript)
+		return returnFunc(ctx, strategyScript)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, StrategyScript) StrategyScript); ok {
-		r0 = returnFunc(executionContext, strategyScript)
+		r0 = returnFunc(ctx, strategyScript)
 	} else {
 		r0 = ret.Get(0).(StrategyScript)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, StrategyScript) error); ok {
-		r1 = returnFunc(executionContext, strategyScript)
+		r1 = returnFunc(ctx, strategyScript)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -620,13 +620,13 @@ type MockStrategyScriptRepository_Update_Call struct {
 }
 
 // Update is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - strategyScript StrategyScript
-func (_e *MockStrategyScriptRepository_Expecter) Update(executionContext any, strategyScript any) *MockStrategyScriptRepository_Update_Call {
-	return &MockStrategyScriptRepository_Update_Call{Call: _e.mock.On("Update", executionContext, strategyScript)}
+func (_e *MockStrategyScriptRepository_Expecter) Update(ctx any, strategyScript any) *MockStrategyScriptRepository_Update_Call {
+	return &MockStrategyScriptRepository_Update_Call{Call: _e.mock.On("Update", ctx, strategyScript)}
 }
 
-func (_c *MockStrategyScriptRepository_Update_Call) Run(run func(executionContext context.Context, strategyScript StrategyScript)) *MockStrategyScriptRepository_Update_Call {
+func (_c *MockStrategyScriptRepository_Update_Call) Run(run func(ctx context.Context, strategyScript StrategyScript)) *MockStrategyScriptRepository_Update_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -649,14 +649,14 @@ func (_c *MockStrategyScriptRepository_Update_Call) Return(strategyScript1 Strat
 	return _c
 }
 
-func (_c *MockStrategyScriptRepository_Update_Call) RunAndReturn(run func(executionContext context.Context, strategyScript StrategyScript) (StrategyScript, error)) *MockStrategyScriptRepository_Update_Call {
+func (_c *MockStrategyScriptRepository_Update_Call) RunAndReturn(run func(ctx context.Context, strategyScript StrategyScript) (StrategyScript, error)) *MockStrategyScriptRepository_Update_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // UpdateUsage provides a mock function for the type MockStrategyScriptRepository
-func (_mock *MockStrategyScriptRepository) UpdateUsage(executionContext context.Context, id uint, usage string) (StrategyScript, error) {
-	ret := _mock.Called(executionContext, id, usage)
+func (_mock *MockStrategyScriptRepository) UpdateUsage(ctx context.Context, id uint, usage string) (StrategyScript, error) {
+	ret := _mock.Called(ctx, id, usage)
 
 	if len(ret) == 0 {
 		panic("no return value specified for UpdateUsage")
@@ -665,15 +665,15 @@ func (_mock *MockStrategyScriptRepository) UpdateUsage(executionContext context.
 	var r0 StrategyScript
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string) (StrategyScript, error)); ok {
-		return returnFunc(executionContext, id, usage)
+		return returnFunc(ctx, id, usage)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string) StrategyScript); ok {
-		r0 = returnFunc(executionContext, id, usage)
+		r0 = returnFunc(ctx, id, usage)
 	} else {
 		r0 = ret.Get(0).(StrategyScript)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint, string) error); ok {
-		r1 = returnFunc(executionContext, id, usage)
+		r1 = returnFunc(ctx, id, usage)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -686,14 +686,14 @@ type MockStrategyScriptRepository_UpdateUsage_Call struct {
 }
 
 // UpdateUsage is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - id uint
 //   - usage string
-func (_e *MockStrategyScriptRepository_Expecter) UpdateUsage(executionContext any, id any, usage any) *MockStrategyScriptRepository_UpdateUsage_Call {
-	return &MockStrategyScriptRepository_UpdateUsage_Call{Call: _e.mock.On("UpdateUsage", executionContext, id, usage)}
+func (_e *MockStrategyScriptRepository_Expecter) UpdateUsage(ctx any, id any, usage any) *MockStrategyScriptRepository_UpdateUsage_Call {
+	return &MockStrategyScriptRepository_UpdateUsage_Call{Call: _e.mock.On("UpdateUsage", ctx, id, usage)}
 }
 
-func (_c *MockStrategyScriptRepository_UpdateUsage_Call) Run(run func(executionContext context.Context, id uint, usage string)) *MockStrategyScriptRepository_UpdateUsage_Call {
+func (_c *MockStrategyScriptRepository_UpdateUsage_Call) Run(run func(ctx context.Context, id uint, usage string)) *MockStrategyScriptRepository_UpdateUsage_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -721,7 +721,7 @@ func (_c *MockStrategyScriptRepository_UpdateUsage_Call) Return(strategyScript S
 	return _c
 }
 
-func (_c *MockStrategyScriptRepository_UpdateUsage_Call) RunAndReturn(run func(executionContext context.Context, id uint, usage string) (StrategyScript, error)) *MockStrategyScriptRepository_UpdateUsage_Call {
+func (_c *MockStrategyScriptRepository_UpdateUsage_Call) RunAndReturn(run func(ctx context.Context, id uint, usage string) (StrategyScript, error)) *MockStrategyScriptRepository_UpdateUsage_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -763,8 +763,8 @@ func (_m *MockStrategyBotReferenceReader) EXPECT() *MockStrategyBotReferenceRead
 }
 
 // GetReferencesToStrategyScript provides a mock function for the type MockStrategyBotReferenceReader
-func (_mock *MockStrategyBotReferenceReader) GetReferencesToStrategyScript(executionContext context.Context, ownerID uint, strategyScriptID uint) (StrategyScriptReferencesDto, error) {
-	ret := _mock.Called(executionContext, ownerID, strategyScriptID)
+func (_mock *MockStrategyBotReferenceReader) GetReferencesToStrategyScript(ctx context.Context, ownerID uint, strategyScriptID uint) (StrategyScriptReferencesDto, error) {
+	ret := _mock.Called(ctx, ownerID, strategyScriptID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetReferencesToStrategyScript")
@@ -773,15 +773,15 @@ func (_mock *MockStrategyBotReferenceReader) GetReferencesToStrategyScript(execu
 	var r0 StrategyScriptReferencesDto
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, uint) (StrategyScriptReferencesDto, error)); ok {
-		return returnFunc(executionContext, ownerID, strategyScriptID)
+		return returnFunc(ctx, ownerID, strategyScriptID)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, uint) StrategyScriptReferencesDto); ok {
-		r0 = returnFunc(executionContext, ownerID, strategyScriptID)
+		r0 = returnFunc(ctx, ownerID, strategyScriptID)
 	} else {
 		r0 = ret.Get(0).(StrategyScriptReferencesDto)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint, uint) error); ok {
-		r1 = returnFunc(executionContext, ownerID, strategyScriptID)
+		r1 = returnFunc(ctx, ownerID, strategyScriptID)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -794,14 +794,14 @@ type MockStrategyBotReferenceReader_GetReferencesToStrategyScript_Call struct {
 }
 
 // GetReferencesToStrategyScript is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - ownerID uint
 //   - strategyScriptID uint
-func (_e *MockStrategyBotReferenceReader_Expecter) GetReferencesToStrategyScript(executionContext any, ownerID any, strategyScriptID any) *MockStrategyBotReferenceReader_GetReferencesToStrategyScript_Call {
-	return &MockStrategyBotReferenceReader_GetReferencesToStrategyScript_Call{Call: _e.mock.On("GetReferencesToStrategyScript", executionContext, ownerID, strategyScriptID)}
+func (_e *MockStrategyBotReferenceReader_Expecter) GetReferencesToStrategyScript(ctx any, ownerID any, strategyScriptID any) *MockStrategyBotReferenceReader_GetReferencesToStrategyScript_Call {
+	return &MockStrategyBotReferenceReader_GetReferencesToStrategyScript_Call{Call: _e.mock.On("GetReferencesToStrategyScript", ctx, ownerID, strategyScriptID)}
 }
 
-func (_c *MockStrategyBotReferenceReader_GetReferencesToStrategyScript_Call) Run(run func(executionContext context.Context, ownerID uint, strategyScriptID uint)) *MockStrategyBotReferenceReader_GetReferencesToStrategyScript_Call {
+func (_c *MockStrategyBotReferenceReader_GetReferencesToStrategyScript_Call) Run(run func(ctx context.Context, ownerID uint, strategyScriptID uint)) *MockStrategyBotReferenceReader_GetReferencesToStrategyScript_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -829,7 +829,7 @@ func (_c *MockStrategyBotReferenceReader_GetReferencesToStrategyScript_Call) Ret
 	return _c
 }
 
-func (_c *MockStrategyBotReferenceReader_GetReferencesToStrategyScript_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint, strategyScriptID uint) (StrategyScriptReferencesDto, error)) *MockStrategyBotReferenceReader_GetReferencesToStrategyScript_Call {
+func (_c *MockStrategyBotReferenceReader_GetReferencesToStrategyScript_Call) RunAndReturn(run func(ctx context.Context, ownerID uint, strategyScriptID uint) (StrategyScriptReferencesDto, error)) *MockStrategyBotReferenceReader_GetReferencesToStrategyScript_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -871,8 +871,8 @@ func (_m *MockTradingStrategyNameReader) EXPECT() *MockTradingStrategyNameReader
 }
 
 // ListNamesUsingStrategyScript provides a mock function for the type MockTradingStrategyNameReader
-func (_mock *MockTradingStrategyNameReader) ListNamesUsingStrategyScript(executionContext context.Context, strategyScriptID uint) ([]string, error) {
-	ret := _mock.Called(executionContext, strategyScriptID)
+func (_mock *MockTradingStrategyNameReader) ListNamesUsingStrategyScript(ctx context.Context, strategyScriptID uint) ([]string, error) {
+	ret := _mock.Called(ctx, strategyScriptID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListNamesUsingStrategyScript")
@@ -881,17 +881,17 @@ func (_mock *MockTradingStrategyNameReader) ListNamesUsingStrategyScript(executi
 	var r0 []string
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) ([]string, error)); ok {
-		return returnFunc(executionContext, strategyScriptID)
+		return returnFunc(ctx, strategyScriptID)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) []string); ok {
-		r0 = returnFunc(executionContext, strategyScriptID)
+		r0 = returnFunc(ctx, strategyScriptID)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]string)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
-		r1 = returnFunc(executionContext, strategyScriptID)
+		r1 = returnFunc(ctx, strategyScriptID)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -904,13 +904,13 @@ type MockTradingStrategyNameReader_ListNamesUsingStrategyScript_Call struct {
 }
 
 // ListNamesUsingStrategyScript is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - strategyScriptID uint
-func (_e *MockTradingStrategyNameReader_Expecter) ListNamesUsingStrategyScript(executionContext any, strategyScriptID any) *MockTradingStrategyNameReader_ListNamesUsingStrategyScript_Call {
-	return &MockTradingStrategyNameReader_ListNamesUsingStrategyScript_Call{Call: _e.mock.On("ListNamesUsingStrategyScript", executionContext, strategyScriptID)}
+func (_e *MockTradingStrategyNameReader_Expecter) ListNamesUsingStrategyScript(ctx any, strategyScriptID any) *MockTradingStrategyNameReader_ListNamesUsingStrategyScript_Call {
+	return &MockTradingStrategyNameReader_ListNamesUsingStrategyScript_Call{Call: _e.mock.On("ListNamesUsingStrategyScript", ctx, strategyScriptID)}
 }
 
-func (_c *MockTradingStrategyNameReader_ListNamesUsingStrategyScript_Call) Run(run func(executionContext context.Context, strategyScriptID uint)) *MockTradingStrategyNameReader_ListNamesUsingStrategyScript_Call {
+func (_c *MockTradingStrategyNameReader_ListNamesUsingStrategyScript_Call) Run(run func(ctx context.Context, strategyScriptID uint)) *MockTradingStrategyNameReader_ListNamesUsingStrategyScript_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -933,7 +933,7 @@ func (_c *MockTradingStrategyNameReader_ListNamesUsingStrategyScript_Call) Retur
 	return _c
 }
 
-func (_c *MockTradingStrategyNameReader_ListNamesUsingStrategyScript_Call) RunAndReturn(run func(executionContext context.Context, strategyScriptID uint) ([]string, error)) *MockTradingStrategyNameReader_ListNamesUsingStrategyScript_Call {
+func (_c *MockTradingStrategyNameReader_ListNamesUsingStrategyScript_Call) RunAndReturn(run func(ctx context.Context, strategyScriptID uint) ([]string, error)) *MockTradingStrategyNameReader_ListNamesUsingStrategyScript_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -975,8 +975,8 @@ func (_m *MockSymbolScreeningProfileNameReader) EXPECT() *MockSymbolScreeningPro
 }
 
 // ListNamesUsingStrategyScript provides a mock function for the type MockSymbolScreeningProfileNameReader
-func (_mock *MockSymbolScreeningProfileNameReader) ListNamesUsingStrategyScript(executionContext context.Context, strategyScriptID uint) ([]string, error) {
-	ret := _mock.Called(executionContext, strategyScriptID)
+func (_mock *MockSymbolScreeningProfileNameReader) ListNamesUsingStrategyScript(ctx context.Context, strategyScriptID uint) ([]string, error) {
+	ret := _mock.Called(ctx, strategyScriptID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListNamesUsingStrategyScript")
@@ -985,17 +985,17 @@ func (_mock *MockSymbolScreeningProfileNameReader) ListNamesUsingStrategyScript(
 	var r0 []string
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) ([]string, error)); ok {
-		return returnFunc(executionContext, strategyScriptID)
+		return returnFunc(ctx, strategyScriptID)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) []string); ok {
-		r0 = returnFunc(executionContext, strategyScriptID)
+		r0 = returnFunc(ctx, strategyScriptID)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]string)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
-		r1 = returnFunc(executionContext, strategyScriptID)
+		r1 = returnFunc(ctx, strategyScriptID)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1008,13 +1008,13 @@ type MockSymbolScreeningProfileNameReader_ListNamesUsingStrategyScript_Call stru
 }
 
 // ListNamesUsingStrategyScript is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - strategyScriptID uint
-func (_e *MockSymbolScreeningProfileNameReader_Expecter) ListNamesUsingStrategyScript(executionContext any, strategyScriptID any) *MockSymbolScreeningProfileNameReader_ListNamesUsingStrategyScript_Call {
-	return &MockSymbolScreeningProfileNameReader_ListNamesUsingStrategyScript_Call{Call: _e.mock.On("ListNamesUsingStrategyScript", executionContext, strategyScriptID)}
+func (_e *MockSymbolScreeningProfileNameReader_Expecter) ListNamesUsingStrategyScript(ctx any, strategyScriptID any) *MockSymbolScreeningProfileNameReader_ListNamesUsingStrategyScript_Call {
+	return &MockSymbolScreeningProfileNameReader_ListNamesUsingStrategyScript_Call{Call: _e.mock.On("ListNamesUsingStrategyScript", ctx, strategyScriptID)}
 }
 
-func (_c *MockSymbolScreeningProfileNameReader_ListNamesUsingStrategyScript_Call) Run(run func(executionContext context.Context, strategyScriptID uint)) *MockSymbolScreeningProfileNameReader_ListNamesUsingStrategyScript_Call {
+func (_c *MockSymbolScreeningProfileNameReader_ListNamesUsingStrategyScript_Call) Run(run func(ctx context.Context, strategyScriptID uint)) *MockSymbolScreeningProfileNameReader_ListNamesUsingStrategyScript_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1037,7 +1037,7 @@ func (_c *MockSymbolScreeningProfileNameReader_ListNamesUsingStrategyScript_Call
 	return _c
 }
 
-func (_c *MockSymbolScreeningProfileNameReader_ListNamesUsingStrategyScript_Call) RunAndReturn(run func(executionContext context.Context, strategyScriptID uint) ([]string, error)) *MockSymbolScreeningProfileNameReader_ListNamesUsingStrategyScript_Call {
+func (_c *MockSymbolScreeningProfileNameReader_ListNamesUsingStrategyScript_Call) RunAndReturn(run func(ctx context.Context, strategyScriptID uint) ([]string, error)) *MockSymbolScreeningProfileNameReader_ListNamesUsingStrategyScript_Call {
 	_c.Call.Return(run)
 	return _c
 }

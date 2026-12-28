@@ -28,38 +28,38 @@ func NewIndicatorCalculationUseCase(
 
 // Calculate runs either the named strategy script (through the visibility gates) or the caller's own algorithm over spot K candles.
 func (u *IndicatorCalculationUseCase) Calculate(
-	executionContext context.Context,
+	ctx context.Context,
 	viewerID uint,
 	runSubjectDto strategyscript.RunSubjectDto,
 	requestDto IndicatorCalculationRequestDto,
 ) (IndicatorCalculationResultDto, error) {
 	runnableRequestDto, authorship, resolveError := u.resolveRunnable(
-		executionContext, viewerID, runSubjectDto, market.MarketDataKindKCandle, requestDto)
+		ctx, viewerID, runSubjectDto, market.MarketDataKindKCandle, requestDto)
 	if resolveError != nil {
 		return IndicatorCalculationResultDto{}, resolveError
 	}
 
 	resultDto, calculateError := u.spotIndicatorCalculationUseCase.Calculate(
-		executionContext, runnableRequestDto)
+		ctx, runnableRequestDto)
 
 	return resultDto, authorship.AttributeFailure(calculateError)
 }
 
 // CalculateContract is Calculate over perpetual contract bars.
 func (u *IndicatorCalculationUseCase) CalculateContract(
-	executionContext context.Context,
+	ctx context.Context,
 	viewerID uint,
 	runSubjectDto strategyscript.RunSubjectDto,
 	requestDto IndicatorCalculationRequestDto,
 ) (IndicatorCalculationResultDto, error) {
 	runnableRequestDto, authorship, resolveError := u.resolveRunnable(
-		executionContext, viewerID, runSubjectDto, market.MarketDataKindContractKCandle, requestDto)
+		ctx, viewerID, runSubjectDto, market.MarketDataKindContractKCandle, requestDto)
 	if resolveError != nil {
 		return IndicatorCalculationResultDto{}, resolveError
 	}
 
 	resultDto, calculateError := u.contractIndicatorCalculationUseCase.
-		Calculate(executionContext, runnableRequestDto)
+		Calculate(ctx, runnableRequestDto)
 
 	return resultDto, authorship.AttributeFailure(calculateError)
 }
@@ -67,7 +67,7 @@ func (u *IndicatorCalculationUseCase) CalculateContract(
 // resolveRunnable refuses a named script built for the other market kind so it isn't misreported as broken; the caller's own algorithm is assumed to target this market.
 // It also says whose words a failure of this run can carry.
 func (u *IndicatorCalculationUseCase) resolveRunnable(
-	executionContext context.Context,
+	ctx context.Context,
 	viewerID uint,
 	runSubjectDto strategyscript.RunSubjectDto,
 	fedMarketDataKind market.MarketDataKindVo,
@@ -81,7 +81,7 @@ func (u *IndicatorCalculationUseCase) resolveRunnable(
 
 	if strategyScriptID, namesAStrategyScript := runSubjectDomain.NamedStrategyScriptID(); namesAStrategyScript {
 		resolved, resolveError := u.strategyScriptAccessUseCase.ResolveRunnable(
-			executionContext, viewerID, strategyScriptID)
+			ctx, viewerID, strategyScriptID)
 		if resolveError != nil {
 			return IndicatorCalculationRequestDto{}, strategyscript.StrategyScriptAuthorshipDomain{}, resolveError
 		}

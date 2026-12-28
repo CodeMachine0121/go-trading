@@ -563,10 +563,10 @@ func TestReplayAllowanceRefusalNamesWhoeverEndedTheReplay(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			callerContext, giveUp := context.WithCancel(context.Background())
+			ctx, giveUp := context.WithCancel(context.Background())
 			defer giveUp()
 			allowance := NewReplayAllowanceDomain(testCase.allowance)
-			replayContext, stopReplaying := allowance.Bound(callerContext)
+			replayContext, stopReplaying := allowance.Bound(ctx)
 			defer stopReplaying()
 			if testCase.callerGivesUp {
 				giveUp()
