@@ -24,7 +24,7 @@
 | 設定 | 環境變數 + [godotenv](https://github.com/joho/godotenv)（`.env`） |
 | 測試 | `testing` + [testify](https://github.com/stretchr/testify)，mock 用 `testify/mock` + [mockery](https://github.com/vektra/mockery) |
 | 指標算式 | [traefik/yaegi](https://github.com/traefik/yaegi)（內嵌 Go 直譯器，白名單控管） |
-| 架構 | Clean / Onion Architecture |
+| 架構 | Package-by-Feature：一個業務功能一個資料夾，依賴方向指向業務核心 |
 
 ## 快速開始
 
@@ -739,41 +739,64 @@ curl -X POST localhost:8080/chat/pending-revisions/70/reject    # 409 這筆修�
 ```
 cmd/
 ├── server/
-│   ├── main.go          進入點：載入設定、開 DB、啟動 Gin
-│   └── dependencies.go  組裝根：由下往上註冊每個 feature
-└── migrate/
-    └── main.go          migration 指令：把 entity 定義同步進資料庫
+│   ├── main.go             進入點：載入設定、開資料庫、啟動
+│   ├── dependencies.go     組裝根：由下往上註冊每個功能
+│   ├── repositories.go     所有 repository，各建一份
+│   ├── proxies.go          所有外部資源的 proxy，各建一份
+│   ├── background_jobs.go  這台分身要跑哪些背景工作
+│   └── serve.go            對外服務與有序關機
+└── migrate/                migration 指令：把 entity 定義同步進資料庫
 
 internal/
-├── config/              環境變數讀取與 PostgreSQL DSN 組裝
-├── <feature>/           一個業務功能一個資料夾：資料、規則、介面、用例、路由與測試都在裡面
-├── job/                 背景工作：一工作一檔，統一由 JobScheduler 啟動與停止
+├── <feature>/              一個業務功能一個資料夾，例如 kcandle、backtest、strategybot
+│   ├── entity.go           資料表的欄位，沒有業務邏輯
+│   ├── domain.go           業務規則與計算（XxxDomain）
+│   ├── dto.go、vo.go       進出的資料、不可變的值
+│   ├── repository.go       這個功能需要的介面；mock 產生在旁邊的 repository_mock.go
+│   ├── usecase.go          用例
+│   └── delivery.go         HTTP 路由與請求格式
+├── job/                    背景工作：一工作一檔，統一由 JobScheduler 啟動與停止
+├── config/                 環境變數的讀取、預設值與驗證
+├── domainerror/            跨功能共用的錯誤
+├── testsupport/            多個功能的測試共用的準備程式
+├── utilities/              純技術工具
 └── infrastructure/
-    ├── binance/         幣安行情、下單與金鑰驗證的呼叫與電報格式正規化
-    ├── claude/          行情助手的呼叫
-    ├── fugle/           台股行情的呼叫與電報格式正規化
-    ├── marketrouting/   依市場把呼叫分給對的行情來源
-    ├── postgres/        GORM 連線、schema migrator 與 repository 實作
-    ├── security/        密碼、token、密文封存與隨機識別碼
-    ├── telegram/        送出推送訊息
-    ├── venuehttp/       行情來源共用的連線與請求節拍
-    └── yaegi/           指標算式的執行環境（內嵌直譯器與白名單）
+    ├── binance/            幣安行情、下單與金鑰驗證的呼叫與電報格式正規化
+    ├── claude/             行情助手的呼叫
+    ├── fugle/              台股行情的呼叫與電報格式正規化
+    ├── marketrouting/      依市場把呼叫分給對的行情來源
+    ├── postgres/           GORM 連線、schema migrator 與 repository 實作
+    ├── security/           密碼、token、密文封存與隨機識別碼
+    ├── telegram/           送出推送訊息
+    ├── venuehttp/          行情來源共用的連線與請求節拍
+    └── yaegi/              指標算式的執行環境（內嵌直譯器與白名單）
+
+tools/singleuse/            CI 檢查：只被一處使用的 private function
+postman/                    API 的 collection 與 environment
 ```
 
-依賴方向一律指向功能資料夾；裡面的用例與規則不認識 GORM 或任何 SDK。資料夾裡每個檔案的角色見
+一個檔案混了幾種職責時，依職責拆成 `<職責>_<角色>.go`（例：`sizing_domain.go`），所以不是每個功能都剛好是上面這幾個檔案。
+依賴方向一律指向功能資料夾；裡面的用例與規則不認識 GORM 或任何 SDK。每個功能負責什麼、誰可以 import 誰，見
 [架構檔](.claude/rules/architecture/go-package-by-feature.md)。
 
 ## 新增資料表（Code First）
 
-1. 在該功能的 `internal/<feature>/entity.go` 定義 entity struct。
+1. 在該功能的 `internal/<feature>/entity.go` 定義 entity struct 與 `TableName()`。每個欄位寫明 `column:`，索引與外鍵寫明名稱，
+   存成 JSON 的內容每個欄位寫明 `json:`。
 2. 到 `internal/infrastructure/postgres/schema_migrator.go` 的 `migratedEntities` 補上它。
-3. 執行 `make migrate`，GORM 自動同步 schema。
+3. 同一個資料夾的 `schema_pins_test.go`，在 `persistedEntities` 也補上它。這份清單靠人維護，漏了就沒有測試檢查它的名稱有沒有寫明。
+4. 需要讀寫時，在該功能的 `repository.go` 定義介面，實作放 `internal/infrastructure/postgres/`，並加進 `cmd/server/repositories.go`。
+5. 執行 `make migrate`，GORM 自動同步 schema。沒有測試會連資料庫，所以要自己對一個真的 PostgreSQL 確認結果。
 
 **不手寫 SQL 字串、不手寫 DDL、不從既有 DB 反向產生模型。**
 
 ## 新增可 mock 的介面
 
-介面放在用到它的功能的 `internal/<feature>/repository.go`，並在 `.mockery.yml` 的 `packages` 加上這個功能，寫 `all: true`。
+1. 介面放在**用到它**的功能的 `internal/<feature>/repository.go`，以能力命名，前面加 `I`。
+2. 這個功能還沒列在 `.mockery.yml` 的 `packages` 時補上，寫 `all: true`。
+3. 執行 `make mock`，把產生的 `repository_mock.go` 一起 commit。
+4. 在組裝根（`cmd/server/dependencies.go`）把實作交給用例的建構子。
+
 mock 的名稱是介面名去掉 `I`，前面加 `Mock`：
 
 ```go
@@ -784,12 +807,23 @@ type IStockProxy interface {
 }
 ```
 
-接著 `make mock`，測試裡就能用：
+測試裡這樣用，每個預期都寫明次數：
 
 ```go
 stockProxy := NewMockStockProxy(t)
 stockProxy.EXPECT().Fetch("2330").Return(quote, nil).Once()
 ```
+
+## 新增背景工作
+
+以 `internal/job/k_candle_summary_job.go` 為範本：
+
+1. 工作要做的事寫成某個功能的用例；`internal/job/` 只管什麼時候跑。
+2. 在 `internal/job/repository.go` 定義它需要的介面，執行 `make mock`。
+3. 新增 `internal/job/<工作>_job.go`，型別以 `Job` 結尾，內嵌 `*repeatingRound`。全系統只該跑一份的用 `newRepeatingRoundOnDuty`
+   （只在值班分身上跑），每台分身都要跑的用 `newRepeatingRound`。一輪失敗只記錄，不中斷其他工作。
+4. 間隔在 `internal/config/` 讀環境變數，並補進 `.env.example`、上方的「環境變數」表與 `internal/config/every_setting_test.go`。
+5. 在 `cmd/server/background_jobs.go` 組出它並加進清單；間隔可以用 `0` 停用的，大於零才加。
 
 ## 自訂指標計算
 
@@ -1307,11 +1341,9 @@ K 線重新抓回來，不需要別的動作。**回補上限之外的歷史資�
 架構、命名、測試、風格規範全部寫在 [`.claude/rules/`](.claude/rules/)，
 入口是 [`CLAUDE.md`](CLAUDE.md)（情境 → 該讀哪一份規則）。
 
-程式碼依業務功能分資料夾（Package-by-Feature）。還沒整理完的幾項列在架構規則的「遷移狀態」。
-
 動工前至少讀這三份：
 
-- [architecture/go-package-by-feature.md](.claude/rules/architecture/go-package-by-feature.md) — 東西該放哪裡，以及還沒整理完的幾項
+- [architecture/go-package-by-feature.md](.claude/rules/architecture/go-package-by-feature.md) — 東西該放哪裡
 - [naming.md](.claude/rules/naming.md) — 東西該叫什麼名字
 - [code-style.md](.claude/rules/code-style.md) — 程式碼、註解與給人看的文字怎麼寫
 
