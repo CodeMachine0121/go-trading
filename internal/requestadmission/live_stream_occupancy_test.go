@@ -57,7 +57,7 @@ func TestLiveStreamOccupancyRefusesPastEitherCap(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			occupancy := NewLiveStreamOccupancyDomain(liveStreamCapacity)
+			occupancy := NewLiveStreamOccupancy(liveStreamCapacity)
 			for requesterKey, count := range testCase.openedBefore {
 				for range count {
 					_ = occupancy.Occupy(requesterKey)

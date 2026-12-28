@@ -11,7 +11,7 @@ type RequestAdmissionUseCase struct {
 	credentialRequestAllowances *RequestAllowanceLedger
 	connectorTokenAllowances    *RequestAllowanceLedger
 	introspectionAllowances     *RequestAllowanceLedger
-	liveStreamOccupancy         *LiveStreamOccupancyDomain
+	liveStreamOccupancy         *LiveStreamOccupancy
 }
 
 func NewRequestAdmissionUseCase(
@@ -30,7 +30,7 @@ func NewRequestAdmissionUseCase(
 		credentialRequestAllowances: NewRequestAllowanceLedger(credentialRequestBudget),
 		connectorTokenAllowances:    NewRequestAllowanceLedger(connectorTokenRequestBudget),
 		introspectionAllowances:     NewRequestAllowanceLedger(introspectionRequestBudget),
-		liveStreamOccupancy:         NewLiveStreamOccupancyDomain(liveStreamCapacity),
+		liveStreamOccupancy:         NewLiveStreamOccupancy(liveStreamCapacity),
 	}
 }
 

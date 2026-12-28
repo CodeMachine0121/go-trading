@@ -4,17 +4,17 @@ import (
 	"sync"
 )
 
-// LiveStreamOccupancyDomain counts open live streams per requester and in total.
-type LiveStreamOccupancyDomain struct {
+// LiveStreamOccupancy counts open live streams per requester and in total.
+type LiveStreamOccupancy struct {
 	mutex               sync.Mutex
 	capacity            LiveStreamCapacityVo
 	occupiedByRequester map[string]int
 	occupiedTotal       int
 }
 
-// NewLiveStreamOccupancyDomain raises a zero or negative capacity to one.
-func NewLiveStreamOccupancyDomain(capacity LiveStreamCapacityVo) *LiveStreamOccupancyDomain {
-	return &LiveStreamOccupancyDomain{
+// NewLiveStreamOccupancy raises a zero or negative capacity to one.
+func NewLiveStreamOccupancy(capacity LiveStreamCapacityVo) *LiveStreamOccupancy {
+	return &LiveStreamOccupancy{
 		capacity: LiveStreamCapacityVo{
 			PerRequester: max(1, capacity.PerRequester),
 			Total:        max(1, capacity.Total),
@@ -24,7 +24,7 @@ func NewLiveStreamOccupancyDomain(capacity LiveStreamCapacityVo) *LiveStreamOccu
 }
 
 // Occupy takes a place, or refuses without taking one when either cap is already reached.
-func (occupancy *LiveStreamOccupancyDomain) Occupy(requesterKey string) error {
+func (occupancy *LiveStreamOccupancy) Occupy(requesterKey string) error {
 	occupancy.mutex.Lock()
 	defer occupancy.mutex.Unlock()
 
@@ -40,7 +40,7 @@ func (occupancy *LiveStreamOccupancyDomain) Occupy(requesterKey string) error {
 }
 
 // Vacate ignores a requester holding nothing, so a doubled release cannot free someone else's place.
-func (occupancy *LiveStreamOccupancyDomain) Vacate(requesterKey string) {
+func (occupancy *LiveStreamOccupancy) Vacate(requesterKey string) {
 	occupancy.mutex.Lock()
 	defer occupancy.mutex.Unlock()
 
