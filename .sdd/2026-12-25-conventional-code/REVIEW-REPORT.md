@@ -4607,3 +4607,23 @@ The faults were also put in on that first version. The files of the nine folders
 ### Left for the end of the phase
 
 `go.mod` still has the `mockgen` tool, and `README.md`, `CLAUDE.md`, two rule files and three comments in `strategybot` tests still name gomock.
+
+---
+
+## Lead decision — no test needs a database (2026-12-28)
+
+The owner decided to remove every test that needs a real PostgreSQL, and the acceptance tests, from this repository and from
+CI. No test here needs Docker any more.
+
+- **Cost:** SQL, migrations, unique indexes, locks and transactions are no longer checked by any test. Nor are the wiring and
+  the shutdown of the built program, which only the acceptance tests saw from outside. A green CI run says nothing about them.
+- **Removed:** the 486 storage tests, all in `internal/infrastructure/postgres`, with `schema.golden.txt`; the 21 acceptance
+  tests in `test/acceptance` with their goldens; the `storage` job. Top-level tests: 3,323 → 2,816. Publishing waits for
+  `lint` and `unit`.
+- **Kept:** the 10 tests of `internal/infrastructure/postgres` that need no database (pinned column, index and foreign key
+  names, stored-JSON samples, pool settings, reading a unique violation), the script memory-cap proofs on Linux, and the
+  route, guard and wire type name records.
+- **Weaker than before:** `persistedEntities` in `schema_pins_test.go` was compared with what the migrator syncs, which took a
+  database. It is now kept by hand: an entity left out of it is not checked for pinned names.
+- **Production code only the removed tests used, left in place:** `postgres.NewDatabase`, `IndicatorCalculationDomain.Symbol`.
+- Earlier rounds in this report cite storage and acceptance runs. They were true when written and stay as they are.
