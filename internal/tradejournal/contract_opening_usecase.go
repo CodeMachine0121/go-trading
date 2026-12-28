@@ -45,15 +45,15 @@ func (u *ContractTradeOpeningUseCase) Open(
 	linkRound := u.tradeJournalLinkUseCase.GetOwnedRoundIfRemembered(
 		ctx, viewerID, writeDto.JournalLinkIdentifier)
 
-	contractSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(writeDto.Symbol))
-	if symbolError != nil {
-		return ContractTradeRecordDomain{}, fmt.Errorf("%w: %w", ErrContractTradeValidation, symbolError)
+	contractSymbol, err := market.NewTradingSymbolDomain(strings.TrimSpace(writeDto.Symbol))
+	if err != nil {
+		return ContractTradeRecordDomain{}, fmt.Errorf("%w: %w", ErrContractTradeValidation, err)
 	}
 
-	_, isRegistered, symbolFindError := u.contractTradingSymbolReader.FindBySymbol(
+	_, isRegistered, err := u.contractTradingSymbolReader.FindBySymbol(
 		ctx, contractSymbol.Value())
-	if symbolFindError != nil {
-		return ContractTradeRecordDomain{}, symbolFindError
+	if err != nil {
+		return ContractTradeRecordDomain{}, err
 	}
 	if !isRegistered {
 		return ContractTradeRecordDomain{}, fmt.Errorf(
@@ -71,23 +71,23 @@ func (u *ContractTradeOpeningUseCase) Open(
 		}
 	}
 
-	setupTags, tagError := u.ownedTradeTagUseCase.ListByIDs(ctx, viewerID, writeDto.SetupTagIDs)
-	if tagError != nil {
-		return ContractTradeRecordDomain{}, tagError
+	setupTags, err := u.ownedTradeTagUseCase.ListByIDs(ctx, viewerID, writeDto.SetupTagIDs)
+	if err != nil {
+		return ContractTradeRecordDomain{}, err
 	}
 
-	setting, _, settingError := u.tradeJournalSettingRepository.FindByUser(ctx, viewerID)
-	if settingError != nil {
-		return ContractTradeRecordDomain{}, settingError
+	setting, _, err := u.tradeJournalSettingRepository.FindByUser(ctx, viewerID)
+	if err != nil {
+		return ContractTradeRecordDomain{}, err
 	}
 
 	now := u.now()
-	recordDomain, validationError := NewOpeningContractTradeRecordDomain(ContractTradeOpeningDto{
+	recordDomain, err := NewOpeningContractTradeRecordDomain(ContractTradeOpeningDto{
 		OwnerID: viewerID, Symbol: contractSymbol.Value(), Trade: writeDto,
 		Fills: setting.ToDomain().PricedFills(writeDto.Fills(), now), SetupTags: setupTags,
 	}, now)
-	if validationError != nil {
-		return ContractTradeRecordDomain{}, validationError
+	if err != nil {
+		return ContractTradeRecordDomain{}, err
 	}
 
 	if linkRound != nil && linkRound.IsContract() {

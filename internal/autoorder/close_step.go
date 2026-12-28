@@ -26,8 +26,8 @@ func (c closeStep) take(ctx context.Context) (contractAutoOrderStepOutcome, erro
 		}
 	}
 
-	if outcome, refuseError := run.refuseToSend(ctx); outcome != stepContinues || refuseError != nil {
-		return outcome, refuseError
+	if outcome, err := run.refuseToSend(ctx); outcome != stepContinues || err != nil {
+		return outcome, err
 	}
 
 	exchangePosition, positionCall := run.useCase.contractOrderProxy.ReadPosition(ctx, run.credential, run.order.Symbol())

@@ -39,9 +39,9 @@ func (u *TradeJournalLinkUseCase) OfferJournalLink(round strategybot.StrategyBot
 		return round
 	}
 
-	identifier, mintError := u.opaqueIdentifierProxy.Mint()
-	if mintError != nil {
-		log.Printf("strategy bot round for %s: sent without a journal link: %v", round.Symbol, mintError)
+	identifier, err := u.opaqueIdentifierProxy.Mint()
+	if err != nil {
+		log.Printf("strategy bot round for %s: sent without a journal link: %v", round.Symbol, err)
 
 		return round
 	}
@@ -56,21 +56,21 @@ func (u *TradeJournalLinkUseCase) OfferJournalLink(round strategybot.StrategyBot
 func (u *TradeJournalLinkUseCase) GetOwnedRound(
 	ctx context.Context, viewerID uint, journalLinkIdentifier string,
 ) (JournalLinkRoundDto, error) {
-	runRecord, isRemembered, findError := u.strategyBotRunRecordRepository.FindByJournalLinkIdentifier(
+	runRecord, isRemembered, err := u.strategyBotRunRecordRepository.FindByJournalLinkIdentifier(
 		ctx, journalLinkIdentifier)
-	if findError != nil {
-		return JournalLinkRoundDto{}, findError
+	if err != nil {
+		return JournalLinkRoundDto{}, err
 	}
 	if !isRemembered {
 		return JournalLinkRoundDto{}, fmt.Errorf("%w: 這一輪的建議已不在紀錄中", ErrJournalLinkNotFound)
 	}
 
-	strategyBot, botError := u.strategyBotRepository.FindByID(ctx, runRecord.StrategyBotID)
-	if errors.Is(botError, strategybot.ErrStrategyBotNotFound) || (botError == nil && strategyBot.OwnerID != viewerID) {
+	strategyBot, err := u.strategyBotRepository.FindByID(ctx, runRecord.StrategyBotID)
+	if errors.Is(err, strategybot.ErrStrategyBotNotFound) || (err == nil && strategyBot.OwnerID != viewerID) {
 		return JournalLinkRoundDto{}, fmt.Errorf("%w: 找不到這一輪的建議", ErrJournalLinkNotFound)
 	}
-	if botError != nil {
-		return JournalLinkRoundDto{}, botError
+	if err != nil {
+		return JournalLinkRoundDto{}, err
 	}
 
 	return JournalLinkRoundDto{
@@ -100,8 +100,8 @@ func (u *TradeJournalLinkUseCase) GetOwnedRoundIfRemembered(
 		return nil
 	}
 
-	linkRound, linkError := u.GetOwnedRound(ctx, viewerID, journalLinkIdentifier)
-	if linkError != nil {
+	linkRound, err := u.GetOwnedRound(ctx, viewerID, journalLinkIdentifier)
+	if err != nil {
 		return nil
 	}
 

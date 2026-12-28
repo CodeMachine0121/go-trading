@@ -23,21 +23,21 @@ func (r roundPlayer) play(ctx context.Context, botDto StrategyBotDto) StrategyBo
 
 	// The rules and their scripts are read once per round, as the bot's owner, so every symbol follows the same version and edits apply on the next round.
 	// A trading strategy gone is nearly unreachable since deleting a followed one is refused, but like a script gone it halts rather than skips, so the bot does not silently report itself as running.
-	tradingStrategyDto, rulesError := r.tradingStrategyUseCase.Get(
+	tradingStrategyDto, err := r.tradingStrategyUseCase.Get(
 		ctx, botDto.OwnerID, botDto.TradingStrategyID)
 	rules := StrategyBotRulesDto{
 		TradingStrategy: tradingStrategyDto,
 		Scripts:         make([]strategyscript.RunnableStrategyScriptDto, len(tradingStrategyDto.SignalSources)),
 	}
-	for index := 0; rulesError == nil && index < len(rules.Scripts); index++ {
-		rules.Scripts[index], rulesError = r.strategyScriptAccessUseCase.ResolveOwnedCalculationScript(
+	for index := 0; err == nil && index < len(rules.Scripts); index++ {
+		rules.Scripts[index], err = r.strategyScriptAccessUseCase.ResolveOwnedCalculationScript(
 			ctx, botDto.OwnerID, tradingStrategyDto.SignalSources[index].StrategyScriptID)
 	}
-	if rulesError != nil {
-		log.Printf("strategy bot %d: round could not read its rules: %v", botDto.ID, rulesError)
+	if err != nil {
+		log.Printf("strategy bot %d: round could not read its rules: %v", botDto.ID, err)
 
 		for index, watchedSymbolRound := range watchedSymbolRounds {
-			watchedSymbolOutcomes[index] = watchedSymbolRound.Failed(rulesError)
+			watchedSymbolOutcomes[index] = watchedSymbolRound.Failed(err)
 		}
 
 		return StrategyBotRoundOutcomeDto{WatchedSymbolOutcomes: watchedSymbolOutcomes}

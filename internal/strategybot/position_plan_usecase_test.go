@@ -77,10 +77,10 @@ func TestStrategyBotUseCaseSharesTheCapitalAmongTheWatchedSymbols(t *testing.T) 
 			writeDto.Symbols = testCase.symbols
 			writeDto.CapitalAllocations = testCase.shares
 
-			botDto, createError := underTest.strategyBotUseCase.Create(
+			botDto, err := underTest.strategyBotUseCase.Create(
 				context.Background(), strategyBotOwnerID, writeDto)
 
-			require.NoError(t, createError)
+			require.NoError(t, err)
 			shownShares := map[string]string{}
 			for _, watchedSymbol := range botDto.WatchedSymbols {
 				shownShares[watchedSymbol.Symbol] = watchedSymbol.AllocationPercentage.String()
@@ -124,11 +124,11 @@ func TestStrategyBotUseCaseRefusesSharesItCannotHonour(t *testing.T) {
 			writeDto.Symbols = []string{"BTCUSDT", "ETHUSDT"}
 			writeDto.CapitalAllocations = testCase.shares
 
-			_, createError := underTest.strategyBotUseCase.Create(
+			_, err := underTest.strategyBotUseCase.Create(
 				context.Background(), strategyBotOwnerID, writeDto)
 
-			require.ErrorIs(t, createError, strategybot.ErrStrategyBotValidation)
-			assert.ErrorContains(t, createError, testCase.expectedMessage)
+			require.ErrorIs(t, err, strategybot.ErrStrategyBotValidation)
+			assert.ErrorContains(t, err, testCase.expectedMessage)
 		})
 	}
 }
@@ -171,10 +171,10 @@ func TestStrategyBotUseCaseRewriteKeepsOrResplitsTheShares(t *testing.T) {
 			writeDto.Symbols = testCase.symbols
 			writeDto.CapitalAllocations = testCase.shares
 
-			_, updateError := underTest.strategyBotUseCase.Update(
+			_, err := underTest.strategyBotUseCase.Update(
 				context.Background(), strategyBotOwnerID, writeDto)
 
-			require.NoError(t, updateError)
+			require.NoError(t, err)
 		})
 	}
 }
@@ -188,8 +188,8 @@ func TestStrategyBotUseCaseRefusesToReshareARunningBot(t *testing.T) {
 	writeDto.ID = strategyBotID
 	writeDto.CapitalAllocations = sharesOf("BTCUSDT", "50")
 
-	_, updateError := underTest.strategyBotUseCase.Update(
+	_, err := underTest.strategyBotUseCase.Update(
 		context.Background(), strategyBotOwnerID, writeDto)
 
-	require.ErrorIs(t, updateError, strategybot.ErrStrategyBotRunning)
+	require.ErrorIs(t, err, strategybot.ErrStrategyBotRunning)
 }

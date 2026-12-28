@@ -252,10 +252,10 @@ func TestContractTradeRecordDomainChangesAnOpenTrade(t *testing.T) {
 		}, ledgerNow)
 		require.NoError(t, err)
 
-		amendError := recordDomain.AmendFill(1, entryFill(0, tradeOpenedAt, "96000", "0.030"), ledgerNow)
+		err = recordDomain.AmendFill(1, entryFill(0, tradeOpenedAt, "96000", "0.030"), ledgerNow)
 
-		require.ErrorIs(t, amendError, ErrContractTradeValidation)
-		assert.Contains(t, amendError.Error(), "做多的止損必須低於開倉價")
+		require.ErrorIs(t, err, ErrContractTradeValidation)
+		assert.Contains(t, err.Error(), "做多的止損必須低於開倉價")
 	})
 
 	t.Run("a refused fill leaves the trade as it was", func(t *testing.T) {

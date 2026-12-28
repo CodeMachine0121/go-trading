@@ -22,10 +22,10 @@ func NewFollowedStrategyUseCase(tradingStrategyRepository tradingstrategy.ITradi
 func (u *FollowedStrategyUseCase) ReadsContracts(
 	ctx context.Context, viewerID uint, tradingStrategyID uint,
 ) (bool, error) {
-	tradingStrategies, findError := u.tradingStrategyRepository.ListSummariesByOwnerAndIDs(
+	tradingStrategies, err := u.tradingStrategyRepository.ListSummariesByOwnerAndIDs(
 		ctx, viewerID, []uint{tradingStrategyID})
-	if findError != nil {
-		return false, findError
+	if err != nil {
+		return false, err
 	}
 	if len(tradingStrategies) == 0 {
 		return false, tradingstrategy.TradingStrategyNotFound(tradingStrategyID)
@@ -50,8 +50,8 @@ func (u *FollowedStrategyUseCase) NamesOf(
 		return tradingstrategy.NewTradingStrategyNamesDomain(nil, true)
 	}
 
-	tradingStrategies, findError := u.tradingStrategyRepository.ListSummariesByOwnerAndIDs(
+	tradingStrategies, err := u.tradingStrategyRepository.ListSummariesByOwnerAndIDs(
 		ctx, ownerID, followedStrategyIDs)
 
-	return tradingstrategy.NewTradingStrategyNamesDomain(tradingStrategies, findError == nil)
+	return tradingstrategy.NewTradingStrategyNamesDomain(tradingStrategies, err == nil)
 }

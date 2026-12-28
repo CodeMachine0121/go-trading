@@ -19,8 +19,8 @@ type TradeListQueryDomain struct {
 	validationError error
 }
 
-func NewTradeListQueryDomain(queryDto TradeListQueryDto, validationError error) TradeListQueryDomain {
-	return TradeListQueryDomain{queryDto: queryDto, validationError: validationError}
+func NewTradeListQueryDomain(queryDto TradeListQueryDto, err error) TradeListQueryDomain {
+	return TradeListQueryDomain{queryDto: queryDto, validationError: err}
 }
 
 // Filter reads the clock only when a period is asked for.
@@ -41,17 +41,17 @@ func (t TradeListQueryDomain) Filter(now func() time.Time) (TradeListFilterVo, e
 	}
 
 	if symbol := strings.TrimSpace(queryDto.Symbol); symbol != "" {
-		tradingSymbol, symbolError := market.NewTradingSymbolDomain(symbol)
-		if symbolError != nil {
-			return TradeListFilterVo{}, fmt.Errorf("%w: %w", t.validationError, symbolError)
+		tradingSymbol, err := market.NewTradingSymbolDomain(symbol)
+		if err != nil {
+			return TradeListFilterVo{}, fmt.Errorf("%w: %w", t.validationError, err)
 		}
 		filter.Symbol = tradingSymbol.Value()
 	}
 
 	if queryDto.Period != "" {
-		periodDomain, periodError := NewTradeStatisticsPeriodDomain(queryDto.Period, t.validationError)
-		if periodError != nil {
-			return TradeListFilterVo{}, periodError
+		periodDomain, err := NewTradeStatisticsPeriodDomain(queryDto.Period, t.validationError)
+		if err != nil {
+			return TradeListFilterVo{}, err
 		}
 		filter.OpenedSince = periodDomain.Since(now())
 	}

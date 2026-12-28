@@ -32,8 +32,8 @@ func NewContractTradeRecordHandler(
 
 func (h *ContractTradeRecordHandler) RecordTrade(ginContext *gin.Context) {
 	var recordRequest ContractTradeRecordRequest
-	if bindError := ginContext.ShouldBindJSON(&recordRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
+	if err := ginContext.ShouldBindJSON(&recordRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
 		return
 	}
 
@@ -122,8 +122,8 @@ func (h *ContractTradeRecordHandler) AddFill(ginContext *gin.Context) {
 	}
 
 	var fillRequest ContractTradeFillRequest
-	if bindError := ginContext.ShouldBindJSON(&fillRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
+	if err := ginContext.ShouldBindJSON(&fillRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
 		return
 	}
 
@@ -139,8 +139,8 @@ func (h *ContractTradeRecordHandler) AddFills(ginContext *gin.Context) {
 	}
 
 	var batchRequest ContractTradeFillBatchRequest
-	if bindError := ginContext.ShouldBindJSON(&batchRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
+	if err := ginContext.ShouldBindJSON(&batchRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
 		return
 	}
 
@@ -160,8 +160,8 @@ func (h *ContractTradeRecordHandler) AmendFill(ginContext *gin.Context) {
 	}
 
 	var fillRequest ContractTradeFillRequest
-	if bindError := ginContext.ShouldBindJSON(&fillRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
+	if err := ginContext.ShouldBindJSON(&fillRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
 		return
 	}
 
@@ -192,8 +192,8 @@ func (h *ContractTradeRecordHandler) AmendPlan(ginContext *gin.Context) {
 	}
 
 	var planRequest ContractTradePlanRequest
-	if bindError := ginContext.ShouldBindJSON(&planRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
+	if err := ginContext.ShouldBindJSON(&planRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
 		return
 	}
 
@@ -209,8 +209,8 @@ func (h *ContractTradeRecordHandler) AddNote(ginContext *gin.Context) {
 	}
 
 	var noteRequest ContractTradeNoteRequest
-	if bindError := ginContext.ShouldBindJSON(&noteRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
+	if err := ginContext.ShouldBindJSON(&noteRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
 		return
 	}
 
@@ -226,8 +226,8 @@ func (h *ContractTradeRecordHandler) WriteReview(ginContext *gin.Context) {
 	}
 
 	var reviewRequest ContractTradeReviewRequest
-	if bindError := ginContext.ShouldBindJSON(&reviewRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
+	if err := ginContext.ShouldBindJSON(&reviewRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
 		return
 	}
 
@@ -243,8 +243,8 @@ func (h *ContractTradeRecordHandler) AssignSetupTags(ginContext *gin.Context) {
 	}
 
 	var setupTagsRequest ContractTradeSetupTagsRequest
-	if bindError := ginContext.ShouldBindJSON(&setupTagsRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
+	if err := ginContext.ShouldBindJSON(&setupTagsRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
 		return
 	}
 
@@ -282,8 +282,8 @@ func (h *ContractTradeRecordHandler) respondWithTrade(
 
 // readID answers a bad request itself for zero, unreadable or wider-than-column identifiers; false means the response was already sent.
 func (h *ContractTradeRecordHandler) readID(ginContext *gin.Context, name string) (uint, bool) {
-	id, parseError := strconv.ParseUint(ginContext.Param(name), 10, strconv.IntSize)
-	if parseError != nil || id == 0 || id > math.MaxInt64 {
+	id, err := strconv.ParseUint(ginContext.Param(name), 10, strconv.IntSize)
+	if err != nil || id == 0 || id > math.MaxInt64 {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "識別碼必須是正整數"})
 		return 0, false
 	}

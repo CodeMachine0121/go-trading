@@ -19,9 +19,9 @@ func TestStrategyBotRunRecordToDtoCarriesWhatAContractRoundSuggested(t *testing.
 		SuggestedNotional:  decimal.NewNullDecimal(decimal.NewFromInt(5000)),
 	}
 
-	wire, marshalError := json.Marshal(runRecord.ToDto())
+	wire, err := json.Marshal(runRecord.ToDto())
 
-	require.NoError(t, marshalError)
+	require.NoError(t, err)
 	assert.Contains(t, string(wire), `"suggestedDirection":"short"`)
 	assert.Contains(t, string(wire), `"suggestedLeverage":"5"`)
 	assert.Contains(t, string(wire), `"suggestedNotional":"5000"`)
@@ -34,9 +34,9 @@ func TestStrategyBotRunRecordToDtoLeavesASpotRoundAsItWas(t *testing.T) {
 		SuggestedStake: decimal.NewNullDecimal(decimal.NewFromInt(5000)),
 	}
 
-	wire, marshalError := json.Marshal(runRecord.ToDto())
+	wire, err := json.Marshal(runRecord.ToDto())
 
-	require.NoError(t, marshalError)
+	require.NoError(t, err)
 	assert.JSONEq(t, `{"runNumber":7,"symbol":"ETHUSDT","ranAt":"2026-09-24T08:00:00Z","result":"buy","suggestedStake":"5000"}`,
 		string(wire))
 }

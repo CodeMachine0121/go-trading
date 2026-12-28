@@ -133,9 +133,9 @@ func TestPendingMessageDispatchSendsAQueuedMessageAndMarksItSent(t *testing.T) {
 	underTest.pendingMessageRepository.EXPECT().MarkSent(mock.Anything, queuedMessageID, dispatchReplica, dispatchNow).
 		Return(nil).Once()
 
-	deliveredCount, dispatchError := underTest.dispatchUseCase.Dispatch(t.Context())
+	deliveredCount, err := underTest.dispatchUseCase.Dispatch(t.Context())
 
-	require.NoError(t, dispatchError)
+	require.NoError(t, err)
 	assert.Equal(t, 1, deliveredCount)
 }
 
@@ -146,9 +146,9 @@ func TestPendingMessageDispatchLeavesAMessageAnotherReplicaTook(t *testing.T) {
 		Return(false, nil).Once()
 	// No Deliver expectation: the mock fails the test if Telegram is asked.
 
-	deliveredCount, dispatchError := underTest.dispatchUseCase.Dispatch(t.Context())
+	deliveredCount, err := underTest.dispatchUseCase.Dispatch(t.Context())
 
-	require.NoError(t, dispatchError)
+	require.NoError(t, err)
 	assert.Equal(t, 0, deliveredCount)
 }
 
@@ -175,9 +175,9 @@ func TestPendingMessageDispatchPutsATemporaryFailureBackToWait(t *testing.T) {
 			underTest.pendingMessageRepository.EXPECT().
 				Reschedule(mock.Anything, queuedMessageID, dispatchReplica, 1, testCase.expectedNextAttemptAt).Return(nil).Once()
 
-			_, dispatchError := underTest.dispatchUseCase.Dispatch(t.Context())
+			_, err := underTest.dispatchUseCase.Dispatch(t.Context())
 
-			require.NoError(t, dispatchError)
+			require.NoError(t, err)
 		})
 	}
 }
@@ -193,9 +193,9 @@ func TestPendingMessageDispatchRetriesWhenThisSideFails(t *testing.T) {
 		Reschedule(mock.Anything, queuedMessageID, dispatchReplica, 1, time.Date(2026, 10, 2, 8, 0, 2, 0, time.UTC)).
 		Return(nil).Once()
 
-	_, dispatchError := underTest.dispatchUseCase.Dispatch(t.Context())
+	_, err := underTest.dispatchUseCase.Dispatch(t.Context())
 
-	require.NoError(t, dispatchError)
+	require.NoError(t, err)
 }
 
 func TestPendingMessageDispatchHaltsTheBotOnARefusalThatWillNotFixItself(t *testing.T) {
@@ -246,9 +246,9 @@ func TestPendingMessageDispatchHaltsTheBotOnARefusalThatWillNotFixItself(t *test
 				Abandon(mock.Anything, queuedMessageID, dispatchReplica, pendingmessage.PendingMessageAbandonReasonVo(testCase.expectedHaltReason), dispatchNow).
 				Return(nil).Once().NotBefore(halted)
 
-			deliveredCount, dispatchError := underTest.dispatchUseCase.Dispatch(t.Context())
+			deliveredCount, err := underTest.dispatchUseCase.Dispatch(t.Context())
 
-			require.NoError(t, dispatchError)
+			require.NoError(t, err)
 			assert.Equal(t, 0, deliveredCount)
 		})
 	}
@@ -267,9 +267,9 @@ func TestPendingMessageDispatchOnlyAbandonsWhenTheBotIsAlreadyStopped(t *testing
 		Abandon(mock.Anything, queuedMessageID, dispatchReplica, pendingmessage.PendingMessageAbandonedCredentialRejected, dispatchNow).
 		Return(nil).Once()
 
-	_, dispatchError := underTest.dispatchUseCase.Dispatch(t.Context())
+	_, err := underTest.dispatchUseCase.Dispatch(t.Context())
 
-	require.NoError(t, dispatchError)
+	require.NoError(t, err)
 }
 
 func TestPendingMessageDispatchLeavesTheMessageWhenTheBotCannotBeHalted(t *testing.T) {
@@ -282,9 +282,9 @@ func TestPendingMessageDispatchLeavesTheMessageWhenTheBotCannotBeHalted(t *testi
 		Return(strategybot.StrategyBot{}, errors.New("the database went away")).Once()
 	// No Abandon expectation: the message stays taken and is tried again once the claim runs out.
 
-	_, dispatchError := underTest.dispatchUseCase.Dispatch(t.Context())
+	_, err := underTest.dispatchUseCase.Dispatch(t.Context())
 
-	require.NoError(t, dispatchError)
+	require.NoError(t, err)
 }
 
 func TestPendingMessageDispatchGivesUpAMessageThatCameTooLate(t *testing.T) {
@@ -317,9 +317,9 @@ func TestPendingMessageDispatchGivesUpAMessageThatCameTooLate(t *testing.T) {
 			}
 			// No Deliver expectation: a message too late is never sent.
 
-			_, dispatchError := underTest.dispatchUseCase.Dispatch(t.Context())
+			_, err := underTest.dispatchUseCase.Dispatch(t.Context())
 
-			require.NoError(t, dispatchError)
+			require.NoError(t, err)
 		})
 	}
 }
@@ -338,9 +338,9 @@ func TestPendingMessageDispatchSendsEachPersonsMessagesInOrder(t *testing.T) {
 		Return(nil).Once()
 	// No expectation for the later message: it waits for a later look at the queue.
 
-	deliveredCount, dispatchError := underTest.dispatchUseCase.Dispatch(t.Context())
+	deliveredCount, err := underTest.dispatchUseCase.Dispatch(t.Context())
 
-	require.NoError(t, dispatchError)
+	require.NoError(t, err)
 	assert.Equal(t, 1, deliveredCount)
 }
 
@@ -349,9 +349,9 @@ func TestPendingMessageDispatchReportsAQueueItCannotRead(t *testing.T) {
 	underTest.pendingMessageRepository.EXPECT().ListDispatchCandidates(mock.Anything, mock.Anything, mock.Anything).
 		Return(nil, errors.New("the database went away")).Once()
 
-	_, dispatchError := underTest.dispatchUseCase.Dispatch(t.Context())
+	_, err := underTest.dispatchUseCase.Dispatch(t.Context())
 
-	assert.Error(t, dispatchError)
+	assert.Error(t, err)
 }
 
 func TestPendingMessageDispatchCountsAMessageItSentButCouldNotMark(t *testing.T) {
@@ -363,9 +363,9 @@ func TestPendingMessageDispatchCountsAMessageItSentButCouldNotMark(t *testing.T)
 	underTest.pendingMessageRepository.EXPECT().MarkSent(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		Return(errors.New("the database went away")).Once()
 
-	deliveredCount, dispatchError := underTest.dispatchUseCase.Dispatch(t.Context())
+	deliveredCount, err := underTest.dispatchUseCase.Dispatch(t.Context())
 
-	require.NoError(t, dispatchError)
+	require.NoError(t, err)
 	assert.Equal(t, 1, deliveredCount)
 }
 
@@ -373,9 +373,9 @@ func TestPendingMessageDispatchDropsWhatSettledAWeekAgoOnEveryLook(t *testing.T)
 	underTest := newPendingMessageDispatchUnderTest(t)
 	underTest.queueHolds()
 
-	_, dispatchError := underTest.dispatchUseCase.Dispatch(t.Context())
+	_, err := underTest.dispatchUseCase.Dispatch(t.Context())
 
-	require.NoError(t, dispatchError)
+	require.NoError(t, err)
 	assert.Equal(t, []time.Time{sevenDaysBefore}, *underTest.trimmedBefore)
 }
 
@@ -389,9 +389,9 @@ func TestPendingMessageDispatchReportsATrimItCannotDo(t *testing.T) {
 		pendingMessageRepository, pendingmessage.NewMockStrategyBotHalter(t),
 		pendingmessage.NewMockSentSignalForgetter(t), nil, now, dispatchReplica, 2*time.Minute, 8)
 
-	_, dispatchError := dispatchUseCase.Dispatch(t.Context())
+	_, err := dispatchUseCase.Dispatch(t.Context())
 
-	assert.ErrorIs(t, dispatchError, errDispatchStorage)
+	assert.ErrorIs(t, err, errDispatchStorage)
 }
 
 func TestPendingMessageDispatchLeavesAMessageItCouldNotTake(t *testing.T) {
@@ -401,9 +401,9 @@ func TestPendingMessageDispatchLeavesAMessageItCouldNotTake(t *testing.T) {
 		Return(false, errDispatchStorage).Once()
 	// No Deliver expectation: a message not taken is never sent.
 
-	deliveredCount, dispatchError := underTest.dispatchUseCase.Dispatch(t.Context())
+	deliveredCount, err := underTest.dispatchUseCase.Dispatch(t.Context())
 
-	require.NoError(t, dispatchError)
+	require.NoError(t, err)
 	assert.Equal(t, 0, deliveredCount)
 }
 
@@ -417,9 +417,9 @@ func TestPendingMessageDispatchKeepsAnExpiredMessageWhileItsBotCannotForget(t *t
 		Return(errDispatchStorage).Once()
 	// No Abandon expectation: the message stays taken, so it is given up only once its bot has forgotten.
 
-	_, dispatchError := underTest.dispatchUseCase.Dispatch(t.Context())
+	_, err := underTest.dispatchUseCase.Dispatch(t.Context())
 
-	require.NoError(t, dispatchError)
+	require.NoError(t, err)
 }
 
 func TestPendingMessageDispatchCarriesOnWhenAWriteAfterSendingFails(t *testing.T) {
@@ -473,9 +473,9 @@ func TestPendingMessageDispatchCarriesOnWhenAWriteAfterSendingFails(t *testing.T
 			underTest := newPendingMessageDispatchUnderTest(t)
 			testCase.arrange(underTest)
 
-			deliveredCount, dispatchError := underTest.dispatchUseCase.Dispatch(t.Context())
+			deliveredCount, err := underTest.dispatchUseCase.Dispatch(t.Context())
 
-			require.NoError(t, dispatchError)
+			require.NoError(t, err)
 			assert.Equal(t, 0, deliveredCount)
 		})
 	}
@@ -493,9 +493,9 @@ func TestPendingMessageDispatchGivesUpARefusedMessageForABotThatIsGone(t *testin
 		Abandon(mock.Anything, queuedMessageID, dispatchReplica, pendingmessage.PendingMessageAbandonedDestinationNotFound, dispatchNow).
 		Return(nil).Once()
 
-	_, dispatchError := underTest.dispatchUseCase.Dispatch(t.Context())
+	_, err := underTest.dispatchUseCase.Dispatch(t.Context())
 
-	require.NoError(t, dispatchError)
+	require.NoError(t, err)
 }
 
 // sequencedDispatch is a dispatcher whose clock answers the given moments in turn, then keeps the last.
@@ -531,8 +531,8 @@ func TestPendingMessageDispatchTrimsAtMostOnceAMinute(t *testing.T) {
 		Return(nil, nil).Times(3)
 
 	for range 3 {
-		_, dispatchError := dispatchUseCase.Dispatch(t.Context())
-		require.NoError(t, dispatchError)
+		_, err := dispatchUseCase.Dispatch(t.Context())
+		require.NoError(t, err)
 	}
 
 	assert.Equal(t, []time.Time{sevenDaysBefore, sevenDaysBefore.Add(time.Minute)}, *trimmedBefore)
@@ -548,7 +548,7 @@ func TestPendingMessageDispatchTakesEachMessageAtTheMomentItsTurnComes(t *testin
 		Claim(mock.Anything, queuedMessageID, dispatchReplica, turnCameAt, turnCameAt.Add(2*time.Minute)).
 		Return(false, nil).Once()
 
-	_, dispatchError := dispatchUseCase.Dispatch(t.Context())
+	_, err := dispatchUseCase.Dispatch(t.Context())
 
-	require.NoError(t, dispatchError)
+	require.NoError(t, err)
 }

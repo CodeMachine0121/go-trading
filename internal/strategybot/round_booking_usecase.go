@@ -44,10 +44,10 @@ func (u *StrategyBotRoundBookingUseCase) ClaimDue(
 ) ([]StrategyBotDto, error) {
 	now := u.now()
 
-	bots, claimError := u.strategyBotRepository.ClaimDue(
+	bots, err := u.strategyBotRepository.ClaimDue(
 		ctx, now, limit, claimant, now.Add(claimDuration))
-	if claimError != nil {
-		return nil, claimError
+	if err != nil {
+		return nil, err
 	}
 
 	botDtos := make([]StrategyBotDto, 0, len(bots))
@@ -64,10 +64,10 @@ func (u *StrategyBotRoundBookingUseCase) Claim(
 ) error {
 	now := u.now()
 
-	claimed, claimError := u.strategyBotRepository.ClaimOne(
+	claimed, err := u.strategyBotRepository.ClaimOne(
 		ctx, id, claimant, now, now.Add(claimDuration))
-	if claimError != nil {
-		return claimError
+	if err != nil {
+		return err
 	}
 	if !claimed {
 		return StrategyBotAlreadyRunningARound()
@@ -90,7 +90,7 @@ func (u *StrategyBotRoundBookingUseCase) RecordRound(
 	ctx context.Context, id uint, dueAt time.Time, claimant string, outcomeDto StrategyBotRoundOutcomeDto,
 ) (bool, error) {
 	applied := false
-	transactionError := u.transactionRepository.Atomically(ctx,
+	err := u.transactionRepository.Atomically(ctx,
 		func(transactionContext context.Context) error {
 			// Locked so a halt from a failed send cannot interleave with this write.
 			storedBot, findError := u.strategyBotRepository.FindByIDLocked(transactionContext, id)
@@ -127,5 +127,5 @@ func (u *StrategyBotRoundBookingUseCase) RecordRound(
 			return u.strategyBotRepository.ReleaseRoundClaim(transactionContext, id, claimant)
 		})
 
-	return applied && transactionError == nil, transactionError
+	return applied && err == nil, err
 }

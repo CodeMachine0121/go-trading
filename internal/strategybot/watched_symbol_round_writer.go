@@ -19,9 +19,9 @@ type watchedSymbolRoundWriter struct {
 func (w watchedSymbolRoundWriter) write(
 	ctx context.Context, booking StrategyBotWatchedSymbolRoundBookingDomain,
 ) error {
-	runNumber, appendError := w.strategyBotRunRecordRepository.Append(ctx, booking.RunRecord())
-	if appendError != nil {
-		return appendError
+	runNumber, err := w.strategyBotRunRecordRepository.Append(ctx, booking.RunRecord())
+	if err != nil {
+		return err
 	}
 
 	if roundMessage, speaks := booking.RoundMessage(runNumber); speaks {

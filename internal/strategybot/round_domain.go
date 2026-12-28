@@ -85,8 +85,8 @@ func (s StrategyBotWatchedSymbolRoundDomain) CheckCurrentMarket(
 }
 
 // Failed is what the round comes to when something it needs could not be had.
-func (s StrategyBotWatchedSymbolRoundDomain) Failed(roundError error) StrategyBotWatchedSymbolRoundOutcomeDto {
-	return NewStrategyBotRoundFailureDomain(roundError).ToOutcomeDto(s.watchedSymbol.Symbol)
+func (s StrategyBotWatchedSymbolRoundDomain) Failed(err error) StrategyBotWatchedSymbolRoundOutcomeDto {
+	return NewStrategyBotRoundFailureDomain(err).ToOutcomeDto(s.watchedSymbol.Symbol)
 }
 
 // Skipped changes nothing but when the bot is next due.
@@ -103,16 +103,16 @@ func (s StrategyBotWatchedSymbolRoundDomain) Decide(
 		declaredLabels = append(declaredLabels, signalSource.Label)
 	}
 
-	buyCondition, buyError := tradingstrategy.NewTradingStrategyConditionDomain(
+	buyCondition, err := tradingstrategy.NewTradingStrategyConditionDomain(
 		tradingStrategyDto.BuyCondition, declaredLabels)
-	if buyError != nil {
-		return StrategyBotRoundDecisionDomain{}, buyError
+	if err != nil {
+		return StrategyBotRoundDecisionDomain{}, err
 	}
 
-	sellCondition, sellError := tradingstrategy.NewTradingStrategyConditionDomain(
+	sellCondition, err := tradingstrategy.NewTradingStrategyConditionDomain(
 		tradingStrategyDto.SellCondition, declaredLabels)
-	if sellError != nil {
-		return StrategyBotRoundDecisionDomain{}, sellError
+	if err != nil {
+		return StrategyBotRoundDecisionDomain{}, err
 	}
 
 	signalsByLabel := make(map[string]position.SignalVo, len(sourceSignals))

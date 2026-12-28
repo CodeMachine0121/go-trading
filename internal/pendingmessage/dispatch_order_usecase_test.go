@@ -65,9 +65,9 @@ func (j *journalledDispatch) dispatch() (int, string) {
 		}).Once()
 	queue.EXPECT().Claim(mock.Anything, uint(41), "replica-a", mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, _ uint, _ string, moment time.Time, until time.Time) (bool, error) {
-			claimError := j.asked("claim", moment.Format(time.TimeOnly)+" to "+until.Format(time.TimeOnly))
+			err := j.asked("claim", moment.Format(time.TimeOnly)+" to "+until.Format(time.TimeOnly))
 
-			return claimError == nil, claimError
+			return err == nil, err
 		}).Maybe()
 	queue.EXPECT().MarkSent(mock.Anything, uint(41), "replica-a", mock.Anything).
 		RunAndReturn(func(_ context.Context, _ uint, _ string, settledAt time.Time) error {
@@ -111,14 +111,14 @@ func (j *journalledDispatch) dispatch() (int, string) {
 		log.SetFlags(previousFlags)
 	}()
 
-	deliveredCount, dispatchError := NewPendingMessageUseCase(
+	deliveredCount, err := NewPendingMessageUseCase(
 		queue, halter, forgetter, telegramdelivery.NewTelegramDeliveryUseCase(deliveries, seals, venue),
 		func() time.Time {
 			j.readings++
 
 			return journalLookedAt.Add(time.Duration(j.readings-1) * time.Second)
 		}, "replica-a", 2*time.Minute, 1).Dispatch(j.t.Context())
-	require.NoError(j.t, dispatchError)
+	require.NoError(j.t, err)
 
 	return deliveredCount, recorded.String()
 }
@@ -275,8 +275,8 @@ func TestMessagesAreSentSideBySideUpToTheLimit(t *testing.T) {
 
 		finished := make(chan error, 1)
 		go func() {
-			_, dispatchError := dispatcher.Dispatch(t.Context())
-			finished <- dispatchError
+			_, err := dispatcher.Dispatch(t.Context())
+			finished <- err
 		}()
 
 		synctest.Wait()

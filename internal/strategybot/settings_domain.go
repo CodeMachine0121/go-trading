@@ -72,9 +72,9 @@ func NewStrategyBotSymbolsDomain(submitted []string) (StrategyBotSymbolsDomain, 
 
 	symbols := make([]string, 0, len(submitted))
 	for _, submittedSymbol := range submitted {
-		tradingSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(submittedSymbol))
-		if symbolError != nil {
-			return StrategyBotSymbolsDomain{}, fmt.Errorf("%w: %w", ErrStrategyBotValidation, symbolError)
+		tradingSymbol, err := market.NewTradingSymbolDomain(strings.TrimSpace(submittedSymbol))
+		if err != nil {
+			return StrategyBotSymbolsDomain{}, fmt.Errorf("%w: %w", ErrStrategyBotValidation, err)
 		}
 
 		if slices.Contains(symbols, tradingSymbol.Value()) {

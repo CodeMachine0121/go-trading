@@ -264,9 +264,9 @@ func (a autoOrderExecutionUnderTest) botHolds(direction string, quantity string,
 }
 
 func (a autoOrderExecutionUnderTest) execute(t *testing.T) {
-	_, executeError := a.executionUseCase.ExecuteDue(t.Context())
+	_, err := a.executionUseCase.ExecuteDue(t.Context())
 
-	require.NoError(t, executeError)
+	require.NoError(t, err)
 }
 
 func (a autoOrderExecutionUnderTest) lastSaved(t *testing.T) autoorder.ContractAutoOrder {

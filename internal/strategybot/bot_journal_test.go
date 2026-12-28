@@ -281,9 +281,9 @@ func (b *botJournal) findBot(id uint) (strategybot.StrategyBot, error) {
 
 // journalJSON is a value without its empty fields, so a line shows what is there.
 func journalJSON(value any) string {
-	encoded, encodeError := json.Marshal(value)
-	if encodeError != nil {
-		return encodeError.Error()
+	encoded, err := json.Marshal(value)
+	if err != nil {
+		return err.Error()
 	}
 	decoder := json.NewDecoder(bytes.NewReader(encoded))
 	decoder.UseNumber()
@@ -452,15 +452,15 @@ func (b *botJournal) transactions() *strategybot.MockTransactionRepository {
 		func(ctx context.Context, work func(context.Context) error) error {
 			b.writeDown("begin, %s, context error %v", timeLeft(ctx), ctx.Err())
 			before := b.stored
-			workError := work(context.WithValue(ctx, journalTransaction{}, true))
-			if workError == nil {
-				workError = b.failures["commit"]
+			err := work(context.WithValue(ctx, journalTransaction{}, true))
+			if err == nil {
+				err = b.failures["commit"]
 			}
-			if workError != nil {
+			if err != nil {
 				b.stored = before
-				b.writeDown("roll back: %v", workError)
+				b.writeDown("roll back: %v", err)
 
-				return workError
+				return err
 			}
 			b.writeDown("commit")
 
@@ -761,8 +761,8 @@ func (b *botJournal) opensTheFeature() {
 // scan runs one scan for due bots.
 func (b *botJournal) scan() {
 	b.sideBySide = true
-	roundsRun, scanError := b.rounds.RunDueRounds(b.t.Context())
-	b.writeDown("scan answers %d, %v", roundsRun, scanError)
+	roundsRun, err := b.rounds.RunDueRounds(b.t.Context())
+	b.writeDown("scan answers %d, %v", roundsRun, err)
 	b.sideBySide = false
 }
 

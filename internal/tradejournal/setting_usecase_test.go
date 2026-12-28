@@ -243,11 +243,11 @@ func TestTradeJournalSettingUseCaseTags(t *testing.T) {
 
 		_, blankError := fixture.useCase.RenameTag(context.Background(), journalOwnerID, 5, " ")
 		_, strangerError := fixture.useCase.RenameTag(context.Background(), journalOwnerID, 6, "回踩")
-		_, conflictError := fixture.useCase.RenameTag(context.Background(), journalOwnerID, 5, "追價進場")
+		_, err := fixture.useCase.RenameTag(context.Background(), journalOwnerID, 5, "追價進場")
 
 		require.ErrorIs(t, blankError, ErrTradeTagValidation)
 		require.ErrorIs(t, strangerError, ErrTradeTagNotFound)
-		require.ErrorIs(t, conflictError, ErrTradeTagNameConflict)
+		require.ErrorIs(t, err, ErrTradeTagNameConflict)
 	})
 
 	t.Run("a tag still carried by trades cannot be deleted", func(t *testing.T) {

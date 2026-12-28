@@ -74,7 +74,7 @@ func NewContractStrategyBotVenueDomain(
 	hasSettlement bool,
 ) ContractStrategyBotVenueDomain {
 	// A missing specification only means the rules cannot be applied yet, reported via hasTradingRules.
-	tradingRules, rulesError := position.NewContractTradingRulesDomain(
+	tradingRules, err := position.NewContractTradingRulesDomain(
 		contractTradingSymbol, isRegistered, maintenanceMarginTiers)
 
 	fundingIntervalHours := 0
@@ -84,7 +84,7 @@ func NewContractStrategyBotVenueDomain(
 
 	return ContractStrategyBotVenueDomain{
 		tradingRules:         tradingRules,
-		hasTradingRules:      rulesError == nil,
+		hasTradingRules:      err == nil,
 		fundingRate:          latestSettlement.FundingRate,
 		hasFundingRate:       hasSettlement,
 		fundingIntervalHours: fundingIntervalHours,

@@ -38,15 +38,15 @@ func NewPositionPlanDomain(
 		return PositionPlanDomain{}, nil
 	}
 
-	sizing, sizingError := position.NewPositionSizingDomain(settings.SizingMode, settings.SizingValue)
-	if sizingError != nil {
-		return PositionPlanDomain{}, sizingError
+	sizing, err := position.NewPositionSizingDomain(settings.SizingMode, settings.SizingValue)
+	if err != nil {
+		return PositionPlanDomain{}, err
 	}
 
-	exitLevels, exitLevelsError := position.NewExitLevelsDomain(
+	exitLevels, err := position.NewExitLevelsDomain(
 		settings.StopLossPercentage, settings.TakeProfitPercentage)
-	if exitLevelsError != nil {
-		return PositionPlanDomain{}, exitLevelsError
+	if err != nil {
+		return PositionPlanDomain{}, err
 	}
 
 	return PositionPlanDomain{
@@ -241,9 +241,9 @@ type StrategyBotPositionSuggestionDomain struct {
 
 // NewStrategyBotPositionSuggestionDomain fails on stored settings no one can read, for which a round suggests nothing.
 func NewStrategyBotPositionSuggestionDomain(round StrategyBotRoundDto) (StrategyBotPositionSuggestionDomain, error) {
-	wholePositionPlan, positionPlanError := NewPositionPlanDomain(round.PositionPlanSettings)
-	if positionPlanError != nil {
-		return StrategyBotPositionSuggestionDomain{}, positionPlanError
+	wholePositionPlan, err := NewPositionPlanDomain(round.PositionPlanSettings)
+	if err != nil {
+		return StrategyBotPositionSuggestionDomain{}, err
 	}
 
 	// The target holding depends on the account and, for contracts, the trading mode.

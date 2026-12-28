@@ -32,9 +32,9 @@ func (s StrategyBotAutoOrderDomain) CheckEnableable(
 			ErrStrategyBotAutoOrderKeyNotConfigured)
 	}
 
-	if marketError := binancetradingkey.NewTradableMarketsDomainOf(binanceTradingKeyStatus.TradableMarkets).
-		CheckCovering(s.bot.MarketDataKind); marketError != nil {
-		return fmt.Errorf("%w: %w", ErrStrategyBotAutoOrderMarketNotCovered, marketError)
+	if err := binancetradingkey.NewTradableMarketsDomainOf(binanceTradingKeyStatus.TradableMarkets).
+		CheckCovering(s.bot.MarketDataKind); err != nil {
+		return fmt.Errorf("%w: %w", ErrStrategyBotAutoOrderMarketNotCovered, err)
 	}
 
 	return nil

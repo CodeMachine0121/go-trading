@@ -30,11 +30,11 @@ func (u *SpotTradeFiguresUseCase) DetailOf(
 	recordDomain := record.ToDomain()
 	facts := u.latestPricesOf(ctx, []SpotTradeRecord{record})[record.Symbol]
 
-	extremes, extremesError := u.kCandleRepository.FindPriceExtremesInRange(
+	extremes, err := u.kCandleRepository.FindPriceExtremesInRange(
 		ctx, record.Symbol, recordDomain.Ledger().FirstEntryAt().Truncate(time.Minute),
 		recordDomain.HoldingEnd(u.now))
 	facts.ExtremesRequested = true
-	if extremesError == nil {
+	if err == nil {
 		facts.PriceExtremes = extremes
 	}
 
@@ -84,8 +84,8 @@ func (u *SpotTradeFiguresUseCase) latestPricesOf(
 		return factsBySymbol
 	}
 
-	latestCandles, latestError := u.kCandleRepository.ListLatestBySymbols(ctx, heldSymbols)
-	if latestError != nil {
+	latestCandles, err := u.kCandleRepository.ListLatestBySymbols(ctx, heldSymbols)
+	if err != nil {
 		return factsBySymbol
 	}
 	for _, latestCandle := range latestCandles {

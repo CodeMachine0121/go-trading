@@ -78,10 +78,10 @@ func NewContractAutoOrderUseCase(
 func (u *ContractAutoOrderUseCase) ExecuteDue(
 	ctx context.Context,
 ) (int, error) {
-	candidates, findError := u.contractAutoOrderRepository.ListDispatchCandidates(
+	candidates, err := u.contractAutoOrderRepository.ListDispatchCandidates(
 		ctx, contractAutoOrderReadLimit)
-	if findError != nil {
-		return 0, findError
+	if err != nil {
+		return 0, err
 	}
 
 	lookedAt := u.now()

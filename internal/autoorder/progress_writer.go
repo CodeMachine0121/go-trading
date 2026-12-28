@@ -40,8 +40,8 @@ func (c contractAutoOrderProgressWriter) saveWithPosition(
 	defer endWrite()
 
 	return c.transactionRepository.Atomically(writeContext, func(transactionContext context.Context) error {
-		if saveError := c.saveWhileHeld(transactionContext, order); saveError != nil {
-			return saveError
+		if err := c.saveWhileHeld(transactionContext, order); err != nil {
+			return err
 		}
 
 		return c.strategyBotPositionRecorder.UpdateAutoOrderPosition(
@@ -59,14 +59,14 @@ func (c contractAutoOrderProgressWriter) settle(
 	now := c.now()
 
 	return c.transactionRepository.Atomically(writeContext, func(transactionContext context.Context) error {
-		if saveError := c.saveWhileHeld(transactionContext, settledOrder); saveError != nil {
-			return saveError
+		if err := c.saveWhileHeld(transactionContext, settledOrder); err != nil {
+			return err
 		}
 
 		if switchOff.IsNeeded {
-			if switchOffError := c.strategyBotAutoOrderDisabler.DisableAutoOrderByOwner(
-				transactionContext, settledOrder.OwnerUserID(), switchOff.MarketDataKinds); switchOffError != nil {
-				return switchOffError
+			if err := c.strategyBotAutoOrderDisabler.DisableAutoOrderByOwner(
+				transactionContext, settledOrder.OwnerUserID(), switchOff.MarketDataKinds); err != nil {
+				return err
 			}
 		}
 
@@ -79,9 +79,9 @@ func (c contractAutoOrderProgressWriter) settle(
 
 // saveWhileHeld fails once another replica holds the order, which undoes the transaction it stands in.
 func (c contractAutoOrderProgressWriter) saveWhileHeld(ctx context.Context, order ContractAutoOrderDomain) error {
-	held, saveError := c.contractAutoOrderRepository.SaveProgress(ctx, order.ToEntity(), c.replicaName)
-	if saveError != nil {
-		return saveError
+	held, err := c.contractAutoOrderRepository.SaveProgress(ctx, order.ToEntity(), c.replicaName)
+	if err != nil {
+		return err
 	}
 	if !held {
 		return errContractAutoOrderClaimLost

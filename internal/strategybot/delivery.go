@@ -156,8 +156,8 @@ func NewStrategyBotHandler(
 func (h *StrategyBotHandler) Create(ginContext *gin.Context) {
 	var strategyBotRequest StrategyBotRequest
 
-	if bindError := ginContext.ShouldBindJSON(&strategyBotRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
+	if err := ginContext.ShouldBindJSON(&strategyBotRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
 		return
 	}
 
@@ -212,8 +212,8 @@ func (h *StrategyBotHandler) Update(ginContext *gin.Context) {
 
 	var strategyBotRequest StrategyBotRequest
 
-	if bindError := ginContext.ShouldBindJSON(&strategyBotRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
+	if err := ginContext.ShouldBindJSON(&strategyBotRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
 		return
 	}
 
@@ -282,8 +282,8 @@ func (h *StrategyBotHandler) Stop(ginContext *gin.Context) {
 
 // readID answers a bad request itself for zero, unreadable or wider-than-column IDs (a wider read would wrap onto another bot); false means the response was already sent.
 func (h *StrategyBotHandler) readID(ginContext *gin.Context) (uint, bool) {
-	id, parseError := strconv.ParseUint(ginContext.Param("id"), 10, strconv.IntSize)
-	if parseError != nil || id == 0 || id > math.MaxInt64 {
+	id, err := strconv.ParseUint(ginContext.Param("id"), 10, strconv.IntSize)
+	if err != nil || id == 0 || id > math.MaxInt64 {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "機器人識別碼必須是正整數"})
 		return 0, false
 	}

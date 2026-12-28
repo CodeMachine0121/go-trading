@@ -47,10 +47,10 @@ func NewStrategyBotCapitalAllocationDomainOf(
 ) (StrategyBotCapitalAllocationDomain, error) {
 	percentages := map[string]decimal.Decimal{}
 	for _, allocation := range given {
-		tradingSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(allocation.Symbol))
-		if symbolError != nil {
+		tradingSymbol, err := market.NewTradingSymbolDomain(strings.TrimSpace(allocation.Symbol))
+		if err != nil {
 			return StrategyBotCapitalAllocationDomain{}, fmt.Errorf(
-				"%w: 資金分配裡的交易標的有誤：%w", ErrStrategyBotValidation, symbolError)
+				"%w: 資金分配裡的交易標的有誤：%w", ErrStrategyBotValidation, err)
 		}
 		if !slices.Contains(symbols, tradingSymbol.Value()) {
 			return StrategyBotCapitalAllocationDomain{}, fmt.Errorf(

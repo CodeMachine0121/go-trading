@@ -152,9 +152,9 @@ func (j *journalledExecution) useCase() *ContractAutoOrderUseCase {
 	orders.EXPECT().ListDispatchCandidates(mock.Anything, 200).Return([]ContractAutoOrder{j.order}, nil).Maybe()
 	orders.EXPECT().Claim(mock.Anything, journalOrderID, journalReplica, mock.Anything, mock.Anything).
 		RunAndReturn(func(ctx context.Context, _ uint, _ string, moment time.Time, until time.Time) (bool, error) {
-			claimError := j.store(ctx, "claim", moment.Format(time.TimeOnly)+" to "+until.Format(time.TimeOnly))
+			err := j.store(ctx, "claim", moment.Format(time.TimeOnly)+" to "+until.Format(time.TimeOnly))
 
-			return claimError == nil, claimError
+			return err == nil, err
 		}).Maybe()
 	orders.EXPECT().SaveProgress(mock.Anything, mock.Anything, journalReplica).
 		RunAndReturn(func(ctx context.Context, order ContractAutoOrder, _ string) (bool, error) {
@@ -165,9 +165,9 @@ func (j *journalledExecution) useCase() *ContractAutoOrderUseCase {
 			case order.Outcome != "":
 				details += strings.TrimRight(" "+order.Outcome+" "+order.Reason, " ")
 			}
-			saveError := j.store(ctx, "save order", details)
+			err := j.store(ctx, "save order", details)
 
-			return saveError == nil && !j.lostClaim, saveError
+			return err == nil && !j.lostClaim, err
 		}).Maybe()
 	orders.EXPECT().ExistsUnsettledAfter(mock.Anything, journalBotID, "BTCUSDT", journalOrderID).
 		RunAndReturn(func(context.Context, uint, string, uint) (bool, error) {
@@ -225,12 +225,12 @@ func (j *journalledExecution) useCase() *ContractAutoOrderUseCase {
 	transactions := NewMockTransactionRepository(j.t)
 	transactions.EXPECT().Atomically(mock.Anything, mock.Anything).
 		RunAndReturn(func(ctx context.Context, work func(context.Context) error) error {
-			workError := work(context.WithValue(ctx, journalTransaction{}, true))
-			if workError != nil {
+			err := work(context.WithValue(ctx, journalTransaction{}, true))
+			if err != nil {
 				j.write("rolled back")
 			}
 
-			return workError
+			return err
 		}).Maybe()
 
 	keyChecks := binancetradingkey.NewMockTradingKeyVerificationProxy(j.t)
@@ -317,8 +317,8 @@ func (j *journalledExecution) execute() (int, string) {
 		log.SetFlags(previousFlags)
 	}()
 
-	settledCount, executeError := j.useCase().ExecuteDue(j.t.Context())
-	require.NoError(j.t, executeError)
+	settledCount, err := j.useCase().ExecuteDue(j.t.Context())
+	require.NoError(j.t, err)
 
 	return settledCount, recorded.String()
 }
@@ -764,9 +764,9 @@ func TestWhatTheVenueDidIsWrittenDownAfterTheCallerHasGone(t *testing.T) {
 		assert.WithinDuration(t, time.Now().Add(journalExecutionTimeout), deadline, time.Minute)
 	}
 
-	settledCount, executeError := journal.useCase().ExecuteDue(ctx)
+	settledCount, err := journal.useCase().ExecuteDue(ctx)
 
-	require.NoError(t, executeError)
+	require.NoError(t, err)
 	assert.Equal(t, 1, settledCount)
 	assert.Error(t, ctx.Err())
 }

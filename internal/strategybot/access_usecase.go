@@ -29,9 +29,9 @@ func NewStrategyBotAccessUseCase(
 func (u *StrategyBotAccessUseCase) Get(
 	ctx context.Context, viewerID uint, id uint,
 ) (StrategyBotDto, error) {
-	bot, findError := u.findOwnedBot(ctx, viewerID, id)
-	if findError != nil {
-		return StrategyBotDto{}, findError
+	bot, err := u.findOwnedBot(ctx, viewerID, id)
+	if err != nil {
+		return StrategyBotDto{}, err
 	}
 
 	return bot.ToDto(), nil
@@ -42,10 +42,10 @@ func (u *StrategyBotAccessUseCase) Get(
 func (u *StrategyBotAccessUseCase) GetReferencesTo(
 	ctx context.Context, tradingStrategyID uint,
 ) (tradingstrategy.TradingStrategyReferencesDto, error) {
-	bots, findError := u.strategyBotRepository.ListByTradingStrategy(
+	bots, err := u.strategyBotRepository.ListByTradingStrategy(
 		ctx, tradingStrategyID)
-	if findError != nil {
-		return tradingstrategy.TradingStrategyReferencesDto{}, findError
+	if err != nil {
+		return tradingstrategy.TradingStrategyReferencesDto{}, err
 	}
 
 	runningBotNames := make([]string, 0, len(bots))
@@ -65,10 +65,10 @@ func (u *StrategyBotAccessUseCase) GetReferencesTo(
 func (u *StrategyBotAccessUseCase) GetReferencesToStrategyScript(
 	ctx context.Context, ownerID uint, strategyScriptID uint,
 ) (strategyscript.StrategyScriptReferencesDto, error) {
-	bots, findError := u.strategyBotRepository.ListByStrategyScript(
+	bots, err := u.strategyBotRepository.ListByStrategyScript(
 		ctx, strategyScriptID)
-	if findError != nil {
-		return strategyscript.StrategyScriptReferencesDto{}, findError
+	if err != nil {
+		return strategyscript.StrategyScriptReferencesDto{}, err
 	}
 
 	runningBotNames := make([]string, 0, len(bots))
@@ -88,9 +88,9 @@ func (u *StrategyBotAccessUseCase) GetReferencesToStrategyScript(
 func (u *StrategyBotAccessUseCase) GetAutoOrderBot(
 	ctx context.Context, strategyBotID uint, symbol string,
 ) (autoorder.AutoOrderBotVo, error) {
-	bot, findError := u.strategyBotRepository.FindByID(ctx, strategyBotID)
-	if findError != nil {
-		return autoorder.AutoOrderBotVo{}, findError
+	bot, err := u.strategyBotRepository.FindByID(ctx, strategyBotID)
+	if err != nil {
+		return autoorder.AutoOrderBotVo{}, err
 	}
 
 	return bot.ToAutoOrderBotVo(symbol), nil
@@ -102,12 +102,12 @@ func (u *StrategyBotAccessUseCase) HaltForRefusedMessage(
 ) error {
 	return u.transactionRepository.Atomically(ctx,
 		func(transactionContext context.Context) error {
-			bot, findError := u.strategyBotRepository.FindByIDLocked(transactionContext, strategyBotID)
-			if errors.Is(findError, ErrStrategyBotNotFound) {
+			bot, err := u.strategyBotRepository.FindByIDLocked(transactionContext, strategyBotID)
+			if errors.Is(err, ErrStrategyBotNotFound) {
 				return nil
 			}
-			if findError != nil {
-				return findError
+			if err != nil {
+				return err
 			}
 
 			runState := NewStrategyBotRunStateDomain(bot)
@@ -115,9 +115,9 @@ func (u *StrategyBotAccessUseCase) HaltForRefusedMessage(
 				return nil
 			}
 
-			haltedBot, haltError := runState.HaltForRefusedMessage(refusal, refusedAt)
-			if haltError != nil {
-				return haltError
+			haltedBot, err := runState.HaltForRefusedMessage(refusal, refusedAt)
+			if err != nil {
+				return err
 			}
 
 			return u.strategyBotRepository.UpdateRunState(transactionContext, haltedBot)
@@ -134,9 +134,9 @@ func (u *StrategyBotAccessUseCase) ForgetSentSignal(
 func (u *StrategyBotAccessUseCase) findOwnedBot(
 	ctx context.Context, viewerID uint, id uint,
 ) (StrategyBot, error) {
-	bot, findError := u.strategyBotRepository.FindByID(ctx, id)
-	if findError != nil {
-		return StrategyBot{}, findError
+	bot, err := u.strategyBotRepository.FindByID(ctx, id)
+	if err != nil {
+		return StrategyBot{}, err
 	}
 
 	if bot.OwnerID != viewerID {

@@ -46,25 +46,25 @@ func NewContractTradeJournalUseCase(
 func (u *ContractTradeJournalUseCase) RecordTrade(
 	ctx context.Context, viewerID uint, writeDto ContractTradeRecordWriteDto,
 ) (ContractTradeRecordDto, error) {
-	recordDomain, openingError := u.openingUseCase.Open(ctx, viewerID, writeDto)
-	if openingError != nil {
-		return ContractTradeRecordDto{}, openingError
+	recordDomain, err := u.openingUseCase.Open(ctx, viewerID, writeDto)
+	if err != nil {
+		return ContractTradeRecordDto{}, err
 	}
 
 	openedTrade := recordDomain.ToEntity()
-	openTrade, hasOpenTrade, openFindError := u.contractTradeRecordRepository.FindOpenByOwnerSymbolDirection(
+	openTrade, hasOpenTrade, err := u.contractTradeRecordRepository.FindOpenByOwnerSymbolDirection(
 		ctx, viewerID, openedTrade.Symbol, openedTrade.Direction)
-	if openFindError != nil {
-		return ContractTradeRecordDto{}, openFindError
+	if err != nil {
+		return ContractTradeRecordDto{}, err
 	}
 	if hasOpenTrade {
 		return ContractTradeRecordDto{}, ContractTradeOpenPositionExists(
 			openedTrade.Symbol, recordDomain.DirectionInWords(), openTrade.ID)
 	}
 
-	createdRecord, createError := u.contractTradeRecordRepository.Create(ctx, openedTrade)
-	if createError != nil {
-		return ContractTradeRecordDto{}, createError
+	createdRecord, err := u.contractTradeRecordRepository.Create(ctx, openedTrade)
+	if err != nil {
+		return ContractTradeRecordDto{}, err
 	}
 
 	return u.figuresUseCase.DetailOf(ctx, createdRecord), nil
@@ -128,9 +128,9 @@ func (u *ContractTradeJournalUseCase) AddNote(
 func (u *ContractTradeJournalUseCase) WriteReview(
 	ctx context.Context, viewerID uint, id uint, reviewDto TradeReviewWriteDto,
 ) (ContractTradeRecordDto, error) {
-	mistakeTags, tagError := u.ownedTradeTagUseCase.ListByIDs(ctx, viewerID, reviewDto.MistakeTagIDs)
-	if tagError != nil {
-		return ContractTradeRecordDto{}, tagError
+	mistakeTags, err := u.ownedTradeTagUseCase.ListByIDs(ctx, viewerID, reviewDto.MistakeTagIDs)
+	if err != nil {
+		return ContractTradeRecordDto{}, err
 	}
 
 	return u.changeTrade(ctx, viewerID, id,
@@ -142,9 +142,9 @@ func (u *ContractTradeJournalUseCase) WriteReview(
 func (u *ContractTradeJournalUseCase) AssignSetupTags(
 	ctx context.Context, viewerID uint, id uint, setupTagIDs []uint,
 ) (ContractTradeRecordDto, error) {
-	setupTags, tagError := u.ownedTradeTagUseCase.ListByIDs(ctx, viewerID, setupTagIDs)
-	if tagError != nil {
-		return ContractTradeRecordDto{}, tagError
+	setupTags, err := u.ownedTradeTagUseCase.ListByIDs(ctx, viewerID, setupTagIDs)
+	if err != nil {
+		return ContractTradeRecordDto{}, err
 	}
 
 	return u.changeTrade(ctx, viewerID, id,
@@ -156,8 +156,8 @@ func (u *ContractTradeJournalUseCase) AssignSetupTags(
 func (u *ContractTradeJournalUseCase) DeleteTrade(
 	ctx context.Context, viewerID uint, id uint,
 ) error {
-	if _, findError := u.findOwnedTrade(ctx, viewerID, id); findError != nil {
-		return findError
+	if _, err := u.findOwnedTrade(ctx, viewerID, id); err != nil {
+		return err
 	}
 
 	return u.contractTradeRecordRepository.MarkDeleted(ctx, id, u.now().UTC())
@@ -166,9 +166,9 @@ func (u *ContractTradeJournalUseCase) DeleteTrade(
 func (u *ContractTradeJournalUseCase) GetTrade(
 	ctx context.Context, viewerID uint, id uint,
 ) (ContractTradeRecordDto, error) {
-	record, findError := u.findOwnedTrade(ctx, viewerID, id)
-	if findError != nil {
-		return ContractTradeRecordDto{}, findError
+	record, err := u.findOwnedTrade(ctx, viewerID, id)
+	if err != nil {
+		return ContractTradeRecordDto{}, err
 	}
 
 	return u.figuresUseCase.DetailOf(ctx, record), nil
@@ -178,15 +178,15 @@ func (u *ContractTradeJournalUseCase) GetTrade(
 func (u *ContractTradeJournalUseCase) ListTrades(
 	ctx context.Context, viewerID uint, queryDto TradeListQueryDto,
 ) (ContractTradeRecordPageDto, error) {
-	filter, queryError := NewTradeListQueryDomain(queryDto, ErrContractTradeValidation).Filter(u.now)
-	if queryError != nil {
-		return ContractTradeRecordPageDto{}, queryError
+	filter, err := NewTradeListQueryDomain(queryDto, ErrContractTradeValidation).Filter(u.now)
+	if err != nil {
+		return ContractTradeRecordPageDto{}, err
 	}
 
-	records, totalCount, findError := u.contractTradeRecordRepository.ListPageByOwner(
+	records, totalCount, err := u.contractTradeRecordRepository.ListPageByOwner(
 		ctx, viewerID, filter)
-	if findError != nil {
-		return ContractTradeRecordPageDto{}, findError
+	if err != nil {
+		return ContractTradeRecordPageDto{}, err
 	}
 
 	tradingStrategyIDs := make([]*uint, 0, len(records))
@@ -205,15 +205,15 @@ func (u *ContractTradeJournalUseCase) ListTrades(
 func (u *ContractTradeJournalUseCase) GetStatistics(
 	ctx context.Context, viewerID uint, period string,
 ) (ContractTradeStatisticsDto, error) {
-	periodDomain, periodError := NewTradeStatisticsPeriodDomain(period, ErrContractTradeValidation)
-	if periodError != nil {
-		return ContractTradeStatisticsDto{}, periodError
+	periodDomain, err := NewTradeStatisticsPeriodDomain(period, ErrContractTradeValidation)
+	if err != nil {
+		return ContractTradeStatisticsDto{}, err
 	}
 
-	records, findError := u.contractTradeRecordRepository.ListClosedByOwner(
+	records, err := u.contractTradeRecordRepository.ListClosedByOwner(
 		ctx, viewerID, periodDomain.Since(u.now()))
-	if findError != nil {
-		return ContractTradeStatisticsDto{}, findError
+	if err != nil {
+		return ContractTradeStatisticsDto{}, err
 	}
 
 	closedTrades := u.figuresUseCase.SummariesOf(ctx, records, tradingstrategy.NewTradingStrategyNamesDomain(nil, false))
@@ -225,15 +225,15 @@ func (u *ContractTradeJournalUseCase) GetStatistics(
 func (u *ContractTradeJournalUseCase) PlanLiveComparison(
 	ctx context.Context, viewerID uint, tradingStrategyID uint,
 ) (ContractTradeComparisonPlanDto, error) {
-	records, findError := u.contractTradeRecordRepository.ListClosedByOwnerAndTradingStrategy(
+	records, err := u.contractTradeRecordRepository.ListClosedByOwnerAndTradingStrategy(
 		ctx, viewerID, tradingStrategyID)
-	if findError != nil {
-		return ContractTradeComparisonPlanDto{}, findError
+	if err != nil {
+		return ContractTradeComparisonPlanDto{}, err
 	}
 
-	setting, _, settingError := u.tradeJournalSettingRepository.FindByUser(ctx, viewerID)
-	if settingError != nil {
-		return ContractTradeComparisonPlanDto{}, settingError
+	setting, _, err := u.tradeJournalSettingRepository.FindByUser(ctx, viewerID)
+	if err != nil {
+		return ContractTradeComparisonPlanDto{}, err
 	}
 
 	closedTrades := u.figuresUseCase.SummariesOf(ctx, records, tradingstrategy.NewTradingStrategyNamesDomain(nil, false))
@@ -245,9 +245,9 @@ func (u *ContractTradeJournalUseCase) PlanLiveComparison(
 func (u *ContractTradeJournalUseCase) PrepareJournalLink(
 	ctx context.Context, viewerID uint, journalLinkIdentifier string,
 ) (ContractTradePrefillDto, error) {
-	linkRound, linkError := u.tradeJournalLinkUseCase.GetOwnedRound(ctx, viewerID, journalLinkIdentifier)
-	if linkError != nil {
-		return ContractTradePrefillDto{}, linkError
+	linkRound, err := u.tradeJournalLinkUseCase.GetOwnedRound(ctx, viewerID, journalLinkIdentifier)
+	if err != nil {
+		return ContractTradePrefillDto{}, err
 	}
 	if !linkRound.IsContract() {
 		return ContractTradePrefillDto{}, fmt.Errorf(
@@ -255,10 +255,10 @@ func (u *ContractTradeJournalUseCase) PrepareJournalLink(
 	}
 
 	prefillDomain := NewContractTradePrefillDomain(linkRound)
-	openTrade, hasOpenTrade, openFindError := u.contractTradeRecordRepository.
+	openTrade, hasOpenTrade, err := u.contractTradeRecordRepository.
 		FindOpenByOwnerSymbolDirection(ctx, viewerID, linkRound.Symbol, prefillDomain.Direction())
-	if openFindError != nil {
-		return ContractTradePrefillDto{}, openFindError
+	if err != nil {
+		return ContractTradePrefillDto{}, err
 	}
 
 	return prefillDomain.Prefill(openTrade, hasOpenTrade), nil
@@ -269,14 +269,14 @@ func (u *ContractTradeJournalUseCase) changeTrade(
 	ctx context.Context, viewerID uint, id uint,
 	change func(recordDomain *ContractTradeRecordDomain, setting TradeJournalSettingDomain, now time.Time) error,
 ) (ContractTradeRecordDto, error) {
-	record, findError := u.findOwnedTrade(ctx, viewerID, id)
-	if findError != nil {
-		return ContractTradeRecordDto{}, findError
+	record, err := u.findOwnedTrade(ctx, viewerID, id)
+	if err != nil {
+		return ContractTradeRecordDto{}, err
 	}
 
-	setting, _, settingError := u.tradeJournalSettingRepository.FindByUser(ctx, viewerID)
-	if settingError != nil {
-		return ContractTradeRecordDto{}, settingError
+	setting, _, err := u.tradeJournalSettingRepository.FindByUser(ctx, viewerID)
+	if err != nil {
+		return ContractTradeRecordDto{}, err
 	}
 
 	recordDomain := record.ToDomain()
@@ -284,10 +284,10 @@ func (u *ContractTradeJournalUseCase) changeTrade(
 		return ContractTradeRecordDto{}, changeError
 	}
 
-	savedRecord, saveError := u.contractTradeRecordRepository.Save(
+	savedRecord, err := u.contractTradeRecordRepository.Save(
 		ctx, recordDomain.ToEntity())
-	if saveError != nil {
-		return ContractTradeRecordDto{}, saveError
+	if err != nil {
+		return ContractTradeRecordDto{}, err
 	}
 
 	return u.figuresUseCase.DetailOf(ctx, savedRecord), nil
@@ -296,9 +296,9 @@ func (u *ContractTradeJournalUseCase) changeTrade(
 func (u *ContractTradeJournalUseCase) findOwnedTrade(
 	ctx context.Context, viewerID uint, id uint,
 ) (ContractTradeRecord, error) {
-	record, findError := u.contractTradeRecordRepository.FindByID(ctx, id)
-	if findError != nil {
-		return ContractTradeRecord{}, findError
+	record, err := u.contractTradeRecordRepository.FindByID(ctx, id)
+	if err != nil {
+		return ContractTradeRecord{}, err
 	}
 	if record.OwnerID != viewerID {
 		return ContractTradeRecord{}, ContractTradeNotFound(id)

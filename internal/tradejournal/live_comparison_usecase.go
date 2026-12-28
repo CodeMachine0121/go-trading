@@ -40,10 +40,10 @@ func NewContractTradeLiveComparisonUseCase(
 func (u *ContractTradeLiveComparisonUseCase) CompareWithBacktest(
 	ctx context.Context, viewerID uint, tradingStrategyID uint,
 ) (ContractTradeLiveComparisonDto, error) {
-	plan, planError := u.contractTradeJournalUseCase.PlanLiveComparison(
+	plan, err := u.contractTradeJournalUseCase.PlanLiveComparison(
 		ctx, viewerID, tradingStrategyID)
-	if planError != nil {
-		return ContractTradeLiveComparisonDto{}, planError
+	if err != nil {
+		return ContractTradeLiveComparisonDto{}, err
 	}
 
 	groups := plan.Groups
@@ -54,27 +54,27 @@ func (u *ContractTradeLiveComparisonUseCase) CompareWithBacktest(
 		EntrySlippageTradeCount:        plan.EntrySlippageTradeCount,
 	}
 
-	tradingStrategyDto, strategyError := u.tradingStrategyUseCase.Get(
+	tradingStrategyDto, err := u.tradingStrategyUseCase.Get(
 		ctx, viewerID, tradingStrategyID)
 	// Live trades still pointing at the strategy prove it was the person's, so a missing one was deleted.
-	if errors.Is(strategyError, tradingstrategy.ErrTradingStrategyNotFound) && len(groups) > 0 {
+	if errors.Is(err, tradingstrategy.ErrTradingStrategyNotFound) && len(groups) > 0 {
 		comparisonDto.TradingStrategyDeleted = true
 		comparisonDto.Rows = NewContractTradeLiveComparisonDomain(nil, decimal.Zero).ComposeForDeletedTradingStrategy(groups)
 
 		return comparisonDto, nil
 	}
-	if strategyError != nil {
-		return ContractTradeLiveComparisonDto{}, strategyError
+	if err != nil {
+		return ContractTradeLiveComparisonDto{}, err
 	}
 	comparisonDto.TradingStrategyName = tradingStrategyDto.Name
 
-	resolvedSources, authorship, resolveError := u.signalSourceUseCase.ResolveSignalSources(
+	resolvedSources, authorship, err := u.signalSourceUseCase.ResolveSignalSources(
 		ctx, viewerID, tradingStrategyDto)
 
 	attempts := make([]ContractTradeBacktestAttemptDto, 0, len(groups))
 	for _, group := range groups {
-		if resolveError != nil {
-			attempts = append(attempts, ContractTradeBacktestAttemptDto{FailureReason: resolveError.Error()})
+		if err != nil {
+			attempts = append(attempts, ContractTradeBacktestAttemptDto{FailureReason: err.Error()})
 			continue
 		}
 
@@ -123,10 +123,10 @@ func NewSpotTradeLiveComparisonUseCase(
 func (u *SpotTradeLiveComparisonUseCase) CompareWithBacktest(
 	ctx context.Context, viewerID uint, tradingStrategyID uint,
 ) (SpotTradeLiveComparisonDto, error) {
-	plan, planError := u.spotTradeJournalUseCase.PlanLiveComparison(
+	plan, err := u.spotTradeJournalUseCase.PlanLiveComparison(
 		ctx, viewerID, tradingStrategyID)
-	if planError != nil {
-		return SpotTradeLiveComparisonDto{}, planError
+	if err != nil {
+		return SpotTradeLiveComparisonDto{}, err
 	}
 
 	groups := plan.Groups
@@ -137,27 +137,27 @@ func (u *SpotTradeLiveComparisonUseCase) CompareWithBacktest(
 		EntrySlippageTradeCount:        plan.EntrySlippageTradeCount,
 	}
 
-	tradingStrategyDto, strategyError := u.tradingStrategyUseCase.Get(
+	tradingStrategyDto, err := u.tradingStrategyUseCase.Get(
 		ctx, viewerID, tradingStrategyID)
 	// Live trades still pointing at the strategy prove it was the person's, so a missing one was deleted.
-	if errors.Is(strategyError, tradingstrategy.ErrTradingStrategyNotFound) && len(groups) > 0 {
+	if errors.Is(err, tradingstrategy.ErrTradingStrategyNotFound) && len(groups) > 0 {
 		comparisonDto.TradingStrategyDeleted = true
 		comparisonDto.Rows = NewSpotTradeLiveComparisonDomain(nil).ComposeForDeletedTradingStrategy(groups)
 
 		return comparisonDto, nil
 	}
-	if strategyError != nil {
-		return SpotTradeLiveComparisonDto{}, strategyError
+	if err != nil {
+		return SpotTradeLiveComparisonDto{}, err
 	}
 	comparisonDto.TradingStrategyName = tradingStrategyDto.Name
 
-	resolvedSources, authorship, resolveError := u.signalSourceUseCase.ResolveSignalSources(
+	resolvedSources, authorship, err := u.signalSourceUseCase.ResolveSignalSources(
 		ctx, viewerID, tradingStrategyDto)
 
 	attempts := make([]SpotTradeBacktestAttemptDto, 0, len(groups))
 	for _, group := range groups {
-		if resolveError != nil {
-			attempts = append(attempts, SpotTradeBacktestAttemptDto{FailureReason: resolveError.Error()})
+		if err != nil {
+			attempts = append(attempts, SpotTradeBacktestAttemptDto{FailureReason: err.Error()})
 			continue
 		}
 

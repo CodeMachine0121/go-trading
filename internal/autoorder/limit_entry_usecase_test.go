@@ -424,9 +424,9 @@ func TestAnEntryOrderWhoseQueueCannotBeReadWaits(t *testing.T) {
 	underTest.queues(aPlacedEntryOrder("0"))
 	underTest.entryStands(workingEntry("0"))
 
-	settledCount, executeError := underTest.executionUseCase.ExecuteDue(t.Context())
+	settledCount, err := underTest.executionUseCase.ExecuteDue(t.Context())
 
-	require.NoError(t, executeError)
+	require.NoError(t, err)
 	assert.Zero(t, settledCount)
 	assert.Empty(t, *underTest.saved)
 }

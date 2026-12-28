@@ -257,12 +257,12 @@ func TestSpotTradeRecordDomainLocksAClosedTrade(t *testing.T) {
 		recordDomain := closedSpotTrade(t)
 
 		require.NoError(t, recordDomain.AddNote("  止損其實是 1,000  ", ledgerNow))
-		blankError := recordDomain.AddNote("   ", ledgerNow)
+		err := recordDomain.AddNote("   ", ledgerNow)
 
 		entity := recordDomain.ToEntity()
 		assert.Equal(t, "止損其實是 1,000", entity.Notes[0].Content)
-		require.ErrorIs(t, blankError, ErrSpotTradeValidation)
-		assert.Contains(t, blankError.Error(), "附註不得為空白")
+		require.ErrorIs(t, err, ErrSpotTradeValidation)
+		assert.Contains(t, err.Error(), "附註不得為空白")
 	})
 }
 
@@ -322,10 +322,10 @@ func TestSpotTradeRecordDomainPlansReviewsAndTags(t *testing.T) {
 		}, ledgerNow)
 		require.NoError(t, err)
 
-		amendError := recordDomain.AmendFill(1, spotBuy(0, spotBoughtAt, "990", "600"), ledgerNow)
+		err = recordDomain.AmendFill(1, spotBuy(0, spotBoughtAt, "990", "600"), ledgerNow)
 
-		require.ErrorIs(t, amendError, ErrSpotTradeValidation)
-		assert.Contains(t, amendError.Error(), "止損必須低於買進價")
+		require.ErrorIs(t, err, ErrSpotTradeValidation)
+		assert.Contains(t, err.Error(), "止損必須低於買進價")
 	})
 
 	t.Run("an execution score of six is refused", func(t *testing.T) {

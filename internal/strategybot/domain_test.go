@@ -29,8 +29,8 @@ func aBotWriteDto() StrategyBotWriteDto {
 }
 
 func TestNewStrategyBotDomainAcceptsAWellFormedBot(t *testing.T) {
-	strategyBot, buildError := NewStrategyBotDomain(aBotWriteDto())
-	require.NoError(t, buildError)
+	strategyBot, err := NewStrategyBotDomain(aBotWriteDto())
+	require.NoError(t, err)
 
 	botEntity := strategyBot.ToEntity()
 
@@ -47,8 +47,8 @@ func TestNewStrategyBotDomainKeepsNeitherBlanksNorAnIdentifierItWasNotGiven(t *t
 	writeDto.Name = "  早盤突破  "
 	writeDto.Symbols = []string{"  BTCUSDT  "}
 
-	strategyBot, buildError := NewStrategyBotDomain(writeDto)
-	require.NoError(t, buildError)
+	strategyBot, err := NewStrategyBotDomain(writeDto)
+	require.NoError(t, err)
 
 	botEntity := strategyBot.ToEntity()
 	assert.Equal(t, "早盤突破", botEntity.Name)
@@ -131,18 +131,18 @@ func TestNewStrategyBotDomainRefusals(t *testing.T) {
 			writeDto := aBotWriteDto()
 			testCase.mutate(&writeDto)
 
-			_, buildError := NewStrategyBotDomain(writeDto)
+			_, err := NewStrategyBotDomain(writeDto)
 
-			require.ErrorIs(t, buildError, ErrStrategyBotValidation)
-			assert.ErrorContains(t, buildError, testCase.expectedMessage)
+			require.ErrorIs(t, err, ErrStrategyBotValidation)
+			assert.ErrorContains(t, err, testCase.expectedMessage)
 		})
 	}
 }
 
 // A bot only names a trading strategy, so several bots can share one set of rules.
 func TestNewStrategyBotDomainCarriesNoRulesOfItsOwn(t *testing.T) {
-	strategyBot, buildError := NewStrategyBotDomain(aBotWriteDto())
-	require.NoError(t, buildError)
+	strategyBot, err := NewStrategyBotDomain(aBotWriteDto())
+	require.NoError(t, err)
 
 	botEntity := strategyBot.ToEntity()
 
@@ -169,8 +169,8 @@ func TestNewStrategyBotDomainStoresTheSymbolInOneCase(t *testing.T) {
 			writeDto := aBotWriteDto()
 			writeDto.Symbols = []string{testCase.writtenSymbol}
 
-			strategyBot, buildError := NewStrategyBotDomain(writeDto)
-			require.NoError(t, buildError)
+			strategyBot, err := NewStrategyBotDomain(writeDto)
+			require.NoError(t, err)
 
 			assert.Equal(t, []string{testCase.expectedSymbol}, strategyBot.ToEntity().Symbols())
 		})
@@ -192,8 +192,8 @@ func aPositionPlannedBotWriteDto() StrategyBotWriteDto {
 }
 
 func TestNewStrategyBotDomainKeepsThePositionPlanItWasGiven(t *testing.T) {
-	strategyBot, buildError := NewStrategyBotDomain(aPositionPlannedBotWriteDto())
-	require.NoError(t, buildError)
+	strategyBot, err := NewStrategyBotDomain(aPositionPlannedBotWriteDto())
+	require.NoError(t, err)
 
 	botEntity := strategyBot.ToEntity()
 
@@ -207,8 +207,8 @@ func TestNewStrategyBotDomainKeepsThePositionPlanItWasGiven(t *testing.T) {
 
 // Bots stored before position plans existed read as having none.
 func TestNewStrategyBotDomainAcceptsABotWithNoPositionPlan(t *testing.T) {
-	strategyBot, buildError := NewStrategyBotDomain(aBotWriteDto())
-	require.NoError(t, buildError)
+	strategyBot, err := NewStrategyBotDomain(aBotWriteDto())
+	require.NoError(t, err)
 
 	assert.True(t, strategyBot.ToEntity().PositionPlanCapital.IsZero())
 }
@@ -248,12 +248,12 @@ func TestNewStrategyBotDomainRefusesAPositionPlanItCannotUse(t *testing.T) {
 			writeDto := aPositionPlannedBotWriteDto()
 			testCase.adjust(&writeDto.PositionPlan)
 
-			_, buildError := NewStrategyBotDomain(writeDto)
+			_, err := NewStrategyBotDomain(writeDto)
 
-			require.Error(t, buildError)
-			assert.ErrorIs(t, buildError, ErrStrategyBotValidation)
-			assert.Contains(t, buildError.Error(), testCase.expectedWords)
-			assert.NotContains(t, buildError.Error(), "backtest")
+			require.Error(t, err)
+			assert.ErrorIs(t, err, ErrStrategyBotValidation)
+			assert.Contains(t, err.Error(), testCase.expectedWords)
+			assert.NotContains(t, err.Error(), "backtest")
 		})
 	}
 }
@@ -286,17 +286,17 @@ func TestNewStrategyBotDomainRefusesBorrowing(t *testing.T) {
 			writeDto := aPositionPlannedBotWriteDto()
 			writeDto.DeclaredLeverage = decimal.RequireFromString(testCase.leverage)
 
-			_, buildError := NewStrategyBotDomain(writeDto)
+			_, err := NewStrategyBotDomain(writeDto)
 
 			if testCase.expectsSaving {
-				require.NoError(t, buildError)
+				require.NoError(t, err)
 				return
 			}
 
-			require.Error(t, buildError)
-			assert.ErrorIs(t, buildError, ErrStrategyBotValidation)
+			require.Error(t, err)
+			assert.ErrorIs(t, err, ErrStrategyBotValidation)
 			// Same wording as the replay, since both use one model.
-			assert.Contains(t, buildError.Error(),
+			assert.Contains(t, err.Error(),
 				"這個系統只重演現貨，開不了槓桿——現貨是拿現金換東西，沒有人借錢給你")
 		})
 	}
@@ -308,11 +308,11 @@ func TestNewStrategyBotDomainRefusesANegativeMultiplierRatherThanReadingItAsOne(
 	writeDto := aPositionPlannedBotWriteDto()
 	writeDto.DeclaredLeverage = decimal.RequireFromString("-2")
 
-	_, buildError := NewStrategyBotDomain(writeDto)
+	_, err := NewStrategyBotDomain(writeDto)
 
-	require.Error(t, buildError)
-	assert.ErrorIs(t, buildError, ErrStrategyBotValidation)
-	assert.Contains(t, buildError.Error(), "槓桿倍數不得小於 1 倍")
+	require.Error(t, err)
+	assert.ErrorIs(t, err, ErrStrategyBotValidation)
+	assert.Contains(t, err.Error(), "槓桿倍數不得小於 1 倍")
 }
 
 // distinctWatchedSymbols makes count different symbols.
@@ -343,8 +343,8 @@ func TestNewStrategyBotDomainWatchesEverySymbolItIsGiven(t *testing.T) {
 			writeDto := aBotWriteDto()
 			writeDto.Symbols = testCase.writtenSymbols
 
-			strategyBot, buildError := NewStrategyBotDomain(writeDto)
-			require.NoError(t, buildError)
+			strategyBot, err := NewStrategyBotDomain(writeDto)
+			require.NoError(t, err)
 
 			botEntity := strategyBot.ToEntity()
 			assert.Equal(t, testCase.expectedSymbols, botEntity.Symbols())
@@ -363,8 +363,8 @@ func TestStrategyBotDomainNamesTheWatchedSymbolsARewriteDrops(t *testing.T) {
 	writeDto := aBotWriteDto()
 	writeDto.Symbols = []string{"SOLUSDT", "BTCUSDT", "XRPUSDT"}
 
-	strategyBot, buildError := NewStrategyBotDomain(writeDto)
-	require.NoError(t, buildError)
+	strategyBot, err := NewStrategyBotDomain(writeDto)
+	require.NoError(t, err)
 
 	droppedSymbols := []string{}
 	for _, droppedSymbol := range strategyBot.WatchedSymbolsDroppedFrom(storedBot) {
@@ -441,11 +441,11 @@ func TestStrategyBotRunStateRequireEditable(t *testing.T) {
 	assert.NoError(t,
 		NewStrategyBotRunStateDomain(aStoredBot(StrategyBotStopped)).CheckEditable())
 
-	editableError := NewStrategyBotRunStateDomain(
+	err := NewStrategyBotRunStateDomain(
 		aStoredBot(StrategyBotRunning)).CheckEditable()
 
-	require.ErrorIs(t, editableError, ErrStrategyBotRunning)
-	assert.ErrorContains(t, editableError, "要先停止它才改得動")
+	require.ErrorIs(t, err, ErrStrategyBotRunning)
+	assert.ErrorContains(t, err, "要先停止它才改得動")
 }
 
 func TestStrategyBotRunStateRequireStartable(t *testing.T) {
@@ -479,17 +479,17 @@ func TestStrategyBotRunStateRequireStartable(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			startableError := NewStrategyBotRunStateDomain(
+			err := NewStrategyBotRunStateDomain(
 				aStoredBot(StrategyBotStopped)).CheckStartable(
 				testCase.hasDeliverySetting, testCase.runningBotCount)
 
 			if testCase.expectedSentinel == nil {
-				assert.NoError(t, startableError)
+				assert.NoError(t, err)
 				return
 			}
 
-			require.ErrorIs(t, startableError, testCase.expectedSentinel)
-			assert.ErrorContains(t, startableError, testCase.expectedMessage)
+			require.ErrorIs(t, err, testCase.expectedSentinel)
+			assert.ErrorContains(t, err, testCase.expectedMessage)
 		})
 	}
 }
@@ -576,17 +576,17 @@ func TestStrategyBotWatchedSymbolRequireRemovable(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			removableError := NewStrategyBotWatchedSymbolDomain(StrategyBotWatchedSymbol{
+			err := NewStrategyBotWatchedSymbolDomain(StrategyBotWatchedSymbol{
 				Symbol: "ETHUSDT", AutoOrderPositionDirection: string(testCase.positionDirection),
 			}).CheckRemovable(testCase.hasUnsettledAutoOrder)
 
 			if testCase.expectedSentinel == nil {
-				assert.NoError(t, removableError)
+				assert.NoError(t, err)
 				return
 			}
 
-			require.ErrorIs(t, removableError, testCase.expectedSentinel)
-			assert.ErrorContains(t, removableError, testCase.expectedMessage)
+			require.ErrorIs(t, err, testCase.expectedSentinel)
+			assert.ErrorContains(t, err, testCase.expectedMessage)
 		})
 	}
 }
@@ -820,10 +820,10 @@ func TestARefusedMessageHaltsTheBotForTheReasonItsOwnerCanFix(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			halted, haltError := NewStrategyBotRunStateDomain(StrategyBot{RunState: string(StrategyBotRunning)}).
+			halted, err := NewStrategyBotRunStateDomain(StrategyBot{RunState: string(StrategyBotRunning)}).
 				HaltForRefusedMessage(testCase.refusal, haltedAt)
 
-			require.NoError(t, haltError)
+			require.NoError(t, err)
 			assert.Equal(t, string(StrategyBotStopped), halted.RunState)
 			assert.Equal(t, string(testCase.expectedHaltReason), halted.HaltReason)
 			assert.Equal(t, haltedAt, halted.NextRunAt)
@@ -848,8 +848,8 @@ func TestStrategyBotTradingDirectionSettlesWhatAContractBotFaces(t *testing.T) {
 		{name: "letter case and blanks are forgiven", declared: declaring(" Short "), expectedMode: "shortOnly"},
 	}
 
-	contractKind, kindError := market.NewMarketDataKindDomain("contractKCandle")
-	require.NoError(t, kindError)
+	contractKind, err := market.NewMarketDataKindDomain("contractKCandle")
+	require.NoError(t, err)
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			tradingDirection, settleError := NewStrategyBotTradingDirectionDomain(contractKind, testCase.declared, "")
@@ -877,20 +877,20 @@ func TestStrategyBotTradingDirectionRefusals(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			kind, kindError := market.NewMarketDataKindDomain(testCase.marketDataKind)
-			require.NoError(t, kindError)
+			kind, err := market.NewMarketDataKindDomain(testCase.marketDataKind)
+			require.NoError(t, err)
 
-			_, settleError := NewStrategyBotTradingDirectionDomain(kind, testCase.declared, "")
+			_, err = NewStrategyBotTradingDirectionDomain(kind, testCase.declared, "")
 
-			require.ErrorIs(t, settleError, ErrStrategyBotValidation)
-			assert.Contains(t, settleError.Error(), testCase.expectedMessage)
+			require.ErrorIs(t, err, ErrStrategyBotValidation)
+			assert.Contains(t, err.Error(), testCase.expectedMessage)
 		})
 	}
 }
 
 func TestStrategyBotTradingDirectionOfASpotBotIsNone(t *testing.T) {
-	spotKind, kindError := market.NewMarketDataKindDomain("kCandle")
-	require.NoError(t, kindError)
+	spotKind, err := market.NewMarketDataKindDomain("kCandle")
+	require.NoError(t, err)
 
 	for _, declared := range []*[]string{nil, declaring()} {
 		tradingDirection, settleError := NewStrategyBotTradingDirectionDomain(spotKind, declared, "")
@@ -914,8 +914,8 @@ func TestStrategyBotTradingDirectionTellsAChange(t *testing.T) {
 		{name: "long against a bot not yet upgraded", declared: declaring("long"), storedMode: "", expectChange: true},
 	}
 
-	contractKind, kindError := market.NewMarketDataKindDomain("contractKCandle")
-	require.NoError(t, kindError)
+	contractKind, err := market.NewMarketDataKindDomain("contractKCandle")
+	require.NoError(t, err)
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			tradingDirection, settleError := NewStrategyBotTradingDirectionDomain(contractKind, testCase.declared, "")
@@ -1053,16 +1053,16 @@ func TestStrategyBotWatchedSymbolMustBeFlatForADirectionChange(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			flatError := NewStrategyBotWatchedSymbolDomain(StrategyBotWatchedSymbol{
+			err := NewStrategyBotWatchedSymbolDomain(StrategyBotWatchedSymbol{
 				Symbol: "BTCUSDT", AutoOrderPositionDirection: testCase.positionDirection,
 			}).CheckFlatForDirectionChange(testCase.hasUnsettledAutoOrder)
 
 			if testCase.expectedError == nil {
-				assert.NoError(t, flatError)
+				assert.NoError(t, err)
 				return
 			}
-			require.ErrorIs(t, flatError, testCase.expectedError)
-			assert.Contains(t, flatError.Error(), testCase.expectedMessage)
+			require.ErrorIs(t, err, testCase.expectedError)
+			assert.Contains(t, err.Error(), testCase.expectedMessage)
 		})
 	}
 }
@@ -1119,8 +1119,8 @@ func TestStrategyBotTradingDirectionKeepsTheRetainedOneWhenNothingIsSaid(t *test
 		{name: "an unreadable retained mode reads as both", declared: nil, retainedMode: "sideways", expectedMode: "longShort"},
 	}
 
-	contractKind, kindError := market.NewMarketDataKindDomain("contractKCandle")
-	require.NoError(t, kindError)
+	contractKind, err := market.NewMarketDataKindDomain("contractKCandle")
+	require.NoError(t, err)
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			tradingDirection, settleError := NewStrategyBotTradingDirectionDomain(

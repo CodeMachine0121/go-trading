@@ -142,16 +142,16 @@ func (p PendingMessageDomain) ForgetsSignalWhenAbandoned() bool {
 // AfterAttempt halts only on failures the owner must fix: a token or chat Telegram refused, or a delivery setting the owner removed.
 // A failure on this side (unreadable setting, unbuildable request) and every other refusal wait twice as long as last time, or as long as the destination asked if that is longer.
 func (p PendingMessageDomain) AfterAttempt(
-	deliveryResult telegramdelivery.DeliveryResultVo, deliverError error, now time.Time,
+	deliveryResult telegramdelivery.DeliveryResultVo, err error, now time.Time,
 ) PendingMessageAttemptOutcomeVo {
-	if errors.Is(deliverError, telegramdelivery.ErrTelegramDeliveryNotConfigured) {
+	if errors.Is(err, telegramdelivery.ErrTelegramDeliveryNotConfigured) {
 		return PendingMessageAttemptOutcomeVo{
 			Kind: PendingMessageAttemptRefused, AbandonReason: PendingMessageAbandonedDeliveryNotConfigured,
 		}
 	}
 
 	failureReason := deliveryResult.FailureReason
-	if deliverError != nil {
+	if err != nil {
 		failureReason = telegramdelivery.DeliveryFailureUnreachable
 	}
 

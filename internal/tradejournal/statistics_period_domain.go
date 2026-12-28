@@ -16,7 +16,7 @@ type TradeStatisticsPeriodDomain struct {
 }
 
 // NewTradeStatisticsPeriodDomain takes a blank period as the last thirty days and refuses an unknown one with the journal's own validation error.
-func NewTradeStatisticsPeriodDomain(period string, validationError error) (TradeStatisticsPeriodDomain, error) {
+func NewTradeStatisticsPeriodDomain(period string, err error) (TradeStatisticsPeriodDomain, error) {
 	value := strings.TrimSpace(period)
 	if value == "" {
 		value = tradeStatisticsDefaultPeriod
@@ -24,7 +24,7 @@ func NewTradeStatisticsPeriodDomain(period string, validationError error) (Trade
 
 	if _, isKnown := tradeStatisticsPeriodDays[value]; !isKnown {
 		return TradeStatisticsPeriodDomain{}, fmt.Errorf(
-			"%w: 期間只有 7d、30d、90d 與 all", validationError)
+			"%w: 期間只有 7d、30d、90d 與 all", err)
 	}
 
 	return TradeStatisticsPeriodDomain{value: value}, nil

@@ -35,10 +35,10 @@ func NewTradeJournalSettingUseCase(
 func (u *TradeJournalSettingUseCase) GetSetting(
 	ctx context.Context, userID uint,
 ) (TradeJournalSettingDto, error) {
-	setting, _, findError := u.tradeJournalSettingRepository.FindByUser(
+	setting, _, err := u.tradeJournalSettingRepository.FindByUser(
 		ctx, userID)
-	if findError != nil {
-		return TradeJournalSettingDto{}, findError
+	if err != nil {
+		return TradeJournalSettingDto{}, err
 	}
 
 	return setting.ToDto(), nil
@@ -47,21 +47,21 @@ func (u *TradeJournalSettingUseCase) GetSetting(
 func (u *TradeJournalSettingUseCase) SaveFeeRates(
 	ctx context.Context, userID uint, writeDto TradeJournalSettingWriteDto,
 ) (TradeJournalSettingDto, error) {
-	setting, _, findError := u.tradeJournalSettingRepository.FindByUser(
+	setting, _, err := u.tradeJournalSettingRepository.FindByUser(
 		ctx, userID)
-	if findError != nil {
-		return TradeJournalSettingDto{}, findError
+	if err != nil {
+		return TradeJournalSettingDto{}, err
 	}
 
-	updatedSetting, validationError := setting.ToDomain().WithFeeRates(writeDto)
-	if validationError != nil {
-		return TradeJournalSettingDto{}, validationError
+	updatedSetting, err := setting.ToDomain().WithFeeRates(writeDto)
+	if err != nil {
+		return TradeJournalSettingDto{}, err
 	}
 
-	savedSetting, saveError := u.tradeJournalSettingRepository.SaveFeeRates(
+	savedSetting, err := u.tradeJournalSettingRepository.SaveFeeRates(
 		ctx, updatedSetting.ToEntity(userID))
-	if saveError != nil {
-		return TradeJournalSettingDto{}, saveError
+	if err != nil {
+		return TradeJournalSettingDto{}, err
 	}
 
 	return savedSetting.ToDto(), nil
@@ -71,10 +71,10 @@ func (u *TradeJournalSettingUseCase) SaveFeeRates(
 func (u *TradeJournalSettingUseCase) ListTags(
 	ctx context.Context, ownerID uint,
 ) ([]TradeTagDto, error) {
-	setting, _, findError := u.tradeJournalSettingRepository.FindByUser(
+	setting, _, err := u.tradeJournalSettingRepository.FindByUser(
 		ctx, ownerID)
-	if findError != nil {
-		return nil, findError
+	if err != nil {
+		return nil, err
 	}
 
 	if setting.ToDomain().NeedsDefaultMistakeTags() {
@@ -89,9 +89,9 @@ func (u *TradeJournalSettingUseCase) ListTags(
 		}
 	}
 
-	tags, listError := u.tradeTagRepository.ListByOwner(ctx, ownerID)
-	if listError != nil {
-		return nil, listError
+	tags, err := u.tradeTagRepository.ListByOwner(ctx, ownerID)
+	if err != nil {
+		return nil, err
 	}
 
 	tagDtos := make([]TradeTagDto, 0, len(tags))
@@ -105,15 +105,15 @@ func (u *TradeJournalSettingUseCase) ListTags(
 func (u *TradeJournalSettingUseCase) CreateTag(
 	ctx context.Context, ownerID uint, writeDto TradeTagWriteDto,
 ) (TradeTagDto, error) {
-	tagDomain, validationError := NewTradeTagDomain(writeDto)
-	if validationError != nil {
-		return TradeTagDto{}, validationError
+	tagDomain, err := NewTradeTagDomain(writeDto)
+	if err != nil {
+		return TradeTagDto{}, err
 	}
 
-	createdTag, createError := u.tradeTagRepository.Create(
+	createdTag, err := u.tradeTagRepository.Create(
 		ctx, tagDomain.ToEntity(ownerID))
-	if createError != nil {
-		return TradeTagDto{}, createError
+	if err != nil {
+		return TradeTagDto{}, err
 	}
 
 	return createdTag.ToDto(), nil
@@ -123,20 +123,20 @@ func (u *TradeJournalSettingUseCase) CreateTag(
 func (u *TradeJournalSettingUseCase) RenameTag(
 	ctx context.Context, ownerID uint, id uint, name string,
 ) (TradeTagDto, error) {
-	tag, findError := u.findOwnedTag(ctx, ownerID, id)
-	if findError != nil {
-		return TradeTagDto{}, findError
+	tag, err := u.findOwnedTag(ctx, ownerID, id)
+	if err != nil {
+		return TradeTagDto{}, err
 	}
 
-	tagDomain, validationError := NewTradeTagDomain(TradeTagWriteDto{Kind: tag.Kind, Name: name})
-	if validationError != nil {
-		return TradeTagDto{}, validationError
+	tagDomain, err := NewTradeTagDomain(TradeTagWriteDto{Kind: tag.Kind, Name: name})
+	if err != nil {
+		return TradeTagDto{}, err
 	}
 
-	renamedTag, renameError := u.tradeTagRepository.Rename(
+	renamedTag, err := u.tradeTagRepository.Rename(
 		ctx, id, tagDomain.Name())
-	if renameError != nil {
-		return TradeTagDto{}, renameError
+	if err != nil {
+		return TradeTagDto{}, err
 	}
 
 	return renamedTag.ToDto(), nil
@@ -145,19 +145,19 @@ func (u *TradeJournalSettingUseCase) RenameTag(
 func (u *TradeJournalSettingUseCase) DeleteTag(
 	ctx context.Context, ownerID uint, id uint,
 ) error {
-	if _, findError := u.findOwnedTag(ctx, ownerID, id); findError != nil {
-		return findError
+	if _, err := u.findOwnedTag(ctx, ownerID, id); err != nil {
+		return err
 	}
 
-	contractCarryingCount, contractCountError := u.contractTradeRecordRepository.CountByTag(
+	contractCarryingCount, err := u.contractTradeRecordRepository.CountByTag(
 		ctx, id)
-	if contractCountError != nil {
-		return contractCountError
+	if err != nil {
+		return err
 	}
-	spotCarryingCount, spotCountError := u.spotTradeRecordRepository.CountByTag(
+	spotCarryingCount, err := u.spotTradeRecordRepository.CountByTag(
 		ctx, id)
-	if spotCountError != nil {
-		return spotCountError
+	if err != nil {
+		return err
 	}
 
 	// Tags are shared by both journals, so a tag still on any trade of either stays.
@@ -173,9 +173,9 @@ func (u *TradeJournalSettingUseCase) DeleteTag(
 func (u *TradeJournalSettingUseCase) findOwnedTag(
 	ctx context.Context, ownerID uint, id uint,
 ) (TradeTag, error) {
-	tag, findError := u.tradeTagRepository.FindByID(ctx, id)
-	if findError != nil {
-		return TradeTag{}, findError
+	tag, err := u.tradeTagRepository.FindByID(ctx, id)
+	if err != nil {
+		return TradeTag{}, err
 	}
 	if tag.OwnerID != ownerID {
 		return TradeTag{}, TradeTagNotFound(id)

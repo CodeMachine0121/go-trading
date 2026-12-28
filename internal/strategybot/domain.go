@@ -34,36 +34,36 @@ func NewStrategyBotDomain(writeDto StrategyBotWriteDto) (StrategyBotDomain, erro
 		return StrategyBotDomain{}, fmt.Errorf("%w: 策略機器人必須屬於一位使用者", ErrStrategyBotValidation)
 	}
 
-	name, nameError := NewStrategyBotNameDomain(writeDto.Name)
-	if nameError != nil {
-		return StrategyBotDomain{}, nameError
+	name, err := NewStrategyBotNameDomain(writeDto.Name)
+	if err != nil {
+		return StrategyBotDomain{}, err
 	}
 
-	symbols, symbolsError := NewStrategyBotSymbolsDomain(writeDto.Symbols)
-	if symbolsError != nil {
-		return StrategyBotDomain{}, symbolsError
+	symbols, err := NewStrategyBotSymbolsDomain(writeDto.Symbols)
+	if err != nil {
+		return StrategyBotDomain{}, err
 	}
 
-	marketDataKind, kindError := market.NewMarketDataKindDomain(writeDto.MarketDataKind)
-	if kindError != nil {
-		return StrategyBotDomain{}, fmt.Errorf("%w: %w", ErrStrategyBotValidation, kindError)
+	marketDataKind, err := market.NewMarketDataKindDomain(writeDto.MarketDataKind)
+	if err != nil {
+		return StrategyBotDomain{}, fmt.Errorf("%w: %w", ErrStrategyBotValidation, err)
 	}
 
-	triggerInterval, intervalError := NewStrategyBotTriggerIntervalDomain(writeDto.TriggerIntervalMinutes)
-	if intervalError != nil {
-		return StrategyBotDomain{}, intervalError
+	triggerInterval, err := NewStrategyBotTriggerIntervalDomain(writeDto.TriggerIntervalMinutes)
+	if err != nil {
+		return StrategyBotDomain{}, err
 	}
 
 	// Shares PositionPlanDomain with replays so bots and replays size positions identically.
-	positionPlan, positionPlanError := NewPositionPlanDomain(writeDto.PositionPlan)
-	if positionPlanError != nil {
-		return StrategyBotDomain{}, fmt.Errorf("%w: %w", ErrStrategyBotValidation, positionPlanError)
+	positionPlan, err := NewPositionPlanDomain(writeDto.PositionPlan)
+	if err != nil {
+		return StrategyBotDomain{}, fmt.Errorf("%w: %w", ErrStrategyBotValidation, err)
 	}
 
-	capitalAllocation, allocationError := NewStrategyBotCapitalAllocationDomain(
+	capitalAllocation, err := NewStrategyBotCapitalAllocationDomain(
 		symbols.Values(), writeDto.CapitalAllocations, writeDto.RetainedCapitalAllocations)
-	if allocationError != nil {
-		return StrategyBotDomain{}, allocationError
+	if err != nil {
+		return StrategyBotDomain{}, err
 	}
 
 	// Whose strategy it is was settled when it was read.
@@ -71,21 +71,21 @@ func NewStrategyBotDomain(writeDto StrategyBotWriteDto) (StrategyBotDomain, erro
 		return StrategyBotDomain{}, fmt.Errorf("%w: 必須指名這台機器人要用哪一份交易策略", ErrStrategyBotValidation)
 	}
 
-	leverage, leverageError := NewStrategyBotMarketDataKindDomain(marketDataKind).Leverage(writeDto.DeclaredLeverage)
-	if leverageError != nil {
-		return StrategyBotDomain{}, leverageError
+	leverage, err := NewStrategyBotMarketDataKindDomain(marketDataKind).Leverage(writeDto.DeclaredLeverage)
+	if err != nil {
+		return StrategyBotDomain{}, err
 	}
 
-	entrySlippageTolerance, toleranceError := NewStrategyBotEntrySlippageToleranceDomain(
+	entrySlippageTolerance, err := NewStrategyBotEntrySlippageToleranceDomain(
 		writeDto.AutoOrderEntrySlippageTolerancePercentage)
-	if toleranceError != nil {
-		return StrategyBotDomain{}, toleranceError
+	if err != nil {
+		return StrategyBotDomain{}, err
 	}
 
-	tradingDirection, tradingDirectionError := NewStrategyBotTradingDirectionDomain(
+	tradingDirection, err := NewStrategyBotTradingDirectionDomain(
 		marketDataKind, writeDto.TradingDirections, writeDto.RetainedContractTradingMode)
-	if tradingDirectionError != nil {
-		return StrategyBotDomain{}, tradingDirectionError
+	if err != nil {
+		return StrategyBotDomain{}, err
 	}
 
 	return StrategyBotDomain{
@@ -113,9 +113,9 @@ func (s StrategyBotDomain) ChangesTradingDirectionOf(storedBot StrategyBot) bool
 
 // CheckFollowing refuses a trading strategy written for a different market data kind than this bot's.
 func (s StrategyBotDomain) CheckFollowing(tradingStrategyMarketDataKind string) error {
-	tradingStrategyKind, kindError := market.NewMarketDataKindDomain(tradingStrategyMarketDataKind)
-	if kindError != nil {
-		return fmt.Errorf("%w: %w", ErrStrategyBotValidation, kindError)
+	tradingStrategyKind, err := market.NewMarketDataKindDomain(tradingStrategyMarketDataKind)
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrStrategyBotValidation, err)
 	}
 
 	return NewStrategyBotMarketDataKindDomain(s.marketDataKind).CheckFollowing(tradingStrategyKind)

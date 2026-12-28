@@ -456,9 +456,9 @@ func TestStrategyBotRoundUseCaseSendsAConclusionThatChanged(t *testing.T) {
 			return nil
 		}).Once()
 
-	roundsRun, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
+	roundsRun, err := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	assert.Equal(t, 1, roundsRun)
 }
 
@@ -475,9 +475,9 @@ func TestStrategyBotRoundUseCaseSaysNothingWhenTheConclusionHasNotChanged(t *tes
 	// A repeated conclusion is not resent, or a long-held condition would spam the owner.
 	underTest.expectNoRoundMessage()
 
-	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
+	_, err := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	// The round is still booked in; only the message is left out.
 	assert.Len(t, *underTest.appendedRunRecords, 1)
 }
@@ -513,9 +513,9 @@ func TestStrategyBotRoundUseCaseMarksAConflictAndSaysNothing(t *testing.T) {
 			return nil
 		}).Once()
 
-	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
+	_, err := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 }
 
 func TestStrategyBotRoundUseCaseHaltsForFailuresThatWillNeverFixThemselves(t *testing.T) {
@@ -573,9 +573,9 @@ func TestStrategyBotRoundUseCaseHaltsForFailuresThatWillNeverFixThemselves(t *te
 					return nil
 				}).Once()
 
-			_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
+			_, err := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
-			require.NoError(t, runError)
+			require.NoError(t, err)
 		})
 	}
 }
@@ -610,9 +610,9 @@ func TestStrategyBotRoundUseCaseHaltsWhenAScriptWillNotRun(t *testing.T) {
 			return nil
 		}).Once()
 
-	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
+	_, err := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 }
 
 func TestStrategyBotRoundUseCaseKeepsRunningWhenTheCandlesAreNotThereYet(t *testing.T) {
@@ -645,9 +645,9 @@ func TestStrategyBotRoundUseCaseKeepsRunningWhenTheCandlesAreNotThereYet(t *test
 			return nil
 		}).Once()
 
-	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
+	_, err := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 }
 
 func TestStrategyBotRoundUseCaseStillSendsWhenThereIsNoPriceToQuote(t *testing.T) {
@@ -667,9 +667,9 @@ func TestStrategyBotRoundUseCaseStillSendsWhenThereIsNoPriceToQuote(t *testing.T
 	})
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 
-	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
+	_, err := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 }
 
 func TestStrategyBotRoundUseCaseRunsNothingWhenNothingIsDue(t *testing.T) {
@@ -678,9 +678,9 @@ func TestStrategyBotRoundUseCaseRunsNothingWhenNothingIsDue(t *testing.T) {
 	underTest.strategyBotRepository.EXPECT().ClaimDue(mock.Anything, botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
 		Return([]strategybot.StrategyBot{}, nil).Once()
 
-	roundsRun, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
+	roundsRun, err := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	assert.Equal(t, 0, roundsRun)
 }
 
@@ -690,9 +690,9 @@ func TestStrategyBotRoundUseCaseReportsAFailedScan(t *testing.T) {
 	underTest.strategyBotRepository.EXPECT().ClaimDue(mock.Anything, botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
 		Return(nil, errors.New("the database went away")).Once()
 
-	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
+	_, err := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
-	assert.Error(t, runError)
+	assert.Error(t, err)
 }
 
 func TestStrategyBotRoundUseCaseSkipsARoundWhoseStoredConditionNoLongerReads(t *testing.T) {
@@ -722,9 +722,9 @@ func TestStrategyBotRoundUseCaseSkipsARoundWhoseStoredConditionNoLongerReads(t *
 			return nil
 		}).Once()
 
-	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
+	_, err := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 }
 
 func TestStrategyBotRoundUseCaseCarriesOnWhenARoundCannotBeBookedIn(t *testing.T) {
@@ -773,10 +773,10 @@ func TestStrategyBotRoundUseCaseCarriesOnWhenARoundCannotBeBookedIn(t *testing.T
 			testCase.arrange(underTest)
 
 			// A failed record is that bot's problem; the scan must not give up on the others.
-			roundsRun, runError := underTest.strategyBotRoundUseCase.RunDueRounds(
+			roundsRun, err := underTest.strategyBotRoundUseCase.RunDueRounds(
 				context.Background())
 
-			require.NoError(t, runError)
+			require.NoError(t, err)
 			assert.Equal(t, 1, roundsRun)
 		})
 	}
@@ -801,9 +801,9 @@ func TestStrategyBotRoundUseCaseSkipsARoundWhoseStoredSellConditionNoLongerReads
 	underTest.expectNoRoundMessage()
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 
-	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
+	_, err := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 }
 
 func TestStrategyBotRoundUseCaseStillSendsWhenNoCandleIsStoredAtAll(t *testing.T) {
@@ -823,9 +823,9 @@ func TestStrategyBotRoundUseCaseStillSendsWhenNoCandleIsStoredAtAll(t *testing.T
 	})
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 
-	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
+	_, err := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 }
 
 func TestStrategyBotRoundUseCaseReadsEachSourceAtItsOwnCoarseness(t *testing.T) {
@@ -869,8 +869,8 @@ func TestStrategyBotRoundUseCaseReadsEachSourceAtItsOwnCoarseness(t *testing.T) 
 		Return(aDueBot(""), nil).Maybe()
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 
-	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
-	require.NoError(t, runError)
+	_, err := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
+	require.NoError(t, err)
 
 	close(cutoffs)
 	readCutoffs := map[time.Time]bool{}
@@ -897,9 +897,9 @@ func TestStrategyBotRoundUseCaseSaysNothingForABotDeletedMidRound(t *testing.T) 
 
 	underTest.expectNoRoundMessage()
 
-	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
+	_, err := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 }
 
 func TestStrategyBotRoundUseCaseDoesNotUndoARestartThatHappenedMidRound(t *testing.T) {
@@ -921,9 +921,9 @@ func TestStrategyBotRoundUseCaseDoesNotUndoARestartThatHappenedMidRound(t *testi
 	// 寫回會推遲剛啟動的第一輪並復活被清空的上次訊號，所以一個字都不寫：沒有 UpdateRunState 的預期。
 	underTest.expectNoRoundMessage()
 
-	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
+	_, err := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 }
 
 func TestStrategyBotRoundUseCaseRunsARoundByHandDownTheSamePath(t *testing.T) {
@@ -941,10 +941,10 @@ func TestStrategyBotRoundUseCaseRunsARoundByHandDownTheSamePath(t *testing.T) {
 	underTest.strategyBotRepository.EXPECT().
 		UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 
-	_, runError := underTest.strategyBotRoundUseCase.RunRoundNow(
+	_, err := underTest.strategyBotRoundUseCase.RunRoundNow(
 		context.Background(), strategyBotOwnerID, strategyBotID)
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 }
 
 func TestStrategyBotRoundUseCaseRunsAStoppedBotByHand(t *testing.T) {
@@ -969,10 +969,10 @@ func TestStrategyBotRoundUseCaseRunsAStoppedBotByHand(t *testing.T) {
 			return nil
 		}).Once()
 
-	_, runError := underTest.strategyBotRoundUseCase.RunRoundNow(
+	_, err := underTest.strategyBotRoundUseCase.RunRoundNow(
 		context.Background(), strategyBotOwnerID, strategyBotID)
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 }
 
 func TestStrategyBotRoundUseCaseRefusesAHandPressedRoundWhileOneIsInFlight(t *testing.T) {
@@ -982,10 +982,10 @@ func TestStrategyBotRoundUseCaseRefusesAHandPressedRoundWhileOneIsInFlight(t *te
 		Return(aDueBot(""), nil).Maybe()
 	*underTest.claimHeldElsewhere = true
 
-	_, runError := underTest.strategyBotRoundUseCase.RunRoundNow(
+	_, err := underTest.strategyBotRoundUseCase.RunRoundNow(
 		context.Background(), strategyBotOwnerID, strategyBotID)
 
-	require.ErrorIs(t, runError, strategybot.ErrStrategyBotAlreadyRunningARound)
+	require.ErrorIs(t, err, strategybot.ErrStrategyBotAlreadyRunningARound)
 }
 
 func TestStrategyBotRoundUseCaseRefusesToRunSomebodyElsesBotByHand(t *testing.T) {
@@ -994,10 +994,10 @@ func TestStrategyBotRoundUseCaseRefusesToRunSomebodyElsesBotByHand(t *testing.T)
 	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
 		Return(aDueBot(""), nil).Once()
 
-	_, runError := underTest.strategyBotRoundUseCase.RunRoundNow(
+	_, err := underTest.strategyBotRoundUseCase.RunRoundNow(
 		context.Background(), strategyBotOwnerID+99, strategyBotID)
 
-	require.ErrorIs(t, runError, strategybot.ErrStrategyBotNotFound)
+	require.ErrorIs(t, err, strategybot.ErrStrategyBotNotFound)
 }
 
 // A bot whose rules are gone halts rather than skips, since waiting fixes nothing.
@@ -1022,9 +1022,9 @@ func TestStrategyBotRoundUseCaseHaltsABotWhoseRulesAreGone(t *testing.T) {
 			return nil
 		}).Once()
 
-	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
+	_, err := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 }
 
 // aPositionPlannedDueBot stakes 10% of 50000 with a 3% stop loss and 5% take profit.
@@ -1063,9 +1063,9 @@ func TestStrategyBotRoundUseCaseSuggestsAPositionAndRemembersIt(t *testing.T) {
 	underTest.strategyBotRepository.EXPECT().
 		UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 
-	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(t.Context())
+	_, err := underTest.strategyBotRoundUseCase.RunDueRounds(t.Context())
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	require.Len(t, *underTest.appendedRunRecords, 1)
 	recorded := (*underTest.appendedRunRecords)[0]
 	require.True(t, recorded.HasPositionPlan)
@@ -1092,9 +1092,9 @@ func TestStrategyBotRoundUseCaseLinksASpotRoundToTheSpotJournal(t *testing.T) {
 	})
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 
-	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(t.Context())
+	_, err := underTest.strategyBotRoundUseCase.RunDueRounds(t.Context())
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	require.Len(t, *underTest.appendedRunRecords, 1)
 	recorded := (*underTest.appendedRunRecords)[0]
 	assert.Equal(t, "round-link-1", recorded.JournalLinkIdentifier)
@@ -1125,9 +1125,9 @@ func TestStrategyBotRoundUseCaseSpotBotStillOnlySpeaksWithAutoOrderSwitchedOn(t 
 			return nil
 		}).Once()
 
-	roundsRun, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
+	roundsRun, err := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	assert.Equal(t, 1, roundsRun)
 	assert.Empty(t, *underTest.queuedAutoOrders)
 }
@@ -1153,9 +1153,9 @@ func TestStrategyBotRoundUseCaseFreesTheClaimOfEveryRoundItBooks(t *testing.T) {
 				Return(storedBot, nil).Maybe()
 			underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Maybe()
 
-			_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
+			_, err := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
-			require.NoError(t, runError)
+			require.NoError(t, err)
 			assert.Equal(t, []uint{strategyBotID}, *underTest.releasedClaims)
 		})
 	}
@@ -1196,9 +1196,9 @@ func TestStrategyBotRoundUseCaseQueuesAChangedConclusionWithTheRound(t *testing.
 					return nil
 				}).Once()
 
-			_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(t.Context())
+			_, err := underTest.strategyBotRoundUseCase.RunDueRounds(t.Context())
 
-			require.NoError(t, runError)
+			require.NoError(t, err)
 			queued := underTest.queuedMessages()
 			require.Len(t, queued, 1)
 			assert.Equal(t, strategyBotID, queued[0].StrategyBotID)
@@ -1226,9 +1226,9 @@ func TestStrategyBotRoundUseCaseQueuesNothingWhenTheRoundCannotBeKept(t *testing
 		Return(errors.New("the database went away")).Once()
 	// No queued message is expected: the queue's check at the end of the test fails on any.
 
-	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(t.Context())
+	_, err := underTest.strategyBotRoundUseCase.RunDueRounds(t.Context())
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	assert.Empty(t, *underTest.appendedRunRecords)
 }
 
@@ -1244,9 +1244,9 @@ func TestStrategyBotRoundUseCaseQueuesTheHaltNoticeWithTheRoundThatHaltedIt(t *t
 	})
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 
-	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(t.Context())
+	_, err := underTest.strategyBotRoundUseCase.RunDueRounds(t.Context())
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	queued := underTest.queuedMessages()
 	require.Len(t, queued, 1)
 	assert.Equal(t, string(pendingmessage.PendingMessageLifecycle), queued[0].Kind)
@@ -1287,10 +1287,10 @@ func TestStrategyBotRoundUseCaseReportsARoundItCouldNotBookIn(t *testing.T) {
 				*underTest.enqueueFailure = errors.New("queue unavailable")
 			}
 
-			_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(t.Context())
+			_, err := underTest.strategyBotRoundUseCase.RunDueRounds(t.Context())
 
 			// The round counts as not booked: nothing it wanted to say is left queued, and its claim is freed on its own.
-			require.NoError(t, runError)
+			require.NoError(t, err)
 			assert.Empty(t, underTest.queuedMessages())
 			assert.Equal(t, []uint{strategyBotID}, *underTest.releasedClaims)
 		})
@@ -1302,10 +1302,10 @@ func TestStrategyBotRoundUseCaseReportsAHandPressedRoundItCouldNotClaim(t *testi
 	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).Return(aDueBot(""), nil).Once()
 	*underTest.claimFailure = errors.New("the database went away")
 
-	_, runError := underTest.strategyBotRoundUseCase.RunRoundNow(t.Context(), strategyBotOwnerID, strategyBotID)
+	_, err := underTest.strategyBotRoundUseCase.RunRoundNow(t.Context(), strategyBotOwnerID, strategyBotID)
 
-	require.Error(t, runError)
-	assert.NotErrorIs(t, runError, strategybot.ErrStrategyBotAlreadyRunningARound)
+	require.Error(t, err)
+	assert.NotErrorIs(t, err, strategybot.ErrStrategyBotAlreadyRunningARound)
 }
 
 func TestStrategyBotRoundUseCaseBooksAHandPressedRoundTheCallerGaveUpOn(t *testing.T) {
@@ -1396,8 +1396,8 @@ func (s strategyBotRunUnderTest) runsTheBot(t *testing.T, bot strategybot.Strate
 			return nil
 		}).Once()
 
-	_, runError := s.strategyBotRoundUseCase.RunDueRounds(context.Background())
-	require.NoError(t, runError)
+	_, err := s.strategyBotRoundUseCase.RunDueRounds(context.Background())
+	require.NoError(t, err)
 
 	return storedBot
 }
@@ -1698,9 +1698,9 @@ func TestAMultiSymbolBotBooksOnlyTheSymbolsItStillWatches(t *testing.T) {
 		Return(aDueBotWatching([2]string{"BTCUSDT", ""}), nil).Maybe()
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 
-	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
+	_, err := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	require.Len(t, *underTest.appendedRunRecords, 1)
 	assert.Equal(t, "BTCUSDT", (*underTest.appendedRunRecords)[0].Symbol)
 }
@@ -1719,9 +1719,9 @@ func TestAMultiSymbolBotKeepsNothingOfARoundWhoseHaltNoticeCannotBeQueued(t *tes
 	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).Return(bot, nil).Maybe()
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 
-	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
+	_, err := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	assert.Empty(t, underTest.queuedMessages())
 	// Freed on its own so the bot is not kept from every replica until the claim runs out.
 	assert.Contains(t, *underTest.releasedClaims, strategyBotID)
@@ -1747,9 +1747,9 @@ func TestARoundByHandOnAStoppedBotTriesEverySymbolAndTellsOfNoSymbolHalt(t *test
 			return nil
 		}).Once()
 
-	_, runError := underTest.strategyBotRoundUseCase.RunRoundNow(t.Context(), strategyBotOwnerID, strategyBotID)
+	_, err := underTest.strategyBotRoundUseCase.RunRoundNow(t.Context(), strategyBotOwnerID, strategyBotID)
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	require.Len(t, *underTest.appendedRunRecords, 2)
 	assert.Equal(t, string(position.SignalBuy), lastSentSignalOf(storedBot, "ETHUSDT"))
 	ethereum, _ := storedBot.WatchedSymbol("ETHUSDT")
@@ -1806,9 +1806,9 @@ func (s strategyBotRunUnderTest) runsTheContractRoundOf(
 			return nil
 		}).Once()
 
-	_, runError := s.strategyBotRoundUseCase.RunDueRounds(context.Background())
+	_, err := s.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 
 	return leftBot
 }

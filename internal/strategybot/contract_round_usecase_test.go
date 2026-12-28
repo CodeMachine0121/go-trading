@@ -123,9 +123,9 @@ func TestStrategyBotRoundUseCaseRunsAContractBotOverContractBars(t *testing.T) {
 			return nil
 		}).Once()
 
-	roundsRun, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
+	roundsRun, err := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	assert.Equal(t, 1, roundsRun)
 }
 
@@ -143,9 +143,9 @@ func TestStrategyBotRoundUseCaseDoesNotRepeatAContractConclusion(t *testing.T) {
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 	underTest.expectNoRoundMessage()
 
-	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
+	_, err := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 }
 
 // A contract bot halts for the same reasons a spot bot does, in the same words.
@@ -173,9 +173,9 @@ func TestStrategyBotRoundUseCaseHaltsAContractBotWhoseScriptIsGone(t *testing.T)
 			return nil
 		}).Once()
 
-	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
+	_, err := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 }
 
 // The figures a contract round suggests reach the message and the history alike: a
@@ -206,9 +206,9 @@ func TestStrategyBotRoundUseCaseSuggestsAContractPositionAndRemembersIt(t *testi
 	})
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 
-	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(t.Context())
+	_, err := underTest.strategyBotRoundUseCase.RunDueRounds(t.Context())
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	require.Len(t, *underTest.appendedRunRecords, 1)
 	recorded := (*underTest.appendedRunRecords)[0]
 	require.True(t, recorded.HasPositionPlan)
@@ -302,9 +302,9 @@ func TestStrategyBotRoundUseCaseSkipsAContractRoundWithNoCandleToGoBy(t *testing
 					return nil
 				}).Once()
 
-			_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
+			_, err := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
-			require.NoError(t, runError)
+			require.NoError(t, err)
 		})
 	}
 }
@@ -332,9 +332,9 @@ func TestStrategyBotRoundUseCaseReadsAContractConclusionByTheBotsTradingDirectio
 	})
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 
-	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
+	_, err := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	require.Len(t, *underTest.appendedRunRecords, 1)
 	assert.False(t, (*underTest.appendedRunRecords)[0].HasPositionPlan)
 	assert.Empty(t, (*underTest.appendedRunRecords)[0].JournalLinkIdentifier)
@@ -367,9 +367,9 @@ func TestStrategyBotRoundUseCaseSkipsAContractRoundWhoseCandlesStoppedArriving(t
 			return nil
 		}).Once()
 
-	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
+	_, err := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	require.Len(t, *underTest.appendedRunRecords, 1)
 	assert.Equal(t, string(strategybot.StrategyBotRoundResultHold), (*underTest.appendedRunRecords)[0].Result)
 }
@@ -401,9 +401,9 @@ func TestStrategyBotRoundUseCaseReadsTheContractMarketOncePerSource(t *testing.T
 		Return(dueBot, nil).Maybe()
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 
-	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
+	_, err := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 }
 
 // expectOrderFlowSources makes both scripts contract scripts declaring an order flow price step, read over the given stored bars at the given coarseness.
@@ -463,9 +463,9 @@ func TestAContractBotWhoseOrderFlowIsNotGatheredInTimeSkipsTheRound(t *testing.T
 	})
 
 	startedAt := time.Now()
-	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
+	_, err := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	assert.Less(t, time.Since(startedAt), 10*time.Second, "這一輪在備齊時間到時就放棄，不等到整輪逾時")
 }
 
@@ -485,9 +485,9 @@ func TestAContractBotAskingForOrderFlowPastThirtyOneDaysIsHalted(t *testing.T) {
 		assert.Equal(t, string(strategybot.StrategyBotHaltOrderFlowRefused), bot.HaltReason)
 	})
 
-	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
+	_, err := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 }
 
 func TestAContractBotWhoseOrderFlowIsReadyConcludesAsUsual(t *testing.T) {
@@ -523,9 +523,9 @@ func TestAContractBotWhoseOrderFlowIsReadyConcludesAsUsual(t *testing.T) {
 		assert.Equal(t, string(position.SignalSell), bot.WatchedSymbols[0].LastSentSignal)
 	})
 
-	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
+	_, err := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	require.Len(t, footprintsSeen, 2)
 	for _, footprint := range footprintsSeen {
 		assert.Equal(t, 100.0, footprint.PointOfControl, "兩個信號來源都讀到同一份備齊的足跡")
@@ -553,9 +553,9 @@ func TestStrategyBotRoundUseCaseRemembersTheRoundedContractStop(t *testing.T) {
 	underTest.expectQueuedMessage(func(string) {})
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 
-	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
+	_, err := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	require.Len(t, *underTest.appendedRunRecords, 1)
 	recorded := (*underTest.appendedRunRecords)[0].PositionPlan
 	assert.True(t, recorded.StopLossPrice.Equal(decimal.NewFromInt(98)), "止損價 %s", recorded.StopLossPrice)
@@ -582,9 +582,9 @@ func TestStrategyBotRoundUseCaseReadsNoVenueForAStakeItCannotPutDown(t *testing.
 	})
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 
-	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
+	_, err := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 }
 
 // When the venue cannot be read, the round still suggests — as a contract with no
@@ -616,7 +616,7 @@ func TestStrategyBotRoundUseCaseStillSuggestsWhenTheVenueCannotBeRead(t *testing
 	})
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 
-	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
+	_, err := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 }

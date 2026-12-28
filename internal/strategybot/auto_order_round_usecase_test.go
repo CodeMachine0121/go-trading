@@ -51,9 +51,9 @@ func (s strategyBotRunUnderTest) runsAContractRound(
 	s.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 	s.expectQueuedMessage(func(string) {})
 
-	_, runError := s.strategyBotRoundUseCase.RunDueRounds(context.Background())
+	_, err := s.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 }
 
 func TestARoundThatChangesItsConclusionQueuesAnAutoOrderFromItsOwnPlan(t *testing.T) {
@@ -98,9 +98,9 @@ func TestARoundThatRepeatsItsConclusionQueuesNoAutoOrder(t *testing.T) {
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 	underTest.expectNoRoundMessage()
 
-	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
+	_, err := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	assert.Empty(t, *underTest.queuedAutoOrders)
 }
 
@@ -129,10 +129,10 @@ func TestAStoppedBotRunByHandNeverOrders(t *testing.T) {
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 	underTest.expectQueuedMessage(func(string) {})
 
-	_, runError := underTest.strategyBotRoundUseCase.RunRoundNow(
+	_, err := underTest.strategyBotRoundUseCase.RunRoundNow(
 		context.Background(), strategyBotOwnerID, strategyBotID)
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	assert.Empty(t, *underTest.queuedAutoOrders)
 }
 
@@ -148,10 +148,10 @@ func TestARunningBotRunByHandOrdersLikeAScheduledRound(t *testing.T) {
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 	underTest.expectQueuedMessage(func(string) {})
 
-	_, runError := underTest.strategyBotRoundUseCase.RunRoundNow(
+	_, err := underTest.strategyBotRoundUseCase.RunRoundNow(
 		context.Background(), strategyBotOwnerID, strategyBotID)
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	require.Len(t, *underTest.queuedAutoOrders, 1)
 	queued := (*underTest.queuedAutoOrders)[0]
 	assert.Equal(t, "long", queued.TargetPosition)
@@ -347,7 +347,7 @@ func TestStrategyBotRoundBookingUseCaseRecordRoundFailsWhenItsAutoOrderCannotBeQ
 	bookingUseCase := strategybot.NewStrategyBotRoundBookingUseCase(
 		strategyBotRepository, strategyBotRunRecordRepository, pendingMessageRepository, contractAutoOrderRepository, transactionRepository, now)
 
-	applied, recordError := bookingUseCase.RecordRound(t.Context(), 3, dueAt, "replica-a",
+	applied, err := bookingUseCase.RecordRound(t.Context(), 3, dueAt, "replica-a",
 		strategybot.StrategyBotRoundOutcomeDto{WatchedSymbolOutcomes: []strategybot.StrategyBotWatchedSymbolRoundOutcomeDto{{
 			Symbol: "BTCUSDT", Kind: "concluded", Verdict: string(position.SignalBuy), SentSignal: string(position.SignalBuy),
 			HasMessage: true, HasAutoOrderIntent: true,
@@ -361,6 +361,6 @@ func TestStrategyBotRoundBookingUseCaseRecordRoundFailsWhenItsAutoOrderCannotBeQ
 			},
 		}}})
 
-	require.ErrorIs(t, recordError, queueFailure)
+	require.ErrorIs(t, err, queueFailure)
 	require.False(t, applied)
 }

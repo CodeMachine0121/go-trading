@@ -219,14 +219,14 @@ func TestSpotTradeJournalUseCaseRecordTrade(t *testing.T) {
 			Symbol: "2330", FirstBuyFill: aTaiwanBuy("1050", "1000"), TradingStrategyID: &ownSpot})
 		_, contractError := fixture.useCase.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
 			Symbol: "2330", FirstBuyFill: aTaiwanBuy("1050", "1000"), TradingStrategyID: &ownContract})
-		_, strangerError := fixture.useCase.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
+		_, err := fixture.useCase.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
 			Symbol: "2330", FirstBuyFill: aTaiwanBuy("1050", "1000"), TradingStrategyID: &strangers})
 
 		require.NoError(t, ownError)
 		assert.Equal(t, "台積電波段", trade.TradingStrategyName)
 		require.ErrorIs(t, contractError, ErrSpotTradeValidation)
 		assert.Contains(t, contractError.Error(), "只能指名 K 線（現貨）交易策略")
-		require.ErrorIs(t, strangerError, tradingstrategy.ErrTradingStrategyNotFound)
+		require.ErrorIs(t, err, tradingstrategy.ErrTradingStrategyNotFound)
 	})
 
 	t.Run("a strategy that cannot be read stops the recording", func(t *testing.T) {
@@ -368,11 +368,11 @@ func TestSpotTradeJournalUseCaseChangesATrade(t *testing.T) {
 		_, planError := fixture.useCase.AmendPlan(context.Background(), journalOwnerID, 5, TradePlanWriteDto{})
 		_, reviewError := fixture.useCase.WriteReview(context.Background(), journalOwnerID, 5, TradeReviewWriteDto{
 			ExecutionScore: 4, MistakeTagIDs: []uint{3}})
-		_, tagError := fixture.useCase.AssignSetupTags(context.Background(), journalOwnerID, 5, []uint{4})
+		_, err := fixture.useCase.AssignSetupTags(context.Background(), journalOwnerID, 5, []uint{4})
 
 		require.ErrorIs(t, planError, ErrSpotTradeLocked)
 		require.ErrorIs(t, reviewError, errStorageDown)
-		require.ErrorIs(t, tagError, errStorageDown)
+		require.ErrorIs(t, err, errStorageDown)
 	})
 
 	t.Run("a deleted spot trade answers not found to every change and is never saved", func(t *testing.T) {
@@ -435,11 +435,11 @@ func TestSpotTradeJournalUseCaseChangesATrade(t *testing.T) {
 		require.NoError(t, fixture.useCase.DeleteTrade(context.Background(), journalOwnerID, 5))
 		_, saveError := fixture.useCase.AddNote(context.Background(), journalOwnerID, 5, "盤後補記")
 		_, readError := fixture.useCase.AddNote(context.Background(), journalOwnerID, 6, "盤後補記")
-		deleteReadError := fixture.useCase.DeleteTrade(context.Background(), journalOwnerID, 6)
+		err := fixture.useCase.DeleteTrade(context.Background(), journalOwnerID, 6)
 
 		require.ErrorIs(t, saveError, errStorageDown)
 		require.ErrorIs(t, readError, errStorageDown)
-		require.ErrorIs(t, deleteReadError, errStorageDown)
+		require.ErrorIs(t, err, errStorageDown)
 	})
 }
 
@@ -534,7 +534,7 @@ func TestSpotTradeJournalUseCaseReadsTrades(t *testing.T) {
 		_, marketError := fixture.useCase.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{Market: "futures"})
 		_, symbolError := fixture.useCase.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{Symbol: "BTC\x00USDT"})
 		_, periodError := fixture.useCase.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{Period: "1y"})
-		_, readError := fixture.useCase.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{})
+		_, err := fixture.useCase.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{})
 
 		require.ErrorIs(t, statusError, ErrSpotTradeValidation)
 		assert.Contains(t, statusError.Error(), "狀態只有 open、closed 與 reviewed")
@@ -543,7 +543,7 @@ func TestSpotTradeJournalUseCaseReadsTrades(t *testing.T) {
 		require.ErrorIs(t, symbolError, ErrSpotTradeValidation)
 		require.ErrorIs(t, periodError, ErrSpotTradeValidation)
 		assert.Contains(t, periodError.Error(), "期間只有 7d、30d、90d 與 all")
-		require.ErrorIs(t, readError, errStorageDown)
+		require.ErrorIs(t, err, errStorageDown)
 	})
 
 	t.Run("statistics are grouped by market over the period asked", func(t *testing.T) {
@@ -650,12 +650,12 @@ func TestSpotTradeJournalUseCaseJournalLinks(t *testing.T) {
 
 		_, goneError := fixture.useCase.PrepareJournalLink(context.Background(), journalOwnerID, "gone")
 		_, symbolError := fixture.useCase.PrepareJournalLink(context.Background(), journalOwnerID, "abc")
-		_, holdingError := fixture.useCase.PrepareJournalLink(context.Background(), journalOwnerID, "abc")
+		_, err := fixture.useCase.PrepareJournalLink(context.Background(), journalOwnerID, "abc")
 
 		require.ErrorIs(t, goneError, ErrJournalLinkNotFound)
 		assert.Contains(t, goneError.Error(), "這一輪的建議已不在紀錄中")
 		require.ErrorIs(t, symbolError, errStorageDown)
-		require.ErrorIs(t, holdingError, errStorageDown)
+		require.ErrorIs(t, err, errStorageDown)
 	})
 
 	t.Run("saving from a spot link keeps the round's suggestion and measures the slippage", func(t *testing.T) {

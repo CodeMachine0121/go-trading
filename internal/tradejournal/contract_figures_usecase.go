@@ -104,9 +104,9 @@ func (u *ContractTradeFiguresUseCase) SummariesOf(
 func (u *ContractTradeFiguresUseCase) contractSymbolsOf(
 	ctx context.Context, symbols []string,
 ) (map[string]tradingsymbol.ContractTradingSymbol, error) {
-	contractTradingSymbols, findError := u.contractTradingSymbolReader.ListBySymbols(ctx, symbols)
-	if findError != nil {
-		return map[string]tradingsymbol.ContractTradingSymbol{}, findError
+	contractTradingSymbols, err := u.contractTradingSymbolReader.ListBySymbols(ctx, symbols)
+	if err != nil {
+		return map[string]tradingsymbol.ContractTradingSymbol{}, err
 	}
 
 	contractSymbols := make(map[string]tradingsymbol.ContractTradingSymbol, len(contractTradingSymbols))

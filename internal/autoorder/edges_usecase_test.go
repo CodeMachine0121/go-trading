@@ -24,9 +24,9 @@ func TestAnAutoOrderWaitingForItsRetryIsNotTakenEarly(t *testing.T) {
 	waiting.NextAttemptAt = autoOrderRoundRanAt.Add(15 * time.Second)
 	underTest.queues(waiting)
 
-	settledCount, executeError := underTest.executionUseCase.ExecuteDue(t.Context())
+	settledCount, err := underTest.executionUseCase.ExecuteDue(t.Context())
 
-	require.NoError(t, executeError)
+	require.NoError(t, err)
 	assert.Zero(t, settledCount)
 	assert.Zero(t, *underTest.claims)
 }
@@ -296,9 +296,9 @@ func TestAnAutoOrderReportsAQueueThatCannotBeRead(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.failures.candidates = errStorageWentAway
 
-	_, executeError := underTest.executionUseCase.ExecuteDue(t.Context())
+	_, err := underTest.executionUseCase.ExecuteDue(t.Context())
 
-	require.ErrorIs(t, executeError, errStorageWentAway)
+	require.ErrorIs(t, err, errStorageWentAway)
 }
 
 func TestAnAutoOrderThatCannotReadWhatItDecidesOnWritesNothing(t *testing.T) {
@@ -316,9 +316,9 @@ func TestAnAutoOrderThatCannotReadWhatItDecidesOnWritesNothing(t *testing.T) {
 			underTest.queues(anAutoOrder("long", "0.002", "0", "0"))
 			testCase.fail(underTest.failures)
 
-			settledCount, executeError := underTest.executionUseCase.ExecuteDue(t.Context())
+			settledCount, err := underTest.executionUseCase.ExecuteDue(t.Context())
 
-			require.NoError(t, executeError)
+			require.NoError(t, err)
 			assert.Zero(t, settledCount)
 			assert.Empty(t, *underTest.saved)
 			assert.Empty(t, *underTest.messages)
@@ -370,9 +370,9 @@ func TestAnAutoOrderTakenOverMidWayLeavesEverythingToItsNewHolder(t *testing.T) 
 			testCase.setUp(underTest)
 			testCase.fail(underTest.failures)
 
-			settledCount, executeError := underTest.executionUseCase.ExecuteDue(t.Context())
+			settledCount, err := underTest.executionUseCase.ExecuteDue(t.Context())
 
-			require.NoError(t, executeError)
+			require.NoError(t, err)
 			assert.Zero(t, settledCount)
 		})
 	}
@@ -431,9 +431,9 @@ func TestAnAutoOrderWhoseSwitchesCannotBeTurnedOffIsNotSettled(t *testing.T) {
 		Return(binancetradingkey.TradingKeyVerificationVo{FailureReason: binancetradingkey.TradingKeyVerificationFailureKeyRejected}, nil).Once()
 	underTest.failures.switchOff = errStorageWentAway
 
-	settledCount, executeError := underTest.executionUseCase.ExecuteDue(t.Context())
+	settledCount, err := underTest.executionUseCase.ExecuteDue(t.Context())
 
-	require.NoError(t, executeError)
+	require.NoError(t, err)
 	assert.Zero(t, settledCount)
 	assert.Empty(t, *underTest.messages)
 }

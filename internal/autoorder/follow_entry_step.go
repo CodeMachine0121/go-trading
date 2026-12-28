@@ -37,10 +37,10 @@ func (f followEntryStep) actOn(
 	}
 
 	now := run.useCase.now()
-	laterOrderQueued, laterError := run.useCase.contractAutoOrderRepository.ExistsUnsettledAfter(
+	laterOrderQueued, err := run.useCase.contractAutoOrderRepository.ExistsUnsettledAfter(
 		ctx, run.order.StrategyBotID(), run.order.Symbol(), run.order.ID())
-	if laterError != nil {
-		return stepWaits, laterError
+	if err != nil {
+		return stepWaits, err
 	}
 	if !run.order.ShouldWithdrawEntryAt(now, laterOrderQueued, run.bot.IsRunning, run.bot.AutoOrderEnabled) {
 		return stepWaits, run.useCase.progressWriter.save(ctx, run.order.AwaitingEntry(state, now))

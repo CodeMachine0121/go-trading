@@ -36,9 +36,9 @@ func (u *ContractTradeMarketFactsUseCase) FactsOf(
 	contractSymbols map[string]tradingsymbol.ContractTradingSymbol,
 ) map[uint]ContractTradeMarketFactsVo {
 	settlementsBySymbol := map[string][]FundingSettlementVo{}
-	settlements, settlementsError := u.contractFundingRateSettlementRepository.ListInSymbolWindows(
+	settlements, err := u.contractFundingRateSettlementRepository.ListInSymbolWindows(
 		ctx, holdings.Windows(u.now))
-	if settlementsError == nil {
+	if err == nil {
 		for _, settlement := range settlements {
 			settlementsBySymbol[settlement.Symbol] = append(settlementsBySymbol[settlement.Symbol], FundingSettlementVo{
 				SettlementTime: settlement.SettlementTime.UTC(),

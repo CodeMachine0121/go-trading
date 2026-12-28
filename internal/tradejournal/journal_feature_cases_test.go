@@ -567,8 +567,8 @@ func TestTheJournalsReadWriteAndAnswerTheSameWay(t *testing.T) {
 	rewritesGolden := os.Getenv("UPDATE_GOLDEN") == "1"
 	recorded := map[string]string{}
 	if !rewritesGolden {
-		golden, readError := os.ReadFile(goldenPath)
-		require.NoError(t, readError)
+		golden, err := os.ReadFile(goldenPath)
+		require.NoError(t, err)
 		for _, section := range strings.Split(string(golden), "=== ")[1:] {
 			name, seen, _ := strings.Cut(section, "\n")
 			recorded[name] = strings.TrimRight(seen, "\n")

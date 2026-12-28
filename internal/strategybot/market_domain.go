@@ -32,12 +32,12 @@ func NewStrategyBotMarketDomain(
 		return StrategyBotMarketDomain{}
 	}
 
-	tradingMode, tradingModeError := position.NewContractTradingModeDomain(contractTradingMode)
+	tradingMode, err := position.NewContractTradingModeDomain(contractTradingMode)
 
 	return StrategyBotMarketDomain{
 		isContract:     true,
 		tradingMode:    tradingMode,
-		hasTradingMode: tradingModeError == nil,
+		hasTradingMode: err == nil,
 	}
 }
 
@@ -257,8 +257,8 @@ func NewStrategyBotTradingDirectionDomain(
 
 	if declared == nil {
 		// A retained mode no one can read falls back to long and short, as it always read.
-		retainedTradingMode, retainedError := position.NewContractTradingModeDomain(retainedContractTradingMode)
-		if retainedError != nil {
+		retainedTradingMode, err := position.NewContractTradingModeDomain(retainedContractTradingMode)
+		if err != nil {
 			retainedTradingMode = position.NewContractTradingModeDomainFacing(true, true)
 		}
 
@@ -305,8 +305,8 @@ func (s StrategyBotTradingDirectionDomain) DiffersFrom(storedContractTradingMode
 		return false
 	}
 
-	storedTradingMode, storedError := position.NewContractTradingModeDomain(storedContractTradingMode)
-	if storedError != nil {
+	storedTradingMode, err := position.NewContractTradingModeDomain(storedContractTradingMode)
+	if err != nil {
 		return true
 	}
 

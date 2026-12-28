@@ -16,11 +16,11 @@ type pendingMessageDispatch struct {
 func (p pendingMessageDispatch) claim(ctx context.Context) (time.Time, bool) {
 	claimedAt := p.useCase.now()
 
-	claimed, claimError := p.useCase.pendingMessageRepository.Claim(
+	claimed, err := p.useCase.pendingMessageRepository.Claim(
 		ctx, p.message.ID(), p.useCase.replicaName, claimedAt,
 		claimedAt.Add(p.useCase.sendTimeout))
-	if claimError != nil {
-		log.Printf("pending message %d could not be taken: %v", p.message.ID(), claimError)
+	if err != nil {
+		log.Printf("pending message %d could not be taken: %v", p.message.ID(), err)
 
 		return claimedAt, false
 	}
@@ -34,9 +34,9 @@ func (p pendingMessageDispatch) claim(ctx context.Context) (time.Time, bool) {
 // giveUpExpired never sends the message. The signal is forgotten before giving up, so a crash between the two can only cause a resend, never a lost signal.
 func (p pendingMessageDispatch) giveUpExpired(ctx context.Context, claimedAt time.Time) {
 	if roundDueAt, speaksForARound := p.message.RoundDueAt(); speaksForARound && p.message.ForgetsSignalWhenAbandoned() {
-		if forgetError := p.useCase.sentSignalForgetter.ForgetSentSignal(
-			ctx, p.message.StrategyBotID(), p.message.Symbol(), roundDueAt); forgetError != nil {
-			log.Printf("pending message %d expired but its bot could not forget the signal: %v", p.message.ID(), forgetError)
+		if err := p.useCase.sentSignalForgetter.ForgetSentSignal(
+			ctx, p.message.StrategyBotID(), p.message.Symbol(), roundDueAt); err != nil {
+			log.Printf("pending message %d expired but its bot could not forget the signal: %v", p.message.ID(), err)
 
 			return
 		}
@@ -49,10 +49,10 @@ func (p pendingMessageDispatch) giveUpExpired(ctx context.Context, claimedAt tim
 
 // send makes one attempt, settles the message by what came of it, and reports whether it arrived.
 func (p pendingMessageDispatch) send(ctx context.Context) bool {
-	deliveryResult, deliverError := p.useCase.telegramDeliveryUseCase.DeliverPendingMessage(
+	deliveryResult, err := p.useCase.telegramDeliveryUseCase.DeliverPendingMessage(
 		ctx, p.message.RecipientUserID(), p.message.Text())
 	settledAt := p.useCase.now()
-	outcome := p.message.AfterAttempt(deliveryResult, deliverError, settledAt)
+	outcome := p.message.AfterAttempt(deliveryResult, err, settledAt)
 
 	switch outcome.Kind {
 	case PendingMessageAttemptSent:
@@ -89,9 +89,9 @@ func (p pendingMessageDispatch) send(ctx context.Context) bool {
 func (p pendingMessageDispatch) abandon(
 	ctx context.Context, reason PendingMessageAbandonReasonVo, settledAt time.Time,
 ) bool {
-	if abandonError := p.useCase.pendingMessageRepository.Abandon(
-		ctx, p.message.ID(), p.useCase.replicaName, reason, settledAt); abandonError != nil {
-		log.Printf("pending message %d could not be given up: %v", p.message.ID(), abandonError)
+	if err := p.useCase.pendingMessageRepository.Abandon(
+		ctx, p.message.ID(), p.useCase.replicaName, reason, settledAt); err != nil {
+		log.Printf("pending message %d could not be given up: %v", p.message.ID(), err)
 
 		return false
 	}

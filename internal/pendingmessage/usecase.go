@@ -69,16 +69,16 @@ func (u *PendingMessageUseCase) Dispatch(
 
 	// Trimmed here rather than by its own schedule, so there is no second job that could stop running.
 	if u.trimSchedule.takeTurn(lookedAt) {
-		if trimError := u.pendingMessageRepository.DeleteSettledBefore(
-			ctx, lookedAt.Add(-PendingMessageRetention)); trimError != nil {
-			return 0, trimError
+		if err := u.pendingMessageRepository.DeleteSettledBefore(
+			ctx, lookedAt.Add(-PendingMessageRetention)); err != nil {
+			return 0, err
 		}
 	}
 
-	candidates, findError := u.pendingMessageRepository.ListDispatchCandidates(
+	candidates, err := u.pendingMessageRepository.ListDispatchCandidates(
 		ctx, lookedAt, pendingMessageReadLimit)
-	if findError != nil {
-		return 0, findError
+	if err != nil {
+		return 0, err
 	}
 
 	deliveredCount := atomic.Int64{}

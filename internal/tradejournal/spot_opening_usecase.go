@@ -42,15 +42,15 @@ func (u *SpotTradeOpeningUseCase) Open(
 	linkRound := u.tradeJournalLinkUseCase.GetOwnedRoundIfRemembered(
 		ctx, viewerID, writeDto.JournalLinkIdentifier)
 
-	spotSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(writeDto.Symbol))
-	if symbolError != nil {
-		return SpotTradeRecordDomain{}, fmt.Errorf("%w: %w", ErrSpotTradeValidation, symbolError)
+	spotSymbol, err := market.NewTradingSymbolDomain(strings.TrimSpace(writeDto.Symbol))
+	if err != nil {
+		return SpotTradeRecordDomain{}, fmt.Errorf("%w: %w", ErrSpotTradeValidation, err)
 	}
 
-	tradingSymbol, isRegistered, symbolFindError := u.tradingSymbolReader.FindBySymbol(
+	tradingSymbol, isRegistered, err := u.tradingSymbolReader.FindBySymbol(
 		ctx, spotSymbol.Value())
-	if symbolFindError != nil {
-		return SpotTradeRecordDomain{}, symbolFindError
+	if err != nil {
+		return SpotTradeRecordDomain{}, err
 	}
 	if !isRegistered {
 		return SpotTradeRecordDomain{}, fmt.Errorf(
@@ -68,18 +68,18 @@ func (u *SpotTradeOpeningUseCase) Open(
 		}
 	}
 
-	setupTags, tagError := u.ownedTradeTagUseCase.ListByIDs(ctx, viewerID, writeDto.SetupTagIDs)
-	if tagError != nil {
-		return SpotTradeRecordDomain{}, tagError
+	setupTags, err := u.ownedTradeTagUseCase.ListByIDs(ctx, viewerID, writeDto.SetupTagIDs)
+	if err != nil {
+		return SpotTradeRecordDomain{}, err
 	}
 
 	now := u.now()
-	recordDomain, validationError := NewOpeningSpotTradeRecordDomain(SpotTradeOpeningDto{
+	recordDomain, err := NewOpeningSpotTradeRecordDomain(SpotTradeOpeningDto{
 		OwnerID: viewerID, Symbol: spotSymbol.Value(), Market: tradingSymbol.Market, Trade: writeDto,
 		Fills: writeDto.Fills(now), SetupTags: setupTags,
 	}, now)
-	if validationError != nil {
-		return SpotTradeRecordDomain{}, validationError
+	if err != nil {
+		return SpotTradeRecordDomain{}, err
 	}
 
 	if linkRound != nil && !linkRound.IsContract() {

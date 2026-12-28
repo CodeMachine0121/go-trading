@@ -31,9 +31,9 @@ func (t TradeFillsDomain[Fill]) With(fill Fill) []Fill {
 
 // Amended puts the fill in the place of the one with that identifier.
 func (t TradeFillsDomain[Fill]) Amended(fillID uint, fill Fill) ([]Fill, error) {
-	index, findError := t.indexOf(fillID)
-	if findError != nil {
-		return nil, findError
+	index, err := t.indexOf(fillID)
+	if err != nil {
+		return nil, err
 	}
 
 	amendedFills := slices.Clone(t.fills)
@@ -43,9 +43,9 @@ func (t TradeFillsDomain[Fill]) Amended(fillID uint, fill Fill) ([]Fill, error) 
 }
 
 func (t TradeFillsDomain[Fill]) Without(fillID uint) ([]Fill, error) {
-	index, findError := t.indexOf(fillID)
-	if findError != nil {
-		return nil, findError
+	index, err := t.indexOf(fillID)
+	if err != nil {
+		return nil, err
 	}
 
 	return slices.Delete(slices.Clone(t.fills), index, index+1), nil

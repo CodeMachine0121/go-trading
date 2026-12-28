@@ -28,10 +28,10 @@ func (o *orderRun) carryOut(ctx context.Context) (bool, error) {
 	claimedAt := o.useCase.now()
 	claimedUntil := claimedAt.Add(o.useCase.executionTimeout)
 
-	claimed, claimError := o.useCase.contractAutoOrderRepository.Claim(
+	claimed, err := o.useCase.contractAutoOrderRepository.Claim(
 		ctx, o.order.ID(), o.useCase.replicaName, claimedAt, claimedUntil)
-	if claimError != nil || !claimed {
-		return false, claimError
+	if err != nil || !claimed {
+		return false, err
 	}
 	o.order = o.order.ClaimedBy(o.useCase.replicaName, claimedUntil)
 
@@ -92,9 +92,9 @@ func (o *orderRun) fail(ctx context.Context, call ContractOrderCallVo) (contract
 	}
 
 	if call.Failure == ContractOrderFailureKeyRejected {
-		verification, verifyError := o.useCase.tradingKeyVerificationProxy.VerifyTradingKey(ctx, o.credential)
+		verification, err := o.useCase.tradingKeyVerificationProxy.VerifyTradingKey(ctx, o.credential)
 		switch {
-		case verifyError != nil ||
+		case err != nil ||
 			verification.FailureReason == binancetradingkey.TradingKeyVerificationFailureUnreachable ||
 			verification.FailureReason == binancetradingkey.TradingKeyVerificationFailureTimedOut:
 			return o.reschedule(ctx)

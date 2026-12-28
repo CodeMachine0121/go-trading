@@ -22,8 +22,8 @@ func (o openStep) take(ctx context.Context) (contractAutoOrderStepOutcome, error
 		}
 	}
 
-	if outcome, refuseError := run.refuseToSend(ctx); outcome != stepContinues || refuseError != nil {
-		return outcome, refuseError
+	if outcome, err := run.refuseToSend(ctx); outcome != stepContinues || err != nil {
+		return outcome, err
 	}
 	if !hasTickSize {
 		return run.settle(ctx, run.order.SettledWithoutTickSize(run.useCase.now()))
@@ -48,8 +48,8 @@ func (o openStep) followPlaced(
 	ctx context.Context, entryOrder ContractLimitOrderVo, state ContractOrderStateVo,
 ) (contractAutoOrderStepOutcome, error) {
 	o.run.order = o.run.order.AfterEntryPlaced(entryOrder, state, o.run.useCase.now())
-	if saveError := o.run.useCase.progressWriter.save(ctx, o.run.order); saveError != nil {
-		return stepWaits, saveError
+	if err := o.run.useCase.progressWriter.save(ctx, o.run.order); err != nil {
+		return stepWaits, err
 	}
 
 	return followEntryStep(o).actOn(ctx, state)

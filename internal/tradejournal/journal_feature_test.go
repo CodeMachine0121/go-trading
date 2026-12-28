@@ -158,9 +158,9 @@ func (t *tradeBook) step(name string, format string, values ...any) error {
 
 // written is a value as JSON without its empty fields, so a line shows what is there.
 func written(value any) string {
-	encoded, encodeError := json.Marshal(value)
-	if encodeError != nil {
-		return encodeError.Error()
+	encoded, err := json.Marshal(value)
+	if err != nil {
+		return err.Error()
 	}
 	decoder := json.NewDecoder(strings.NewReader(string(encoded)))
 	decoder.UseNumber()
@@ -169,9 +169,9 @@ func written(value any) string {
 		return decodeError.Error()
 	}
 	shortened, _ := withoutBlanks(opened)
-	line, encodeAgainError := json.Marshal(shortened)
-	if encodeAgainError != nil {
-		return encodeAgainError.Error()
+	line, err := json.Marshal(shortened)
+	if err != nil {
+		return err.Error()
 	}
 
 	return string(line)
@@ -677,8 +677,8 @@ func (t *tradeBook) send(method string, path string, body string) {
 	t.engine.ServeHTTP(recorder, request)
 
 	answer := writtenFloat.ReplaceAllStringFunc(recorder.Body.String(), func(found string) string {
-		figure, parseError := strconv.ParseFloat(found[1:], 64)
-		if parseError != nil {
+		figure, err := strconv.ParseFloat(found[1:], 64)
+		if err != nil {
 			return found
 		}
 

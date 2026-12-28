@@ -16,8 +16,8 @@ type positionSuggester struct {
 
 // suggest leaves a round whose settings no one can read without a position. The venue is read only when there is something to suggest, and a failed read counts as not known.
 func (p positionSuggester) suggest(ctx context.Context, round StrategyBotRoundDto) StrategyBotRoundDto {
-	suggestion, settingsError := NewStrategyBotPositionSuggestionDomain(round)
-	if settingsError != nil {
+	suggestion, err := NewStrategyBotPositionSuggestionDomain(round)
+	if err != nil {
 		return p.journalLinkOfferer.OfferJournalLink(round)
 	}
 	if !suggestion.NeedsVenue() {
@@ -31,10 +31,10 @@ func (p positionSuggester) suggest(ctx context.Context, round StrategyBotRoundDt
 	if findTiersError != nil {
 		maintenanceMarginTiers = nil
 	}
-	latestSettlement, hasSettlement, findSettlementError := p.contractFundingRateSettlementRepository.
+	latestSettlement, hasSettlement, err := p.contractFundingRateSettlementRepository.
 		FindLatest(ctx, round.Symbol)
 
 	return p.journalLinkOfferer.OfferJournalLink(suggestion.ToRoundDtoOn(NewContractStrategyBotVenueDomain(
 		contractTradingSymbol, isRegistered && findSymbolError == nil, maintenanceMarginTiers,
-		latestSettlement, hasSettlement && findSettlementError == nil)))
+		latestSettlement, hasSettlement && err == nil)))
 }

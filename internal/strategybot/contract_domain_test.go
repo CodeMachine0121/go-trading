@@ -31,17 +31,17 @@ func TestStrategyBotDomainReadsWhichKindOfMarketABotEats(t *testing.T) {
 		writeDto := aContractBotWrite()
 		writeDto.MarketDataKind = ""
 
-		bot, buildError := NewStrategyBotDomain(writeDto)
+		bot, err := NewStrategyBotDomain(writeDto)
 
-		require.NoError(t, buildError)
+		require.NoError(t, err)
 		assert.False(t, bot.WatchesContracts())
 		assert.Equal(t, string(market.MarketDataKindKCandle), bot.ToEntity().MarketDataKind)
 	})
 
 	t.Run("a contract bot is stored as one", func(t *testing.T) {
-		bot, buildError := NewStrategyBotDomain(aContractBotWrite())
+		bot, err := NewStrategyBotDomain(aContractBotWrite())
 
-		require.NoError(t, buildError)
+		require.NoError(t, err)
 		assert.True(t, bot.WatchesContracts())
 		assert.Equal(t, string(market.MarketDataKindContractKCandle), bot.ToEntity().MarketDataKind)
 	})
@@ -50,10 +50,10 @@ func TestStrategyBotDomainReadsWhichKindOfMarketABotEats(t *testing.T) {
 		writeDto := aContractBotWrite()
 		writeDto.MarketDataKind = "期貨"
 
-		_, buildError := NewStrategyBotDomain(writeDto)
+		_, err := NewStrategyBotDomain(writeDto)
 
-		require.ErrorIs(t, buildError, ErrStrategyBotValidation)
-		assert.ErrorContains(t, buildError, "行情種類只能是 kCandle、contractKCandle 其中之一")
+		require.ErrorIs(t, err, ErrStrategyBotValidation)
+		assert.ErrorContains(t, err, "行情種類只能是 kCandle、contractKCandle 其中之一")
 	})
 }
 
@@ -75,16 +75,16 @@ func TestStrategyBotDomainReadsAContractBotsLeverage(t *testing.T) {
 			writeDto := aContractBotWrite()
 			writeDto.DeclaredLeverage = decimal.RequireFromString(testCase.declared)
 
-			bot, buildError := NewStrategyBotDomain(writeDto)
+			bot, err := NewStrategyBotDomain(writeDto)
 
 			if testCase.expectedRefusal != "" {
-				require.ErrorIs(t, buildError, ErrStrategyBotValidation)
-				assert.ErrorContains(t, buildError, testCase.expectedRefusal)
+				require.ErrorIs(t, err, ErrStrategyBotValidation)
+				assert.ErrorContains(t, err, testCase.expectedRefusal)
 
 				return
 			}
 
-			require.NoError(t, buildError)
+			require.NoError(t, err)
 			assert.Equal(t, testCase.expectedLeverage, bot.Leverage().String())
 			assert.Equal(t, testCase.expectedLeverage, bot.ToEntity().PositionPlanLeverage.String())
 		})
@@ -96,20 +96,20 @@ func TestStrategyBotDomainStillRefusesASpotBotLeverage(t *testing.T) {
 	writeDto.MarketDataKind = ""
 	writeDto.DeclaredLeverage = decimal.NewFromInt(3)
 
-	_, buildError := NewStrategyBotDomain(writeDto)
+	_, err := NewStrategyBotDomain(writeDto)
 
-	require.ErrorIs(t, buildError, ErrStrategyBotValidation)
-	assert.ErrorContains(t, buildError, "現貨是拿現金換東西，沒有人借錢給你")
+	require.ErrorIs(t, err, ErrStrategyBotValidation)
+	assert.ErrorContains(t, err, "現貨是拿現金換東西，沒有人借錢給你")
 }
 
 func TestStrategyBotDomainFollowsOnlyRulesOfItsOwnKind(t *testing.T) {
-	contractBot, contractBuildError := NewStrategyBotDomain(aContractBotWrite())
-	require.NoError(t, contractBuildError)
+	contractBot, err := NewStrategyBotDomain(aContractBotWrite())
+	require.NoError(t, err)
 
 	spotWrite := aContractBotWrite()
 	spotWrite.MarketDataKind = ""
-	spotBot, spotBuildError := NewStrategyBotDomain(spotWrite)
-	require.NoError(t, spotBuildError)
+	spotBot, err := NewStrategyBotDomain(spotWrite)
+	require.NoError(t, err)
 
 	assert.NoError(t, contractBot.CheckFollowing(string(market.MarketDataKindContractKCandle)))
 	assert.NoError(t, spotBot.CheckFollowing(string(market.MarketDataKindKCandle)))
@@ -128,30 +128,30 @@ func TestMarketDataKindDomainKeepsABotsKindOnARewrite(t *testing.T) {
 	contractKind, _ := market.NewMarketDataKindDomain("contractKCandle")
 
 	t.Run("saying nothing keeps it", func(t *testing.T) {
-		retained, retainError := NewStrategyBotMarketDataKindDomain(contractKind).Retaining("")
+		retained, err := NewStrategyBotMarketDataKindDomain(contractKind).Retaining("")
 
-		require.NoError(t, retainError)
+		require.NoError(t, err)
 		assert.Equal(t, market.MarketDataKindContractKCandle, retained.Value())
 	})
 
 	t.Run("restating it changes nothing", func(t *testing.T) {
-		retained, retainError := NewStrategyBotMarketDataKindDomain(spotKind).Retaining("kCandle")
+		retained, err := NewStrategyBotMarketDataKindDomain(spotKind).Retaining("kCandle")
 
-		require.NoError(t, retainError)
+		require.NoError(t, err)
 		assert.Equal(t, market.MarketDataKindKCandle, retained.Value())
 	})
 
 	t.Run("naming the other kind is refused", func(t *testing.T) {
-		_, retainError := NewStrategyBotMarketDataKindDomain(spotKind).Retaining("contractKCandle")
+		_, err := NewStrategyBotMarketDataKindDomain(spotKind).Retaining("contractKCandle")
 
-		require.ErrorIs(t, retainError, ErrStrategyBotValidation)
-		assert.ErrorContains(t, retainError, "行情種類建立後不得更換——這台機器人吃的是 K 線；要吃合約行情請另建一台")
+		require.ErrorIs(t, err, ErrStrategyBotValidation)
+		assert.ErrorContains(t, err, "行情種類建立後不得更換——這台機器人吃的是 K 線；要吃合約行情請另建一台")
 	})
 
 	t.Run("naming a kind nobody recognises is refused", func(t *testing.T) {
-		_, retainError := NewStrategyBotMarketDataKindDomain(spotKind).Retaining("期貨")
+		_, err := NewStrategyBotMarketDataKindDomain(spotKind).Retaining("期貨")
 
-		require.ErrorIs(t, retainError, ErrStrategyBotValidation)
+		require.ErrorIs(t, err, ErrStrategyBotValidation)
 	})
 }
 
@@ -189,18 +189,18 @@ func TestContractStrategyBotMarketDomainAdmitsOnlyAFollowedContract(t *testing.T
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			admitError := NewContractStrategyBotMarketDomain(
+			err := NewContractStrategyBotMarketDomain(
 				"BTCUSDT", testCase.symbol, testCase.isRegistered, testCase.tiers,
 			).CheckLeverage(decimal.RequireFromString(testCase.leverage))
 
 			if testCase.expectedRefusal == "" {
-				assert.NoError(t, admitError)
+				assert.NoError(t, err)
 
 				return
 			}
 
-			require.ErrorIs(t, admitError, ErrStrategyBotValidation)
-			assert.ErrorContains(t, admitError, testCase.expectedRefusal)
+			require.ErrorIs(t, err, ErrStrategyBotValidation)
+			assert.ErrorContains(t, err, testCase.expectedRefusal)
 		})
 	}
 }
@@ -291,8 +291,8 @@ func contractPlanAt100(
 ) (PositionPlanDto, bool) {
 	t.Helper()
 
-	positionPlan, buildError := NewPositionPlanDomain(settings)
-	require.NoError(t, buildError)
+	positionPlan, err := NewPositionPlanDomain(settings)
+	require.NoError(t, err)
 
 	return positionPlan.PlanFor(target, decimal.NewFromInt(100), true)
 }
@@ -477,16 +477,16 @@ func TestStrategyBotMarketDomainRefusesAContractRoundWhoseCandlesStoppedArriving
 		t.Run(testCase.name, func(t *testing.T) {
 			market := NewStrategyBotMarketDomain("contractKCandle", "longShort")
 
-			staleError := market.CheckCurrentMarket(testCase.newestCandle, testCase.hasCandle, now)
+			err := market.CheckCurrentMarket(testCase.newestCandle, testCase.hasCandle, now)
 
 			if testCase.expectsStale {
-				assert.ErrorIs(t, staleError, ErrStrategyBotMarketDataStale)
-				assert.ErrorContains(t, staleError, testCase.expectedWords)
+				assert.ErrorIs(t, err, ErrStrategyBotMarketDataStale)
+				assert.ErrorContains(t, err, testCase.expectedWords)
 
 				return
 			}
 
-			assert.NoError(t, staleError)
+			assert.NoError(t, err)
 		})
 	}
 }
@@ -503,12 +503,12 @@ func TestStrategyBotMarketDomainDoesNotAskASpotRoundHowOldItsCandlesAre(t *testi
 func TestStrategyBotMessageSuggestsOneTimesForAContractBotSavedWithoutLeverage(t *testing.T) {
 	writeDto := aContractBotWrite()
 	writeDto.PositionPlan = PositionPlanSettingsDto{Capital: decimal.NewFromInt(1000)}
-	bot, buildError := NewStrategyBotDomain(writeDto)
-	require.NoError(t, buildError)
+	bot, err := NewStrategyBotDomain(writeDto)
+	require.NoError(t, err)
 
 	storedPlan := bot.ToEntity().PositionPlanSettingsDto()
-	positionPlan, planError := NewPositionPlanDomain(storedPlan)
-	require.NoError(t, planError)
+	positionPlan, err := NewPositionPlanDomain(storedPlan)
+	require.NoError(t, err)
 
 	round := aContractRound()
 	round.Verdict = string(position.SignalBuy)

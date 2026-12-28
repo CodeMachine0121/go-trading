@@ -243,12 +243,12 @@ func TestContractTradeJournalUseCaseRecordTrade(t *testing.T) {
 
 		_, spotError := fixture.useCase.RecordTrade(context.Background(), journalOwnerID, spotWrite)
 		_, strangerError := fixture.useCase.RecordTrade(context.Background(), journalOwnerID, strangerWrite)
-		_, missingError := fixture.useCase.RecordTrade(context.Background(), journalOwnerID, missingWrite)
+		_, err := fixture.useCase.RecordTrade(context.Background(), journalOwnerID, missingWrite)
 
 		require.ErrorIs(t, spotError, ErrContractTradeValidation)
 		assert.Contains(t, spotError.Error(), "只能指名合約交易策略")
 		require.ErrorIs(t, strangerError, tradingstrategy.ErrTradingStrategyNotFound)
-		require.ErrorIs(t, missingError, tradingstrategy.ErrTradingStrategyNotFound)
+		require.ErrorIs(t, err, tradingstrategy.ErrTradingStrategyNotFound)
 	})
 
 	t.Run("somebody else's tag cannot be put on the trade", func(t *testing.T) {
@@ -412,13 +412,13 @@ func TestContractTradeJournalUseCaseChangesATrade(t *testing.T) {
 		planned, planError := fixture.useCase.AmendPlan(ctx, journalOwnerID, 27, TradePlanWriteDto{
 			PlannedStopLossPrice: percentage("96380"), EntryReason: "突破前高"})
 		noted, noteError := fixture.useCase.AddNote(ctx, journalOwnerID, 27, "加碼太急")
-		tagged, tagError := fixture.useCase.AssignSetupTags(ctx, journalOwnerID, 27, []uint{8})
+		tagged, err := fixture.useCase.AssignSetupTags(ctx, journalOwnerID, 27, []uint{8})
 
 		require.NoError(t, amendError)
 		require.NoError(t, removeError)
 		require.NoError(t, planError)
 		require.NoError(t, noteError)
-		require.NoError(t, tagError)
+		require.NoError(t, err)
 		assert.Equal(t, "97900", amended.Fills[0].Price.String())
 		assert.Len(t, removed.Fills, 1)
 		assert.Equal(t, "突破前高", planned.Plan.EntryReason)
@@ -861,13 +861,13 @@ func TestContractTradeJournalUseCasePrepareJournalLink(t *testing.T) {
 
 		_, forgottenError := fixture.useCase.PrepareJournalLink(context.Background(), journalOwnerID, "gone")
 		_, strangerError := fixture.useCase.PrepareJournalLink(context.Background(), journalOwnerID, "round-link-1")
-		_, deletedError := fixture.useCase.PrepareJournalLink(context.Background(), journalOwnerID, "round-link-1")
+		_, err := fixture.useCase.PrepareJournalLink(context.Background(), journalOwnerID, "round-link-1")
 
 		require.ErrorIs(t, forgottenError, ErrJournalLinkNotFound)
 		assert.Contains(t, forgottenError.Error(), "這一輪的建議已不在紀錄中")
 		require.ErrorIs(t, strangerError, ErrJournalLinkNotFound)
 		assert.Contains(t, strangerError.Error(), "找不到這一輪的建議")
-		require.ErrorIs(t, deletedError, ErrJournalLinkNotFound)
+		require.ErrorIs(t, err, ErrJournalLinkNotFound)
 	})
 
 	t.Run("storage failures come back as they are", func(t *testing.T) {
@@ -884,11 +884,11 @@ func TestContractTradeJournalUseCasePrepareJournalLink(t *testing.T) {
 
 		_, runError := fixture.useCase.PrepareJournalLink(context.Background(), journalOwnerID, "a")
 		_, botError := fixture.useCase.PrepareJournalLink(context.Background(), journalOwnerID, "round-link-1")
-		_, openError := fixture.useCase.PrepareJournalLink(context.Background(), journalOwnerID, "round-link-1")
+		_, err := fixture.useCase.PrepareJournalLink(context.Background(), journalOwnerID, "round-link-1")
 
 		require.ErrorIs(t, runError, errStorageDown)
 		require.ErrorIs(t, botError, errStorageDown)
-		require.ErrorIs(t, openError, errStorageDown)
+		require.ErrorIs(t, err, errStorageDown)
 	})
 }
 

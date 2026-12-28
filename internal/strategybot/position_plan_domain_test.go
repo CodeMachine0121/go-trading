@@ -35,8 +35,8 @@ func planUnderTest(
 ) (PositionPlanDto, bool) {
 	t.Helper()
 
-	positionPlan, buildError := NewPositionPlanDomain(settings)
-	require.NoError(t, buildError)
+	positionPlan, err := NewPositionPlanDomain(settings)
+	require.NoError(t, err)
 
 	return positionPlan.PlanFor(target, aReferencePrice(), true)
 }
@@ -186,8 +186,8 @@ func TestPositionPlanDomainSuggestsNothingWhenThereIsNothingToSuggest(t *testing
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			positionPlan, buildError := NewPositionPlanDomain(testCase.settings)
-			require.NoError(t, buildError)
+			positionPlan, err := NewPositionPlanDomain(testCase.settings)
+			require.NoError(t, err)
 
 			positionPlanDto, suggests := positionPlan.PlanFor(
 				testCase.target, aReferencePrice(), testCase.hasReference)
@@ -269,10 +269,10 @@ func TestNewPositionPlanDomainRefusesSettingsItCannotUse(t *testing.T) {
 			settings := aPositionPlanSettings()
 			testCase.adjust(&settings)
 
-			_, buildError := NewPositionPlanDomain(settings)
+			_, err := NewPositionPlanDomain(settings)
 
-			require.Error(t, buildError)
-			assert.Contains(t, buildError.Error(), testCase.expectedWords)
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), testCase.expectedWords)
 		})
 	}
 }
@@ -283,9 +283,9 @@ func TestNewPositionPlanDomainAcceptsNoCapitalAsNoPlan(t *testing.T) {
 	settings.Capital = decimal.Zero
 	settings.SizingValue = decimal.NewFromInt(150)
 
-	positionPlan, buildError := NewPositionPlanDomain(settings)
+	positionPlan, err := NewPositionPlanDomain(settings)
 
-	require.NoError(t, buildError, "沒填不是填錯")
+	require.NoError(t, err, "沒填不是填錯")
 
 	_, suggests := positionPlan.PlanFor(position.TargetPositionLong, aReferencePrice(), true)
 	assert.False(t, suggests)
@@ -303,8 +303,8 @@ func TestPositionPlanDomainAllowsADistanceOfTheWholePrice(t *testing.T) {
 }
 
 func TestPositionPlanDomainHandsItsSettingsBack(t *testing.T) {
-	positionPlan, buildError := NewPositionPlanDomain(aPositionPlanSettings())
-	require.NoError(t, buildError)
+	positionPlan, err := NewPositionPlanDomain(aPositionPlanSettings())
+	require.NoError(t, err)
 
 	settingsDto := positionPlan.ToSettingsDto()
 
@@ -316,8 +316,8 @@ func TestPositionPlanDomainHandsItsSettingsBack(t *testing.T) {
 }
 
 func TestPositionPlanDomainStoresNothingForABotWithNoPlan(t *testing.T) {
-	plan, buildError := NewPositionPlanDomain(PositionPlanSettingsDto{})
-	require.NoError(t, buildError)
+	plan, err := NewPositionPlanDomain(PositionPlanSettingsDto{})
+	require.NoError(t, err)
 
 	settings := plan.ToSettingsDto()
 
@@ -360,8 +360,8 @@ func TestPositionPlanDomainSizesWithinASymbolsShare(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			positionPlan, buildError := NewPositionPlanDomain(testCase.settings)
-			require.NoError(t, buildError)
+			positionPlan, err := NewPositionPlanDomain(testCase.settings)
+			require.NoError(t, err)
 
 			positionPlanDto, suggests := positionPlan.
 				AllocatedTo(decimal.RequireFromString(testCase.allocationPercentage)).
@@ -377,10 +377,10 @@ func TestPositionPlanDomainSizesWithinASymbolsShare(t *testing.T) {
 }
 
 func TestPositionPlanDomainLeveragesTheShareAsMargin(t *testing.T) {
-	positionPlan, buildError := NewPositionPlanDomain(PositionPlanSettingsDto{
+	positionPlan, err := NewPositionPlanDomain(PositionPlanSettingsDto{
 		Capital: decimal.NewFromInt(100), Leverage: decimal.NewFromInt(5),
 	})
-	require.NoError(t, buildError)
+	require.NoError(t, err)
 
 	positionPlanDto, suggests := positionPlan.AllocatedTo(decimal.NewFromInt(50)).
 		PlanFor(position.TargetPositionLong, aReferencePrice(), true)
@@ -451,8 +451,8 @@ func planOnVenue(
 ) PositionPlanDto {
 	t.Helper()
 
-	positionPlan, buildError := NewPositionPlanDomain(settings)
-	require.NoError(t, buildError)
+	positionPlan, err := NewPositionPlanDomain(settings)
+	require.NoError(t, err)
 
 	positionPlanDto, suggests := positionPlan.PlanOnContractVenue(
 		target, decimal.RequireFromString(referencePrice), precisionReferenceTime, venue)

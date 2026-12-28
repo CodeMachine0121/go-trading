@@ -83,11 +83,11 @@ func NewTradeTagsDomain(tags []TradeTag) TradeTagsDomain {
 // WithKind replaces the tags of one kind and leaves the other alone, since setup tags and mistake tags are written at
 // different moments.
 func (t TradeTagsDomain) WithKind(
-	kind TradeTagKindVo, tags []TradeTag, validationError error,
+	kind TradeTagKindVo, tags []TradeTag, err error,
 ) ([]TradeTag, error) {
 	for _, tag := range tags {
 		if tag.Kind != string(kind) {
-			return nil, fmt.Errorf("%w: 標籤「%s」不能用在這裡", validationError, tag.Name)
+			return nil, fmt.Errorf("%w: 標籤「%s」不能用在這裡", err, tag.Name)
 		}
 	}
 

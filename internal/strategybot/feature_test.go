@@ -444,19 +444,19 @@ func storedHistory(journal *botJournal) {
 
 func askEverything(journal *botJournal) {
 	ctx := journal.t.Context()
-	ask := func(question string, answer any, askError error) {
-		journal.writeDown("%s answers %s, %v", question, journalJSON(answer), askError)
+	ask := func(question string, answer any, err error) {
+		journal.writeDown("%s answers %s, %v", question, journalJSON(answer), err)
 	}
 	following, followingError := journal.questions.GetReferencesTo(ctx, 4)
 	ask("who follows", following, followingError)
 	running, runningError := journal.questions.GetReferencesToStrategyScript(ctx, journalOwnerID, 9)
 	ask("who runs", running, runningError)
 	for _, symbol := range []string{"ETHUSDT", "SOLUSDT"} {
-		orderBot, orderBotError := journal.questions.GetAutoOrderBot(ctx, journalBotID, symbol)
-		ask("whose order on "+symbol, orderBot, orderBotError)
+		orderBot, err := journal.questions.GetAutoOrderBot(ctx, journalBotID, symbol)
+		ask("whose order on "+symbol, orderBot, err)
 	}
-	missingBot, missingError := journal.questions.GetAutoOrderBot(ctx, 99, "BTCUSDT")
-	ask("whose order is missing", missingBot, missingError)
+	missingBot, err := journal.questions.GetAutoOrderBot(ctx, 99, "BTCUSDT")
+	ask("whose order is missing", missingBot, err)
 	ask("forget", nil, journal.questions.ForgetSentSignal(ctx, journalBotID, "BTCUSDT", at(9, 0)))
 	for _, refusal := range []pendingmessage.PendingMessageAbandonReasonVo{
 		pendingmessage.PendingMessageAbandonedExpired, pendingmessage.PendingMessageAbandonedDestinationNotFound, pendingmessage.PendingMessageAbandonedCredentialRejected,
@@ -483,8 +483,8 @@ func TestABotReadsWritesQueuesAndAnswersTheSameWay(t *testing.T) {
 	rewritesGolden := os.Getenv("UPDATE_GOLDEN") == "1"
 	recorded := map[string]string{}
 	if !rewritesGolden {
-		golden, readError := os.ReadFile(goldenPath)
-		require.NoError(t, readError)
+		golden, err := os.ReadFile(goldenPath)
+		require.NoError(t, err)
 		for _, section := range strings.Split(string(golden), "=== ")[1:] {
 			name, seen, _ := strings.Cut(section, "\n")
 			recorded[name] = strings.TrimRight(seen, "\n")

@@ -229,10 +229,10 @@ func TestAContractBotShowsWhatItOpenedItself(t *testing.T) {
 	contractBot.WatchedSymbols[0].AutoOrderPositionQuantity = decimal.RequireFromString("0.002")
 	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).Return(contractBot, nil).Once()
 
-	botDto, getError := underTest.strategyBotUseCase.Get(
+	botDto, err := underTest.strategyBotUseCase.Get(
 		context.Background(), strategyBotOwnerID, strategyBotID)
 
-	require.NoError(t, getError)
+	require.NoError(t, err)
 	require.NotNil(t, botDto.WatchedSymbols[0].AutoOrderPosition)
 	assert.Equal(t, "long", botDto.WatchedSymbols[0].AutoOrderPosition.Direction)
 	assert.True(t, botDto.WatchedSymbols[0].AutoOrderPosition.Quantity.Equal(decimal.RequireFromString("0.002")))
@@ -243,10 +243,10 @@ func TestASpotBotShowsNoPositionOfItsOwn(t *testing.T) {
 	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
 		Return(storedBot(strategybot.StrategyBotRunning), nil).Once()
 
-	botDto, getError := underTest.strategyBotUseCase.Get(
+	botDto, err := underTest.strategyBotUseCase.Get(
 		context.Background(), strategyBotOwnerID, strategyBotID)
 
-	require.NoError(t, getError)
+	require.NoError(t, err)
 	assert.Nil(t, botDto.WatchedSymbols[0].AutoOrderPosition)
 }
 
@@ -274,10 +274,10 @@ func TestTheHistoryShowsEachRoundsAutoOrderBesideIt(t *testing.T) {
 		{RunNumber: 54, TargetPosition: "flat", Status: string(autoorder.ContractAutoOrderReady)},
 	}
 
-	runRecords, listError := underTest.strategyBotUseCase.ListRunRecords(
+	runRecords, err := underTest.strategyBotUseCase.ListRunRecords(
 		context.Background(), strategyBotOwnerID, strategyBotID, "")
 
-	require.NoError(t, listError)
+	require.NoError(t, err)
 	require.Len(t, runRecords, 4)
 
 	pending := runRecords[0].AutoOrder
@@ -314,10 +314,10 @@ func TestTheHistoryIsNotShownWithoutItsAutoOrders(t *testing.T) {
 	readFailure := errors.New("the database went away")
 	*underTest.autoOrderReadFailure = readFailure
 
-	_, listError := underTest.strategyBotUseCase.ListRunRecords(
+	_, err := underTest.strategyBotUseCase.ListRunRecords(
 		context.Background(), strategyBotOwnerID, strategyBotID, "")
 
-	require.ErrorIs(t, listError, readFailure)
+	require.ErrorIs(t, err, readFailure)
 }
 
 func TestTheHistoryShowsHowEachEntryOrderWent(t *testing.T) {
@@ -351,10 +351,10 @@ func TestTheHistoryShowsHowEachEntryOrderWent(t *testing.T) {
 			EntryStatus:           string(autoorder.ContractEntryWorking)},
 	}
 
-	runRecords, listError := underTest.strategyBotUseCase.ListRunRecords(
+	runRecords, err := underTest.strategyBotUseCase.ListRunRecords(
 		context.Background(), strategyBotOwnerID, strategyBotID, "")
 
-	require.NoError(t, listError)
+	require.NoError(t, err)
 	require.Len(t, runRecords, 3)
 
 	working := runRecords[0].AutoOrder

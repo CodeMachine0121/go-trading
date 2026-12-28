@@ -36,8 +36,8 @@ func (h *TradeJournalSettingHandler) GetSetting(ginContext *gin.Context) {
 
 func (h *TradeJournalSettingHandler) SaveFeeRates(ginContext *gin.Context) {
 	var settingRequest TradeJournalSettingRequest
-	if bindError := ginContext.ShouldBindJSON(&settingRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
+	if err := ginContext.ShouldBindJSON(&settingRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
 		return
 	}
 
@@ -64,8 +64,8 @@ func (h *TradeJournalSettingHandler) ListTags(ginContext *gin.Context) {
 
 func (h *TradeJournalSettingHandler) CreateTag(ginContext *gin.Context) {
 	var tagRequest TradeTagRequest
-	if bindError := ginContext.ShouldBindJSON(&tagRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
+	if err := ginContext.ShouldBindJSON(&tagRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
 		return
 	}
 
@@ -86,8 +86,8 @@ func (h *TradeJournalSettingHandler) RenameTag(ginContext *gin.Context) {
 	}
 
 	var renameRequest TradeTagRenameRequest
-	if bindError := ginContext.ShouldBindJSON(&renameRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
+	if err := ginContext.ShouldBindJSON(&renameRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
 		return
 	}
 
@@ -117,8 +117,8 @@ func (h *TradeJournalSettingHandler) DeleteTag(ginContext *gin.Context) {
 }
 
 func (h *TradeJournalSettingHandler) readID(ginContext *gin.Context) (uint, bool) {
-	id, parseError := strconv.ParseUint(ginContext.Param("id"), 10, strconv.IntSize)
-	if parseError != nil || id == 0 || id > math.MaxInt64 {
+	id, err := strconv.ParseUint(ginContext.Param("id"), 10, strconv.IntSize)
+	if err != nil || id == 0 || id > math.MaxInt64 {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "標籤識別碼必須是正整數"})
 		return 0, false
 	}

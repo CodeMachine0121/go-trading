@@ -75,21 +75,21 @@ func NewOpeningContractTradeRecordDomain(
 			TradingStrategyID: writeDto.TradingStrategyID,
 		},
 	}
-	if fillError := recordDomain.settle([]ContractTradeFill{firstEntryFill}, now); fillError != nil {
-		return ContractTradeRecordDomain{}, fillError
+	if err := recordDomain.settle([]ContractTradeFill{firstEntryFill}, now); err != nil {
+		return ContractTradeRecordDomain{}, err
 	}
 
-	if planError := recordDomain.AmendPlan(writeDto.Plan); planError != nil {
-		return ContractTradeRecordDomain{}, planError
+	if err := recordDomain.AmendPlan(writeDto.Plan); err != nil {
+		return ContractTradeRecordDomain{}, err
 	}
 
-	if tagError := recordDomain.AssignSetupTags(openingDto.SetupTags); tagError != nil {
-		return ContractTradeRecordDomain{}, tagError
+	if err := recordDomain.AssignSetupTags(openingDto.SetupTags); err != nil {
+		return ContractTradeRecordDomain{}, err
 	}
 
 	if furtherFills := openingDto.Fills[1:]; len(furtherFills) > 0 {
-		if fillsError := recordDomain.AddFills(furtherFills, now); fillsError != nil {
-			return ContractTradeRecordDomain{}, fillsError
+		if err := recordDomain.AddFills(furtherFills, now); err != nil {
+			return ContractTradeRecordDomain{}, err
 		}
 	}
 
@@ -151,8 +151,8 @@ func (c *ContractTradeRecordDomain) WithSource(round JournalLinkRoundDto) {
 }
 
 func (c *ContractTradeRecordDomain) AddFill(fill ContractTradeFill, now time.Time) error {
-	if lockedError := c.rules().CheckNewFill(); lockedError != nil {
-		return lockedError
+	if err := c.rules().CheckNewFill(); err != nil {
+		return err
 	}
 
 	return c.settle(c.fills().With(fill), now)
@@ -160,14 +160,14 @@ func (c *ContractTradeRecordDomain) AddFill(fill ContractTradeFill, now time.Tim
 
 // AddFills adds every fill in order or none of them: the first rejection leaves the trade exactly as it was.
 func (c *ContractTradeRecordDomain) AddFills(fills []ContractTradeFill, now time.Time) error {
-	if countError := c.rules().CheckSubmittedFillCount(len(fills)); countError != nil {
-		return countError
+	if err := c.rules().CheckSubmittedFillCount(len(fills)); err != nil {
+		return err
 	}
 
 	pending := *c
 	for _, fill := range fills {
-		if addError := pending.AddFill(fill, now); addError != nil {
-			return addError
+		if err := pending.AddFill(fill, now); err != nil {
+			return err
 		}
 	}
 	*c = pending
@@ -176,28 +176,28 @@ func (c *ContractTradeRecordDomain) AddFills(fills []ContractTradeFill, now time
 }
 
 func (c *ContractTradeRecordDomain) AmendFill(fillID uint, fill ContractTradeFill, now time.Time) error {
-	if lockedError := c.rules().CheckRecordedFillChange(); lockedError != nil {
-		return lockedError
+	if err := c.rules().CheckRecordedFillChange(); err != nil {
+		return err
 	}
 
 	fill.ID = fillID
 	fill.ContractTradeRecordID = c.record.ID
-	amendedFills, findError := c.fills().Amended(fillID, fill)
-	if findError != nil {
-		return findError
+	amendedFills, err := c.fills().Amended(fillID, fill)
+	if err != nil {
+		return err
 	}
 
 	return c.settle(amendedFills, now)
 }
 
 func (c *ContractTradeRecordDomain) RemoveFill(fillID uint, now time.Time) error {
-	if lockedError := c.rules().CheckRecordedFillChange(); lockedError != nil {
-		return lockedError
+	if err := c.rules().CheckRecordedFillChange(); err != nil {
+		return err
 	}
 
-	remainingFills, findError := c.fills().Without(fillID)
-	if findError != nil {
-		return findError
+	remainingFills, err := c.fills().Without(fillID)
+	if err != nil {
+		return err
 	}
 
 	return c.settle(remainingFills, now)
@@ -212,14 +212,14 @@ func (c *ContractTradeRecordDomain) settle(fills []ContractTradeFill, now time.T
 	}
 
 	ledger := NewTradeFillsDomain(fills, contractTradeRulesWording).Ledger()
-	if ledgerError := ledger.Validate(now); ledgerError != nil {
-		return ledgerError
+	if err := ledger.Validate(now); err != nil {
+		return err
 	}
 
-	if planError := c.planFitsEntry(
+	if err := c.planFitsEntry(
 		c.record.PlannedStopLossPrice, c.record.PlannedTakeProfitPrice,
-		ledger.FirstEntryPrice()); planError != nil {
-		return planError
+		ledger.FirstEntryPrice()); err != nil {
+		return err
 	}
 
 	c.record.Fills = fills
@@ -235,14 +235,14 @@ func (c *ContractTradeRecordDomain) settle(fills []ContractTradeFill, now time.T
 }
 
 func (c *ContractTradeRecordDomain) AmendPlan(planDto TradePlanWriteDto) error {
-	if ruleError := c.rules().CheckPlan(planDto); ruleError != nil {
-		return ruleError
+	if err := c.rules().CheckPlan(planDto); err != nil {
+		return err
 	}
 
-	if planError := c.planFitsEntry(
+	if err := c.planFitsEntry(
 		planDto.PlannedStopLossPrice, planDto.PlannedTakeProfitPrice,
-		c.Ledger().FirstEntryPrice()); planError != nil {
-		return planError
+		c.Ledger().FirstEntryPrice()); err != nil {
+		return err
 	}
 
 	c.record.PlannedStopLossPrice = planDto.PlannedStopLossPrice
@@ -288,9 +288,9 @@ func (c ContractTradeRecordDomain) planFitsEntry(
 }
 
 func (c *ContractTradeRecordDomain) AddNote(content string, now time.Time) error {
-	note, blankError := c.rules().NoteOf(content, now)
-	if blankError != nil {
-		return blankError
+	note, err := c.rules().NoteOf(content, now)
+	if err != nil {
+		return err
 	}
 
 	c.record.Notes = append(c.record.Notes, ContractTradeNote{
@@ -305,12 +305,12 @@ func (c *ContractTradeRecordDomain) AddNote(content string, now time.Time) error
 func (c *ContractTradeRecordDomain) WriteReview(
 	reviewDto TradeReviewWriteDto, mistakeTags []TradeTag, now time.Time,
 ) error {
-	if ruleError := c.rules().CheckReview(reviewDto); ruleError != nil {
-		return ruleError
+	if err := c.rules().CheckReview(reviewDto); err != nil {
+		return err
 	}
 
-	if tagError := c.replaceTagsOfKind(TradeTagKindMistake, mistakeTags); tagError != nil {
-		return tagError
+	if err := c.replaceTagsOfKind(TradeTagKindMistake, mistakeTags); err != nil {
+		return err
 	}
 
 	executionScore := reviewDto.ExecutionScore
@@ -331,9 +331,9 @@ func (c *ContractTradeRecordDomain) AssignSetupTags(setupTags []TradeTag) error 
 }
 
 func (c *ContractTradeRecordDomain) replaceTagsOfKind(kind TradeTagKindVo, tags []TradeTag) error {
-	replacedTags, kindError := NewTradeTagsDomain(c.record.Tags).WithKind(kind, tags, ErrContractTradeValidation)
-	if kindError != nil {
-		return kindError
+	replacedTags, err := NewTradeTagsDomain(c.record.Tags).WithKind(kind, tags, ErrContractTradeValidation)
+	if err != nil {
+		return err
 	}
 	c.record.Tags = replacedTags
 

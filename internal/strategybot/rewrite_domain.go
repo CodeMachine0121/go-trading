@@ -20,19 +20,19 @@ func NewStrategyBotRewriteDomain(storedBot StrategyBot) StrategyBotRewriteDomain
 
 // Retaining fills in what a rewrite may not change or leaves out, so renaming a bot never turns it around or silences it; it refuses a running bot and a switch of market data kind.
 func (s StrategyBotRewriteDomain) Retaining(writeDto StrategyBotWriteDto) (StrategyBotWriteDto, error) {
-	if editableError := s.runState.CheckEditable(); editableError != nil {
-		return StrategyBotWriteDto{}, editableError
+	if err := s.runState.CheckEditable(); err != nil {
+		return StrategyBotWriteDto{}, err
 	}
 
 	// Read through the kind domain so bots stored before the choice existed keep their original kind.
-	storedKind, storedKindError := market.NewMarketDataKindDomain(s.storedBot.MarketDataKind)
-	if storedKindError != nil {
-		return StrategyBotWriteDto{}, fmt.Errorf("%w: %w", ErrStrategyBotValidation, storedKindError)
+	storedKind, err := market.NewMarketDataKindDomain(s.storedBot.MarketDataKind)
+	if err != nil {
+		return StrategyBotWriteDto{}, fmt.Errorf("%w: %w", ErrStrategyBotValidation, err)
 	}
 
-	retainedKind, retainError := NewStrategyBotMarketDataKindDomain(storedKind).Retaining(writeDto.MarketDataKind)
-	if retainError != nil {
-		return StrategyBotWriteDto{}, retainError
+	retainedKind, err := NewStrategyBotMarketDataKindDomain(storedKind).Retaining(writeDto.MarketDataKind)
+	if err != nil {
+		return StrategyBotWriteDto{}, err
 	}
 
 	retainedNotifications := s.storedBot.NotificationsDto()
@@ -52,8 +52,8 @@ func (s StrategyBotRewriteDomain) Retaining(writeDto StrategyBotWriteDto) (Strat
 
 // CheckAllowing refuses to rewrite a running bot, or to turn one around while its auto orders are on. Asked on the locked bot, since either may have been switched on meanwhile.
 func (s StrategyBotRewriteDomain) CheckAllowing(rewrittenBot StrategyBotDomain) error {
-	if editableError := s.runState.CheckEditable(); editableError != nil {
-		return editableError
+	if err := s.runState.CheckEditable(); err != nil {
+		return err
 	}
 
 	if s.storedBot.AutoOrderEnabled && rewrittenBot.ChangesTradingDirectionOf(s.storedBot) {

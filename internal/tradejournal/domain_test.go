@@ -135,10 +135,10 @@ func TestTradeLedgerDomainRefusesFillsThatBreakTheTradeInTheJournalsWords(t *tes
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			validationError := ledgerOf(testCase.fills...).Validate(ledgerNow)
+			err := ledgerOf(testCase.fills...).Validate(ledgerNow)
 
-			require.ErrorIs(t, validationError, errLedgerViolation)
-			assert.Contains(t, validationError.Error(), testCase.expectedMessage)
+			require.ErrorIs(t, err, errLedgerViolation)
+			assert.Contains(t, err.Error(), testCase.expectedMessage)
 		})
 	}
 }

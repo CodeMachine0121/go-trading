@@ -27,9 +27,9 @@ func (w watchedSymbolRoundPlayer) play(
 	// reference price; spot markets close, so a spot round reads it only for its price.
 	reference := StrategyBotReferencePriceDto{}
 	if round.IsOnContract() {
-		newestCandle, hasNewestCandle, candleError := w.contractKCandleUseCase.GetLatest(
+		newestCandle, hasNewestCandle, err := w.contractKCandleUseCase.GetLatest(
 			ctx, round.Symbol())
-		if candleError == nil && hasNewestCandle {
+		if err == nil && hasNewestCandle {
 			reference = StrategyBotReferencePriceDto{Price: newestCandle.Close, Time: newestCandle.OpenTime, IsKnown: true}
 		}
 
@@ -40,16 +40,16 @@ func (w watchedSymbolRoundPlayer) play(
 		}
 	}
 
-	sourceSignals, signalsError := w.signalReader.read(ctx, round, rules)
-	if signalsError != nil {
-		log.Printf("%s: round could not read its signals: %v", round.Subject(), signalsError)
+	sourceSignals, err := w.signalReader.read(ctx, round, rules)
+	if err != nil {
+		log.Printf("%s: round could not read its signals: %v", round.Subject(), err)
 
-		return round.Failed(signalsError)
+		return round.Failed(err)
 	}
 
-	decision, decideError := round.Decide(rules.TradingStrategy, sourceSignals)
-	if decideError != nil {
-		log.Printf("%s: round could not read its conditions: %v", round.Subject(), decideError)
+	decision, err := round.Decide(rules.TradingStrategy, sourceSignals)
+	if err != nil {
+		log.Printf("%s: round could not read its conditions: %v", round.Subject(), err)
 
 		// An unreadable stored condition waits rather than halts: stopping is reserved for failures a person can correct.
 		return round.Skipped()

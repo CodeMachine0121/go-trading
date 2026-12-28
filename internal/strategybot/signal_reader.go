@@ -40,7 +40,7 @@ func (s signalReader) read(
 	waitGroup := sync.WaitGroup{}
 	for index, signalSource := range rules.TradingStrategy.SignalSources {
 		waitGroup.Go(func() {
-			result, calculateError := calculateSignal(ctx, indicator.IndicatorCalculationRequestDto{
+			result, err := calculateSignal(ctx, indicator.IndicatorCalculationRequestDto{
 				Symbol:              round.Symbol(),
 				StartTime:           endTime.Add(-strategyBotObservationWindowLength),
 				EndTime:             endTime,
@@ -54,7 +54,7 @@ func (s signalReader) read(
 				// Only contract scripts may declare order flow, so a spot calculation never reads it.
 				OrderFlowPreparationAllowance: s.orderFlowPreparationAllowance,
 			})
-			sourceErrors[index] = calculateError
+			sourceErrors[index] = err
 			sourceSignals[index] = StrategyBotSourceSignalDto{
 				Label: signalSource.Label, AggregationInterval: signalSource.AggregationInterval, Signal: result.Signal,
 			}
@@ -62,9 +62,9 @@ func (s signalReader) read(
 	}
 	waitGroup.Wait()
 
-	for _, sourceError := range sourceErrors {
-		if sourceError != nil {
-			return nil, sourceError
+	for _, err := range sourceErrors {
+		if err != nil {
+			return nil, err
 		}
 	}
 
