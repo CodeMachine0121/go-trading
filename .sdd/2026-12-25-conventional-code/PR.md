@@ -55,7 +55,7 @@ What runs now, locally and in CI:
 ## Known gaps
 
 1. **No test talks to a database** (owner decision). SQL, migrations, unique indexes, locks and transactions are not checked by a green run; neither are the start and the shutdown of the built program.
-2. `persistedEntities` in `internal/infrastructure/postgres/schema_pins_test.go` is kept by hand. An entity left out is not checked for pinned names.
+2. ~~`persistedEntities` in `internal/infrastructure/postgres/schema_pins_test.go` is kept by hand. An entity left out is not checked for pinned names.~~ Closed afterwards: the schema pins test now reads the migrator's own `migratedEntities`.
 3. The backend answers recorded in `go-trading-mcp` are kept by hand since `backendanswers` was removed (its pull request #56).
 4. Three `InOrder` pairs in the `tradejournal` tests do not notice when the two answers are swapped. Older than this work.
 5. An open contract trade with leverage 0 divides by zero (`internal/tradejournal/contract_outcome_domain.go:62`). Older than this work; the API refuses to store one.
